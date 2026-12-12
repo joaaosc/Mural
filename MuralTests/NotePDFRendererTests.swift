@@ -29,18 +29,18 @@ struct NotePDFRendererTests {
     private func document(
         _ item: BoardItem, imageURL: @escaping (String) -> URL? = { _ in nil },
         completed: [MusicSnapshot: MusicSnapshot] = [:]
-    ) throws -> PDFDocument {
+    ) async throws -> PDFDocument {
         let url = tempURL("pdf")
         defer { try? FileManager.default.removeItem(at: url) }
-        try NotePDFRenderer.write(item, imageURL: imageURL, completedMusic: completed, to: url)
+        try await NotePDFRenderer.write(item, imageURL: imageURL, completedMusic: completed, to: url)
         // Lido na memória: o arquivo some ao fim da função.
         return try #require(PDFDocument(data: try Data(contentsOf: url)))
     }
 
     @Test("texto longo ocupa mais de uma página e chega inteiro")
-    func longTextPaginates() throws {
+    func longTextPaginates() async throws {
         let body = (1...300).map { "Parágrafo número \($0) da nota." }.joined(separator: "\n\n")
-        let pdf = try document(BoardItem(kind: .text, title: "Ideias longas", text: body))
+        let pdf = try await document(BoardItem(kind: .text, title: "Ideias longas", text: body))
         #expect(pdf.pageCount > 1)
         let text = pdf.string ?? ""
         #expect(text.contains("Ideias longas"))
@@ -49,7 +49,7 @@ struct NotePDFRendererTests {
     }
 
     @Test("a linha da música sai com o artista completado pelo catálogo")
-    func musicLine() throws {
+    func musicLine() async throws {
         let id = UUID()
         let poor = MusicSnapshot(kind: .song, catalogID: "1", title: "Bohemian Rhapsody")
         let full = MusicSnapshot(kind: .song, catalogID: "1", title: "Bohemian Rhapsody", subtitle: "Queen")
@@ -59,18 +59,18 @@ struct NotePDFRendererTests {
                 NoteAttachment(
                     fileName: NoteImageMarkup.cardAttachmentName(for: id), pixelWidth: 0, pixelHeight: 0, card: .music(poor))
             ])
-        let text = try document(item, completed: [poor: full]).string ?? ""
+        let text = try await document(item, completed: [poor: full]).string ?? ""
         #expect(text.contains("Playlist"))
         #expect(text.contains("Bohemian Rhapsody"))
         #expect(text.contains("Queen"))
     }
 
     @Test("imagem mais alta que a página não trava e a nota termina")
-    func hugeImageTerminates() throws {
+    func hugeImageTerminates() async throws {
         let url = try png(width: 300, height: 6000)
         defer { try? FileManager.default.removeItem(at: url) }
         let item = BoardItem(kind: .text, title: "Foto", text: "Antes\n\n![Alta](alta.png)\n\nDepois")
-        let pdf = try document(item) { _ in url }
+        let pdf = try await document(item) { _ in url }
         #expect((1...4).contains(pdf.pageCount))
         #expect((pdf.string ?? "").contains("Depois"))
     }
@@ -101,10 +101,10 @@ struct NotePDFRendererTests {
     }
 
     @Test("nota vazia não grava arquivo")
-    func emptyNote() {
+    func emptyNote() async {
         let url = tempURL("pdf")
-        #expect(throws: NotePDFRenderer.Failure.empty) {
-            try NotePDFRenderer.write(
+        await #expect(throws: NotePDFRenderer.Failure.empty) {
+            try await NotePDFRenderer.write(
                 BoardItem(kind: .text, title: "", text: " "), imageURL: { _ in nil }, completedMusic: [:], to: url)
         }
         #expect(!FileManager.default.fileExists(atPath: url.path))
@@ -118,28 +118,28 @@ struct NotePDFRendererTests {
     }
 
     @Test("o endereço dos links aparece no papel: o da música e o de um link escrito na nota")
-    func linkAddressesAreShown() throws {
+    func linkAddressesAreShown() async throws {
         let music = MusicSnapshot(
             kind: .song, catalogID: "1", url: URL(string: "https://music.apple.com/br/song/1"), title: "Faixa", subtitle: "Artista")
         let item = noteWithCard(.music(music), text: "Veja [o site](https://example.com/pagina) antes.\n\n")
-        let text = try document(item).string ?? ""
+        let text = try await document(item).string ?? ""
         #expect(text.contains("https://music.apple.com/br/song/1"))
         #expect(text.contains("o site (https://example.com/pagina)"))
     }
 
     @Test("link cujo texto já é o endereço não repete o endereço")
-    func addressNotRepeated() throws {
+    func addressNotRepeated() async throws {
         let item = BoardItem(kind: .text, title: "T", text: "<https://example.com/a>")
-        let text = try document(item).string ?? ""
+        let text = try await document(item).string ?? ""
         #expect(text.components(separatedBy: "https://example.com/a").count == 2)
     }
 
     @Test("lembrete concluído e aberto saem diferentes")
-    func reminderCheckbox() throws {
+    func reminderCheckbox() async throws {
         let done = ReminderSnapshot(identifier: "1", title: "Pão", isCompleted: true)
         let open = ReminderSnapshot(identifier: "1", title: "Pão")
-        let doneText = try document(noteWithCard(.reminder(done))).string ?? ""
-        let openText = try document(noteWithCard(.reminder(open))).string ?? ""
+        let doneText = try await document(noteWithCard(.reminder(done))).string ?? ""
+        let openText = try await document(noteWithCard(.reminder(open))).string ?? ""
         #expect(doneText.contains("☑"))
         #expect(openText.contains("☐"))
         #expect(doneText != openText)

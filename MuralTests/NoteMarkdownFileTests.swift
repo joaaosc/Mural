@@ -148,14 +148,14 @@ struct NoteMarkdownFileTests {
     }
 
     @Test("PDF de nota com título derivado do texto não repete a primeira linha")
-    func pdfDoesNotRepeatDerivedTitle() throws {
+    func pdfDoesNotRepeatDerivedTitle() async throws {
         let directory = try makeDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }
         let (model, _) = try makeFixture(in: directory, withPhoto: false)
         let body = "Primeira linha única\n\nSegundo parágrafo"
         let item = BoardItem(kind: .text, title: ContentClassifier.title(forText: body), text: body)
         let url = directory.appendingPathComponent("derivado.pdf")
-        try NotePDFRenderer.write(item, model: model, completedMusic: [:], to: url)
+        try await NotePDFRenderer.write(item, model: model, completedMusic: [:], to: url)
         let text = try #require(PDFDocument(url: url)?.string)
         #expect(text.components(separatedBy: "Primeira linha única").count == 2)
     }

@@ -226,7 +226,7 @@ extension BoardWindowSession {
             try FileManager.default.createDirectory(at: container, withIntermediateDirectories: true)
             let url = container.appendingPathComponent("\(name).pdf", isDirectory: false)
             do {
-                try NotePDFRenderer.write(item, model: model, completedMusic: completed, to: url)
+                try await NotePDFRenderer.write(item, model: model, completedMusic: completed, to: url)
             } catch {
                 await TemporaryExports.removeInBackground([container])
                 throw error

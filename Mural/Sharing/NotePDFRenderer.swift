@@ -25,13 +25,13 @@ enum NotePDFRenderer {
     /// Ponto de entrada: grava `item` em `url`. `completedMusic` são as músicas já completadas pelo catálogo (por snapshot original).
     static func write(
         _ item: BoardItem, model: BoardModel, completedMusic: [MusicSnapshot: MusicSnapshot], to url: URL
-    ) throws {
-        try write(item, imageURL: { model.noteImageURL(named: $0) }, completedMusic: completedMusic, to: url)
+    ) async throws {
+        try await write(item, imageURL: { model.noteImageURL(named: $0) }, completedMusic: completedMusic, to: url)
     }
 
     static func write(
         _ item: BoardItem, imageURL: (String) -> URL?, completedMusic: [MusicSnapshot: MusicSnapshot], to url: URL
-    ) throws {
+    ) async throws {
         var blocks = NoteExport.blocks(for: item)
         // Título que o app tirou do texto já está na primeira linha da página: o bloco de título repetiria essa linha.
         if NoteMarkdownExport.hasDerivedTitle(item), case .title? = blocks.first { blocks.removeFirst() }
@@ -51,7 +51,7 @@ enum NotePDFRenderer {
                 return box + parts.text
             },
             imageURL: imageURL)
-        try render(prepared(showingLinkAddresses(in: text)), pageSize: size, to: url)
+        try await render(prepared(showingLinkAddresses(in: text)), pageSize: size, to: url)
     }
 
     /// No papel o link não se clica: depois de cada trecho com link cujo texto visível não é o próprio endereço, vem ` (endereço)`.
@@ -87,8 +87,9 @@ enum NotePDFRenderer {
         return result
     }
 
-    // shortcut: paginação na linha principal; tirar daqui se uma nota muito longa engasgar a janela
-    private static func render(_ text: NSAttributedString, pageSize: CGSize, to url: URL) throws {
+    // A paginação usa AppKit. Só suspende depois de restaurar o contexto gráfico da página.
+    private static func render(_ text: NSAttributedString, pageSize: CGSize, to url: URL) async throws {
+        try Task.checkCancellation()
         var mediaBox = CGRect(origin: .zero, size: pageSize)
         guard let context = CGContext(url as CFURL, mediaBox: &mediaBox, nil) else { throw Failure.cannotCreateFile }
         let storage = NSTextStorage(attributedString: text)
@@ -120,11 +121,17 @@ enum NotePDFRenderer {
             pages += 1
             drawnGlyphs = NSMaxRange(range)
             if drawnGlyphs >= layout.numberOfGlyphs { break }
+            await Task.yield()
+            if Task.isCancelled {
+                context.closePDF()
+                await TemporaryExports.removeInBackground([url])
+                throw CancellationError()
+            }
         }
         context.closePDF()
         // Contêiner sem glifo com texto por vir (ou nenhuma página): o PDF sairia cortado, então não é entregue.
         guard pages > 0, drawnGlyphs >= layout.numberOfGlyphs else {
-            try? FileManager.default.removeItem(at: url)
+            await TemporaryExports.removeInBackground([url])
             throw Failure.incomplete
         }
     }
