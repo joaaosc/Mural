@@ -69,6 +69,8 @@ public actor CloudKitSyncEngine: CKSyncEngineDelegate {
     private var needsSendAfterBatch = false
     private var fetchAfterAdoptionTask: Task<Void, Never>?
     private var sendAfterBatchTask: Task<Void, Never>?
+    private var fetchAfterAdoptionAgain = false
+    private var sendAfterBatchAgain = false
     /// O tamanho do lote agora (`CloudKitMapping.nextBatchLimit`): cai à metade a cada recusa por tamanho (`limitExceeded`), até 1,
     /// como o CloudKit pede (sem isso o motor reenviaria o mesmo lote grande sem fim), e dobra, até o máximo, a cada envio aceito.
     private var batchLimit = CloudKitSyncEngine.maximumBatchSize
@@ -149,32 +151,49 @@ public actor CloudKitSyncEngine: CKSyncEngineDelegate {
     /// A busca completa das zonas adotadas durante um evento, pedida depois dele. A Apple pede que `handleEvent` não chame
     /// `fetchChanges`: a tarefa não é aguardada, e a espera curta a deixa começar depois que o evento termina.
     private func scheduleFetchAfterAdoption() {
-        fetchAfterAdoptionTask?.cancel()
-        fetchAfterAdoptionTask = Task { [weak self] in
+        fetchAfterAdoptionAgain = true
+        guard fetchAfterAdoptionTask == nil else { return }
+        fetchAfterAdoptionTask = Task { [weak self] in await self?.runScheduledFetch() }
+    }
+
+    private func runScheduledFetch() async {
+        repeat {
+            fetchAfterAdoptionAgain = false
             do {
                 try await Task.sleep(for: .milliseconds(200))
             } catch {
-                return
+                break
             }
+            guard !Task.isCancelled else { break }
             do {
-                try await self?.fetchNow()
+                try await fetchNow()
             } catch {
                 Logger.sync.error("Busca depois da adoção falhou: \(String(describing: error), privacy: .public)")
             }
-        }
+        } while fetchAfterAdoptionAgain && !Task.isCancelled
+        if !Task.isCancelled { fetchAfterAdoptionTask = nil }
     }
 
     /// Pede um envio novo fora de `handleEvent`, como a Apple pede: pela documentação, `sendChanges(_:)` só volta depois de o delegado
     /// tratar os eventos do envio, então chamá-lo de dentro do evento esperaria pelo próprio evento.
     private func scheduleSendAfterBatch() {
-        sendAfterBatchTask?.cancel()
-        sendAfterBatchTask = Task { [weak self] in
+        sendAfterBatchAgain = true
+        guard sendAfterBatchTask == nil else { return }
+        sendAfterBatchTask = Task { [weak self] in await self?.runScheduledSend() }
+    }
+
+    private func runScheduledSend() async {
+        repeat {
+            sendAfterBatchAgain = false
             do {
-                try await self?.sendNow()
+                try await sendNow()
             } catch {
-                Logger.sync.error("Envio depois do lote falhou: \(String(describing: error), privacy: .public)")
+                if !Task.isCancelled {
+                    Logger.sync.error("Envio depois do lote falhou: \(String(describing: error), privacy: .public)")
+                }
             }
-        }
+        } while sendAfterBatchAgain && !Task.isCancelled
+        if !Task.isCancelled { sendAfterBatchTask = nil }
     }
 
     // MARK: Entrada pública
@@ -358,8 +377,10 @@ public actor CloudKitSyncEngine: CKSyncEngineDelegate {
     private func forgetEverything() async {
         fetchAfterAdoptionTask?.cancel()
         fetchAfterAdoptionTask = nil
+        fetchAfterAdoptionAgain = false
         sendAfterBatchTask?.cancel()
         sendAfterBatchTask = nil
+        sendAfterBatchAgain = false
         let boardIDs: [BoardID]
         do {
             boardIDs = try await store.boardIDs()
@@ -523,7 +544,8 @@ public actor CloudKitSyncEngine: CKSyncEngineDelegate {
     ///
     /// O convite da zona vem junto dos registros e é separado antes de converter (`CloudKitMapping.separatingShares`): como registro
     /// do mural ele não converteria, e a busca completa nunca terminaria.
-    private static func allRecords(
+    @concurrent
+    private nonisolated static func allRecords(
         in zoneID: CKRecordZone.ID, database: CKDatabase, copyingAssetsTo directory: URL
     ) async throws -> (records: [CloudRecord], shares: [ShareSummary]) {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -546,6 +568,9 @@ public actor CloudKitSyncEngine: CKSyncEngineDelegate {
                 }
                 records.append(record)
             }
+            CloudKitMapping.applyFullFetchDeletions(
+                page.deletions.map { (id: CloudRecordID($0.recordID), recordType: $0.recordType) },
+                records: &records, shares: &shares)
             token = page.changeToken
             moreComing = page.moreComing
         }

@@ -689,6 +689,24 @@ struct CloudKitConversionTests {
         #expect(outcome.deleted.isEmpty)
     }
 
+    @Test("A busca completa remove registros e convites apagados em páginas posteriores")
+    func fullFetchDeletionsRemoveEarlierResults() throws {
+        let zone = CloudZoneID(name: Self.zoneName)
+        let card = CloudRecord(id: CloudRecordID(zone: zone, name: "card"), type: "Card")
+        var records = [card]
+        var shares = [ShareSummary(zone: zone, title: "Casa")]
+
+        CloudKitMapping.applyFullFetchDeletions(
+            [
+                (id: card.id, recordType: "Card"),
+                (id: CloudRecordID(zone: zone, name: CKRecordNameZoneWideShare), recordType: ""),
+            ],
+            records: &records, shares: &shares)
+
+        #expect(records.isEmpty)
+        #expect(shares.isEmpty)
+    }
+
     @Test("Sem participante para o usuário atual a permissão é nil")
     func noCurrentParticipantMeansNoPermission() {
         #expect(CloudKitMapping.permission(of: nil) == nil)

@@ -435,6 +435,17 @@ enum CloudKitMapping {
         return (muralRecords, shares)
     }
 
+    static func applyFullFetchDeletions(
+        _ deletions: [(id: CloudRecordID, recordType: String)], records: inout [CloudRecord], shares: inout [ShareSummary]
+    ) {
+        for deletion in deletions {
+            records.removeAll { $0.id == deletion.id }
+            if deletion.recordType == CKRecord.SystemType.share || deletion.id.name == CKRecordNameZoneWideShare {
+                shares.removeAll { $0.zone == deletion.id.zone }
+            }
+        }
+    }
+
     /// Reconhece o apagamento do convite (o dono parou de compartilhar) entre os registros apagados: pelo tipo da deleção ou pelo nome
     /// do registro de convite da zona. O resto são apagamentos de registros do mural.
     static func separatingShareDeletions(from deletions: [RecordDeletion]) -> (deleted: [CKRecord.ID], shares: [ShareSummary]) {
