@@ -1,6 +1,5 @@
 import Darwin
 import Foundation
-import Synchronization
 
 /// Resolve o nome de um servidor nos endereços numéricos em que ele atende. Existe para a `NetworkAddressPolicy` olhar o que um
 /// nome "público" de fato aponta; é injetável para o teste não depender da rede.
@@ -31,30 +30,16 @@ public struct HostResolver: Sendable {
 /// `getaddrinfo` bloqueia a thread por segundos quando o servidor de nomes demora e não aceita cancelamento: roda numa fila
 /// do GCD (nunca no ator principal nem no pool cooperativo do Swift) e quem espera é solto no prazo, sem esperar por ela.
 private enum SystemLookup {
-    /// Entrega o resultado uma vez só, venha ele da consulta ou do prazo.
-    private final class OneShot: Sendable {
-        private let continuation: Mutex<CheckedContinuation<HostResolver.Resolution, Never>?>
-
-        init(_ continuation: CheckedContinuation<HostResolver.Resolution, Never>) {
-            self.continuation = Mutex(continuation)
-        }
-
-        func finish(_ resolution: HostResolver.Resolution) {
-            continuation.withLock { slot in
-                slot?.resume(returning: resolution)
-                slot = nil
-            }
-        }
-    }
-
     static func resolve(_ host: String, deadline: Duration) async -> HostResolver.Resolution {
-        await withCheckedContinuation { continuation in
-            let shot = OneShot(continuation)
-            DispatchQueue.global(qos: .userInitiated).async { shot.finish(lookup(host)) }
-            DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + deadline.timeInterval) {
-                shot.finish(.timedOut)
-            }
+        guard !Task.isCancelled else { return .unresolved }
+        let (answers, continuation) = AsyncStream<HostResolver.Resolution>.makeStream(bufferingPolicy: .bufferingOldest(1))
+        defer { continuation.finish() }
+        DispatchQueue.global(qos: .userInitiated).async { continuation.yield(lookup(host)) }
+        DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + deadline.timeInterval) {
+            continuation.yield(.timedOut)
         }
+        var iterator = answers.makeAsyncIterator()
+        return await iterator.next() ?? .unresolved
     }
 
     private static func lookup(_ host: String) -> HostResolver.Resolution {

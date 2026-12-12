@@ -228,6 +228,15 @@ struct NetworkAddressPolicyTests {
         #expect(table.asked == ["xn--mnchen-3ya.de"])
     }
 
+    @Test("Uma consulta cancelada não autoriza o destino")
+    func cancelledLookupDoesNotResolve() async {
+        let result = await Task {
+            withUnsafeCurrentTask { $0?.cancel() }
+            return await HostResolver.system.resolve("localhost")
+        }.value
+        #expect(result == .unresolved)
+    }
+
     @Test("O resolvedor do sistema acha o endereço numérico de localhost sem rede e devolve lista não vazia")
     func systemResolverResolvesLocalhost() async {
         guard case .addresses(let addresses) = await HostResolver.system.resolve("localhost") else {
