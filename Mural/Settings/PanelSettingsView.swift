@@ -7,6 +7,7 @@ struct PanelSettingsView: View {
     /// Guardada ao contrário (`true` esconde): o padrão, sem nada gravado, é mostrar. O coordenador do ícone a observa.
     @AppStorage(MenuBarIconCoordinator.iconHiddenKey, store: AppearancePreferences.appDefaults) private var iconHidden = false
     @AppStorage(MenuBarIconAction.storageKey, store: AppearancePreferences.appDefaults) private var iconAction = MenuBarIconAction.default
+    @AppStorage(MenuBarPresentation.centersShortcutKey, store: AppearancePreferences.appDefaults) private var centersShortcut = false
 
     var body: some View {
         @Bindable var position = position
@@ -55,13 +56,21 @@ struct PanelSettingsView: View {
             Section {
                 Toggle("Lembrar onde o painel foi deixado", isOn: $position.remembersPosition)
                     .accessibilityIdentifier("settings-remember-position")
-                Button("Voltar o painel para junto do ícone", action: position.forget)
+                Button("Esquecer a posição do painel", action: position.forget)
                     .disabled(position.savedTopLeft == nil)
                     .accessibilityIdentifier("settings-reset-position")
+                Toggle("Centralizar o painel ao usar o atalho", isOn: $centersShortcut)
+                    .disabled(iconHidden)
+                    .accessibilityIdentifier("settings-center-panel-shortcut")
             } header: {
                 Text("Posição")
             } footer: {
-                Text("Arraste o painel pelo fundo para mudá-lo de lugar; ele abre ali da próxima vez.")
+                Text(
+                    """
+                    Arraste pelo fundo para mover o painel. A posição lembrada tem prioridade. \
+                    A opção de centralizar usa a tela do ponteiro.
+                    """
+                )
             }
         }
         .formStyle(.grouped)

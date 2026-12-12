@@ -7,8 +7,13 @@ import AppKit
 nonisolated struct MenuBarPresentation: Equatable, Sendable {
     static let anchored = MenuBarPresentation(isCentered: false)
     static let centered = MenuBarPresentation(isCentered: true)
+    static let centersShortcutKey = "menuBarCentersPanelShortcut"
 
     let isCentered: Bool
+
+    static func forShortcut(hasStatusItem: Bool, prefersCentered: Bool) -> Self {
+        hasStatusItem && !prefersCentered ? .anchored : .centered
+    }
 }
 
 /// O ícone do Buvard na barra de menus e o painel que ele abre.
@@ -87,16 +92,17 @@ final class MenuBarController: NSObject {
         show(.centered)
     }
 
-    /// O atalho global (`PanelHotKeyCenter`): fecha o painel aberto; fechado, abre como o clique no ícone, ou no meio da
-    /// tela quando esta cópia não mostra o ícone. Um lugar onde a pessoa deixou o painel vale nos dois casos.
+    /// O atalho global fecha o painel aberto. Ao abrir, usa a posição lembrada ou a posição escolhida para o atalho.
     ///
-    /// Aberto pelo atalho, o painel não tem uma sessão do ícone: o sistema só a começa num clique. Um clique no ícone com
-    /// ele aberto assim o fecha (ver `statusItem(_:didBegin:)`).
+    /// O atalho não cria uma sessão do ícone. Um clique no ícone fecha o painel já ancorado (`statusItem(_:didBegin:)`).
     func toggleFromShortcut() {
         if isPresented {
             dismiss()
         } else {
-            show(statusItem == nil ? .centered : .anchored)
+            show(
+                .forShortcut(
+                    hasStatusItem: statusItem != nil,
+                    prefersCentered: AppearancePreferences.appDefaults.bool(forKey: MenuBarPresentation.centersShortcutKey)))
         }
     }
 

@@ -16,6 +16,13 @@ struct MenuBarPanelTests {
 
     private typealias Surface = PanelGlassSurface<EmptyView>
 
+    @Test("O atalho usa o centro pela preferência ou na ausência de ícone")
+    func shortcutPresentation() {
+        #expect(MenuBarPresentation.forShortcut(hasStatusItem: true, prefersCentered: false) == .anchored)
+        #expect(MenuBarPresentation.forShortcut(hasStatusItem: true, prefersCentered: true) == .centered)
+        #expect(MenuBarPresentation.forShortcut(hasStatusItem: false, prefersCentered: false) == .centered)
+    }
+
     // MARK: Medida do conteúdo
 
     @Test("O conteúdo hospedado é medido mesmo com fittingSize quase zero")
