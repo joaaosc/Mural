@@ -1215,7 +1215,7 @@ final class BoardWindowSession {
             } catch {
                 let reason = PhotoImportDiagnostics.reason(for: error)
                 PhotoImportDiagnostics.log.error(
-                    "Item \(index + 1, privacy: .public) falhou (\(String(describing: reason), privacy: .public)): \(PhotoImportDiagnostics.describe(error), privacy: .public) | tipos: \(pickerItem.supportedContentTypes.map(\.identifier).joined(separator: ","), privacy: .public) | \(String(describing: error), privacy: .public)"
+                    "Item \(index + 1, privacy: .public) falhou (\(String(describing: reason), privacy: .public)): \(PhotoImportDiagnostics.describe(error), privacy: .public) | tipos: \(pickerItem.supportedContentTypes.map(\.identifier).joined(separator: ","), privacy: .public) | \(String(describing: error), privacy: .private)"
                 )
                 failures.append(PhotoImportDiagnostics.label(forItemAt: index, reason: reason))
             }

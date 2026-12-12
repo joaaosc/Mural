@@ -205,7 +205,7 @@ struct MuralApp: App {
         do {
             return try SyncLocation.resolve(root: LaunchConfiguration.libraryRoot(), environment: CloudAvailability.currentEnvironment)
         } catch {
-            log.error("Pasta do estado por ambiente não resolvida: \(String(describing: error), privacy: .public)")
+            log.error("Pasta do estado por ambiente não resolvida: \(String(describing: error), privacy: .private)")
             return nil
         }
     }

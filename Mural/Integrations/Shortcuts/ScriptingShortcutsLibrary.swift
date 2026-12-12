@@ -120,7 +120,7 @@ actor ScriptingShortcutsLibrary {
             folderIDs = try values(folders, "id", of: app, deadline: deadline)
             folderTitles = try values(folders, "name", of: app, deadline: deadline)
         } catch {
-            Self.logger.error("Pastas: falha ao ler ids e nomes (\(String(describing: error), privacy: .public))")
+            Self.logger.error("Pastas: falha ao ler ids e nomes (\(String(describing: error), privacy: .private))")
             return [:]
         }
         var map: [String: String] = [:]
@@ -139,7 +139,7 @@ actor ScriptingShortcutsLibrary {
                 Self.logger.error("Pastas: tempo esgotado, as demais ficam sem pasta")
                 break
             } catch {
-                Self.logger.error("Pasta ignorada: \(String(describing: error), privacy: .public)")
+                Self.logger.error("Pasta ignorada: \(String(describing: error), privacy: .private)")
             }
         }
         return map

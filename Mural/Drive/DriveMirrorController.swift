@@ -254,7 +254,7 @@ final class DriveMirrorController {
             listing = try await mirror.scan()
             guard epoch == accountEpoch else { return }
         } catch {
-            Self.log.error("Passada interrompida: \(String(describing: error), privacy: .public)")
+            Self.log.error("Passada interrompida: \(String(describing: error), privacy: .private)")
             return
         }
 
@@ -301,7 +301,7 @@ final class DriveMirrorController {
             pendingTrash.remove(id)
             lastWritten[id] = nil
         } catch {
-            Self.log.error("Cópia ‘\(fileName, privacy: .private)’ não foi ao Lixo: \(String(describing: error), privacy: .public)")
+            Self.log.error("Cópia ‘\(fileName, privacy: .private)’ não foi ao Lixo: \(String(describing: error), privacy: .private)")
         }
     }
 
@@ -311,7 +311,7 @@ final class DriveMirrorController {
             try await mirror.move(from: oldName, to: newName)
             return true
         } catch {
-            Self.log.error("Cópia ‘\(oldName, privacy: .private)’ não foi renomeada: \(String(describing: error), privacy: .public)")
+            Self.log.error("Cópia ‘\(oldName, privacy: .private)’ não foi renomeada: \(String(describing: error), privacy: .private)")
             return false
         }
     }
@@ -331,13 +331,13 @@ final class DriveMirrorController {
             if epoch == accountEpoch { lastWritten[id] = Mark(exported) }
         } catch {
             if epoch == accountEpoch, wasPending, !pendingTrash.contains(id) { pendingWrites.insert(id) }
-            Self.log.error("Cópia ‘\(fileName, privacy: .private)’ não foi gravada: \(String(describing: error), privacy: .public)")
+            Self.log.error("Cópia ‘\(fileName, privacy: .private)’ não foi gravada: \(String(describing: error), privacy: .private)")
         }
         if let staging {
             do {
                 try await library.cleanupTransfer(staging)
             } catch {
-                Self.log.error("Pasta de passagem não saiu: \(String(describing: error), privacy: .public)")
+                Self.log.error("Pasta de passagem não saiu: \(String(describing: error), privacy: .private)")
             }
         }
     }
@@ -353,7 +353,7 @@ final class DriveMirrorController {
         do {
             return try JSONDecoder().decode(Stored.self, from: data)
         } catch {
-            log.error("Estado das cópias ilegível: \(String(describing: error), privacy: .public)")
+            log.error("Estado das cópias ilegível: \(String(describing: error), privacy: .private)")
             return nil
         }
     }
@@ -369,7 +369,7 @@ final class DriveMirrorController {
             encoder.outputFormatting = [.sortedKeys, .prettyPrinted]
             try encoder.encode(stored).write(to: stateURL, options: .atomic)
         } catch {
-            Self.log.error("Estado das cópias não foi gravado: \(String(describing: error), privacy: .public)")
+            Self.log.error("Estado das cópias não foi gravado: \(String(describing: error), privacy: .private)")
         }
     }
 }

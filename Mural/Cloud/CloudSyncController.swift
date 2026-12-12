@@ -233,7 +233,7 @@ final class CloudSyncController {
                     try await channel.engine.add(try await channel.coordinator.pendingChanges(for: id))
                 }
             } catch {
-                Self.log.error("Banco \(scope.rawValue, privacy: .public) não ligado: \(String(describing: error), privacy: .public)")
+                Self.log.error("Banco \(scope.rawValue, privacy: .public) não ligado: \(String(describing: error), privacy: .private)")
             }
         }
         await refreshIssues()
@@ -329,7 +329,7 @@ final class CloudSyncController {
             do {
                 try await channel.engine.fetch()
             } catch {
-                Self.log.error("Busca no banco \(scope.rawValue, privacy: .public): \(String(describing: error), privacy: .public)")
+                Self.log.error("Busca no banco \(scope.rawValue, privacy: .public): \(String(describing: error), privacy: .private)")
             }
         }
         await shareChain?.value
@@ -344,7 +344,7 @@ final class CloudSyncController {
             do {
                 try await channel.engine.send()
             } catch {
-                Self.log.error("Envio no banco \(scope.rawValue, privacy: .public): \(String(describing: error), privacy: .public)")
+                Self.log.error("Envio no banco \(scope.rawValue, privacy: .public): \(String(describing: error), privacy: .private)")
             }
         }
         await refreshIssues()
@@ -400,7 +400,7 @@ final class CloudSyncController {
                 try await channel.engine.send()
             } catch {
                 Self.log.error(
-                    "Envio do mural no banco \(scope.rawValue, privacy: .public): \(String(describing: error), privacy: .public)")
+                    "Envio do mural no banco \(scope.rawValue, privacy: .public): \(String(describing: error), privacy: .private)")
             }
         }
         await refreshIssues()
@@ -481,7 +481,7 @@ final class CloudSyncController {
                 .filter { $0.manifest.cloud != nil && !tracked.contains($0.manifest.id) }
                 .map(\.manifest.name)
         } catch {
-            Self.log.error("Murais de outro ambiente não conferidos: \(String(describing: error), privacy: .public)")
+            Self.log.error("Murais de outro ambiente não conferidos: \(String(describing: error), privacy: .private)")
             return
         }
         guard !names.isEmpty else { return }
@@ -551,14 +551,14 @@ final class CloudSyncController {
         do {
             try await delivery.withSession(for: route) { session, _ in try await session.setCloud(updated) }
         } catch {
-            Self.log.error("Convite não gravado no mural: \(String(describing: error), privacy: .public)")
+            Self.log.error("Convite não gravado no mural: \(String(describing: error), privacy: .private)")
             return
         }
         let pending: Set<PendingChange>
         do {
             pending = try await channel.coordinator.startTracking(id, cloud: updated)
         } catch {
-            Self.log.error("Convite não aplicado ao coordenador: \(String(describing: error), privacy: .public)")
+            Self.log.error("Convite não aplicado ao coordenador: \(String(describing: error), privacy: .private)")
             try? await delivery.withSession(for: route) { session, _ in try await session.setCloud(current) }
             return
         }
@@ -567,7 +567,7 @@ final class CloudSyncController {
             try await channel.engine.add(pending)
             try await channel.engine.send()
         } catch {
-            Self.log.error("Envio depois do convite: \(String(describing: error), privacy: .public)")
+            Self.log.error("Envio depois do convite: \(String(describing: error), privacy: .private)")
         }
     }
 
@@ -699,7 +699,7 @@ final class CloudSyncController {
                 try await adoptInvited(metadata, zone: zone, id: id)
             }
         } catch {
-            Self.log.error("Convite não aceito: \(String(describing: error), privacy: .public)")
+            Self.log.error("Convite não aceito: \(String(describing: error), privacy: .private)")
             if let reason = ErrorMessage.specificMessage(for: error) {
                 postInvitationNotice(
                     String(
@@ -799,7 +799,7 @@ final class CloudSyncController {
             let available = try await container.accountStatus() == .available
             if accountAvailable != available { accountAvailable = available }
         } catch {
-            Self.log.error("Conta do iCloud não lida: \(String(describing: error), privacy: .public)")
+            Self.log.error("Conta do iCloud não lida: \(String(describing: error), privacy: .private)")
         }
     }
 
@@ -818,7 +818,7 @@ final class CloudSyncController {
                 case .success:
                     self?.systemSharingDidStop(in: zone)
                 case .failure(let error):
-                    Self.log.error("Convite não apagado pelo sistema: \(String(describing: error), privacy: .public)")
+                    Self.log.error("Convite não apagado pelo sistema: \(String(describing: error), privacy: .private)")
                 }
             }
         }
@@ -830,7 +830,7 @@ final class CloudSyncController {
                 case .success(let share):
                     self?.systemSharingDidSave(share)
                 case .failure(let error):
-                    Self.log.error("Convite não gravado pelo sistema: \(String(describing: error), privacy: .public)")
+                    Self.log.error("Convite não gravado pelo sistema: \(String(describing: error), privacy: .private)")
                 }
             }
         }
@@ -888,7 +888,7 @@ final class CloudSyncController {
                 do {
                     try await database.deleteRecordZone(withID: zoneID)
                 } catch let cleanupError {
-                    Self.log.error("Zona do esquema não apagada: \(String(describing: cleanupError), privacy: .public)")
+                    Self.log.error("Zona do esquema não apagada: \(String(describing: cleanupError), privacy: .private)")
                 }
                 throw error
             }
@@ -943,7 +943,7 @@ final class CloudSyncController {
                 // Sem a leitura, as janelas ficam como estão: um erro passageiro não deve liberar a edição de um pacote provisório.
                 readAwaiting = false
                 Self.log.error(
-                    "Primeira busca no banco \(scope.rawValue, privacy: .public): \(String(describing: error), privacy: .public)")
+                    "Primeira busca no banco \(scope.rawValue, privacy: .public): \(String(describing: error), privacy: .private)")
             }
         }
         var all: [BoardID: SyncIssue] = [:]

@@ -91,7 +91,7 @@ final class CloudSyncBridge: BoardSyncHost {
                 name: snapshot.manifest.name, board: snapshot.board, itemsDirectory: BoardStore(directory: package).itemsDirectory)
         } catch {
             Self.log.error(
-                "Mural \(id.rawValue.uuidString, privacy: .public) não lido do disco: \(String(describing: error), privacy: .public)")
+                "Mural \(id.rawValue.uuidString, privacy: .public) não lido do disco: \(String(describing: error), privacy: .private)")
             return nil
         }
     }
@@ -275,7 +275,7 @@ final class CloudSyncBridge: BoardSyncHost {
             // Já não há pacote neste Mac: não há o que apagar nem o que avisar.
             return
         } catch {
-            Self.log.error("Mural removido não apagado: \(String(describing: error), privacy: .public)")
+            Self.log.error("Mural removido não apagado: \(String(describing: error), privacy: .private)")
             notify(
                 CloudSyncNotice(
                     boardID: id,
@@ -314,7 +314,7 @@ final class CloudSyncBridge: BoardSyncHost {
                         localized: "O mural “\(name)” voltou a ser só deste Mac: a cópia dele no iCloud não está mais disponível.",
                         comment: "Aviso de iCloud: o valor é o nome do mural")))
         } catch {
-            Self.log.error("Mural não voltou a ser local: \(String(describing: error), privacy: .public)")
+            Self.log.error("Mural não voltou a ser local: \(String(describing: error), privacy: .private)")
             notify(
                 CloudSyncNotice(
                     boardID: id,
