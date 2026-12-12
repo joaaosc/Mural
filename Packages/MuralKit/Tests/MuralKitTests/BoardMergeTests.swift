@@ -1,4 +1,5 @@
 import Foundation
+import MuralDiagram
 import Testing
 
 @testable import MuralKit
@@ -627,6 +628,40 @@ struct MergeItemTests {
 
 @Suite("Junção do mural")
 struct BoardMergeTests {
+    @Test func diagramConflictCopyPositionStaysWithinItsLimit() {
+        let diagramID = id(980)
+        let original = BoardDiagram(
+            id: diagramID, position: BoardPoint(x: 9_999_990, y: 9_999_990),
+            diagram: Diagram(nodes: [.init(id: "A", label: "A")]))
+        var local = original
+        local.position = BoardPoint(x: 9_999_995, y: 9_999_995)
+        var remote = original
+        remote.position = BoardPoint(x: 9_999_996, y: 9_999_996)
+
+        let result = BoardMerge.apply(
+            RemoteBoardChanges(savedDiagrams: [remote]), to: Board(diagrams: [local]), base: Board(diagrams: [original]))
+
+        let copy = result.board.diagrams.first { $0.id != diagramID }
+        #expect(copy?.position == BoardPoint(x: 10_000_000, y: 10_000_000))
+    }
+
+    @Test func deletedDiagramConflictCopiesUseStableIDOrder() {
+        let firstID = id(981)
+        let secondID = id(982)
+        let first = BoardDiagram(id: firstID, diagram: Diagram(nodes: [.init(id: "A", label: "original 1")]))
+        let second = BoardDiagram(id: secondID, diagram: Diagram(nodes: [.init(id: "B", label: "original 2")]))
+        var localFirst = first
+        localFirst.diagram.nodes[0].label = "local 1"
+        var localSecond = second
+        localSecond.diagram.nodes[0].label = "local 2"
+
+        let result = BoardMerge.apply(
+            RemoteBoardChanges(deletedDiagramIDs: [secondID, firstID]),
+            to: Board(diagrams: [localFirst, localSecond]), base: Board(diagrams: [first, second]))
+
+        #expect(result.board.diagrams.map { $0.diagram.nodes[0].label } == ["local 1", "local 2"])
+    }
+
     // MARK: Cartões do remote
 
     @Test("Cartão novo de outra pessoa entra no fim da lista, sem partes locais")

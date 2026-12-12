@@ -228,8 +228,9 @@ public enum BoardMerge {
                 if bothChanged {
                     var copy = mine
                     copy.id = UUID()
-                    copy.position.x += copyOffset
-                    copy.position.y += copyOffset
+                    let position = BoardLayout.clamped(
+                        BoardPoint(x: copy.position.x + copyOffset, y: copy.position.y + copyOffset))
+                    copy.position = BoardPoint(x: min(position.x, 10_000_000), y: min(position.y, 10_000_000))
                     board.diagrams.append(copy)
                     conflictCopies[copy.id] = saved.id
                 }
@@ -245,7 +246,7 @@ public enum BoardMerge {
                 board.diagrams.append(saved)
             }
         }
-        for id in remote.deletedDiagramIDs {
+        for id in remote.deletedDiagramIDs.sorted(by: { $0.uuidString < $1.uuidString }) {
             if let index = board.diagrams.firstIndex(where: { $0.id == id }) {
                 let mine = board.diagrams.remove(at: index)
                 if let original = oldDiagrams[id], mine != original {

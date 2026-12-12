@@ -390,8 +390,8 @@ public enum Mermaid {
             let depth = depths[diagram.nodes[index].id] ?? 0
             let row = rows[depth, default: 0]
             rows[depth] = row + 1
-            let primary = Double(depth) * depthStep
-            let secondary = Double(row) * siblingStep
+            let primary = min(Double(Diagram.Limits.coordinate), Double(depth) * depthStep)
+            let secondary = min(Double(Diagram.Limits.coordinate), Double(row) * siblingStep)
             switch diagram.direction {
             case .tb:
                 diagram.nodes[index].x = secondary

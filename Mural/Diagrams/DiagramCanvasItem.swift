@@ -138,13 +138,14 @@ struct DiagramCanvasItem: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(accessibilityText)
             .accessibilityIdentifier("diagram-\(item.id.uuidString)")
-            .accessibilityAction(named: "Editar diagrama") { edit() }
+            .modifier(
+                DiagramCanvasActions(
+                    canEdit: canEdit, canDelete: onDelete != nil, edit: edit,
+                    grow: { resize(by: $0, announces: true) }, delete: { onDelete?(item.id) })
+            )
             // Sem arrasto: as mesmas quatro ações de mover dos cartões (só com permissão de edição).
             .nudgeActions(canEdit ? { nudge(by: $0) } : nil)
-            .accessibilityAction(named: "Aumentar diagrama") { resize(by: 1.25, announces: true) }
-            .accessibilityAction(named: "Diminuir diagrama") { resize(by: 0.8, announces: true) }
             .accessibilityAction(named: "Copiar como Mermaid") { Self.copyMermaid(of: item.diagram) }
-            .accessibilityAction(named: "Apagar diagrama") { onDelete?(item.id) }
     }
 
     /// O texto Mermaid do diagrama na área de transferência. A conversão relê o texto para conferir: num diagrama nos tetos passa
@@ -152,8 +153,8 @@ struct DiagramCanvasItem: View {
     @discardableResult
     static func copyMermaid(of diagram: Diagram, to pasteboard: NSPasteboard = .general) -> Task<Void, Never> {
         copyTask?.cancel()
-        let task = Task {
-            let text = await Task.detached(priority: .userInitiated) { try? Mermaid.export(diagram) }.value
+        let task = Task(priority: .userInitiated) {
+            let text = await exportMermaid(diagram)
             guard !Task.isCancelled else { return }
             guard let text else { return NSSound.beep() }
             pasteboard.clearContents()
@@ -161,6 +162,11 @@ struct DiagramCanvasItem: View {
         }
         copyTask = task
         return task
+    }
+
+    @concurrent
+    private static func exportMermaid(_ diagram: Diagram) async -> String? {
+        try? Mermaid.export(diagram)
     }
 
     /// A cópia em andamento, de qualquer diagrama: a nova a cancela, senão a de um diagrama grande, que converte mais devagar,
@@ -181,5 +187,37 @@ struct DiagramCanvasItem: View {
                     .onEnded { value in resize(by: cornerScale(for: value.translation)) }
             )
             .accessibilityLabel("Redimensionar diagrama")
+    }
+}
+
+private struct DiagramCanvasActions: ViewModifier {
+    let canEdit: Bool
+    let canDelete: Bool
+    let edit: () -> Void
+    let grow: (Double) -> Void
+    let delete: () -> Void
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if canEdit {
+            if canDelete {
+                editable(content).accessibilityAction(named: "Apagar diagrama", delete)
+            } else {
+                editable(content)
+            }
+        } else if canDelete {
+            content.accessibilityAction(named: "Apagar diagrama", delete)
+        } else {
+            content
+        }
+    }
+
+    private func editable(_ content: Content) -> some View {
+        content
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction(.default, edit)
+            .accessibilityAction(named: "Editar diagrama", edit)
+            .accessibilityAction(named: "Aumentar diagrama") { grow(1.25) }
+            .accessibilityAction(named: "Diminuir diagrama") { grow(0.8) }
     }
 }

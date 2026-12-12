@@ -24,6 +24,15 @@ import Testing
         #expect(diagram.isValid)
     }
 
+    @Test func addNodeRefusesOversizedLabelsWithoutChangingDiagram() {
+        var diagram = Diagram()
+
+        let added = diagram.addNode(shape: .rectangle, label: String(repeating: "a", count: 4_097))
+
+        #expect(added == nil)
+        #expect(diagram.nodes.isEmpty)
+    }
+
     @Test func newNodeLandsNearTheAnchorWithoutCoveringOthers() throws {
         var diagram = Diagram()
         diagram.nodes = [Diagram.Node(id: "n1", label: "a", x: 1000, y: 1000)]
@@ -129,6 +138,19 @@ import Testing
         var diagram = Diagram(nodes: [.init(id: "A", label: "A", x: -50, y: 20), .init(id: "B", label: "B", x: 100, y: -10)])
         diagram.normalizeToOrigin()
         #expect(diagram.nodes.map(\.x) == [0, 150] && diagram.nodes.map(\.y) == [30, 0])
+    }
+
+    @Test func normalizationAndLayoutKeepCoordinatesWithinLimits() {
+        var diagram = Diagram(nodes: [
+            .init(id: "A", label: "A", x: -Diagram.Limits.coordinate, y: -Diagram.Limits.coordinate),
+            .init(id: "B", label: "B", x: Diagram.Limits.coordinate, y: Diagram.Limits.coordinate),
+        ])
+        diagram.normalizeToOrigin()
+        #expect(diagram.nodes.map(\.x) == [-Diagram.Limits.coordinate, Diagram.Limits.coordinate])
+        #expect(diagram.nodes.map(\.y) == [-Diagram.Limits.coordinate, Diagram.Limits.coordinate])
+
+        Mermaid.layout(&diagram)
+        #expect(diagram.nodes.allSatisfy { abs($0.x) <= Diagram.Limits.coordinate && abs($0.y) <= Diagram.Limits.coordinate })
     }
 
     @Test func scalingKeepsTheFontInStepAndRespectsCeilings() {

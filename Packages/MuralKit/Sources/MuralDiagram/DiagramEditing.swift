@@ -12,14 +12,17 @@ extension Diagram {
     /// se o teto de nós foi atingido.
     @discardableResult
     public mutating func addNode(shape: Shape, label: String, near anchor: (x: Double, y: Double)? = nil) -> String? {
-        guard nodes.count < Limits.maximumNodes else { return nil }
+        guard nodes.count < Limits.maximumNodes, label.utf8.count <= 4_096, isValid else { return nil }
         var number = nodes.count + 1
         while nodes.contains(where: { $0.id == "n\(number)" }) { number += 1 }
         var node = Node(id: "n\(number)", label: label, shape: shape)
         let spot = freeSpot(width: node.width, height: node.height, near: anchor)
         node.x = spot.x
         node.y = spot.y
-        nodes.append(node)
+        var candidate = self
+        candidate.nodes.append(node)
+        guard candidate.isValid else { return nil }
+        self = candidate
         return node.id
     }
 
@@ -75,8 +78,10 @@ extension Diagram {
 
     /// Muda a direção e refaz as posições (o conversor deixa tudo longe da origem negativa).
     public mutating func reorganize(direction: Direction) {
-        self.direction = direction
-        Mermaid.layout(&self)
+        var candidate = self
+        candidate.direction = direction
+        Mermaid.layout(&candidate)
+        if candidate.isValid { self = candidate }
     }
 
     /// Desloca tudo para que o menor x e o menor y sejam zero: o quadro do grupo assume origem (0, 0).
@@ -84,10 +89,12 @@ extension Diagram {
         let minX = nodes.map(\.x).min() ?? 0
         let minY = nodes.map(\.y).min() ?? 0
         guard minX != 0 || minY != 0 else { return }
-        for index in nodes.indices {
-            nodes[index].x -= minX
-            nodes[index].y -= minY
+        var candidate = self
+        for index in candidate.nodes.indices {
+            candidate.nodes[index].x -= minX
+            candidate.nodes[index].y -= minY
         }
+        if candidate.isValid { self = candidate }
     }
 
     /// Posições, tamanhos e fontes multiplicados; a fonte acompanha o menor dos dois fatores para o texto continuar cabendo.

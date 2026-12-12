@@ -45,15 +45,17 @@ struct DiagramPreview: View {
         from a: Diagram.Node, to b: Diagram.Node, scale: CGFloat, drag: (id: String, offset: CGSize)?,
         grow: (id: String, offset: CGSize)? = nil
     ) -> (start: CGPoint, end: CGPoint) {
+        let scale = max(scale, 0.01)
         func center(_ node: Diagram.Node) -> CGPoint {
-            let shift = drag?.id == node.id ? drag!.offset : .zero
-            let size = screenSize(of: node, scale: scale, grow: grow?.id == node.id ? grow!.offset : .zero)
+            let shift = drag?.id == node.id ? drag?.offset ?? .zero : .zero
+            let size = screenSize(of: node, scale: scale, grow: grow?.id == node.id ? grow?.offset ?? .zero : .zero)
             return CGPoint(x: node.x * scale + size.width / 2 + shift.width, y: node.y * scale + size.height / 2 + shift.height)
         }
         return (center(a), center(b))
     }
 
     var body: some View {
+        let scale = max(self.scale, 0.01)
         ZStack(alignment: .topLeading) {
             if let onClear {
                 Color.clear.contentShape(Rectangle()).onTapGesture(perform: onClear).accessibilityHidden(true)
@@ -86,8 +88,8 @@ struct DiagramPreview: View {
             ForEach(diagram.nodes) { node in
                 DiagramNodeView(
                     node: node, scale: scale, isSelected: selected == node.id, showsText: showsText,
-                    dragOffset: drag?.id == node.id ? drag!.offset : .zero,
-                    growOffset: grow?.id == node.id ? grow!.offset : .zero,
+                    dragOffset: drag?.id == node.id ? drag?.offset ?? .zero : .zero,
+                    growOffset: grow?.id == node.id ? grow?.offset ?? .zero : .zero,
                     drag: $drag, grow: $grow,
                     onSelect: onSelect, onEdit: onEdit, onMove: onMove, onResize: onResize
                 )
@@ -169,7 +171,8 @@ private struct DiagramNodeView: View, Equatable {
                     // Arrastar também seleciona, ao começar.
                     .onChanged { _ in if !isSelected { onSelect?(node.id) } }
                     .onEnded { value in
-                        onMove?(node.id, CGSize(width: value.translation.width / scale, height: value.translation.height / scale))
+                        let safeScale = max(scale, 0.01)
+                        onMove?(node.id, CGSize(width: value.translation.width / safeScale, height: value.translation.height / safeScale))
                     },
                 isEnabled: onMove != nil
             )
@@ -191,7 +194,8 @@ private struct DiagramNodeView: View, Equatable {
                 DragGesture(coordinateSpace: .named(diagramSpace))
                     .updating(grow) { value, state, _ in state = (node.id, value.translation) }
                     .onEnded { value in
-                        onResize?(node.id, CGSize(width: value.translation.width / scale, height: value.translation.height / scale))
+                        let safeScale = max(scale, 0.01)
+                        onResize?(node.id, CGSize(width: value.translation.width / safeScale, height: value.translation.height / safeScale))
                     }
             )
             .accessibilityHidden(true)
