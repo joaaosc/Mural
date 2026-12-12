@@ -17,7 +17,7 @@ import SwiftUI
 /// views SwiftUI de sempre, hospedadas. Itens vizinhos dividem a mesma cápsula de vidro; o espaço do sistema (`.space`)
 /// separa os grupos. Os identificadores dos itens são contrato: a personalização da pessoa é gravada por eles.
 @MainActor
-final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
+final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation, NSPopoverDelegate {
     let toolbar: NSToolbar
     private let tabs: MuralTabs
     private let undoState: UndoState
@@ -53,6 +53,13 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
         tabs.windowToolbar = self
     }
 
+    isolated deinit {
+        if let defaultsObserver { NotificationCenter.default.removeObserver(defaultsObserver) }
+        popover?.delegate = nil
+        popover?.close()
+        toolbar.delegate = nil
+    }
+
     /// Põe a barra na janela. O título fica escondido: o nome do mural já está na aba.
     func install(in window: NSWindow) {
         mainWindow = window
@@ -61,10 +68,12 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
         window.titleVisibility = .hidden
         updateHomeAndGalleryItems()
         watchGalleryVisibility()
-        defaultsObserver = NotificationCenter.default.addObserver(
-            forName: UserDefaults.didChangeNotification, object: nil, queue: .main
-        ) { [weak self] _ in
-            MainActor.assumeIsolated { self?.updateHomeAndGalleryItems() }
+        if defaultsObserver == nil {
+            defaultsObserver = NotificationCenter.default.addObserver(
+                forName: UserDefaults.didChangeNotification, object: nil, queue: .main
+            ) { [weak self] _ in
+                MainActor.assumeIsolated { self?.updateHomeAndGalleryItems() }
+            }
         }
     }
 
@@ -118,7 +127,13 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
 
     /// Fecha o popover aberto (tema ou informações): ele é do mural da aba, e trocar de aba o encerra.
     func closePopover() {
-        popover?.performClose(nil)
+        let current = popover
+        popover = nil
+        current?.performClose(nil)
+    }
+
+    func popoverDidClose(_ notification: Notification) {
+        guard popover === notification.object as? NSPopover else { return }
         popover = nil
     }
 
@@ -590,6 +605,7 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
             entry.target = self
             entry.representedObject = choice.rawValue
             entry.image = Self.symbol(choice.symbolName, title: choice.title)
+            entry.preferredImageVisibility = .visible
             menu.addItem(entry)
         }
         item.menu = menu
@@ -664,10 +680,11 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
             closePopover()
             if wasSame { return }
         }
-        let anchor = toolbar.isVisible ? toolbar.items.first(where: { $0.itemIdentifier == identifier }) : nil
+        let anchor = toolbar.isVisible ? toolbar.visibleItems?.first(where: { $0.itemIdentifier == identifier }) : nil
         // Pelo menu o botão pode não existir (tirado da barra pela personalização, ou barra oculta): o popover abre no topo do mural.
         guard anchor != nil || mainWindow?.contentView != nil else { return }
         let popover = NSPopover()
+        popover.delegate = self
         popover.behavior = .transient
         let host = PopoverHost(
             rootView: AnyView(
@@ -754,6 +771,7 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation {
         let menuItem = NSMenuItem(title: title, action: action, keyEquivalent: "")
         menuItem.target = self
         menuItem.image = image
+        menuItem.preferredImageVisibility = .visible
         item.menuFormRepresentation = menuItem
         if let validate { item.onValidate = { item in validate(button, item) } }
         return item

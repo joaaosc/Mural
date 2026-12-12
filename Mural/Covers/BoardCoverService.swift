@@ -116,6 +116,12 @@ final class BoardCoverService {
     @ObservationIgnored private var outstandingJobs = 0
     @ObservationIgnored private var idleWaiters: [CheckedContinuation<Void, Never>] = []
 
+    isolated deinit {
+        memoryPressure?.cancel()
+        for task in liveRedraws.values { task.cancel() }
+        lane?.cancel()
+    }
+
     /// - Parameters:
     ///   - library: de onde vem o conteúdo dos murais fechados.
     ///   - files: a pasta das capas gravadas.
