@@ -38,7 +38,7 @@ struct EditorOutboxTests {
         document.text = "Comprar pão"
         let id = try await box.send(document)
         #expect(box.receipt(for: id) == nil, "sem recibo antes de colar")
-        #expect(await box.outcome(for: id) == nil, "nem resposta nenhuma")
+        #expect(box.outcome(for: id) == nil, "nem resposta nenhuma")
 
         let received = try TextEditorDraft.read(from: box.folder(for: id)).makeDocument(in: box.folder(for: id))
         #expect(received.text == "Comprar pão")
@@ -47,10 +47,10 @@ struct EditorOutboxTests {
         #expect(box.receipt(for: id) == EditorOutbox.Receipt(boardName: "Casa", pastedAt: moment))
         try box.markCancelled(id)
         #expect(
-            await box.outcome(for: id) == .pasted(EditorOutbox.Receipt(boardName: "Casa", pastedAt: moment)),
+            box.outcome(for: id) == .pasted(EditorOutbox.Receipt(boardName: "Casa", pastedAt: moment)),
             "o recibo do colar vale mais que o cancelamento")
 
-        await box.remove(id)
+        box.remove(id)
         #expect(!FileManager.default.fileExists(atPath: box.folder(for: id).path(percentEncoded: false)), "a pasta sai depois do recibo")
         try box.markDone(id, boardName: "Casa")
         let folder = box.folder(for: id).path(percentEncoded: false)
@@ -67,7 +67,7 @@ struct EditorOutboxTests {
         document.text = "Oi"
         let id = try await box.send(document)
         try box.markCancelled(id)
-        #expect(await box.outcome(for: id) == .cancelled)
+        #expect(box.outcome(for: id) == .cancelled)
         #expect(box.receipt(for: id) == nil)
     }
 
