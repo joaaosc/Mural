@@ -45,7 +45,7 @@ extension BoardWindowSession {
         }
         var changed = false
         for (index, (id, read)) in items.enumerated() {
-            let lookup = calendar.lookup(read)
+            let lookup = await calendar.lookup(read)
             guard !isClosed, presentationEpoch == epoch else { return }
             // Só vale se o cartão ainda é o que foi consultado (a passagem cede a linha principal entre lotes).
             if model.item(id: id)?.appLink?.event == read {

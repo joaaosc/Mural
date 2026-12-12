@@ -86,9 +86,9 @@ struct ReminderPickerTests {
 @Suite("Leitura da folha de Lembretes")
 @MainActor
 struct ReminderPickerLoaderTests {
-    private func makeLoader(_ fake: FakeReminders, list: String = "casa") -> ReminderPickerLoader {
+    private func makeLoader(_ fake: FakeReminders, list: String = "casa") async -> ReminderPickerLoader {
         let loader = ReminderPickerLoader(provider: fake)
-        loader.refreshLists()
+        await loader.refreshLists()
         loader.selectedListID = list
         return loader
     }
@@ -97,7 +97,7 @@ struct ReminderPickerLoaderTests {
     func lateReadOfPreviousListIsDiscarded() async {
         let fake = FakeReminders()
         fake.readDelays["casa"] = .milliseconds(250)
-        let loader = makeLoader(fake)
+        let loader = await makeLoader(fake)
         let slow = Task { await loader.load() }
         await Task.yield()
         loader.selectedListID = "trabalho"
@@ -111,7 +111,7 @@ struct ReminderPickerLoaderTests {
     func outOfOrderReloads() async {
         let fake = FakeReminders()
         fake.readDelays["casa"] = .milliseconds(250)
-        let loader = makeLoader(fake)
+        let loader = await makeLoader(fake)
         let old = Task { await loader.load() }
         // A leitura lenta já viu os dois lembretes; a rápida vê só um.
         await Task.yield()
@@ -125,7 +125,7 @@ struct ReminderPickerLoaderTests {
     @Test("marcado que sumiu da lista relida sai da marcação; marcado de outra lista fica")
     func chosenIsPruned() async {
         let fake = FakeReminders()
-        let loader = makeLoader(fake)
+        let loader = await makeLoader(fake)
         await loader.load()
         loader.chosen = loader.loaded
         loader.chosen.append(ReminderSnapshot(identifier: "trab-1", title: "Enviar relatório", listTitle: "Trabalho"))
@@ -137,7 +137,7 @@ struct ReminderPickerLoaderTests {
     @Test("falha com a lista cheia mantém a lista e avisa; trocar de lista com falha não deixa a outra lista")
     func failureKeepsOrClears() async {
         let fake = FakeReminders()
-        let loader = makeLoader(fake)
+        let loader = await makeLoader(fake)
         await loader.load()
         fake.failsToRead = true
         await loader.load()
@@ -153,7 +153,7 @@ struct ReminderPickerLoaderTests {
     func resetClearsFailure() async {
         let fake = FakeReminders()
         fake.failsToRead = true
-        let loader = makeLoader(fake)
+        let loader = await makeLoader(fake)
         await loader.load()
         #expect(loader.loadFailed)
         loader.reset()

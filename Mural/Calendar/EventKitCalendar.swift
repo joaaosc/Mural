@@ -47,8 +47,34 @@ final class EventKitCalendar: CalendarProviding {
         return access
     }
 
-    func upcomingEvents(days: Int, calendarID: String?) -> [CalendarEvent] {
+    private let queries = CalendarQueries()
+
+    func upcomingEvents(days: Int, calendarID: String?) async -> [CalendarEvent] {
         guard access == .granted else { return [] }
+        return await queries.upcomingEvents(days: days, calendarID: calendarID)
+    }
+
+    func calendars() async -> [CalendarSummary] {
+        guard access == .granted else { return [] }
+        return await queries.calendars()
+    }
+
+    func lookup(_ info: EventInfo) async -> EventLookup {
+        guard access == .granted else { return .unavailable }
+        return await queries.lookup(info)
+    }
+
+    func openNativeApp() {
+        if !AppleAppCatalog.openApp(bundleID: AppleApp.calendar.bundleID) {
+            NSWorkspace.shared.open(URL(fileURLWithPath: "/System/Applications/Calendar.app"))
+        }
+    }
+}
+
+private actor CalendarQueries {
+    private lazy var store = EKEventStore()
+
+    func upcomingEvents(days: Int, calendarID: String?) -> [CalendarEvent] {
         let start = Calendar.current.startOfDay(for: .now)
         guard let end = Calendar.current.date(byAdding: .day, value: days, to: start) else { return [] }
         // Calendário que sumiu (id desconhecido): lista vazia, nunca "todos".
@@ -64,7 +90,6 @@ final class EventKitCalendar: CalendarProviding {
     }
 
     func calendars() -> [CalendarSummary] {
-        guard access == .granted else { return [] }
         return store.calendars(for: .event).map {
             CalendarSummary(
                 id: $0.calendarIdentifier, title: $0.title, colorHex: EventKitReminders.hex($0.cgColor), sourceTitle: $0.source?.title)
@@ -73,7 +98,7 @@ final class EventKitCalendar: CalendarProviding {
 
     func lookup(_ info: EventInfo) -> EventLookup {
         // Evento importado de pacote não tem identificador: procurar com texto vazio seria um tiro no escuro.
-        guard !info.identifier.isEmpty, access == .granted else { return .unavailable }
+        guard !info.identifier.isEmpty else { return .unavailable }
         guard let event = findEvent(info) else { return .missing }
         guard event.hasRecurrenceRules else { return .found(Self.info(of: event), title: event.title ?? "") }
         // Repetido: o identificador vale para todas as ocorrências e a busca devolve a primeira. Procura a ocorrência do cartão
@@ -84,12 +109,6 @@ final class EventKitCalendar: CalendarProviding {
         let candidates = store.events(matching: predicate)
             .filter { $0.calendarItemIdentifier == event.calendarItemIdentifier }.map(Self.calendarEvent(of:))
         return CalendarEventMatching.closest(to: info, in: candidates).map { .found($0.info, title: $0.title) } ?? .missing
-    }
-
-    func openNativeApp() {
-        if !AppleAppCatalog.openApp(bundleID: AppleApp.calendar.bundleID) {
-            NSWorkspace.shared.open(URL(fileURLWithPath: "/System/Applications/Calendar.app"))
-        }
     }
 
     // MARK: Apoio

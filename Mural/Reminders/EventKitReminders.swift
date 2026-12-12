@@ -50,41 +50,26 @@ final class EventKitReminders: RemindersProviding {
         return access
     }
 
-    func lists() -> [ReminderList] {
+    private let queries = ReminderQueries()
+
+    func lists() async -> [ReminderList] {
         guard access == .granted else { return [] }
-        return store.calendars(for: .reminder).map {
-            ReminderList(id: $0.calendarIdentifier, title: $0.title, colorHex: Self.hex($0.cgColor))
-        }
+        return await queries.lists()
     }
 
     func reminders(inList listID: String, includingCompleted: Bool) async throws -> [ReminderSnapshot] {
         guard access == .granted else { return [] }
-        guard let calendar = store.calendar(withIdentifier: listID) else { throw ReminderNotFound() }
-        let predicate = store.predicateForReminders(in: [calendar])
-        let store = self.store
-        let fetched: [ReminderSnapshot]? = await withCheckedContinuation { continuation in
-            // O EventKit chama a closure numa fila de fundo: nada isolado ao Main Actor aqui.
-            store.fetchReminders(matching: predicate) { @Sendable reminders in
-                continuation.resume(returning: reminders?.map { Self.snapshot(of: $0) })
-            }
-        }
-        // `nil` é leitura que falhou; sem lembretes o EventKit devolve lista vazia.
-        guard let all = fetched else { throw ReminderNotFound() }
-        return includingCompleted ? all : all.filter { !$0.isCompleted }
+        return try await queries.reminders(inList: listID, includingCompleted: includingCompleted)
     }
 
     func lookup(_ snapshot: ReminderSnapshot) async -> ReminderLookup {
-        // Lembrete importado não tem identificador: procurar com texto vazio no EventKit seria um tiro no escuro.
         guard !snapshot.isDetached, access == .granted else { return .unavailable }
-        guard let reminder = findReminder(snapshot) else { return .missing }
-        return .found(Self.snapshot(of: reminder))
+        return await queries.lookup(snapshot)
     }
 
     func setCompleted(_ completed: Bool, for snapshot: ReminderSnapshot) async throws -> ReminderSnapshot {
-        guard !snapshot.isDetached, access == .granted, let reminder = findReminder(snapshot) else { throw ReminderNotFound() }
-        reminder.isCompleted = completed
-        try store.save(reminder, commit: true)
-        return Self.snapshot(of: reminder)
+        guard !snapshot.isDetached, access == .granted else { throw ReminderNotFound() }
+        return try await queries.setCompleted(completed, for: snapshot)
     }
 
     func open(_ snapshot: ReminderSnapshot) {
@@ -101,19 +86,6 @@ final class EventKitReminders: RemindersProviding {
         if !AppleAppCatalog.openApp(bundleID: "com.apple.reminders") {
             NSWorkspace.shared.open(URL(fileURLWithPath: "/System/Applications/Reminders.app"))
         }
-    }
-
-    // MARK: Apoio
-
-    /// Procura pelo identificador local; se ele se perdeu numa sincronização completa, pelo externo.
-    private func findReminder(_ snapshot: ReminderSnapshot) -> EKReminder? {
-        if !snapshot.identifier.isEmpty, let reminder = store.calendarItem(withIdentifier: snapshot.identifier) as? EKReminder {
-            return reminder
-        }
-        if let external = snapshot.externalIdentifier {
-            return store.calendarItems(withExternalIdentifier: external).lazy.compactMap { $0 as? EKReminder }.first
-        }
-        return nil
     }
 
     /// Converte fora do Main Actor: é chamada pela fila de fundo do EventKit.
@@ -136,10 +108,61 @@ final class EventKitReminders: RemindersProviding {
     }
 
     nonisolated static func hex(_ color: CGColor?) -> String? {
-        guard let color, let srgb = color.converted(to: CGColorSpace(name: CGColorSpace.sRGB)!, intent: .defaultIntent, options: nil),
-            let c = srgb.components, c.count >= 3
+        guard let color, let space = CGColorSpace(name: CGColorSpace.sRGB),
+            let srgb = color.converted(to: space, intent: .defaultIntent, options: nil),
+            let c = srgb.components, c.count >= 3, c.prefix(3).allSatisfy(\.isFinite)
         else { return nil }
         func byte(_ v: CGFloat) -> Int { Int((min(max(v, 0), 1) * 255).rounded()) }
         return String(format: "#%02X%02X%02X", byte(c[0]), byte(c[1]), byte(c[2]))
+    }
+}
+
+private actor ReminderQueries {
+    private lazy var store = EKEventStore()
+
+    func lists() -> [ReminderList] {
+        return store.calendars(for: .reminder).map {
+            ReminderList(id: $0.calendarIdentifier, title: $0.title, colorHex: EventKitReminders.hex($0.cgColor))
+        }
+    }
+
+    func reminders(inList listID: String, includingCompleted: Bool) async throws -> [ReminderSnapshot] {
+        guard let calendar = store.calendar(withIdentifier: listID) else { throw EventKitReminders.ReminderNotFound() }
+        let predicate = store.predicateForReminders(in: [calendar])
+        let store = self.store
+        let fetched: [ReminderSnapshot]? = await withCheckedContinuation { continuation in
+            // O EventKit chama a closure numa fila de fundo: nada isolado ao Main Actor aqui.
+            store.fetchReminders(matching: predicate) { @Sendable reminders in
+                continuation.resume(returning: reminders?.map { EventKitReminders.snapshot(of: $0) })
+            }
+        }
+        // `nil` é leitura que falhou; sem lembretes o EventKit devolve lista vazia.
+        guard let all = fetched else { throw EventKitReminders.ReminderNotFound() }
+        return includingCompleted ? all : all.filter { !$0.isCompleted }
+    }
+
+    func lookup(_ snapshot: ReminderSnapshot) async -> ReminderLookup {
+        guard let reminder = findReminder(snapshot) else { return .missing }
+        return .found(EventKitReminders.snapshot(of: reminder))
+    }
+
+    func setCompleted(_ completed: Bool, for snapshot: ReminderSnapshot) async throws -> ReminderSnapshot {
+        guard let reminder = findReminder(snapshot) else { throw EventKitReminders.ReminderNotFound() }
+        reminder.isCompleted = completed
+        try store.save(reminder, commit: true)
+        return EventKitReminders.snapshot(of: reminder)
+    }
+
+    // MARK: Apoio
+
+    /// Procura pelo identificador local; se ele se perdeu numa sincronização completa, pelo externo.
+    private func findReminder(_ snapshot: ReminderSnapshot) -> EKReminder? {
+        if !snapshot.identifier.isEmpty, let reminder = store.calendarItem(withIdentifier: snapshot.identifier) as? EKReminder {
+            return reminder
+        }
+        if let external = snapshot.externalIdentifier {
+            return store.calendarItems(withExternalIdentifier: external).lazy.compactMap { $0 as? EKReminder }.first
+        }
+        return nil
     }
 }

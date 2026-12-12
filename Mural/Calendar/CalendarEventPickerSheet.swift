@@ -18,6 +18,7 @@ struct CalendarEventPickerSheet: View {
     @State private var chosen: [CalendarEvent] = []
     /// O `changeCount` do Calendário na última leitura: só uma mudança nova dispara outra.
     @State private var seenChanges: Int
+    @State private var reloadID = 0
 
     /// Id fixo da linha "Todos" (nenhum `calendarIdentifier` real tem esse valor).
     nonisolated static let allCalendars = "all"
@@ -39,6 +40,7 @@ struct CalendarEventPickerSheet: View {
     private struct ReloadKey: Equatable {
         var access: RemindersAccess
         var selection: String
+        var revision: Int
     }
 
     init(session: BoardWindowSession, folderID: UUID?, anchor: BoardPoint?) {
@@ -107,28 +109,32 @@ struct CalendarEventPickerSheet: View {
         }
         .integrationSheetSize()
         // O corte de 500 eventos vale DEPOIS do filtro: trocar de calendário relê.
-        .task(id: ReloadKey(access: access, selection: calendarSelection)) { reload() }
+        .task(id: ReloadKey(access: access, selection: calendarSelection, revision: reloadID)) { await reload() }
         // O que a pessoa criou ou mudou no app Calendário aparece com a folha aberta. As mudanças chegam em rajada: espera um instante.
         .task(id: provider.changeCount) {
             guard provider.changeCount != seenChanges else { return }
             try? await Task.sleep(for: .milliseconds(300))
             guard !Task.isCancelled else { return }
-            reload()
+            reloadID += 1
         }
         // Voltando dos Ajustes do Sistema ou do app Calendário, a permissão e os eventos podem ter mudado.
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             access = provider.access
-            reload()
+            reloadID += 1
         }
     }
 
     /// Relê eventos e calendários, mantendo a marcação e a busca; as linhas que não mudaram não são recriadas (`id` estável).
-    private func reload() {
+    private func reload() async {
         seenChanges = provider.changeCount
         access = provider.access
         guard access == .granted else { return }
-        events = provider.upcomingEvents(days: 60, calendarID: calendarID)
-        calendars = provider.calendars()
+        let selection = calendarID
+        let updated = await provider.upcomingEvents(days: 60, calendarID: selection)
+        let available = await provider.calendars()
+        guard !Task.isCancelled, selection == calendarID, provider.access == .granted else { return }
+        events = updated
+        calendars = available
         chosen = Self.pruned(chosen, keeping: events, calendarID: calendarID)
         // O calendário filtrado pode ter sido apagado no app Calendário: volta para "Todos".
         if calendarID != nil, !calendars.contains(where: { $0.id == calendarSelection }) { calendarSelection = Self.allCalendars }

@@ -74,17 +74,23 @@ final class ReminderPickerLoader {
     var chosen: [ReminderSnapshot] = []
     /// Uma por leitura: a que termina depois de outra mais nova não grava nada.
     @ObservationIgnored private var generation = 0
+    @ObservationIgnored private var listsGeneration = 0
 
     init(provider: any RemindersProviding) { self.provider = provider }
 
     /// Relê as listas; a escolhida pode ter sido apagada no app Lembretes.
-    func refreshLists() {
-        lists = provider.lists()
+    func refreshLists() async {
+        listsGeneration += 1
+        let request = listsGeneration
+        let current = await provider.lists()
+        guard !Task.isCancelled, request == listsGeneration, provider.access == .granted else { return }
+        lists = current
         if !lists.contains(where: { $0.id == selectedListID }) { selectedListID = lists.first?.id }
     }
 
     /// Sem acesso, nada do que foi lido vale (nem o aviso de falha).
     func reset() {
+        listsGeneration += 1
         generation += 1
         lists = []
         loaded = []
@@ -196,7 +202,7 @@ struct ReminderPickerSheet: View {
                 loader.reset()
                 return
             }
-            loader.refreshLists()
+            await loader.refreshLists()
         }
         .task(id: loader.selectedListID) { await loader.load() }
         // O que a pessoa criou ou mudou no app Lembretes aparece com a folha aberta. As mudanças chegam em rajada: espera um instante.
@@ -408,7 +414,7 @@ struct ReminderPickerSheet: View {
             loader.reset()
             return
         }
-        loader.refreshLists()
+        await loader.refreshLists()
         await loader.load()
     }
 }

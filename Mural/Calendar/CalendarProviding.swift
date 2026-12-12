@@ -22,7 +22,7 @@ struct CalendarSummary: Identifiable, Hashable, Sendable {
 }
 
 /// Resultado de procurar de novo um evento já guardado num cartão.
-enum EventLookup: Equatable {
+enum EventLookup: Equatable, Sendable {
     /// O evento como está agora no Calendário. O título vai fora do `EventInfo`: o cartão tem o seu e o evento guardado não o
     /// duplica no arquivo nem no iCloud; ele só serve para o cartão acompanhar o Calendário (`BoardModel.updateCalendarEvent`).
     case found(EventInfo, title: String)
@@ -41,26 +41,22 @@ protocol CalendarProviding: AnyObject {
     func requestAccess() async -> RemindersAccess
     /// Eventos dos próximos `days` dias, em ordem de início, do calendário `calendarID` (`nil` = todos). O corte de
     /// `CalendarEventLimits.maximum` vem DEPOIS do filtro.
-    func upcomingEvents(days: Int, calendarID: String?) -> [CalendarEvent]
+    func upcomingEvents(days: Int, calendarID: String?) async -> [CalendarEvent]
     /// Calendários de eventos (só com acesso total).
-    func calendars() -> [CalendarSummary]
-    func lookup(_ info: EventInfo) -> EventLookup
+    func calendars() async -> [CalendarSummary]
+    func lookup(_ info: EventInfo) async -> EventLookup
     /// Abre o app Calendário, para a pessoa criar o evento lá (não há API pública que abra "novo evento").
     func openNativeApp()
 }
 
-extension CalendarProviding {
-    func upcomingEvents(days: Int) -> [CalendarEvent] { upcomingEvents(days: days, calendarID: nil) }
-}
-
-enum CalendarEventLimits {
+nonisolated enum CalendarEventLimits {
     static let maximum = 500
 }
 
 /// Escolhe, entre as ocorrências de um evento repetido (mesmo identificador), a que o cartão guardou: a de início mais perto do
 /// guardado, a menos de um dia. Compartilhada pela ponte real e pela falsa, para os testes cobrirem a regra. Devolve a ocorrência
 /// inteira, com o título dela: uma ocorrência editada à parte pode ter título diferente das outras.
-enum CalendarEventMatching {
+nonisolated enum CalendarEventMatching {
     static func closest(to info: EventInfo, in candidates: [CalendarEvent]) -> CalendarEvent? {
         let day: TimeInterval = 86_400
         func distance(_ other: CalendarEvent) -> TimeInterval { abs(other.info.start.timeIntervalSince(info.start)) }

@@ -87,7 +87,7 @@ struct SystemAccessPrompt: View {
 }
 
 /// Resultado de procurar de novo um lembrete já guardado num cartão.
-enum ReminderLookup: Equatable {
+enum ReminderLookup: Equatable, Sendable {
     case found(ReminderSnapshot)
     /// O lembrete não existe mais.
     case missing
@@ -102,7 +102,7 @@ protocol RemindersProviding: AnyObject {
     /// Sobe sempre que o app Lembretes muda.
     var changeCount: Int { get }
     func requestAccess() async -> RemindersAccess
-    func lists() -> [ReminderList]
+    func lists() async -> [ReminderList]
     /// Lança quando o app Lembretes não responde (lista que sumiu, leitura que falhou): lista vazia é só lista vazia.
     func reminders(inList listID: String, includingCompleted: Bool) async throws -> [ReminderSnapshot]
     func lookup(_ snapshot: ReminderSnapshot) async -> ReminderLookup
