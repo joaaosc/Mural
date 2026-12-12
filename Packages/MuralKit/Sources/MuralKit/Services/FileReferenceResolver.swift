@@ -54,7 +54,7 @@ public enum FileReferenceResolver {
         to info: FileReferenceInfo, onRefresh: (FileReferenceInfo) -> Void = { _ in }, _ body: (URL) throws -> T
     ) rethrows -> T? {
         guard let bookmark = info.bookmark else { return nil }
-        guard case (let url, isStale)? = resolvedURL(bookmark) else { return nil }
+        guard case (let url, let isStale)? = resolvedURL(bookmark) else { return nil }
         let accessing = url.startAccessingSecurityScopedResource()
         defer { if accessing { url.stopAccessingSecurityScopedResource() } }
         guard FileManager.default.fileExists(atPath: url.path) else { return nil }
