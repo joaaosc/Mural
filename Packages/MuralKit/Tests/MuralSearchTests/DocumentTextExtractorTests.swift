@@ -1,4 +1,5 @@
 import Foundation
+import MuralBook
 import Testing
 
 @testable import MuralSearch
