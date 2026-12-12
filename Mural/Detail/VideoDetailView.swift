@@ -57,18 +57,13 @@ struct VideoDetailView: View {
             let nextPlayer = AVPlayer(playerItem: item)
             player = nextPlayer
             // Espera o sistema decidir: pronto ou falho. A tarefa acaba quando a vista sai ou o endereço muda.
-            await withTaskCancellationHandler {
-                for await status in item.publisher(for: \.status).values where status != .unknown {
-                    failed = status == .failed
-                    break
-                }
-            } onCancel: {
-                Task { @MainActor in
-                    guard player === nextPlayer else { return }
-                    releasePlayer()
-                }
+            for await status in item.publisher(for: \.status).values where status != .unknown {
+                guard !Task.isCancelled, player === nextPlayer else { return }
+                failed = status == .failed
+                break
             }
         }
+        .onDisappear(perform: releasePlayer)
     }
 
     private func releasePlayer() {
