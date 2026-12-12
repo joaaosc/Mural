@@ -6,6 +6,7 @@ import MuralKit
 struct NoteMarkdownOutput: Sendable, Equatable {
     let text: String
     let images: [URL]
+    var hasUnresolvedAttachments = false
     /// Nome sanitizado da subpasta de imagens usada no Markdown e criada no disco ao exportar.
     var imagesFolderName: String = NoteMarkdownFile.imagesFolderName
 }
@@ -14,6 +15,14 @@ struct NoteMarkdownOutput: Sendable, Equatable {
 enum NoteExportFormat: Sendable {
     case markdown
     case pdf
+}
+
+nonisolated struct MarkdownAttachmentError: PortugueseLocalizedError {
+    let name: String
+
+    var errorDescription: String? {
+        String(localized: "Há um anexo indisponível em “\(name)”. Verifique a nota e tente novamente.")
+    }
 }
 
 enum NoteMarkdownFile {
@@ -48,9 +57,7 @@ enum NoteMarkdownFile {
                 return embedded.contains(snapshot) ? NoteMarkdownCards.line(for: card, title: title) : nil
             },
             imagePath: { name in
-                guard includingImages, let url = model.noteImageURL(named: name),
-                    FileManager.default.fileExists(atPath: url.path)
-                else { return nil }
+                guard includingImages, let url = model.noteImageURL(named: name) else { return nil }
                 if !images.contains(url) { images.append(url) }
                 return "\(folderName)/\(name)"
             })
@@ -61,23 +68,15 @@ enum NoteMarkdownFile {
     /// `<imagesFolderName>/`. Qualquer falha apaga o que foi criado.
     /// - Returns: o arquivo ou a pasta; quem recebe apaga a pasta que o contém (`MuralExport-<uuid>`).
     nonisolated static func write(_ output: NoteMarkdownOutput, name: String) throws -> URL {
+        if !output.images.isEmpty { return try writeFolder([(name, output)], name: name) }
+        guard !output.hasUnresolvedAttachments else { throw MarkdownAttachmentError(name: name) }
         let fileManager = FileManager.default
         let container = fileManager.temporaryDirectory.appendingPathComponent("MuralExport-\(UUID().uuidString)", isDirectory: true)
         do {
             try fileManager.createDirectory(at: container, withIntermediateDirectories: true)
-            if output.images.isEmpty {
-                let file = container.appendingPathComponent("\(name).md", isDirectory: false)
-                try Data(output.text.utf8).write(to: file, options: .atomic)
-                return file
-            }
-            let folder = container.appendingPathComponent(name, isDirectory: true)
-            let imagesFolder = folder.appendingPathComponent(output.imagesFolderName, isDirectory: true)
-            try fileManager.createDirectory(at: imagesFolder, withIntermediateDirectories: true)
-            try Data(output.text.utf8).write(to: folder.appendingPathComponent("\(name).md"), options: .atomic)
-            for image in output.images {
-                try fileManager.copyItem(at: image, to: imagesFolder.appendingPathComponent(image.lastPathComponent))
-            }
-            return folder
+            let file = container.appendingPathComponent("\(BoardName.sanitized(name)).md", isDirectory: false)
+            try Data(output.text.utf8).write(to: file, options: .atomic)
+            return file
         } catch {
             try? fileManager.removeItem(at: container)
             throw error
@@ -96,19 +95,26 @@ enum NoteMarkdownFile {
         let fileManager = FileManager.default
         let container = directory.appendingPathComponent("MuralExport-\(UUID().uuidString)", isDirectory: true)
         do {
-            let folder = container.appendingPathComponent(name, isDirectory: true)
+            let folder = container.appendingPathComponent(BoardName.sanitized(name), isDirectory: true)
             try fileManager.createDirectory(at: folder, withIntermediateDirectories: true)
             var usedNames: Set<String> = []
-            var copiedImages: Set<String> = []
+            var copiedImages: [URL: URL] = [:]
             for note in notes {
-                let fileName = uniqueName(note.name, among: &usedNames)
+                try Task.checkCancellation()
+                guard !note.output.hasUnresolvedAttachments else { throw MarkdownAttachmentError(name: note.name) }
+                let fileName = uniqueName(BoardName.sanitized(note.name), among: &usedNames)
                 try Data(note.output.text.utf8).write(to: folder.appendingPathComponent("\(fileName).md"), options: .atomic)
                 let folderName = note.output.imagesFolderName
+                guard folderName == BoardName.sanitized(folderName) else { throw CocoaError(.fileWriteInvalidFileName) }
                 let imagesFolder = folder.appendingPathComponent(folderName, isDirectory: true)
-                for image in note.output.images
-                where copiedImages.insert("\(folderName)/\(image.lastPathComponent)").inserted {
+                for image in note.output.images {
+                    let destination = imagesFolder.appendingPathComponent(image.lastPathComponent)
+                    if copiedImages[destination] == image { continue }
+                    guard copiedImages[destination] == nil, isAvailable(image) else { throw MarkdownAttachmentError(name: note.name) }
                     try fileManager.createDirectory(at: imagesFolder, withIntermediateDirectories: true)
-                    try fileManager.copyItem(at: image, to: imagesFolder.appendingPathComponent(image.lastPathComponent))
+                    try fileManager.copyItem(at: image, to: destination)
+                    guard isAvailable(destination) else { throw MarkdownAttachmentError(name: note.name) }
+                    copiedImages[destination] = image
                 }
             }
             return folder
@@ -116,6 +122,11 @@ enum NoteMarkdownFile {
             try? fileManager.removeItem(at: container)
             throw error
         }
+    }
+
+    nonisolated static func isAvailable(_ image: URL) -> Bool {
+        guard let attributes = try? FileManager.default.attributesOfItem(atPath: image.path) else { return false }
+        return attributes[.type] as? FileAttributeType == .typeRegular && ((attributes[.size] as? NSNumber)?.intValue ?? 0) > 0
     }
 
     /// `name`, ou `name 2`, `name 3`… se ele (sem diferenciar maiúsculas nem a forma do acento) já foi usado; registra o escolhido.

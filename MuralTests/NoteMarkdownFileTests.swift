@@ -353,4 +353,54 @@ struct NoteMarkdownFileTests {
         #expect(session.canExportNote(id))
         await session.handleWindowWillClose()
     }
+
+    @Test("foto já ausente ao converter não vira uma exportação silenciosamente incompleta")
+    func missingBeforeConversion() async throws {
+        let directory = try makeDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let (model, note) = try makeFixture(in: directory, withPhoto: true)
+        let url = try #require(model.noteImageURL(named: photo))
+        try FileManager.default.removeItem(at: url)
+        let result = await NoteMarkdownFile.output(for: note, model: model, music: FakeMusic(arguments: []), includingImages: true)
+        #expect(result.images == [url])
+        #expect(result.text.contains("![Foto](imagens/\(photo))"))
+        let error = #expect(throws: MarkdownAttachmentError.self) { try NoteMarkdownFile.write(result, name: "Ausente") }
+        #expect(error?.name == "Ausente")
+    }
+
+    @Test("nem pasta, nem arquivo vazio, nem link simbólico podem substituir a foto")
+    func invalidPhotoFiles() throws {
+        let directory = try makeDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let empty = directory.appendingPathComponent("vazio.png")
+        try Data().write(to: empty)
+        let target = directory.appendingPathComponent(photo)
+        try Data([42]).write(to: target)
+        let link = directory.appendingPathComponent("link.png")
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: target)
+        for image in [empty, link, directory] {
+            let output = NoteMarkdownOutput(text: "Foto", images: [image])
+            #expect(throws: MarkdownAttachmentError.self) { try NoteMarkdownFile.write(output, name: "Nota") }
+        }
+    }
+
+    @Test("notas com títulos Unicode equivalentes e imagens distintas de mesmo nome não se sobrescrevem")
+    func normalizedNamesAndDuplicateImages() throws {
+        let directory = try makeDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let first = directory.appendingPathComponent(photo)
+        let other = directory.appendingPathComponent("origem", isDirectory: true)
+        try FileManager.default.createDirectory(at: other, withIntermediateDirectories: true)
+        let second = other.appendingPathComponent(photo)
+        try Data([1]).write(to: first)
+        try Data([2]).write(to: second)
+        let a = NoteMarkdownOutput(text: "Um", images: [first])
+        let b = NoteMarkdownOutput(text: "Dois", images: [second])
+        #expect(throws: MarkdownAttachmentError.self) {
+            try NoteMarkdownFile.writeFolder([("Café", a), ("Cafe\u{301}", b)], name: "Notas", in: directory)
+        }
+        let folder = try NoteMarkdownFile.writeFolder([("Café", a), ("Cafe\u{301}", a)], name: "../Notas", in: directory)
+        #expect(folder.lastPathComponent == "-Notas")
+        #expect(try Data(contentsOf: folder.appendingPathComponent("Café 2.md")) == Data("Um".utf8))
+    }
 }
