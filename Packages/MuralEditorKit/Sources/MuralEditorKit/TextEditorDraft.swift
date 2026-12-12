@@ -277,6 +277,7 @@ nonisolated public struct TextEditorDraft: Codable, Equatable, Sendable {
         guard let file = plainFile(named: fileName, in: folder), file.size <= maximumBytes, let data = try? Data(contentsOf: file.url)
         else { throw Failure.unreadable }
         guard let draft = try? JSONDecoder().decode(TextEditorDraft.self, from: data) else { throw Failure.unreadable }
+        guard draft.version >= 1 else { throw Failure.unreadable }
         guard draft.version <= currentVersion else { throw Failure.newerVersion(draft.version) }
         guard draft.images.count <= maximumImageCount else { throw Failure.tooManyImages(draft.images.count) }
         for key in draft.embeds.keys where UUID(uuidString: key) == nil { throw Failure.invalidAttachment(key) }
@@ -374,7 +375,8 @@ nonisolated public struct TextEditorDraft: Codable, Equatable, Sendable {
 
     /// Só um nome, sem pasta nem volta (`..`), e não escondido.
     static func isPlainFileName(_ name: String) -> Bool {
-        !name.isEmpty && !name.contains("/") && !name.contains("\\") && !name.hasPrefix(".") && name.count <= 255
+        !name.isEmpty && !name.contains("/") && !name.contains("\\") && !name.contains(":") && !name.hasPrefix(".")
+            && name.utf8.count <= 255
     }
 
     /// O arquivo comum com esse nome na pasta e o tamanho dele; `nil` se o nome não é simples, se falta, se está vazio ou se não é um

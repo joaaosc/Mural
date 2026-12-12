@@ -114,6 +114,11 @@ struct TextEditorDraftTests {
         try save(newer)
         #expect(throws: TextEditorDraft.Failure.newerVersion(newer.version)) { try TextEditorDraft.read(from: place) }
 
+        var unsupported = TextEditorDraft(text: "Oi")
+        unsupported.version = 0
+        try save(unsupported)
+        #expect(throws: TextEditorDraft.Failure.unreadable) { try TextEditorDraft.read(from: place) }
+
         let token = UUID().uuidString
         try save(TextEditorDraft(text: "Oi", images: [token: .init(fileName: "../fora.png", needsPNGConversion: false)]))
         #expect(throws: TextEditorDraft.Failure.invalidAttachment(token)) { try TextEditorDraft.read(from: place) }
@@ -139,8 +144,23 @@ struct TextEditorDraftTests {
         #expect(TextEditorDraft.isPlainFileName("abc.png"))
         #expect(!TextEditorDraft.isPlainFileName(""))
         #expect(!TextEditorDraft.isPlainFileName("a/b.png"))
+        #expect(!TextEditorDraft.isPlainFileName("a:b.png"))
+        #expect(!TextEditorDraft.isPlainFileName(String(repeating: "a", count: 256)))
         #expect(!TextEditorDraft.isPlainFileName(".escondido"))
         #expect(!TextEditorDraft.isPlainFileName(".."))
+    }
+
+    @Test("O seletor lê arquivos dentro do limite e recusa fotos grandes antes da carga")
+    func pickedPhotoLimit() throws {
+        let place = try folder()
+        defer { try? FileManager.default.removeItem(at: place) }
+        let photo = place.appending(path: "teste.png")
+        let bytes = png()
+        try bytes.write(to: photo)
+        #expect(try BoundedPickedPhoto.read(photo).data == bytes)
+        let large = place.appending(path: "grande.png")
+        try sparseFile(at: large, bytes: TextEditorDraft.maximumImageBytes + 1)
+        #expect(throws: BoundedPickedPhoto.Failure.tooLarge) { try BoundedPickedPhoto.read(large) }
     }
 
     // MARK: Tetos, links e cópias
