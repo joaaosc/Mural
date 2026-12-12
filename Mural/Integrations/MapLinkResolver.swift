@@ -60,6 +60,9 @@ struct MapLinkResolver: Sendable {
     @MainActor
     static func shouldAttempt(itemID: UUID, now: Date = Date()) -> Bool {
         if let last = lastAttempts[itemID], now.timeIntervalSince(last) < retryInterval { return false }
+        if lastAttempts.count >= 256 {
+            lastAttempts = lastAttempts.filter { now.timeIntervalSince($0.value) < retryInterval }
+        }
         lastAttempts[itemID] = now
         return true
     }
@@ -203,15 +206,19 @@ enum MapKitLookup {
     static func item(identifier: String) async -> MapResolveResult {
         guard let id = MKMapItem.Identifier(rawValue: identifier) else { return .notFound }
         let request = MKMapItemRequest(mapItemIdentifier: id)
-        return await withCheckedContinuation { continuation in
-            request.getMapItem { item, error in continuation.resume(returning: result(item.map { [$0] }, error)) }
+        do {
+            return result([try await request.mapItem], nil)
+        } catch {
+            return result(nil, error)
         }
     }
 
     static func geocode(_ address: String) async -> MapResolveResult {
         guard let request = MKGeocodingRequest(addressString: address) else { return .notFound }
-        return await withCheckedContinuation { continuation in
-            request.getMapItems { items, error in continuation.resume(returning: result(items, error)) }
+        do {
+            return result(try await request.mapItems, nil)
+        } catch {
+            return result(nil, error)
         }
     }
 

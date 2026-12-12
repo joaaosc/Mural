@@ -157,11 +157,11 @@ final class PlaceSearchModel {
             resolveTask = nil
             return
         }
-        resolveTask = Task { [provider, resolveDelay] in
+        resolveTask = Task { [weak self, provider, resolveDelay] in
             try? await Task.sleep(for: resolveDelay)
             guard !Task.isCancelled else { return }
             let result = await provider.resolve(suggestion)
-            guard !Task.isCancelled, selectedID == suggestion.id else { return }
+            guard let self, !Task.isCancelled, selectedID == suggestion.id else { return }
             switch result {
             case .success(let info): place = info
             case .failure(let failure):
@@ -173,6 +173,8 @@ final class PlaceSearchModel {
             }
         }
     }
+
+    isolated deinit { resolveTask?.cancel() }
 
     private static func makeProvider(mode: Mode) -> any PlaceSearchProviding {
         LaunchConfiguration.isUITesting ? FakePlaceSearch(mode: mode) : MapKitPlaceSearch(mode: mode)
@@ -264,14 +266,14 @@ final class MapKitPlaceSearch: NSObject, PlaceSearchProviding {
         guard !Task.isCancelled else { return .failure(.failed) }
         let box = SearchBox(MKLocalSearch(request: MKLocalSearch.Request(completion: completion)))
         return await withTaskCancellationHandler {
-            await withCheckedContinuation { continuation in
-                box.search.start { response, error in
-                    if let place = response?.mapItems.first.flatMap({ MapKitLookup.resolution(from: $0) })?.place {
-                        continuation.resume(returning: .success(place))
-                    } else {
-                        continuation.resume(returning: .failure(Self.failure(for: error)))
-                    }
+            do {
+                let response = try await box.search.start()
+                guard let place = response.mapItems.first.flatMap({ MapKitLookup.resolution(from: $0) })?.place else {
+                    return .failure(.notFound)
                 }
+                return .success(place)
+            } catch {
+                return .failure(Self.failure(for: error))
             }
         } onCancel: {
             Task { @MainActor in box.search.cancel() }

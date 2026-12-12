@@ -236,9 +236,7 @@ final class WeatherCenter {
         let load = loadImage
         let task = Task { () -> NSImage? in
             guard let data = await load(url) else { return nil }
-            // Decodifica fora do ator principal; a imagem volta embrulhada porque `NSImage` não é `Sendable`.
-            let box = await Task.detached(priority: .utility) { ImageBox(image: NSImage(data: data)) }.value
-            return box.image
+            return await Self.decodeImage(data)
         }
         imageTasks[url] = task
         let image = await task.value
@@ -247,8 +245,9 @@ final class WeatherCenter {
         return image
     }
 
-    private struct ImageBox: @unchecked Sendable {
-        var image: NSImage?
+    @concurrent
+    private nonisolated static func decodeImage(_ data: Data) async -> sending NSImage? {
+        NSImage(data: data)
     }
 
     static let markFailureBackoff: TimeInterval = 60

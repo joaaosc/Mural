@@ -134,26 +134,17 @@ final class MapSnapshotCache {
         configuration.pointOfInterestFilter = .excludingAll
         options.preferredConfiguration = configuration
         let snapshotter = SnapshotterBox(snapshotter: MKMapSnapshotter(options: options))
-        let result: ImageBox = await withTaskCancellationHandler {
-            await withCheckedContinuation { continuation in
-                snapshotter.snapshotter.start { snapshot, _ in
-                    continuation.resume(returning: ImageBox(image: snapshot.map { withPin($0.image, scale: key.scale) }))
-                }
-            }
+        return await withTaskCancellationHandler {
+            guard !Task.isCancelled, let snapshot = try? await snapshotter.snapshotter.start() else { return nil }
+            return withPin(snapshot.image, scale: key.scale)
         } onCancel: {
             Task { @MainActor in snapshotter.snapshotter.cancel() }
         }
-        return result.image
     }
 
-    /// A imagem sai do callback do MapKit (que roda no ator principal) e volta a ele logo em seguida.
-    private struct ImageBox: @unchecked Sendable {
-        var image: NSImage?
-    }
-
-    /// O `MKMapSnapshotter` só é tocado no ator principal (iniciar e cancelar).
-    private struct SnapshotterBox: @unchecked Sendable {
-        var snapshotter: MKMapSnapshotter
+    @MainActor private final class SnapshotterBox {
+        let snapshotter: MKMapSnapshotter
+        init(snapshotter: MKMapSnapshotter) { self.snapshotter = snapshotter }
     }
 
     /// O pino vermelho com a ponta no centro da imagem (o centro é o ponto pedido). Rasteriza UMA vez, numa imagem de bitmap na

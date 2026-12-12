@@ -25,7 +25,7 @@ actor ScriptingShortcutsLibrary {
         // Teto de 12 s para terminar de abrir.
         var waited = 0
         while !target.isFinishedLaunching, waited < 120 {
-            try? await Task.sleep(for: .milliseconds(100))
+            do { try await Task.sleep(for: .milliseconds(100)) } catch { return false }
             waited += 1
         }
         return target.isFinishedLaunching
