@@ -150,15 +150,7 @@ final class CardMoments {
     }
 
     /// O momento acabou: os cartões saem da lista e a caixa deles é esquecida (menos a de quem voltou com outro momento).
-    func finishDeparture(of ids: [UUID]) {
-        finishDeparture(of: ids, serials: nil)
-    }
-
-    func finishDeparture(of ids: [UUID], serials: [UUID: Int]) {
-        finishDeparture(of: ids, serials: Optional(serials))
-    }
-
-    private func finishDeparture(of ids: [UUID], serials: [UUID: Int]?) {
+    func finishDeparture(of ids: [UUID], serials: [UUID: Int]? = nil) {
         for id in ids where serials?[id] == nil || slots[id]?.moment?.serial == serials?[id] {
             guard departing.removeValue(forKey: id) != nil else { continue }
             if slots[id]?.moment?.kind == .dissolve { slots[id] = nil }
