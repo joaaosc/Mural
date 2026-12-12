@@ -149,8 +149,7 @@ struct BoardShareExporter {
             guard Self.hasContent(temporary) else { throw BoardLibraryError.videoLocationNotRemoved(title) }
             // O filtro de compartilhamento pode deixar passar caixas de localização de alguns contêineres (MP4, M4V): confere relendo.
             guard try await !Self.hasLocationMetadata(temporary) else { throw BoardLibraryError.videoLocationNotRemoved(title) }
-            try FileManager.default.removeItem(at: url)
-            try FileManager.default.moveItem(at: temporary, to: url)
+            _ = try FileManager.default.replaceItemAt(url, withItemAt: temporary)
         } catch {
             throw BoardLibraryError.videoLocationNotRemoved(title)
         }
@@ -158,7 +157,8 @@ struct BoardShareExporter {
 
     /// A implementação de verdade: exportação sem recompressão e sem os metadados que não devem ser compartilhados.
     static func sanitizeVideoForSharing(source: URL, destination: URL, fileType: AVFileType) async throws {
-        let asset = AVURLAsset(url: source)
+        let asset = AVURLAsset(
+            url: source, options: [AVURLAssetReferenceRestrictionsKey: AVAssetReferenceRestrictions.forbidAll.rawValue])
         guard let session = AVAssetExportSession(asset: asset, presetName: AVAssetExportPresetPassthrough),
             session.supportedFileTypes.contains(fileType)
         else { throw CocoaError(.fileWriteUnsupportedScheme) }
@@ -351,8 +351,7 @@ enum ImagePrivacyScrubber {
             return acceptsIdentifiers ? !hasGPS(in: result) : !hasLeftovers(in: result, includeLocation: includeLocation)
         }
         func install() throws {
-            try FileManager.default.removeItem(at: url)
-            try FileManager.default.moveItem(at: temporary, to: url)
+            _ = try FileManager.default.replaceItemAt(url, withItemAt: temporary)
         }
 
         if allowsLosslessCopy, copyLosslessly(source, type: type, to: temporary, includeLocation: includeLocation), isClean(temporary) {

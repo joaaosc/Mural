@@ -149,18 +149,25 @@ public struct ItemImporter: Sendable {
         parentID: UUID? = nil
     ) throws -> BoardItem {
         guard fileManager.fileExists(atPath: source.path) else { throw ImportError.fileNotFound(source) }
+        let resolvedSource = source.standardizedFileURL.resolvingSymlinksInPath()
         guard let type = UTType(identifier: contentTypeIdentifier, allowUndeclared: false),
             let kind = ContentClassifier.kind(for: type),
             let fileExtension = ContentClassifier.preferredFileExtension(for: type)
         else { throw ImportError.unsupportedType(contentTypeIdentifier) }
-        if kind == .book { return try importBook(at: source, title: title, parentID: parentID) }
+        if kind == .book { return try importBook(at: resolvedSource, title: title, parentID: parentID) }
+        let resolved = try Self.regularFileURL(for: resolvedSource)
+        if kind == .text {
+            var item = try importText(Self.readText(at: resolved), parentID: parentID)
+            item.title = title ?? source.deletingPathExtension().lastPathComponent
+            return item
+        }
 
         let id = UUID()
         let fileName = "\(id.uuidString).\(fileExtension.lowercased())"
         try fileManager.createDirectory(at: itemsDirectory, withIntermediateDirectories: true)
         let destination = itemsDirectory.appendingPathComponent(fileName)
         do {
-            try fileManager.copyItem(at: source, to: destination)
+            try fileManager.copyItem(at: resolved, to: destination)
         } catch {
             try? fileManager.removeItem(at: destination)
             throw error
@@ -205,12 +212,18 @@ public struct ItemImporter: Sendable {
         guard ContentClassifier.kind(forFileAt: url) == .image else { throw ImportError.unsupportedType(url.pathExtension) }
         // Antes de copiar, como em `importFile(at:)`: pasta (ou atalho para pasta) com nome de imagem seria copiada inteira para
         // `Items/` e só depois recusada pela leitura. Atalho quebrado já cai no `fileNotFound` acima (`fileExists` segue o atalho).
-        let resolved = url.standardizedFileURL.resolvingSymlinksInPath()
-        let isDirectory = (try? resolved.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true
-        guard !isDirectory else { throw ImportError.unsupportedType(url.pathExtension) }
+        let resolved = try Self.regularFileURL(for: url)
         let (fileName, destination) = try noteImageDestination(fileExtension: url.pathExtension)
         try fileManager.copyItem(at: resolved, to: destination)
         return try readAttachment(fileName: fileName, at: destination, extension: url.pathExtension)
+    }
+
+    private static func regularFileURL(for source: URL) throws -> URL {
+        let resolved = source.standardizedFileURL.resolvingSymlinksInPath()
+        guard (try? resolved.resourceValues(forKeys: [.isRegularFileKey]))?.isRegularFile == true else {
+            throw ImportError.unsupportedType(source.pathExtension)
+        }
+        return resolved
     }
 
     private func noteImageDestination(fileExtension: String) throws -> (name: String, url: URL) {

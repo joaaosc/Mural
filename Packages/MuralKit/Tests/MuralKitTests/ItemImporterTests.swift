@@ -95,6 +95,22 @@ struct ItemImporterTests {
         #expect(item.fileName == nil)
     }
 
+    @Test("Tipo explícito de texto guarda o conteúdo no cartão e não em Items/")
+    func importsExplicitTextFile() throws {
+        let importer = makeImporter()
+        let source = importer.itemsDirectory.deletingLastPathComponent().appendingPathComponent("rascunho.dat")
+        try FileManager.default.createDirectory(at: source.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let contents = String(repeating: "Texto importado. ", count: 20)
+        try contents.write(to: source, atomically: true, encoding: .utf8)
+
+        let item = try importer.importFile(at: source, contentTypeIdentifier: UTType.plainText.identifier)
+
+        #expect(item.kind == .text)
+        #expect(item.text == contents)
+        #expect(item.fileName == nil)
+        #expect((try? FileManager.default.contentsOfDirectory(atPath: importer.itemsDirectory.path)) == nil)
+    }
+
     @Test("Texto colado vira post-it ou lista conforme o conteúdo")
     func importsPastedText() throws {
         let importer = makeImporter()
