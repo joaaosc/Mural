@@ -30393,7 +30393,7 @@
       }
     },
     "Mural" : {
-      "comment" : "Nome de recuo quando o título de um mural importado não está disponível\nNome de recuo quando o título do mural não está disponível ao compartilhar\nNome de reserva de um mural quando o nome dele não pôde ser lido; «mural» é o quadro de cartões\nNome padrão do mural quando não há título disponível\nTítulo provisório da janela até o mural carregar; «mural» é o quadro de cartões",
+      "comment" : "Nome de recuo quando o título de um mural importado não está disponível\nNome de recuo quando o título do mural não está disponível ao compartilhar\nNome de reserva de um mural quando o nome dele não pôde ser lido; «mural» é o quadro de cartões\nNome padrão do mural quando não há título disponível\nSubstantivo de um quadro no app; usado nos murais de teste da galeria\nTítulo provisório da janela até o mural carregar; «mural» é o quadro de cartões",
       "localizations" : {
         "de" : {
           "stringUnit" : {
