@@ -66,8 +66,12 @@ final class InkColorPanel: NSObject {
     /// mudando a cor de algo que ninguém vê.
     func detach(from ink: InkToolbox) {
         guard self.ink === ink else { return }
-        if NSColorPanel.sharedColorPanelExists { NSColorPanel.shared.close() }
+        flushPendingRecent()
         self.ink = nil
+        guard ownsPanelTarget, NSColorPanel.sharedColorPanelExists else { return }
+        let panel = NSColorPanel.shared
+        releasePanel(panel)
+        if panel.isVisible { panel.close() }
     }
 
     @objc private func colorChanged(_ sender: NSColorPanel) {
@@ -87,7 +91,10 @@ final class InkColorPanel: NSObject {
 
     @objc private func panelWillClose(_ notification: Notification) {
         flushPendingRecent()
-        let panel = NSColorPanel.shared
+        releasePanel(NSColorPanel.shared)
+    }
+
+    private func releasePanel(_ panel: NSColorPanel) {
         // Só solta se a ligação ainda for desta classe: outro código pode ter apontado o painel para si.
         if ownsPanelTarget {
             panel.setTarget(nil)
