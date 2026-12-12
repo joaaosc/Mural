@@ -35950,7 +35950,7 @@
         }
       }
     },
-    "O atalho, o botão da barra da janela, o menu Janela e o ícone na Dock abrem sempre o painel; só o clique no ícone da barra de menus segue a escolha acima." : {
+    "O atalho, o botão da barra da janela, o menu Janela e o ícone no Dock abrem sempre o painel; só o clique no ícone da barra de menus segue a escolha acima." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -44830,7 +44830,7 @@
         }
       }
     },
-    "Sem o ícone e sem um atalho valendo, restam o botão da janela, o menu Janela e a Dock." : {
+    "Sem o ícone e sem um atalho valendo, restam o botão da janela, o menu Janela e o Dock." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
