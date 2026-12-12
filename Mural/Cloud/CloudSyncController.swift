@@ -182,6 +182,10 @@ final class CloudSyncController {
 
     isolated deinit {
         accountTask?.cancel()
+        startTask?.cancel()
+        shareChain?.cancel()
+        refreshTask?.cancel()
+        for task in sendTasks.values { task.cancel() }
     }
 
     // MARK: Ligar

@@ -67,6 +67,8 @@ public actor CloudKitSyncEngine: CKSyncEngineDelegate {
     /// `State.add(pendingRecordZoneChanges:)` que ele agenda um envio quando não há outro agendado; nenhuma garante um envio novo
     /// para a pendência que já estava na fila e não mudou (`add(_:)` não a repete), então a edição esperaria a próxima gravação.
     private var needsSendAfterBatch = false
+    private var fetchAfterAdoptionTask: Task<Void, Never>?
+    private var sendAfterBatchTask: Task<Void, Never>?
     /// O tamanho do lote agora (`CloudKitMapping.nextBatchLimit`): cai à metade a cada recusa por tamanho (`limitExceeded`), até 1,
     /// como o CloudKit pede (sem isso o motor reenviaria o mesmo lote grande sem fim), e dobra, até o máximo, a cada envio aceito.
     private var batchLimit = CloudKitSyncEngine.maximumBatchSize
@@ -80,6 +82,11 @@ public actor CloudKitSyncEngine: CKSyncEngineDelegate {
         self.scope = scope
         self.coordinator = coordinator
         self.store = store
+    }
+
+    isolated deinit {
+        fetchAfterAdoptionTask?.cancel()
+        sendAfterBatchTask?.cancel()
     }
 
     // MARK: Início
@@ -142,8 +149,13 @@ public actor CloudKitSyncEngine: CKSyncEngineDelegate {
     /// A busca completa das zonas adotadas durante um evento, pedida depois dele. A Apple pede que `handleEvent` não chame
     /// `fetchChanges`: a tarefa não é aguardada, e a espera curta a deixa começar depois que o evento termina.
     private func scheduleFetchAfterAdoption() {
-        Task { [weak self] in
-            try? await Task.sleep(for: .milliseconds(200))
+        fetchAfterAdoptionTask?.cancel()
+        fetchAfterAdoptionTask = Task { [weak self] in
+            do {
+                try await Task.sleep(for: .milliseconds(200))
+            } catch {
+                return
+            }
             do {
                 try await self?.fetchNow()
             } catch {
@@ -155,7 +167,8 @@ public actor CloudKitSyncEngine: CKSyncEngineDelegate {
     /// Pede um envio novo fora de `handleEvent`, como a Apple pede: pela documentação, `sendChanges(_:)` só volta depois de o delegado
     /// tratar os eventos do envio, então chamá-lo de dentro do evento esperaria pelo próprio evento.
     private func scheduleSendAfterBatch() {
-        Task { [weak self] in
+        sendAfterBatchTask?.cancel()
+        sendAfterBatchTask = Task { [weak self] in
             do {
                 try await self?.sendNow()
             } catch {
@@ -343,6 +356,10 @@ public actor CloudKitSyncEngine: CKSyncEngineDelegate {
     }
 
     private func forgetEverything() async {
+        fetchAfterAdoptionTask?.cancel()
+        fetchAfterAdoptionTask = nil
+        sendAfterBatchTask?.cancel()
+        sendAfterBatchTask = nil
         let boardIDs: [BoardID]
         do {
             boardIDs = try await store.boardIDs()
@@ -363,6 +380,11 @@ public actor CloudKitSyncEngine: CKSyncEngineDelegate {
             try await store.saveEngineState(Data(), for: scope)
         } catch {
             Logger.sync.error("Estado do motor não apagado: \(String(describing: error), privacy: .public)")
+        }
+        do {
+            try await store.saveDeclinedZones([], for: scope)
+        } catch {
+            Logger.sync.error("Zonas recusadas não apagadas: \(String(describing: error), privacy: .public)")
         }
     }
 
