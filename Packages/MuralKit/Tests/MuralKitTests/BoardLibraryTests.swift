@@ -356,6 +356,28 @@ struct BoardLibraryTests {
         #expect(third !== first)
     }
 
+    @Test("Promoção pela registry grava alterações pendentes antes de remover o rascunho")
+    func registryPromotionFlushesDraftBeforeRetiringSession() async throws {
+        let directory = try root()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let library = BoardLibrary(rootDirectory: directory)
+        let state = try await library.bootstrap()
+        let registry = BoardSessionRegistry(library: library)
+        let session = try await registry.open(.welcomeDraft(state.stableWelcomeID))
+        var board = await session.board
+        let item = try #require(board.items.first)
+        let expectedTitle = "Alteração aguardando gravação"
+        board.items[0].title = expectedTitle
+        try await session.update(board: board)
+
+        let promoted = try await registry.promoteWelcomeDraft(name: "Primeiro")
+        let snapshot = try #require(await library.open(promoted))
+
+        #expect(snapshot.board.items.first(where: { $0.id == item.id })?.title == expectedTitle)
+        #expect(await session.isRetired)
+        #expect(await registry.session(for: state.stableWelcomeID) == nil)
+    }
+
     @Test("Rota indisponível não cria mural vazio")
     func unavailableRouteDoesNotCreateBoard() async throws {
         let directory = try root()

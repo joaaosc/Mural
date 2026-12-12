@@ -84,7 +84,18 @@ public actor BoardSession {
 
     @discardableResult
     public func flush() async throws -> BoardRepositorySnapshot {
+        try await flush(allowRetired: false)
+    }
+
+    /// Bloqueia novas mutações e grava o último snapshot antes de remover o package da sessão.
+    func retireAndFlush() async throws -> BoardRepositorySnapshot {
         guard !isRetired else { throw BoardSessionError.retired }
+        isRetired = true
+        return try await flush(allowRetired: true)
+    }
+
+    private func flush(allowRetired: Bool) async throws -> BoardRepositorySnapshot {
+        guard allowRetired || !isRetired else { throw BoardSessionError.retired }
         guard !isFlushInProgress else { throw BoardSessionError.flushInProgress }
         guard isDirty else {
             return BoardRepositorySnapshot(manifest: manifest, board: board, workspace: workspace)

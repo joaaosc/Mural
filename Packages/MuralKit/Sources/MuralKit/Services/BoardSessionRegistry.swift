@@ -12,6 +12,8 @@ public actor BoardSessionRegistry {
     private var opening: [BoardID: Task<BoardSession, Error>] = [:]
     private var openingGeneration: [BoardID: UUID] = [:]
     private var owners: [BoardID: Int] = [:]
+    private var ownerEpoch: [BoardID: UInt64] = [:]
+    private var promotingDraftID: BoardID?
 
     public init(library: BoardLibrary) {
         self.library = library
@@ -19,6 +21,7 @@ public actor BoardSessionRegistry {
 
     public func open(_ route: BoardRoute) async throws -> BoardSession {
         let id = try Self.boardID(of: route)
+        guard promotingDraftID != id else { throw BoardLibraryError.unavailableRoute(route) }
         if let existing = sessions[id] { return existing }
         if let pending = opening[id] {
             let generation = openingGeneration[id]
@@ -64,11 +67,12 @@ public actor BoardSessionRegistry {
     /// Abre (ou reutiliza) a sessão e registra mais um dono.
     public func acquire(_ route: BoardRoute) async throws -> BoardSession {
         let id = try Self.boardID(of: route)
+        let epoch = ownerEpoch[id, default: 0]
         owners[id, default: 0] += 1
         do {
             return try await open(route)
         } catch {
-            dropOwner(of: id)
+            if ownerEpoch[id, default: 0] == epoch { dropOwner(of: id) }
             throw error
         }
     }
@@ -91,6 +95,7 @@ public actor BoardSessionRegistry {
 
     /// Remoção forçada (renomeação antiga, testes). A sessão removida é aposentada.
     public func close(_ id: BoardID) async {
+        ownerEpoch[id, default: 0] &+= 1
         owners[id] = nil
         opening[id]?.cancel()
         opening[id] = nil
@@ -109,16 +114,23 @@ public actor BoardSessionRegistry {
 
     @discardableResult
     public func promoteWelcomeDraft(name: String) async throws -> BoardRoute {
+        if let issue = BoardName.issue(in: name) { throw BoardLibraryError.invalidName(issue) }
         let state = try await library.lifecycleState()
         let draftID = state?.stableWelcomeID
-        let route = try await library.promoteWelcomeDraft(name: name)
+        guard promotingDraftID == nil else { throw BoardLibraryError.welcomeDraftTransitionInProgress }
+        if let draftID { promotingDraftID = draftID }
+        defer { if let draftID, promotingDraftID == draftID { promotingDraftID = nil } }
         if let draftID {
+            ownerEpoch[draftID, default: 0] &+= 1
             owners[draftID] = nil
+            opening[draftID]?.cancel()
+            opening[draftID] = nil
+            openingGeneration[draftID] = nil
             if let draft = sessions.removeValue(forKey: draftID) {
-                // Um autosave atrasado da janela do rascunho não pode recriar o package.
-                await draft.retire()
+                _ = try await draft.retireAndFlush()
             }
         }
+        let route = try await library.promoteWelcomeDraft(name: name)
         return route
     }
 
