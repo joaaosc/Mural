@@ -576,7 +576,6 @@ public actor BoardLibrary {
             // O mural importado é um mural novo, só deste Mac: não herda a zona do iCloud do mural de origem.
             manifest.cloud = nil
             // As prévias do pacote vão para a pasta própria deste Mac: o mural salvo é um mural comum (formato 1).
-            let declaredPreviews = manifest.previewsIncluded == true
             manifest.previewsIncluded = nil
             // Mural novo recomeça as revisões: um valor no teto do inteiro travaria a primeira edição (`+= 1`).
             manifest.contentRevision = 0
@@ -598,7 +597,7 @@ public actor BoardLibrary {
                 copiedPreviews = Self.copyPreviews(
                     named: loaded.previewNames, from: staging.appendingPathComponent("Previews", isDirectory: true), to: target)
             }
-            if declaredPreviews || !loaded.previewNames.isEmpty { board = Self.droppingMissingPreviews(board, keeping: copiedPreviews) }
+            board = Self.droppingMissingPreviews(board, keeping: copiedPreviews)
             let snapshot = BoardRepositorySnapshot(manifest: manifest, board: board, workspace: workspace)
             do {
                 try await savedRepository.save(

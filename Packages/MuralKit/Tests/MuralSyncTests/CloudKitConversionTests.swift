@@ -254,6 +254,20 @@ struct CloudKitConversionTests {
         #expect(throws: CardRecordMappingError.self) { try CardRecordMapping.card(from: cloud) }
     }
 
+    @Test("Registro recusa link não web e URL incompatível com o app")
+    func cardLinksAreValidatedOnCloudKitRead() throws {
+        let link = BoardItem(kind: .link, title: "Link", link: LinkInfo(url: try #require(URL(string: "https://example.com"))))
+        var invalidURL = try SyncFixtures.cardRecord(link)
+        invalidURL.fields[CloudSchema.Key.link.rawValue] = .data(
+            try SyncJSON.encode(LinkInfo(url: try #require(URL(string: "file:///tmp/arquivo")))))
+        #expect(throws: CardRecordMappingError.self) { try CardRecordMapping.card(from: invalidURL) }
+
+        var mismatchedAppLink = try SyncFixtures.cardRecord(SyncFixtures.fullItem(kind: .appLink))
+        let appLink = AppLinkSnapshot(app: .notes, url: try #require(URL(string: "file:///tmp/nota")), title: "Nota")
+        mismatchedAppLink.fields[CloudSchema.Key.appLink.rawValue] = .data(try SyncJSON.encode(appLink))
+        #expect(throws: CardRecordMappingError.self) { try CardRecordMapping.card(from: mismatchedAppLink) }
+    }
+
     // MARK: Campo removido
 
     @Test("Campo que o registro daqui perdeu é gravado como `nil`; os outros e as chaves de app mais novo ficam")

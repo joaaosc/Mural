@@ -403,6 +403,7 @@ public actor BoardPortablePackageService {
             }
             try validateReminder(of: item)
             try validateMusic(of: item, forImport: forImport)
+            try validateLink(of: item)
             try validateContact(of: item, forImport: forImport)
             try validateFileReference(of: item)
             try validateAppLink(of: item)
@@ -524,6 +525,12 @@ public actor BoardPortablePackageService {
         else { throw BoardPortablePackageError.invalidAppLink(item.id) }
     }
 
+    private func validateLink(of item: BoardItem) throws {
+        guard (item.kind == .link) == (item.link != nil), item.link?.hasSafeAddressesAndFiles != false else {
+            throw BoardPortablePackageError.invalidBoard("Cartão de link com dados inválidos: \(item.id.uuidString)")
+        }
+    }
+
     private func isValid(_ place: PlaceInfo) -> Bool {
         place.hasValidCoordinates && (place.name?.count ?? 0) <= 1_000 && (place.address?.count ?? 0) <= 500
     }
@@ -594,7 +601,7 @@ public actor BoardPortablePackageService {
         case .contact(let contact):
             guard isValid(contact, forImport: forImport) else { throw BoardPortablePackageError.invalidContact(item.id) }
         case .link(let link):
-            guard let scheme = link.url.scheme?.lowercased(), scheme == "http" || scheme == "https", link.url.host != nil else {
+            guard link.hasSafeAddressesAndFiles else {
                 throw BoardPortablePackageError.invalidBoard("Cartão embutido de link com endereço inválido: \(item.id.uuidString)")
             }
             guard (link.pageTitle?.count ?? 0) <= 1_000, (link.siteName?.count ?? 0) <= 1_000, (link.summary?.count ?? 0) <= 100_000
@@ -744,7 +751,8 @@ public actor BoardPortablePackageService {
     /// Na importação o nome citado também não pode começar com ".", igual a `BoardRepository.isSafeAssetName`: um mural que cita
     /// `.x.png` importaria, mas nunca exportaria.
     private func isSafeFileName(_ name: String, forImport: Bool = false) -> Bool {
-        !name.isEmpty && name != "." && name != ".." && !name.contains("/") && !name.contains("\\") && !name.contains("\0")
+        !name.isEmpty && name != "." && name != ".." && !name.contains("/") && !name.contains("\\") && !name.contains(":")
+            && !name.contains("\0")
             && !(forImport && name.hasPrefix(".")) && URL(fileURLWithPath: name).lastPathComponent == name
     }
 

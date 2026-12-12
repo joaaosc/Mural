@@ -20,6 +20,12 @@ public struct LinkInfo: Codable, Hashable, Sendable {
     /// Situação da busca da prévia.
     public var preview: LinkPreviewState
 
+    package var hasSafeAddressesAndFiles: Bool {
+        WebLink.isWeb(url) && (remoteImageURL.map(WebLink.isWeb) ?? true)
+            && (previewImageFile.map(BoardRepository.isSafeAssetName) ?? true)
+            && (iconFile.map(BoardRepository.isSafeAssetName) ?? true)
+    }
+
     public init(
         url: URL,
         pageTitle: String? = nil,

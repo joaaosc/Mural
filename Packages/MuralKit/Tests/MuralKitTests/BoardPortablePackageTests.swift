@@ -273,10 +273,28 @@ struct BoardPortablePackageTests {
         let root = try root()
         defer { try? FileManager.default.removeItem(at: root) }
         let service = BoardPortablePackageService(availableCapacity: { _ in nil })
-        for fileName in ["../escape", "folder/asset.png", "folder\\asset.png"] {
+        for fileName in ["../escape", "folder/asset.png", "folder\\asset.png", "image:name.png"] {
             let item = BoardItem(kind: .image, title: "image", fileName: fileName)
             await assertBoardError(service, Board(items: [item]), root, .invalidFileName(item.id))
         }
+    }
+
+    @Test("Link de topo exige endereço web e nomes de prévia seguros")
+    func topLevelLinkValidation() async throws {
+        let root = try root()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let service = BoardPortablePackageService(availableCapacity: { _ in nil })
+        let badURL = BoardItem(
+            kind: .link, title: "arquivo local", link: LinkInfo(url: try #require(URL(string: "file:///tmp/arquivo"))))
+        await assertBoardError(
+            service, Board(items: [badURL]), root,
+            .invalidBoard("Cartão de link com dados inválidos: \(badURL.id.uuidString)"))
+
+        let badPreviewName = BoardItem(
+            kind: .link, title: "site", link: LinkInfo(url: try #require(URL(string: "https://example.com")), previewImageFile: "capa:1.jpg"))
+        await assertBoardError(
+            service, Board(items: [badPreviewName]), root,
+            .invalidBoard("Cartão de link com dados inválidos: \(badPreviewName.id.uuidString)"))
     }
 
     @Test("Asset ausente, compartilhado, não referenciado e aninhado retornam cases exatos")

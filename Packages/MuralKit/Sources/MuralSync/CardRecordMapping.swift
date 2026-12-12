@@ -142,6 +142,12 @@ public enum CardRecordMapping {
         default: throw CardRecordMappingError.invalidRecord("folderX e folderY precisam vir juntos")
         }
         let size = try size(from: reader)
+        let link = try reader.json(LinkInfo.self, .link)
+        guard link?.hasSafeAddressesAndFiles != false else {
+            throw CardRecordMappingError.invalidRecord("dados de link inválidos")
+        }
+        // O decodificador de AppLinkSnapshot verifica app e endereço e descarta coordenadas inválidas.
+        let appLink = try reader.json(AppLinkSnapshot.self, .appLink)
 
         let fileName = try reader.string(.fileName)
         let attachments = try reader.json([NoteAttachment].self, .attachments)
@@ -156,7 +162,7 @@ public enum CardRecordMapping {
                     "anexo com nome e conteúdo de cartão embutido incoerentes: \(attachment.fileName)")
             }
             if case .link(let link)? = attachment.card {
-                guard let scheme = link.url.scheme?.lowercased(), scheme == "http" || scheme == "https", link.url.host != nil else {
+                guard link.hasSafeAddressesAndFiles else {
                     throw CardRecordMappingError.invalidRecord("link embutido com endereço inválido: \(attachment.fileName)")
                 }
             }
@@ -177,12 +183,12 @@ public enum CardRecordMapping {
             imageMetadata: try reader.json(ImageMetadata.self, .imageMetadata),
             tag: try reader.string(.tag),
             keySentences: nil,
-            link: try reader.json(LinkInfo.self, .link),
+            link: link,
             reminder: try reader.json(ReminderSnapshot.self, .reminder),
             music: try reader.json(MusicSnapshot.self, .music),
             contact: try reader.json(ContactSnapshot.self, .contact),
             fileReference: try reader.json(FileReferenceInfo.self, .fileReference),
-            appLink: try reader.json(AppLinkSnapshot.self, .appLink),
+            appLink: appLink,
             colorTag: colorTag,
             tags: try reader.json([String].self, .tags) ?? [],
             // Vem de outra pessoa: um destaque ilegível some e a lista passa pelos tetos, como ao importar um pacote.
