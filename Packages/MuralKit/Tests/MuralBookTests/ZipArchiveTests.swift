@@ -58,9 +58,8 @@ struct ZipArchiveTests {
 
     @Test func razaoCumulativaNaoDependeDaOrdemDasEntradas() throws {
         let compressed = Data(count: 600 * 1024)
-        let incompressible = Data((0..<(1200 * 1024)).map { UInt8(truncatingIfNeeded: $0 &* 73 &+ $0 / 7) })
         let first = ZipBuilder.deflated("a.txt", compressed)
-        let second = ZipBuilder.deflated("b.txt", incompressible)
+        let second = ZipBuilder.stored("b.txt", Data(count: 600 * 1024))
 
         #expect(try ZipArchive(data: ZipBuilder([first, second]).build()).entries.count == 2)
         #expect(try ZipArchive(data: ZipBuilder([second, first]).build()).entries.count == 2)
@@ -186,11 +185,10 @@ struct ZipArchiveTests {
         #expect(throws: ZipError.sizeMismatch("a.txt")) { try ZipArchive(data: ZipBuilder([item]).build()) }
     }
 
-    @Test func cabecalhoLocalInvalidoEhRecusadoNaExtracao() throws {
+    @Test func cabecalhoLocalInvalidoEhRecusadoNaAbertura() {
         var data = ZipBuilder([ZipBuilder.stored("a.txt", "abc")]).build()
         data.patchLE32(at: 0, 0)  // estraga a assinatura do cabeçalho local
-        let zip = try ZipArchive(data: data)
-        #expect(throws: ZipError.entryOutOfBounds("a.txt")) { try zip.data(named: "a.txt") }
+        #expect(throws: ZipError.entryOutOfBounds("a.txt")) { try ZipArchive(data: data) }
     }
 
     @Test func dadosDaEntradaForaDoArquivoSaoRecusadosNaAbertura() {
