@@ -352,7 +352,7 @@ public final class TextEditorDocument {
             let didStartAccessing = url.startAccessingSecurityScopedResource()
             defer { if didStartAccessing { url.stopAccessingSecurityScopedResource() } }
             return NSImage(contentsOf: url)
-        case .data(let data, _), .needsPNGConversion(let data): NSImage(data: data)
+        case .data(let data, _), .needsPNGConversion(let data): return NSImage(data: data)
         }
     }
 }
