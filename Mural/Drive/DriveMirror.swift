@@ -160,17 +160,38 @@ actor DriveMirror {
         _ intents: [NSFileAccessIntent], on queue: OperationQueue, _ work: @escaping @Sendable ([URL]) throws -> T
     ) async throws -> T {
         let coordinator = NSFileCoordinator(filePresenter: nil)
+        let cancellation = FileCoordinatorCancellation(coordinator)
         // O coordenador precisa viver até o bloco rodar.
         defer { withExtendedLifetime(coordinator) {} }
-        return try await withCheckedThrowingContinuation { continuation in
-            coordinator.coordinate(with: intents, queue: queue) { error in
-                if let error {
-                    continuation.resume(throwing: error)
-                } else {
-                    continuation.resume(with: Result { try work(intents.map(\.url)) })
+        let result = try await withTaskCancellationHandler {
+            try Task.checkCancellation()
+            return try await withCheckedThrowingContinuation { continuation in
+                coordinator.coordinate(with: intents, queue: queue) { error in
+                    if let error {
+                        continuation.resume(throwing: error)
+                    } else {
+                        continuation.resume(with: Result { try work(intents.map(\.url)) })
+                    }
                 }
             }
+        } onCancel: {
+            cancellation.cancel()
         }
+        try Task.checkCancellation()
+        return result
+    }
+}
+
+// `cancel()` pode ser chamado de qualquer thread enquanto a coordenação está ativa.
+private final class FileCoordinatorCancellation: @unchecked Sendable {
+    private let coordinator: NSFileCoordinator
+
+    init(_ coordinator: NSFileCoordinator) {
+        self.coordinator = coordinator
+    }
+
+    func cancel() {
+        coordinator.cancel()
     }
 }
 
