@@ -159,13 +159,16 @@ final class LibraryOrganizationUITests: XCTestCase {
         let row = sidebarRow("Mural de Teste", in: app)
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         row.rightClick()
-        app.menuItems["Mover para"].firstMatch.hover()
-        let createFolder = app.menuItems["Nova Pasta de Murais…"].firstMatch
+        let move = app.menuItems["board-menu-move"].firstMatch
+        XCTAssertTrue(move.waitForExistence(timeout: 5))
+        move.hover()
+        let createFolder = move.menuItems["Nova Pasta de Murais…"].firstMatch
         XCTAssertTrue(createFolder.waitForExistence(timeout: 5))
         createFolder.click()
 
         let name = app.textFields["Nome da pasta"].firstMatch
         XCTAssertTrue(name.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Criar e Mover"].firstMatch.exists)
         name.click()
         name.typeText("Projetos\r")
         let folder = app.descendants(matching: .any)
@@ -173,6 +176,7 @@ final class LibraryOrganizationUITests: XCTestCase {
             .firstMatch
         XCTAssertTrue(folder.waitForExistence(timeout: 5))
         XCTAssertTrue(wait { folder.value as? String == "1 mural" })
+        capture(app, "pasta-criada-pelo-menu-do-mural")
     }
 
     /// Abre a folha de pasta nova pelo botão da barra e devolve a folha.
