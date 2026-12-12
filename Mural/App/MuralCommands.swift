@@ -53,15 +53,20 @@ struct MuralCommands: Commands {
     }
     #endif
 
-    var body: some Commands {
+    private func registerOpenersIfNeeded() {
+        guard tabs.openMainWindow == nil else { return }
         // Os comandos existem mesmo sem janelas: daqui as abas e o delegate conseguem abrir a janela.
-        let _ = tabs.registerWindowOpener { [openWindow] in openWindow(id: MuralWindowView.sceneID) }
-        let _ = MainWindowOpener.shared.register { [tabs] in tabs.showWindow() }
+        tabs.registerWindowOpener { [openWindow] in openWindow(id: MuralWindowView.sceneID) }
+        MainWindowOpener.shared.register { [tabs] in tabs.showWindow() }
         // A engrenagem do painel da barra de menus é do AppKit e abre os Ajustes por aqui.
-        let _ = SettingsOpener.shared.register { [openSettings] in openSettings() }
+        SettingsOpener.shared.register { [openSettings] in openSettings() }
         // O painel da barra de menus também abre o editor de texto por aqui.
-        let _ = TextEditorOpener.shared.register { [openWindow] in openWindow(id: TextEditorWindow.sceneID) }
-        let _ = PasteDestinationOpener.shared.register { [openWindow] in openWindow(id: PasteDestinationWindow.sceneID) }
+        TextEditorOpener.shared.register { [openWindow] in openWindow(id: TextEditorWindow.sceneID) }
+        PasteDestinationOpener.shared.register { [openWindow] in openWindow(id: PasteDestinationWindow.sceneID) }
+    }
+
+    var body: some Commands {
+        let _ = registerOpenersIfNeeded()
         CommandGroup(after: .appInfo) {
             // Começa desligada; o mesmo estado da aba Geral dos Ajustes. O estado é lido aqui, e
             // não dentro do `Binding`, para o menu acompanhar a mudança.
