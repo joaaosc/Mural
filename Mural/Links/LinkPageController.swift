@@ -64,6 +64,12 @@ final class LinkPageController {
 
     // MARK: Ciclo de vida
 
+    isolated deinit {
+        observer?.cancel()
+        feedbackTask?.cancel()
+        previewTask?.cancel()
+    }
+
     /// Cria a página e começa a carregar. Só vale na primeira chamada.
     /// - Parameter url: o endereço do cartão (`nil` se não for da web: aparece a tela de erro, sem tentar carregar).
     func start(url: URL?, source: Source) {

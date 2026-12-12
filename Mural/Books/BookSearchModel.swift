@@ -32,6 +32,8 @@ final class BookSearchModel {
         self.debounce = debounce
     }
 
+    isolated deinit { searchTask?.cancel() }
+
     var selected: BookSearchResult? { results.first { $0.id == selectedID } }
 
     /// A mensagem de erro da fase atual, se houver.

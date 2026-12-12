@@ -57,6 +57,11 @@ final class LinkPreviewCoordinator {
         scheduleSweep(after: .zero)
     }
 
+    isolated deinit {
+        sweepTask?.cancel()
+        lastOperation?.cancel()
+    }
+
     /// Busca a prévia dos cartões de link indicados. Sem `force`, cartões com prévia pronta ou com falha
     /// recente ficam de fora (política do domínio), exceto os de prévia pronta cujo arquivo de imagem ou de
     /// ícone não está mais na pasta; com `force`, todos os cartões de link entram.

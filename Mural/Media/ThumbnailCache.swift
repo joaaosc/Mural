@@ -69,6 +69,13 @@ final class ThumbnailCache {
         self.backgroundReleaseDelay = backgroundReleaseDelay
     }
 
+    isolated deinit {
+        for token in notificationObservers { NotificationCenter.default.removeObserver(token) }
+        memoryPressure?.cancel()
+        backgroundRelease?.cancel()
+        for entry in inFlight.values { entry.task.cancel() }
+    }
+
     nonisolated static func byteCount(of image: CGImage) -> Int { image.bytesPerRow * image.height }
 
     /// Miniatura já pronta, sem esperar: evita o quadro cinza quando um cartão reaparece.
