@@ -36,10 +36,7 @@ public struct ItemImporter: Sendable {
             return makeFileReference(at: source, parentID: parentID)
         }
         if kind == .text {
-            let text = try Self.readText(at: source)
-            var item = try importText(text, parentID: parentID)
-            item.title = source.deletingPathExtension().lastPathComponent
-            return item
+            return try importTextFile(at: source, title: source.deletingPathExtension().lastPathComponent, parentID: parentID)
         }
         let id = UUID()
         let fileName = "\(id.uuidString).\(source.pathExtension.lowercased())"
@@ -157,9 +154,7 @@ public struct ItemImporter: Sendable {
         if kind == .book { return try importBook(at: resolvedSource, title: title, parentID: parentID) }
         let resolved = try Self.regularFileURL(for: resolvedSource)
         if kind == .text {
-            var item = try importText(Self.readText(at: resolved), parentID: parentID)
-            item.title = title ?? source.deletingPathExtension().lastPathComponent
-            return item
+            return try importTextFile(at: resolved, title: title ?? source.deletingPathExtension().lastPathComponent, parentID: parentID)
         }
 
         let id = UUID()
@@ -239,6 +234,15 @@ public struct ItemImporter: Sendable {
             throw ImportError.unsupportedType(fileExtension)
         }
         return NoteAttachment(fileName: fileName, pixelWidth: metadata.pixelWidth, pixelHeight: metadata.pixelHeight)
+    }
+
+    private func importTextFile(at url: URL, title: String, parentID: UUID?) throws -> BoardItem {
+        let text = try Self.readText(at: url)
+        var item = try importText(text, parentID: parentID)
+        item.title = title
+        // O título vem do arquivo. Um cabeçalho Markdown continua fazendo parte da nota.
+        if item.kind == .text { item.text = text }
+        return item
     }
 
     /// Transforma texto colado em post-it, lista ou nota, pelo classificador.
