@@ -11,6 +11,7 @@ public actor BoardSession {
     public private(set) var generation: UInt64 = 0
     public private(set) var isDirty = false
     public private(set) var isFlushInProgress = false
+    public private(set) var isPromotionPending = false
     public private(set) var lastFlushErrorDescription: String?
     /// Depois de aposentada (janela fechada, rascunho promovido), a sessão recusa
     /// mutações e gravações: um autosave atrasado não pode reescrever o package.
@@ -30,7 +31,7 @@ public actor BoardSession {
         workspace: BoardWorkspaceState? = nil,
         expectedGeneration: UInt64? = nil
     ) throws {
-        guard !isRetired else { throw BoardSessionError.retired }
+        guard !isRetired, !isPromotionPending else { throw BoardSessionError.retired }
         guard !isFlushInProgress else { throw BoardSessionError.flushInProgress }
         if let expectedGeneration, expectedGeneration != generation {
             throw BoardSessionError.generationMismatch(expected: expectedGeneration, actual: generation)
@@ -55,7 +56,7 @@ public actor BoardSession {
     /// Renomeia o mural dentro da própria sessão, para que a gravação seguinte leve o
     /// nome novo. Fechar e reabrir a sessão deixaria um autosave antigo regravar o nome.
     public func rename(to name: String) throws {
-        guard !isRetired else { throw BoardSessionError.retired }
+        guard !isRetired, !isPromotionPending else { throw BoardSessionError.retired }
         guard !isFlushInProgress else { throw BoardSessionError.flushInProgress }
         guard name != manifest.name else { return }
         manifest.name = name
@@ -68,7 +69,7 @@ public actor BoardSession {
     /// biblioteca, com a sessão aberta, não vale: a próxima gravação da sessão devolveria o `cloud` antigo ao disco. Não mexe nas
     /// revisões: o `cloud` não é conteúdo do mural.
     public func setCloud(_ cloud: BoardCloudInfo?) throws {
-        guard !isRetired else { throw BoardSessionError.retired }
+        guard !isRetired, !isPromotionPending else { throw BoardSessionError.retired }
         guard !isFlushInProgress else { throw BoardSessionError.flushInProgress }
         guard cloud != manifest.cloud else { return }
         manifest.cloud = cloud
@@ -84,18 +85,32 @@ public actor BoardSession {
 
     @discardableResult
     public func flush() async throws -> BoardRepositorySnapshot {
-        try await flush(allowRetired: false)
+        try await flush(allowPromotion: false)
     }
 
-    /// Bloqueia novas mutações e grava o último snapshot antes de remover o package da sessão.
-    func retireAndFlush() async throws -> BoardRepositorySnapshot {
-        guard !isRetired else { throw BoardSessionError.retired }
+    /// Bloqueia mutações e grava o snapshot; quem promove confirma ou desfaz o bloqueio.
+    func prepareForPromotion() async throws {
+        guard !isRetired, !isPromotionPending else { throw BoardSessionError.retired }
+        isPromotionPending = true
+        do {
+            _ = try await flush(allowPromotion: true)
+        } catch {
+            isPromotionPending = false
+            throw error
+        }
+    }
+
+    func cancelPromotion() {
+        isPromotionPending = false
+    }
+
+    func finishPromotion() {
+        isPromotionPending = false
         isRetired = true
-        return try await flush(allowRetired: true)
     }
 
-    private func flush(allowRetired: Bool) async throws -> BoardRepositorySnapshot {
-        guard allowRetired || !isRetired else { throw BoardSessionError.retired }
+    private func flush(allowPromotion: Bool) async throws -> BoardRepositorySnapshot {
+        guard !isRetired, allowPromotion || !isPromotionPending else { throw BoardSessionError.retired }
         guard !isFlushInProgress else { throw BoardSessionError.flushInProgress }
         guard isDirty else {
             return BoardRepositorySnapshot(manifest: manifest, board: board, workspace: workspace)

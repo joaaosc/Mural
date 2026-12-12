@@ -120,18 +120,36 @@ public actor BoardSessionRegistry {
         guard promotingDraftID == nil else { throw BoardLibraryError.welcomeDraftTransitionInProgress }
         if let draftID { promotingDraftID = draftID }
         defer { if let draftID, promotingDraftID == draftID { promotingDraftID = nil } }
+        var draftSession: BoardSession?
         if let draftID {
-            ownerEpoch[draftID, default: 0] &+= 1
-            owners[draftID] = nil
-            opening[draftID]?.cancel()
-            opening[draftID] = nil
-            openingGeneration[draftID] = nil
-            if let draft = sessions.removeValue(forKey: draftID) {
-                _ = try await draft.retireAndFlush()
+            if let openingTask = opening[draftID] {
+                let generation = openingGeneration[draftID]
+                let draft = try await openingTask.value
+                guard generation != nil, openingGeneration[draftID] == generation else {
+                    throw BoardLibraryError.unavailableRoute(.welcomeDraft(draftID))
+                }
+                opening[draftID] = nil
+                if sessions[draftID] == nil { sessions[draftID] = draft }
+            }
+            if let draft = sessions[draftID] {
+                try await draft.prepareForPromotion()
+                draftSession = draft
             }
         }
-        let route = try await library.promoteWelcomeDraft(name: name)
-        return route
+        do {
+            let route = try await library.promoteWelcomeDraft(name: name)
+            if let draftID, let draftSession {
+                if sessions[draftID] === draftSession { sessions[draftID] = nil }
+                ownerEpoch[draftID, default: 0] &+= 1
+                owners[draftID] = nil
+                openingGeneration[draftID] = nil
+                await draftSession.finishPromotion()
+            }
+            return route
+        } catch {
+            await draftSession?.cancelPromotion()
+            throw error
+        }
     }
 
     private func dropOwner(of id: BoardID) {

@@ -378,6 +378,35 @@ struct BoardLibraryTests {
         #expect(await registry.session(for: state.stableWelcomeID) == nil)
     }
 
+    @Test("Falha na promoção mantém a sessão e os donos do rascunho")
+    func failedRegistryPromotionRestoresDraftSession() async throws {
+        let directory = try root()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let library = BoardLibrary(
+            rootDirectory: directory,
+            faultInjection: BoardLibraryFaultInjection(points: [.beforePromotionPublish]))
+        let state = try await library.bootstrap()
+        let registry = BoardSessionRegistry(library: library)
+        let session = try await registry.acquire(.welcomeDraft(state.stableWelcomeID))
+        var board = await session.board
+        let firstItem = try #require(board.items.firstIndex(where: { $0.parentID == nil }))
+        board.items[firstItem].title = "Rascunho editável"
+        try await session.update(board: board)
+
+        await #expect(throws: BoardLibraryError.self) {
+            _ = try await registry.promoteWelcomeDraft(name: "Primeiro")
+        }
+
+        #expect(await registry.session(for: state.stableWelcomeID) === session)
+        #expect(await registry.ownerCount(for: state.stableWelcomeID) == 1)
+        let isRetired = await session.isRetired
+        let isPromotionPending = await session.isPromotionPending
+        #expect(!isRetired && !isPromotionPending)
+        board.items[firstItem].title = "Ainda editável"
+        try await session.update(board: board)
+        try await session.flush()
+    }
+
     @Test("Rota indisponível não cria mural vazio")
     func unavailableRouteDoesNotCreateBoard() async throws {
         let directory = try root()
