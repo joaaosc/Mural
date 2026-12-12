@@ -57,7 +57,7 @@ struct WelcomeBoardDemo: View {
             // A chegada do cartão: pouco depois de a página abrir.
             .task {
                 guard !hasArrived else { return }
-                try? await Task.sleep(for: .milliseconds(450))
+                do { try await Task.sleep(for: .milliseconds(450)) } catch { return }
                 guard !Task.isCancelled else { return }
                 withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .spring(duration: 0.5, bounce: 0.25)) { hasArrived = true }
             }
@@ -254,9 +254,9 @@ struct WelcomeBoardDemo: View {
         let ids = Set(model.board.connectors.map(\.id))
         withAnimation(.easeOut(duration: 0.2)) { _ = model.removeConnectors(ids: ids) }
         Task {
-            try? await Task.sleep(for: .milliseconds(450))
+            defer { isRedoingConnection = false }
+            do { try await Task.sleep(for: .milliseconds(450)) } catch { return }
             withAnimation(.easeIn(duration: 0.3)) { _ = model.addConnector(from: connection.from, to: connection.to) }
-            isRedoingConnection = false
         }
     }
 }

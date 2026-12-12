@@ -51,7 +51,7 @@ final class RevealSpotlight {
             serial: current, target: target, frame: frame.insetBy(dx: -Self.inset, dy: -Self.inset), startedAt: now)
         // O foco termina sozinho um pouco depois do fim da animação; um foco novo cancela esta espera.
         expiry = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(Self.duration + 0.1))
+            do { try await Task.sleep(for: .seconds(Self.duration + 0.1)) } catch { return }
             guard !Task.isCancelled else { return }
             self?.finish(current)
         }

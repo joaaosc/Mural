@@ -269,7 +269,7 @@ struct MuralWindowView: View {
     /// Na primeira abertura depois da instalação, mostra a tela de boas-vindas. Espera a janela assentar (abas restauradas, avisos
     /// do iCloud) e não aparece por cima de outra folha ou alerta; nesse caso fica para a próxima abertura.
     private func presentWelcomeOnFirstLaunch() async {
-        try? await Task.sleep(for: .milliseconds(800))
+        do { try await Task.sleep(for: .milliseconds(800)) } catch { return }
         guard !Task.isCancelled, !isWelcomePresented else { return }
         let isAnotherSheetPresented =
             isNewBoardPresented || isNewFolderPresented || isPackageImporterPresented || isTutorialPresented

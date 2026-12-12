@@ -92,7 +92,7 @@ struct ImageDetailView: View {
                     .frame(maxWidth: 440)
                     .task(id: caption) {
                         // Grava meio segundo depois da última tecla, não a cada tecla.
-                        try? await Task.sleep(for: .milliseconds(500))
+                        do { try await Task.sleep(for: .milliseconds(500)) } catch { return }
                         guard !Task.isCancelled else { return }
                         saveCaptionIfChanged()
                     }

@@ -166,13 +166,13 @@ struct PaperLightLayer: View {
             // `allowed` mudou: a contagem recomeça. Pausa, calma e repouso saem de `PaperLight.stage`.
             apply(PaperLight.stage(allowed: allowed, quietFor: .zero))
             guard allowed else { return }
-            try? await Task.sleep(for: PaperLight.resumeDelay)
+            do { try await Task.sleep(for: PaperLight.resumeDelay) } catch { return }
             guard !Task.isCancelled else { return }
             let walk = PaperLight.walk(endsAt: PaperLight.walkEndsAt, now: .now)
             PaperLight.walkEndsAt = walk.endsAt
             apply(PaperLight.stage(allowed: true, quietFor: PaperLight.resumeDelay, restAfter: walk.restAfter))
             guard walk.restAfter > .zero else { return }
-            try? await Task.sleep(for: walk.restAfter)
+            do { try await Task.sleep(for: walk.restAfter) } catch { return }
             guard !Task.isCancelled else { return }
             apply(PaperLight.stage(allowed: true, quietFor: PaperLight.resumeDelay + walk.restAfter, restAfter: walk.restAfter))
         }

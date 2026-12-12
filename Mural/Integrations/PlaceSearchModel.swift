@@ -158,7 +158,7 @@ final class PlaceSearchModel {
             return
         }
         resolveTask = Task { [weak self, provider, resolveDelay] in
-            try? await Task.sleep(for: resolveDelay)
+            do { try await Task.sleep(for: resolveDelay) } catch { return }
             guard !Task.isCancelled else { return }
             let result = await provider.resolve(suggestion)
             guard let self, !Task.isCancelled, selectedID == suggestion.id else { return }

@@ -184,7 +184,7 @@ final class OpenBoardSessions {
                 if gate.open() { continuation.resume(returning: true) }
             }
             Task { @MainActor in
-                try? await Task.sleep(for: timeout)
+                do { try await Task.sleep(for: timeout) } catch { return }
                 if gate.open() { continuation.resume(returning: false) }
             }
         }
@@ -287,7 +287,7 @@ final class MuralAppDelegate: NSObject, NSApplicationDelegate {
         }
         let delay = launchWindowCheckDelay
         Task { @MainActor in
-            try? await Task.sleep(for: delay)
+            do { try await Task.sleep(for: delay) } catch { return }
             // Aberto pelo "Colar no Mural…" do Editor do Buvard: só a galeria aparece, sem a janela dos murais atrás dela. Depois do
             // colar o app fica sem janela, com o ícone do Dock e o da barra de menus para abrir os murais.
             guard await !launchedForEditorDraft() else { return }

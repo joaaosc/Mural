@@ -208,7 +208,7 @@ struct ReminderPickerSheet: View {
         // O que a pessoa criou ou mudou no app Lembretes aparece com a folha aberta. As mudanças chegam em rajada: espera um instante.
         .task(id: provider.changeCount) {
             guard provider.changeCount != seenChanges else { return }
-            try? await Task.sleep(for: .milliseconds(300))
+            do { try await Task.sleep(for: .milliseconds(300)) } catch { return }
             guard !Task.isCancelled else { return }
             await reload()
         }

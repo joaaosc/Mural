@@ -375,7 +375,7 @@ final class CloudSyncController {
         sendTasks[id]?.cancel()
         let delay = sendDelay
         sendTasks[id] = Task { [weak self] in
-            try? await Task.sleep(for: delay)
+            do { try await Task.sleep(for: delay) } catch { return }
             guard !Task.isCancelled else { return }
             await self?.sendPending(for: id)
         }

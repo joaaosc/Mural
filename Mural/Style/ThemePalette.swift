@@ -356,13 +356,13 @@ final class ThemeStore {
             isAdjusting
             ? nil
             : Task { [settleDelay] in
-                try? await Task.sleep(for: settleDelay)
+                do { try await Task.sleep(for: settleDelay) } catch { return }
                 guard !Task.isCancelled else { return }
                 pendingPersist = nil
                 persistCustomRecipe(recipe)
             }
         pendingApply = Task { [applyDelay] in
-            try? await Task.sleep(for: applyDelay)
+            do { try await Task.sleep(for: applyDelay) } catch { return }
             guard !Task.isCancelled else { return }
             pendingApply = nil
             guard let waiting = waitingAdjustment else { return }
@@ -410,7 +410,7 @@ final class ThemeStore {
         persistedRecipe = customRecipe
         pendingCoverMark?.cancel()
         pendingCoverMark = Task { [coverDelay] in
-            try? await Task.sleep(for: coverDelay)
+            do { try await Task.sleep(for: coverDelay) } catch { return }
             guard !Task.isCancelled else { return }
             pendingCoverMark = nil
             flushCustomCoverMark()

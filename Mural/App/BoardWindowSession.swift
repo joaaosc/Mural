@@ -639,7 +639,7 @@ final class BoardWindowSession {
         let expected = presentationGeneration
         let timeout = restorationTimeout
         restorationWatchdog = Task { [weak self] in
-            try? await Task.sleep(for: timeout)
+            do { try await Task.sleep(for: timeout) } catch { return }
             guard let self, !Task.isCancelled, !self.isClosed,
                 self.presentationGeneration == expected,
                 self.restoration.forceReady(for: self.canvasToken)
@@ -1746,7 +1746,7 @@ final class BoardWindowSession {
         noteDrafts[itemID] = draft
         noteDraftSave?.cancel()
         noteDraftSave = Task { [weak self] in
-            try? await Task.sleep(for: Self.noteDraftSavePause)
+            do { try await Task.sleep(for: Self.noteDraftSavePause) } catch { return }
             guard let self, !Task.isCancelled, !self.isClosed else { return }
             self.noteDraftSave = nil
             self.saveNoteDraftsKeepingEditing()

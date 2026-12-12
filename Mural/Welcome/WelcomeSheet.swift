@@ -30,7 +30,7 @@ struct WelcomeSheet: View {
         .defaultFocus($isContinueFocused, true)
         // Com a folha ainda entrando, o foco padrão não pega e cai no primeiro controle: pede de novo depois que ela assenta.
         .task {
-            try? await Task.sleep(for: .milliseconds(350))
+            do { try await Task.sleep(for: .milliseconds(350)) } catch { return }
             guard !Task.isCancelled else { return }
             isContinueFocused = true
         }

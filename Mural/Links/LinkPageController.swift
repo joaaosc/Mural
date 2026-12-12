@@ -182,7 +182,7 @@ final class LinkPageController {
                     guard failures < Self.maxResubscriptions else { return }
                     // A nova assinatura nasce antes da espera, para não perder o que acontecer nela; a espera garante que o laço suspenda.
                     events = page.navigations
-                    try? await Task.sleep(for: .milliseconds(50) * (1 << (failures - 1)))
+                    do { try await Task.sleep(for: .milliseconds(50) * (1 << (failures - 1))) } catch { return }
                 }
             }
         }
@@ -333,7 +333,7 @@ final class LinkPageController {
         AccessibilityNotification.Announcement(String(localized: "Prévia do cartão atualizada")).post()
         feedbackTask?.cancel()
         feedbackTask = Task {
-            try? await Task.sleep(for: Self.savedFeedbackDuration)
+            do { try await Task.sleep(for: Self.savedFeedbackDuration) } catch { return }
             guard !Task.isCancelled else { return }
             previewState = .idle
         }

@@ -56,7 +56,7 @@ final class HoverVideoPreviewController {
         guard phase == .idle else { return }
         phase = .waiting
         startTask = Task { [weak self, delay] in
-            try? await Task.sleep(for: delay)
+            do { try await Task.sleep(for: delay) } catch { return }
             guard !Task.isCancelled else { return }
             self?.start(url)
         }

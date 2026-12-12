@@ -170,12 +170,12 @@ public final class EditorDraftSender {
             case .cancelled:
                 await outbox.remove(id)
                 status = .cancelled
-                try? await Task.sleep(for: cancelledDisplay)
+                do { try await Task.sleep(for: cancelledDisplay) } catch { return }
                 if !Task.isCancelled, status == .cancelled { status = .idle }
                 return
             case nil:
                 let delay = Self.waitDelay(base: pollInterval, elapsed: clock.now - start, remaining: deadline - clock.now)
-                try? await Task.sleep(for: delay)
+                do { try await Task.sleep(for: delay) } catch { return }
             }
         }
         if !Task.isCancelled, status == .waiting { status = .idle }

@@ -79,7 +79,7 @@ struct QuickOpenPanel: View {
                 // pegar e o teclado cairia em outro lugar: pede de novo depois que ele assenta.
                 .task(id: model.focusRequest) {
                     isFieldFocused = true
-                    try? await Task.sleep(for: .milliseconds(350))
+                    do { try await Task.sleep(for: .milliseconds(350)) } catch { return }
                     guard !Task.isCancelled else { return }
                     if !isFieldFocused { isFieldFocused = true }
                 }

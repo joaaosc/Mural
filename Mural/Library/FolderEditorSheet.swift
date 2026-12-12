@@ -78,7 +78,7 @@ struct FolderEditorSheet: View {
             // O campo acabou de entrar na árvore: foco e seletor no mesmo ciclo mandavam o emoji para o campo do nome.
             await Task.yield()
             focus = .emoji
-            try? await Task.sleep(for: .milliseconds(150))
+            do { try await Task.sleep(for: .milliseconds(150)) } catch { return }
             NSApp.orderFrontCharacterPalette(nil)
         }
     }

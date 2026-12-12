@@ -118,10 +118,10 @@ final class FolderFocus {
         entryTask?.cancel()
         if arriving != nil { arriving = nil }
         entryTask = Task {
-            try? await Task.sleep(for: Self.mountDelay)
+            do { try await Task.sleep(for: Self.mountDelay) } catch { return }
             guard !Task.isCancelled else { return }
             arriving = folderID
-            try? await Task.sleep(for: Self.entryDelay - Self.mountDelay)
+            do { try await Task.sleep(for: Self.entryDelay - Self.mountDelay) } catch { return }
             guard !Task.isCancelled else { return }
             entryTask = nil
             if pointerFolder == folderID, !isDragging() { show(folderID) } else { cancelArrival() }
@@ -161,7 +161,7 @@ final class FolderFocus {
         cancelArrival()
         guard folder != nil else { return }
         exitTask = Task {
-            try? await Task.sleep(for: Self.exitGrace)
+            do { try await Task.sleep(for: Self.exitGrace) } catch { return }
             guard !Task.isCancelled else { return }
             if pointerFolder == nil || isDragging() { show(nil) }
         }

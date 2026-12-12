@@ -412,7 +412,7 @@ struct PDFKitView: NSViewRepresentable {
         private func startRestoreDeadline() {
             guard restoreDeadline == nil else { return }
             restoreDeadline = Task { [weak self] in
-                try? await Task.sleep(for: Self.restoreTimeout)
+                do { try await Task.sleep(for: Self.restoreTimeout) } catch { return }
                 guard let self, !Task.isCancelled else { return }
                 self.restoreDeadline = nil
                 self.acceptReachedPosition()
@@ -679,7 +679,7 @@ struct PDFKitView: NSViewRepresentable {
             }
             guard searchPublish == nil else { return }
             searchPublish = Task { [weak self, weak view] in
-                try? await Task.sleep(for: .milliseconds(60))
+                do { try await Task.sleep(for: .milliseconds(60)) } catch { return }
                 guard let self, let view, !Task.isCancelled else { return }
                 self.searchPublish = nil
                 self.publishSearch(in: view)

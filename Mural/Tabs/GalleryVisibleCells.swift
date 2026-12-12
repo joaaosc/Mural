@@ -32,7 +32,7 @@ final class GalleryVisibleCells {
     func schedule(after delay: Duration = .milliseconds(150), _ action: @escaping @MainActor () -> Void) {
         pending?.cancel()
         pending = Task { [weak self] in
-            try? await Task.sleep(for: delay)
+            do { try await Task.sleep(for: delay) } catch { return }
             guard !Task.isCancelled else { return }
             self?.pending = nil
             action()

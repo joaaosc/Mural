@@ -490,7 +490,10 @@ public actor CloudKitSyncEngine: CKSyncEngineDelegate {
         for zone in zones {
             for attempt in 0...Self.fullFetchRetries {
                 // Uma pausa curta deixa terminar a leva do motor que acabou de invalidar o instantâneo.
-                if attempt > 0 { try? await Task.sleep(for: .seconds(1)) }
+                guard !Task.isCancelled else { return }
+                if attempt > 0 {
+                    do { try await Task.sleep(for: .seconds(1)) } catch { return }
+                }
                 guard await fullFetch(zone, attempt: attempt, engine: engine) else { break }
             }
         }

@@ -79,7 +79,7 @@ final class InkColorPanel: NSObject {
         pendingColor = color
         settleTask?.cancel()
         settleTask = Task { [weak self] in
-            try? await Task.sleep(for: Self.settleDelay)
+            do { try await Task.sleep(for: Self.settleDelay) } catch { return }
             guard !Task.isCancelled else { return }
             self?.flushPendingRecent()
         }

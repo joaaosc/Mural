@@ -247,7 +247,7 @@ final class MusicPlayback {
         }
         let delay = endConfirmationDelay
         endConfirmation = Task { [weak self] in
-            try? await Task.sleep(for: delay)
+            do { try await Task.sleep(for: delay) } catch { return }
             guard !Task.isCancelled else { return }
             self?.confirmEnd()
         }

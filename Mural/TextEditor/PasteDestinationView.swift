@@ -86,7 +86,7 @@ struct PasteDestinationView: View {
         .task { await model.load() }
         .task(id: model.status) {
             guard case .pasted = model.status else { return }
-            try? await Task.sleep(for: Self.confirmationPause)
+            do { try await Task.sleep(for: Self.confirmationPause) } catch { return }
             guard !Task.isCancelled else { return }
             close()
         }

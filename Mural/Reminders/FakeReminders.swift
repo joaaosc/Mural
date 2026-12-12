@@ -98,7 +98,7 @@ final class FakeReminders: RemindersProviding {
         // Lê antes de esperar: a leitura atrasada devolve o estado de quando começou, como a real.
         let failing = failsToRead
         let result = (storage[listID] ?? []).filter { includingCompleted || !$0.isCompleted }
-        if let delay = readDelays[listID] { try? await Task.sleep(for: delay) }
+        if let delay = readDelays[listID] { try await Task.sleep(for: delay) }
         if failing { throw Failure() }
         return result
     }
@@ -114,7 +114,9 @@ final class FakeReminders: RemindersProviding {
             result = .missing
         }
         // O estado é lido antes de esperar, como numa consulta real que demora.
-        if let lookupDelay { try? await Task.sleep(for: lookupDelay) }
+        if let lookupDelay {
+            do { try await Task.sleep(for: lookupDelay) } catch { return .unavailable }
+        }
         return result
     }
 

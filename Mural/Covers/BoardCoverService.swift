@@ -271,8 +271,8 @@ final class BoardCoverService {
         guard !pending.isEmpty else { return }
         // Cada capa é desenhada de uma vez na linha principal. Com outras na fila (trocar o tema padrão refaz todas as pedidas),
         // um quadro de folga entre uma e outra deixa a janela desenhar e atender a pessoa, em vez de travar até a última.
-        try? await Task.sleep(for: Self.breathBetweenCovers)
-        if !pending.isEmpty { scheduleDrain() }
+        defer { if !pending.isEmpty { scheduleDrain() } }
+        do { try await Task.sleep(for: Self.breathBetweenCovers) } catch { return }
     }
 
     private static let breathBetweenCovers: Duration = .milliseconds(16)
@@ -385,7 +385,7 @@ final class BoardCoverService {
         liveRedraws[id] = Task { [weak self, delay = liveRedrawDelay] in
             var seen = revision
             while true {
-                try? await Task.sleep(for: delay)
+                do { try await Task.sleep(for: delay) } catch { return }
                 guard !Task.isCancelled, let self, let live = liveBoards().first(where: { $0.id == id }) else { return }
                 if live.model.boardRevision != seen {
                     seen = live.model.boardRevision

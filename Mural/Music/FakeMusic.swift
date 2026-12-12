@@ -66,7 +66,7 @@ final class FakeMusic: MusicProviding {
 
     func play(_ snapshot: MusicSnapshot, startingAt trackID: String?) async throws -> MusicSnapshot {
         played.append((snapshot, trackID))
-        if let playDelay { try? await Task.sleep(for: playDelay) }
+        if let playDelay { try await Task.sleep(for: playDelay) }
         if let playError { throw playError }
         status = .playing
         buildEntries(for: snapshot, startingAt: trackID)
@@ -179,7 +179,7 @@ final class FakeMusic: MusicProviding {
     }
 
     func tracks(for snapshot: MusicSnapshot) async throws -> [MusicTrackRow] {
-        if let delay = tracksDelay[snapshot.title] { try? await Task.sleep(for: delay) }
+        if let delay = tracksDelay[snapshot.title] { try await Task.sleep(for: delay) }
         if let tracksError { throw tracksError }
         guard snapshot.kind == .album || snapshot.kind == .playlist else { return [] }
         return tracksByTitle[snapshot.title] ?? trackRows
@@ -205,7 +205,7 @@ final class FakeMusic: MusicProviding {
 
     func lookup(_ snapshot: MusicSnapshot) async throws -> MusicSnapshot? {
         lookupCalls.append(snapshot)
-        if let lookupDelay { try? await Task.sleep(for: lookupDelay) }
+        if let lookupDelay { try await Task.sleep(for: lookupDelay) }
         guard access == .granted, snapshot.kind != .station, let id = snapshot.catalogID,
             var found = catalog.first(where: { $0.catalogID == id && $0.kind == snapshot.kind })
         else { return nil }

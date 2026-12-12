@@ -70,7 +70,7 @@ final class BookSearchModel {
         }
         phase = .searching
         searchTask = Task { [weak self, provider, debounce] in
-            try? await Task.sleep(for: debounce)
+            do { try await Task.sleep(for: debounce) } catch { return }
             guard !Task.isCancelled else { return }
             do {
                 let found = try await provider.search(term)

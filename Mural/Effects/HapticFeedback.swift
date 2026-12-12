@@ -25,7 +25,7 @@ enum HapticFeedback {
         guard isEnabled() else { return }
         perform()
         Task {
-            try? await Task.sleep(for: doubleTapInterval)
+            do { try await Task.sleep(for: doubleTapInterval) } catch { return }
             perform()
         }
     }

@@ -55,7 +55,7 @@ struct ThemePopover: View {
         // Com o popover ainda entrando o pedido de foco não pega, e o sistema o deixa no primeiro controle: pede de novo
         // quando ele assenta. Com a navegação por teclado do macOS desligada as amostras não recebem foco, e nada muda.
         .task {
-            try? await Task.sleep(for: .milliseconds(350))
+            do { try await Task.sleep(for: .milliseconds(350)) } catch { return }
             guard !Task.isCancelled else { return }
             focusedPalette = boardPalette ?? store.defaultPalette
         }

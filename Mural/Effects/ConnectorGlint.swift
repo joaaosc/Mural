@@ -37,7 +37,7 @@ final class ConnectorGlint {
         current = glint
         // O brilho termina sozinho um pouco depois do fim da animação; um brilho novo cancela esta espera.
         expiry = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(Self.duration + 0.1))
+            do { try await Task.sleep(for: .seconds(Self.duration + 0.1)) } catch { return }
             guard !Task.isCancelled else { return }
             self?.finish(glint.serial)
         }

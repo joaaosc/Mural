@@ -144,7 +144,7 @@ final class CardMoments {
         let ids = targets.map(\.item.id)
         // Um pouco depois do fim do momento o cartão, já transparente, sai da árvore.
         Task { [weak self] in
-            try? await Task.sleep(for: .seconds(Self.dissolveDuration + 0.1))
+            do { try await Task.sleep(for: .seconds(Self.dissolveDuration + 0.1)) } catch { return }
             self?.finishDeparture(of: ids, serials: serials)
         }
     }

@@ -37,7 +37,7 @@ struct ReadingSearchView: View {
                 guard tools.searchFocusRequest != handledFocusRequest else { return }
                 handledFocusRequest = tools.searchFocusRequest
                 isFieldFocused = true
-                try? await Task.sleep(for: .milliseconds(350))
+                do { try await Task.sleep(for: .milliseconds(350)) } catch { return }
                 guard !Task.isCancelled else { return }
                 isFieldFocused = true
             }

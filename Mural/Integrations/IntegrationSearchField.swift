@@ -44,7 +44,7 @@ struct IntegrationSearchField: View {
         .task {
             isFocused = true
             // Foco pedido durante a animação da folha pode não pegar: pede de novo quando ela assenta.
-            try? await Task.sleep(for: .milliseconds(350))
+            do { try await Task.sleep(for: .milliseconds(350)) } catch { return }
             guard !Task.isCancelled else { return }
             if !isFocused { isFocused = true }
         }

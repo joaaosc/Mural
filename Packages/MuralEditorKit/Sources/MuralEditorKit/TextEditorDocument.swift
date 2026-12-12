@@ -328,7 +328,7 @@ public final class TextEditorDocument {
     private func scheduleSuggestion() {
         suggestionTask?.cancel()
         suggestionTask = Task { [weak self] in
-            try? await Task.sleep(for: self?.suggestionDelay ?? .zero)
+            do { try await Task.sleep(for: self?.suggestionDelay ?? .zero) } catch { return }
             guard !Task.isCancelled, let self else { return }
             self.suggestion = PasteKindDetector.detect(text: self.text, hasEmbeds: self.hasEmbeds, hasImages: self.hasImages)
             let counts = TextCounts(markdown: self.text)

@@ -816,7 +816,7 @@ private struct LoadedRootView: View {
             .background {
                 SystemChangeTask(changeCount: { session.reminders.changeCount }) {
                     guard session.restorationPhase == .ready else { return }
-                    try? await Task.sleep(for: .milliseconds(500))
+                    do { try await Task.sleep(for: .milliseconds(500)) } catch { return }
                     guard !Task.isCancelled, !model.reminderItems.isEmpty, session.hasUncheckedReminderChanges else { return }
                     await session.refreshReminders()
                 }
@@ -838,7 +838,7 @@ private struct LoadedRootView: View {
             .background {
                 SystemChangeTask(changeCount: { session.calendar.changeCount }) {
                     guard session.restorationPhase == .ready else { return }
-                    try? await Task.sleep(for: .milliseconds(500))
+                    do { try await Task.sleep(for: .milliseconds(500)) } catch { return }
                     guard !Task.isCancelled, session.hasCalendarEventCards, session.hasUncheckedCalendarChanges else { return }
                     await session.refreshCalendarEvents()
                 }
@@ -865,7 +865,7 @@ private struct LoadedRootView: View {
                 }
                 // Um atalho (⌘V, ⌘W…) solta o ⌘ antes disso: o seletor não pisca a cada atalho.
                 commandHoldTask = Task {
-                    try? await Task.sleep(for: Self.commandHoldDelay)
+                    do { try await Task.sleep(for: Self.commandHoldDelay) } catch { return }
                     guard !Task.isCancelled else { return }
                     session.isCommandSelecting = true
                 }

@@ -213,7 +213,7 @@ final class DriveMirrorController {
         guard waiting == nil else { return }
         let wait = wait ?? delay
         waiting = Task { [weak self] in
-            try? await Task.sleep(for: wait)
+            do { try await Task.sleep(for: wait) } catch { return }
             guard !Task.isCancelled, let self else { return }
             self.waiting = nil
             await self.reconcileNow()

@@ -144,7 +144,7 @@ final class LibrarySearchModel {
     private func scheduleSearch() {
         searchTask?.cancel()
         searchTask = Task { [weak self] in
-            try? await Task.sleep(for: .milliseconds(150))
+            do { try await Task.sleep(for: .milliseconds(150)) } catch { return }
             guard !Task.isCancelled else { return }
             await self?.runSearch()
         }
@@ -326,8 +326,8 @@ final class LibrarySearchModel {
                 let request = PendingPDFSearch(
                     id: self.revealCount, itemID: itemID, pageIndex: pdfSearch.pageIndex, term: pdfSearch.term)
                 self.pendingPDFSearch = request
-                try? await Task.sleep(for: .seconds(20))
-                self.consumePDFSearch(request.id)
+                defer { self.consumePDFSearch(request.id) }
+                do { try await Task.sleep(for: .seconds(20)) } catch { return }
                 return
             }
             if let noteSearch, case .item(_, let itemID) = document.id, let model = session.model, let self {
@@ -336,8 +336,8 @@ final class LibrarySearchModel {
                 self.revealCount &+= 1
                 let request = PendingNoteSearch(id: self.revealCount, itemID: itemID, term: noteSearch)
                 self.pendingNoteSearch = request
-                try? await Task.sleep(for: .seconds(20))
-                self.consumeNoteSearch(request.id)
+                defer { self.consumeNoteSearch(request.id) }
+                do { try await Task.sleep(for: .seconds(20)) } catch { return }
                 return
             }
             guard inFolder, case .item(_, let itemID) = document.id, let self else { return }
@@ -346,8 +346,8 @@ final class LibrarySearchModel {
             self.pendingReveal = reveal
             // Um pedido que nenhuma pasta atendeu não pode rolar uma pasta aberta mais tarde. O prazo passa dos 1,5 s que a pasta
             // leva, no pior caso, para restaurar a posição de leitura antes de atender; um clique novo o encerra na hora.
-            try? await Task.sleep(for: .seconds(3))
-            self.consumeReveal(reveal.id)
+            defer { self.consumeReveal(reveal.id) }
+            do { try await Task.sleep(for: .seconds(3)) } catch { return }
         }
     }
 

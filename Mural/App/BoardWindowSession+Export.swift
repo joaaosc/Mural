@@ -278,7 +278,7 @@ extension BoardWindowSession {
     func showExportWarning(_ message: String) {
         exportWarning = message
         Task { @MainActor [weak self] in
-            try? await Task.sleep(for: .seconds(8))
+            do { try await Task.sleep(for: .seconds(8)) } catch { return }
             if self?.exportWarning == message { self?.exportWarning = nil }
         }
     }

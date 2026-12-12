@@ -136,7 +136,7 @@ struct TutorialView: View {
         // Com a folha ainda entrando, o foco padrão não pega e cai no primeiro controle (o link): pede de novo depois que ela
         // assenta, como no campo de busca da barra lateral.
         .task {
-            try? await Task.sleep(for: .milliseconds(350))
+            do { try await Task.sleep(for: .milliseconds(350)) } catch { return }
             guard !Task.isCancelled else { return }
             isNextFocused = true
         }

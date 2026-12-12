@@ -265,12 +265,12 @@ struct NowPlayingPositioned: View {
         switch intent {
         case .show:
             guard !showsOptions else { return }
-            try? await Task.sleep(for: Self.optionsDelay)
+            do { try await Task.sleep(for: Self.optionsDelay) } catch { return }
             guard !Task.isCancelled else { return }
             setOptions(true)
         case .hideSoon:
             guard showsOptions else { return }
-            try? await Task.sleep(for: Self.optionsGrace)
+            do { try await Task.sleep(for: Self.optionsGrace) } catch { return }
             guard !Task.isCancelled else { return }
             setOptions(false)
         case .hideNow:

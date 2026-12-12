@@ -292,7 +292,7 @@ struct CollectionView: View {
     private func lightUp(_ id: UUID) {
         lightUpTask?.cancel()
         lightUpTask = Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(120))
+            do { try await Task.sleep(for: .milliseconds(120)) } catch { return }
             guard !Task.isCancelled, let frame = itemFrames[id], let session, session.path.last == .collection(folder.id) else { return }
             let area = scrollMetrics.visibleRect
             let onScreen = frame.offsetBy(dx: -area.minX, dy: -area.minY)

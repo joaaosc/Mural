@@ -200,7 +200,7 @@ final class BookPageController {
         guard phase == .reading, page != nil else { return }
         relayoutTask?.cancel()
         relayoutTask = Task { [weak self] in
-            try? await Task.sleep(for: .milliseconds(150))
+            do { try await Task.sleep(for: .milliseconds(150)) } catch { return }
             guard !Task.isCancelled, let self else { return }
             self.enqueue { [weak self] in
                 guard let self else { return }
@@ -397,7 +397,7 @@ final class BookPageController {
                     failures += 1
                     guard !Task.isCancelled, failures < 3, let page else { return }
                     events = page.navigations
-                    try? await Task.sleep(for: .milliseconds(50))
+                    do { try await Task.sleep(for: .milliseconds(50)) } catch { return }
                 }
             }
         }
