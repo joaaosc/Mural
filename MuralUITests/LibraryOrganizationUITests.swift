@@ -152,6 +152,29 @@ final class LibraryOrganizationUITests: XCTestCase {
         XCTAssertTrue(sidebarRow("Mural Beta", in: reopened).waitForExistence(timeout: 5), "expandir mostra os murais de novo")
     }
 
+    @MainActor
+    func testCreateFolderFromLazySidebarRow() throws {
+        let app = launch()
+        createBoard("Mural de Teste", in: app)
+        let row = sidebarRow("Mural de Teste", in: app)
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        row.rightClick()
+        app.menuItems["Mover para"].firstMatch.hover()
+        let createFolder = app.menuItems["Nova Pasta de Murais…"].firstMatch
+        XCTAssertTrue(createFolder.waitForExistence(timeout: 5))
+        createFolder.click()
+
+        let name = app.textFields["Nome da pasta"].firstMatch
+        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        name.click()
+        name.typeText("Projetos\r")
+        let folder = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier BEGINSWITH 'sidebar-folder-' AND label CONTAINS 'Projetos'"))
+            .firstMatch
+        XCTAssertTrue(folder.waitForExistence(timeout: 5))
+        XCTAssertTrue(wait { folder.value as? String == "1 mural" })
+    }
+
     /// Abre a folha de pasta nova pelo botão da barra e devolve a folha.
     @MainActor
     private func openNewFolderSheet(in app: XCUIApplication) -> XCUIElement {

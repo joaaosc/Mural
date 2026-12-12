@@ -128,6 +128,9 @@ struct BoardGalleryView: View {
         }
         .onAppear { isFocused = true }
         .task(id: tabs.libraryRevision) { await refresh() }
+        .sheet(item: $folderSheetBoard) { boardID in
+            FolderEditorSheet(moving: boardID, organization: tabs.organization) { folderSheetBoard = nil }
+        }
         .onChange(of: shown.map(\.manifest.id), initial: true) { _, _ in
             latestShown.entries = shown
             requestCovers()
@@ -218,10 +221,6 @@ struct BoardGalleryView: View {
                 onRemoveFromICloud: { Task { await tabs.requestRemoveFromICloud(entry.route, name: entry.manifest.name) } },
                 onNewFolder: { folderSheetBoard = id })
         }
-        .newFolderSheet(
-            isPresented: Binding(get: { folderSheetBoard == id }, set: { if !$0 { folderSheetBoard = nil } }),
-            boardID: id, organization: tabs.organization
-        )
         .onAppear {
             cells.appeared(id)
             cells.schedule { requestCovers() }

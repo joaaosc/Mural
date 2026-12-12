@@ -25,12 +25,12 @@ struct SidebarMuralRow: View {
     var onRename: (() -> Void)?
     var onDelete: () -> Void
     var onRemoveFromICloud: () -> Void
+    var onNewFolder: () -> Void = {}
 
     /// Tamanho da miniatura: a proporção da capa (`BoardCoverView.size`, 8:5).
     static let coverSize = CGSize(width: 40, height: 25)
 
     @State private var isHovering = false
-    @State private var isNamingFolder = false
     @State private var loadedSummary: BoardSummary?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -120,9 +120,8 @@ struct SidebarMuralRow: View {
         .contextMenu {
             BoardEntryMenu(
                 entry: entry, role: role, organization: organization, onOpen: action, onRename: onRename, onDelete: onDelete,
-                onRemoveFromICloud: onRemoveFromICloud, onNewFolder: { isNamingFolder = true })
+                onRemoveFromICloud: onRemoveFromICloud, onNewFolder: onNewFolder)
         }
-        .newFolderSheet(isPresented: $isNamingFolder, boardID: entry.manifest.id, organization: organization)
         // Arrastar a linha até o cabeçalho de uma pasta de murais a guarda lá.
         .draggable(BoardReference(boardID: entry.manifest.id)) {
             Label(entry.manifest.name, systemImage: "rectangle.on.rectangle")

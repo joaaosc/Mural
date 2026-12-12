@@ -9,6 +9,18 @@ import SwiftUI
 /// música, se o miniplayer foi levado para cá, a contagem e os botões de Ajustes e de Sair. Novo mural fica só no "+" da
 /// barra de ferramentas (e no ⌘N), para não haver três caminhos para a mesma ação.
 struct MuralsSidebar: View {
+    private enum FolderSheet: Identifiable {
+        case creating(BoardID)
+        case editing(BoardFolder)
+
+        var id: String {
+            switch self {
+            case .creating(let id): "create-\(id.rawValue.uuidString)"
+            case .editing(let folder): "edit-\(folder.id.uuidString)"
+            }
+        }
+    }
+
     static let width = SidebarEdgeMetrics.sidebarExtent
 
     let tabs: MuralTabs
@@ -22,7 +34,7 @@ struct MuralsSidebar: View {
     /// A posição da lista: ao focar o campo ela volta ao topo, onde as sugestões nascem.
     @State private var listScroll = ScrollPosition(edge: .top)
     /// A pasta de murais aberta na folha de edição (nome, cor e ícone).
-    @State private var editingFolder: BoardFolder?
+    @State private var folderSheet: FolderSheet?
     /// A pasta à espera da confirmação para ser apagada.
     @State private var deletingFolder: BoardFolder?
     @Environment(\.scenePhase) private var scenePhase
@@ -108,15 +120,20 @@ struct MuralsSidebar: View {
                     String(localized: "\(issue.packageName): \(issue.reason)", comment: "Uma linha da lista de erros de murais ilegíveis")
                 }.joined(separator: "\n"))
         }
-        .sheet(item: $editingFolder) { folder in
-            FolderEditorSheet(
-                title: "Editar Pasta", actionTitle: "Salvar",
-                name: folder.name, color: folder.color, icon: folder.icon,
-                onCancel: { editingFolder = nil },
-                onConfirm: { name, color, icon in
-                    editingFolder = nil
-                    Task { await tabs.organization?.editFolder(folder.id, name: name, color: color, icon: icon) }
-                })
+        .sheet(item: $folderSheet) { request in
+            switch request {
+            case .editing(let folder):
+                FolderEditorSheet(
+                    title: "Editar Pasta", actionTitle: "Salvar",
+                    name: folder.name, color: folder.color, icon: folder.icon,
+                    onCancel: { folderSheet = nil },
+                    onConfirm: { name, color, icon in
+                        folderSheet = nil
+                        Task { await tabs.organization?.editFolder(folder.id, name: name, color: color, icon: icon) }
+                    })
+            case .creating(let boardID):
+                FolderEditorSheet(moving: boardID, organization: tabs.organization) { folderSheet = nil }
+            }
         }
         .confirmationDialog(
             deletingFolder.map {
@@ -187,7 +204,8 @@ struct MuralsSidebar: View {
                                     onDelete: { Task { await tabs.requestDelete(entry.route, name: entry.manifest.name) } },
                                     onRemoveFromICloud: {
                                         Task { await tabs.requestRemoveFromICloud(entry.route, name: entry.manifest.name) }
-                                    })
+                                    },
+                                    onNewFolder: { folderSheet = .creating(entry.manifest.id) })
                             )
                             // Só as capas das linhas na tela ficam pedidas ao serviço (ver `CoverRequestPlan`).
                             .onAppear {
@@ -244,7 +262,7 @@ struct MuralsSidebar: View {
             },
             onRenameFolder: {
                 guard case .folder(let folder) = section.kind else { return }
-                editingFolder = folder
+                folderSheet = .editing(folder)
             },
             onRecolorFolder: { color in
                 guard case .folder(let folder) = section.kind else { return }

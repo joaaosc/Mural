@@ -16,7 +16,7 @@ struct BoardEntryMenu: View {
     var onRename: (() -> Void)?
     var onDelete: () -> Void
     var onRemoveFromICloud: () -> Void
-    /// "Mover para ▸ Nova Pasta…": quem mostra o menu abre a folha de nome (`newFolderSheet`); um menu não hospeda folhas.
+    /// "Mover para ▸ Nova Pasta…": quem mostra o menu abre a folha de nome; um menu não hospeda folhas.
     var onNewFolder: () -> Void = {}
 
     var body: some View {
@@ -67,23 +67,19 @@ struct BoardEntryMenu: View {
     }
 }
 
-extension View {
-    /// A folha de pasta de "Mover para ▸ Nova Pasta…": cria a pasta, move o mural para ela e a deixa aberta na barra lateral.
-    func newFolderSheet(isPresented: Binding<Bool>, boardID: BoardID, organization: LibraryOrganizationModel?) -> some View {
-        sheet(isPresented: isPresented) {
-            FolderEditorSheet(
-                title: "Nova Pasta de Murais", actionTitle: "Criar e Mover",
-                onCancel: { isPresented.wrappedValue = false },
-                onConfirm: { name, color, icon in
-                    isPresented.wrappedValue = false
-                    guard let organization else { return }
-                    Task {
-                        let folder = await organization.createFolder(named: name, color: color, icon: icon)
-                        await organization.move(board: boardID, to: folder.id)
-                        await organization.setSection(SidebarSections.folderID(folder.id), collapsed: false)
-                    }
-                })
-        }
+extension FolderEditorSheet {
+    init(moving boardID: BoardID, organization: LibraryOrganizationModel?, dismiss: @escaping () -> Void) {
+        self.init(
+            title: "Nova Pasta de Murais", actionTitle: "Criar e Mover", onCancel: dismiss,
+            onConfirm: { name, color, icon in
+                dismiss()
+                guard let organization else { return }
+                Task {
+                    let folder = await organization.createFolder(named: name, color: color, icon: icon)
+                    await organization.move(board: boardID, to: folder.id)
+                    await organization.setSection(SidebarSections.folderID(folder.id), collapsed: false)
+                }
+            })
     }
 }
 
