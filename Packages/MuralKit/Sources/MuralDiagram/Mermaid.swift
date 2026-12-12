@@ -8,27 +8,8 @@ public enum Mermaid {
     static let maximumStatements = 1 + Diagram.Limits.maximumNodes + Diagram.Limits.maximumEdges + maximumStyles
     static let maximumStyles = 1_000
 
-    // Compiladas uma vez: compilar a cada linha custava mais que casar.
-    private static let quoteRegex = try! NSRegularExpression(pattern: #""([^"]*)""#)
-    private static let headerRegex = try! NSRegularExpression(pattern: #"(?:flowchart|graph)\s+(TB|TD|BT|LR|RL)"#)
-    private static let styleRegex = try! NSRegularExpression(pattern: #"style\s+([A-Za-z_][A-Za-z0-9_]*)\s+(.+)"#)
-    private static let hexColorRegex = try! NSRegularExpression(pattern: #"#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})"#)
-    private static let edgeRegex = try! NSRegularExpression(
-        pattern:
-            #"([A-Za-z_][A-Za-z0-9_]*)(?:\[([^\[\]{}()|]+)\]|\{([^\[\]{}()|]+)\}|\(\(([^\[\]{}()|]+)\)\))?\s*(-->|---)\s*(?:\|([^|\[\]{}()]+)\|\s*)?([A-Za-z_][A-Za-z0-9_]*)(?:\[([^\[\]{}()|]+)\]|\{([^\[\]{}()|]+)\}|\(\(([^\[\]{}()|]+)\)\))?"#
-    )
-    private static let nodeRegex = try! NSRegularExpression(
-        pattern: #"([A-Za-z_][A-Za-z0-9_]*)(?:\[([^\[\]{}()|]+)\]|\{([^\[\]{}()|]+)\}|\(\(([^\[\]{}()|]+)\)\))"#)
-    private static let identifierRegex = try! NSRegularExpression(pattern: #"[A-Za-z_][A-Za-z0-9_]*"#)
-
-    private static func match(_ regex: NSRegularExpression, _ text: String) -> [String]? {
-        guard let result = regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)),
-            result.range == NSRange(text.startIndex..., in: text)
-        else { return nil }
-        return (0..<result.numberOfRanges).map { index in
-            guard let range = Range(result.range(at: index), in: text) else { return "" }
-            return String(text[range])
-        }
+    private static func match(_ regex: Regex<AnyRegexOutput>, _ text: String) -> [String]? {
+        text.wholeMatch(of: regex)?.output.map { String($0.substring ?? "") }
     }
 
     public static func parse(_ text: String) throws -> Diagram {
@@ -43,6 +24,15 @@ public enum Mermaid {
         }
         // "\r\n" é um quebra só; sem isto o separador por `.newlines` o contaria duas vezes e os diagnósticos dobrariam a linha.
         let lines = text.replacingOccurrences(of: "\r\n", with: "\n").components(separatedBy: .newlines)
+        let quoteRegex = #/"([^"]*)"/#
+        let headerRegex = Regex<AnyRegexOutput>(#/(?:flowchart|graph)\s+(TB|TD|BT|LR|RL)/#)
+        let styleRegex = Regex<AnyRegexOutput>(#/style\s+([A-Za-z_][A-Za-z0-9_]*)\s+(.+)/#)
+        let hexColorRegex = Regex<AnyRegexOutput>(#/#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})/#)
+        let edgeRegex = Regex<AnyRegexOutput>(
+            #/([A-Za-z_][A-Za-z0-9_]*)(?:\[([^\[\]{}()|]+)\]|\{([^\[\]{}()|]+)\}|\(\(([^\[\]{}()|]+)\)\))?\s*(-->|---)\s*(?:\|([^|\[\]{}()]+)\|\s*)?([A-Za-z_][A-Za-z0-9_]*)(?:\[([^\[\]{}()|]+)\]|\{([^\[\]{}()|]+)\}|\(\(([^\[\]{}()|]+)\)\))?/#
+        )
+        let nodeRegex = Regex<AnyRegexOutput>(
+            #/([A-Za-z_][A-Za-z0-9_]*)(?:\[([^\[\]{}()|]+)\]|\{([^\[\]{}()|]+)\}|\(\(([^\[\]{}()|]+)\)\))/#)
         var diagram: Diagram?
         var styles: [(Int, String, Diagram.Style)] = []
         var defined: [String: String] = [:]
@@ -96,10 +86,9 @@ public enum Mermaid {
             }
             // Textos entre aspas viram marcadores, para o resto da linha seguir as regras sem aspas; voltam ao valor ao atribuir.
             var quoted: [String] = []
-            let flat = quoteRegex.matches(in: line, range: NSRange(line.startIndex..., in: line)).reversed().reduce(line) { text, hit in
-                guard let whole = Range(hit.range, in: text), let inner = Range(hit.range(at: 1), in: text) else { return text }
-                quoted.append(unescape(String(text[inner])))
-                return text.replacingCharacters(in: whole, with: "\u{1}\(quoted.count - 1)\u{1}")
+            let flat = line.replacing(quoteRegex) { hit in
+                quoted.append(unescape(String(hit.1)))
+                return "\u{1}\(quoted.count - 1)\u{1}"
             }
             // Repetir a declaração com a mesma forma e o mesmo texto é aceito; com outro conteúdo, é conflito.
             func declare(_ id: String, _ shape: Diagram.Shape, _ label: String) throws {
@@ -318,7 +307,7 @@ public enum Mermaid {
         }
         var lines = ["flowchart \(diagram.direction.rawValue)"]
         for node in diagram.nodes {
-            guard match(identifierRegex, node.id) != nil else {
+            guard node.id.wholeMatch(of: #/[A-Za-z_][A-Za-z0-9_]*/#) != nil else {
                 throw MermaidError(
                     line: 1, column: 1,
                     message: String(
