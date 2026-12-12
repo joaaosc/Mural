@@ -120,14 +120,15 @@ public actor LinkPreviewQueue {
         let fetcher = self.fetcher
         let files = self.files
         let clock = self.now
-        running[request.itemID] = Task.detached(priority: .utility) { [self] in
+        running[request.itemID] = Task(priority: .utility) { [weak self] in
             let update = await Self.fetch(request, fetcher: fetcher, files: files, now: clock)
-            await finish(request, host: host, update: update, epoch: epoch)
+            await self?.finish(request, host: host, update: update, epoch: epoch)
         }
     }
 
     /// Busca a prévia e grava os arquivos. Falha de busca ou de gravação vira um resultado `.failed`;
     /// cancelamento não gera resultado.
+    @concurrent
     private static func fetch(
         _ request: LinkPreviewRequest, fetcher: any LinkPreviewFetching, files: LinkPreviewFiles, now: @Sendable () -> Date
     ) async -> LinkPreviewUpdate? {
