@@ -55,7 +55,8 @@ struct ItemDetailView: View {
             VideoDetailView(
                 url: model.fileURL(for: item), title: item.title, shownTitle: item.shownMediaTitle)
         case .audio:
-            AudioDetailView(itemID: item.id, url: model.fileURL(for: item), title: item.title, owner: ObjectIdentifier(model)) { [weak model] in
+            AudioDetailView(itemID: item.id, url: model.fileURL(for: item), title: item.title, owner: ObjectIdentifier(model)) {
+                [weak model] in
                 model?.lastError = String(
                     localized: "Não foi possível tocar este áudio.", comment: "Aviso quando o áudio do cartão não toca")
             }

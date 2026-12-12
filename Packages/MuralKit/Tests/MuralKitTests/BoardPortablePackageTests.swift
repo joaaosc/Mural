@@ -291,7 +291,8 @@ struct BoardPortablePackageTests {
             .invalidBoard("Cartão de link com dados inválidos: \(badURL.id.uuidString)"))
 
         let badPreviewName = BoardItem(
-            kind: .link, title: "site", link: LinkInfo(url: try #require(URL(string: "https://example.com")), previewImageFile: "capa:1.jpg"))
+            kind: .link, title: "site",
+            link: LinkInfo(url: try #require(URL(string: "https://example.com")), previewImageFile: "capa:1.jpg"))
         await assertBoardError(
             service, Board(items: [badPreviewName]), root,
             .invalidBoard("Cartão de link com dados inválidos: \(badPreviewName.id.uuidString)"))
