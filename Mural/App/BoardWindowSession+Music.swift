@@ -66,6 +66,7 @@ extension BoardWindowSession {
         current.primaryTextHex = current.primaryTextHex ?? found.primaryTextHex
         current.secondaryTextHex = current.secondaryTextHex ?? found.secondaryTextHex
         model.updateMusic(itemID, with: current)
+        captureBoardIfNeeded()
     }
 
     func musicPhase(of itemID: UUID) -> MusicCardPhase {

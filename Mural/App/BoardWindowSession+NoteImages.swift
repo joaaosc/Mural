@@ -27,6 +27,7 @@ extension BoardWindowSession {
     private func registerNoteTextUndo(_ itemID: UUID, restoring target: String, replacing current: String) {
         guard let undoManager, !isClosed else { return }
         undoManager.registerUndo(withTarget: self) { session in
+            guard !session.isClosed else { return }
             session.revealForUndo?()
             // Pela sessão (referência fraca): o `undoManager` preso no fecho faria um ciclo enquanto a entrada vive.
             let isRedoing = session.undoManager?.isRedoing == true

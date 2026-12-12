@@ -21,6 +21,10 @@ final class KeyboardNavigation {
         }
     }
 
+    isolated deinit {
+        if let monitor { NSEvent.removeMonitor(monitor) }
+    }
+
     func observe(_ event: NSEvent) {
         guard event.type == .keyDown else {
             isActive = false

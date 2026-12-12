@@ -17,18 +17,18 @@ enum EditorHelperLauncher {
 
     /// O editor abre como app separado (o padrão). `bool(forKey:)` também lê o "NO" dos argumentos de lançamento, que chega como
     /// texto.
-    static func usesSeparateApp(_ defaults: UserDefaults = .standard) -> Bool {
+    static func usesSeparateApp(_ defaults: UserDefaults = AppearancePreferences.appDefaults) -> Bool {
         defaults.object(forKey: separateAppKey) == nil ? true : defaults.bool(forKey: separateAppKey)
     }
 
     /// Guarda a escolha dos Ajustes. Um argumento de lançamento (`-editorAsSeparateApp NO`) continua valendo até o app sair.
-    static func setUsesSeparateApp(_ isOn: Bool, defaults: UserDefaults = .standard) {
+    static func setUsesSeparateApp(_ isOn: Bool, defaults: UserDefaults = AppearancePreferences.appDefaults) {
         defaults.set(isOn, forKey: separateAppKey)
     }
 
     /// Abre o editor em branco pelo caminho da preferência. No app separado, o texto é dele: se ele já está aberto, só volta para a
     /// frente com o que tinha. Na janela do Buvard, vale `TextEditorSession.openBlank()`.
-    static func openEditor(defaults: UserDefaults = .standard) {
+    static func openEditor(defaults: UserDefaults = AppearancePreferences.appDefaults) {
         if usesSeparateApp(defaults) {
             openHelper()
         } else {
@@ -37,7 +37,7 @@ enum EditorHelperLauncher {
     }
 
     /// Traz para a frente a janela do editor que já está aberta, sem limpar o texto (menu Janela › "Abrir Editor de Texto").
-    static func showEditor(defaults: UserDefaults = .standard) {
+    static func showEditor(defaults: UserDefaults = AppearancePreferences.appDefaults) {
         if usesSeparateApp(defaults) {
             openHelper()
         } else {

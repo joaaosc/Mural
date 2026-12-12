@@ -159,7 +159,7 @@ struct WindowLifecycleTests {
             window.contentView?.addSubview(observer)
             released = observer
             postWillClose(for: window)
-            // A janela que fecha desmonta a hierarquia: a view pode sair antes de o aviso adiado rodar.
+            #expect(callbackCount == 1, "o aviso chega antes de desmontar a janela")
             observer.removeFromSuperview()
         }
         #expect(released == nil, "a view precisa sair da memória antes da volta seguinte para o teste valer")
