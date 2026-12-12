@@ -50,8 +50,9 @@ struct AppPurchaseVerificationTests {
     func coalescesConcurrentChecks() async {
         var continuation: CheckedContinuation<AppPurchaseVerification.Status, Never>?
         var requests = 0
-        let verification = AppPurchaseVerification { _ in
+        let verification = AppPurchaseVerification { refresh in
             requests += 1
+            if refresh { return .verified }
             return await withCheckedContinuation { continuation = $0 }
         }
         let first = Task { await verification.check() }
@@ -61,8 +62,20 @@ struct AppPurchaseVerificationTests {
         #expect(verification.isChecking)
         continuation?.resume(returning: .verified)
         await first.value
+        #expect(requests == 2)
         #expect(verification.status == .verified)
         #expect(!verification.isChecking)
+    }
+
+    @Test("A falta de rede não apaga uma verificação já concluída")
+    func offlineAfterVerification() async {
+        let verification = AppPurchaseVerification { refresh in
+            if refresh { throw URLError(.notConnectedToInternet) }
+            return .verified
+        }
+        await verification.check()
+        await verification.check(refresh: true)
+        #expect(verification.status == .verified)
     }
 
     @Test("Erro de rede não é tratado como prova inválida")

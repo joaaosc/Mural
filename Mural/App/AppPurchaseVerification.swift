@@ -53,10 +53,29 @@ final class AppPurchaseVerification {
         self.read = read
     }
 
+    @ObservationIgnored private var refreshPending = false
+    @ObservationIgnored private var isRefreshing = false
+
     func check(refresh: Bool = false) async {
-        guard !isChecking else { return }
+        guard !isChecking else {
+            if refresh && !isRefreshing { refreshPending = true }
+            return
+        }
         isChecking = true
-        defer { isChecking = false }
+        defer {
+            isChecking = false
+            isRefreshing = false
+        }
+        isRefreshing = refresh
+        await verify(refresh: refresh)
+        if refreshPending {
+            refreshPending = false
+            isRefreshing = true
+            await verify(refresh: true)
+        }
+    }
+
+    private func verify(refresh: Bool) async {
         do {
             let result = try await read(refresh)
             try Task.checkCancellation()
@@ -67,8 +86,8 @@ final class AppPurchaseVerification {
         } catch StoreKitError.userCancelled {
             // Quem cancela o pedido de senha da App Store não deu resposta nenhuma: o estado anterior continua valendo.
         } catch {
-            Self.logger.error("Verificação da compra indisponível: \(String(describing: error), privacy: .public)")
-            status = .unavailable
+            Self.logger.error("Verificação da compra indisponível: \(String(describing: error), privacy: .private)")
+            if status != .verified && status != .testing { status = .unavailable }
         }
     }
 
