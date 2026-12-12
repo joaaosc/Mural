@@ -52,7 +52,7 @@ struct MusicSearchSheet: View {
             footer
         }
         .frame(minWidth: 400, idealWidth: 480, minHeight: 320, idealHeight: 420)
-        .presentationSizing(.form)
+        .presentationSizing(.fitted)
         .task(id: query) { await runSearch() }
         // Voltando dos Ajustes do Sistema, a permissão pode ter mudado.
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
@@ -122,7 +122,8 @@ struct MusicSearchSheet: View {
                     comment: "Campo de busca de músicas, álbuns e playlists. Apple Music é o nome do app da Apple."),
                 text: $query
             )
-            .textFieldStyle(.roundedBorder)
+            .textFieldStyle(.bordered)
+            .textInputBorderShape(.roundedRectangle)
             .focused($fieldHasFocus)
             .defaultFocus($fieldHasFocus, true)
             .onAppear { fieldHasFocus = true }

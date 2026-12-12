@@ -40,9 +40,11 @@ public struct LinkInsertSheet: View {
                 String(
                     localized: "https://exemplo.com", bundle: #bundle,
                     comment: "Texto de exemplo no campo do endereço de um link. Use um endereço de exemplo no seu idioma."),
-                text: $address
+                text: $address,
+                axis: .vertical
             )
-            .textFieldStyle(.roundedBorder)
+            .textFieldStyle(.bordered)
+            .textInputBorderShape(.roundedRectangle)
             .focused($fieldHasFocus)
             .onSubmit(insert)
             .accessibilityIdentifier("link-insert-field")
