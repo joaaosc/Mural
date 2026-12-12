@@ -47,8 +47,8 @@ struct FileReferenceResolverTests {
 
         #expect(FileReferenceResolver.resolve(reference) == .missing)
         let result = FileReferenceResolver.withAccess(
-            to: reference, onRefresh: { _ in Issue.record("Não se renova o marcador de um arquivo ausente") }
-        ) { _ in true }
+            to: reference, onRefresh: { _ in Issue.record("Não se renova o marcador de um arquivo ausente") },
+            { _ in true })
         #expect(result == nil)
     }
 
