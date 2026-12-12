@@ -52,6 +52,10 @@ struct BookPageInput: NSViewRepresentable {
             }
         }
 
+        isolated deinit {
+            if let monitor { NSEvent.removeMonitor(monitor) }
+        }
+
         override func scrollWheel(with event: NSEvent) {
             if event.phase.contains(.began) || event.phase.contains(.mayBegin) {
                 accumulator.reset()

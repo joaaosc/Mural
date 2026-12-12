@@ -133,6 +133,8 @@ final class BookPageController {
         page?.stopLoading()
     }
 
+    isolated deinit { stop() }
+
     // MARK: Comandos
 
     /// Avança ou volta uma página dupla (ou simples), passando de capítulo nas pontas. Com a tecla presa, no máximo duas
@@ -228,8 +230,11 @@ final class BookPageController {
     private func enqueue(_ work: @escaping @MainActor () async -> Void) -> Task<Void, Never> {
         let previous = queue
         let task = Task { @MainActor [weak self] in
-            await previous?.value
-            // O `stop` só cancela a última tarefa da fila: as que ainda esperam conferem a marca.
+            await withTaskCancellationHandler {
+                await previous?.value
+            } onCancel: {
+                previous?.cancel()
+            }
             guard !Task.isCancelled, self?.isStopped == false else { return }
             await work()
         }
@@ -503,14 +508,25 @@ final class BookPageController {
     }
 
     private static let matchScript = """
-        const fold = s => s.split('').map(c => c.normalize('NFD').charAt(0).toLowerCase().charAt(0)).join('').replace(/\\s/g, ' ');
+        // Os intervalos do DOM usam UTF-16 do texto original, inclusive os acentos separados.
+        const fold = (s, offsets) => {
+          let result = '', pos = 0;
+          for (const c of s) {
+            const part = c.normalize('NFD').replace(/\\p{M}/gu, '').toLowerCase().replace(/\\s/g, ' ');
+            if (offsets) for (let i = 0; i < part.length; i++) offsets.push(pos);
+            result += part;
+            pos += c.length;
+          }
+          if (offsets) offsets.push(pos);
+          return result;
+        };
         const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
         const nodes = []; let text = '';
         for (let n = walker.nextNode(); n; n = walker.nextNode()) {
           if (n.parentElement && /^(SCRIPT|STYLE)$/i.test(n.parentElement.tagName)) continue;
           nodes.push({ node: n, start: text.length }); text += n.nodeValue;
         }
-        const haystack = fold(text), needle = fold(q);
+        const offsets = [], haystack = fold(text, offsets), needle = fold(q);
         if (!needle || !window.CSS || !CSS.highlights) return null;
         CSS.highlights.delete('mural-find');
         const target = f * haystack.length; let best = -1;
@@ -520,7 +536,7 @@ final class BookPageController {
         if (best < 0) return null;
         const place = pos => { let k = nodes.length - 1; while (k > 0 && nodes[k].start > pos) k--; return [nodes[k].node, pos - nodes[k].start]; };
         const range = document.createRange();
-        const [a, ao] = place(best), [b, bo] = place(best + needle.length - 1);
+        const [a, ao] = place(offsets[best]), [b, bo] = place(offsets[best + needle.length] - 1);
         range.setStart(a, ao); range.setEnd(b, bo + 1);
         CSS.highlights.set('mural-find', new Highlight(range));
         const root = document.scrollingElement || document.documentElement;
@@ -608,29 +624,39 @@ final class BookPageController {
 func runWithDeadline<T: Sendable>(
     _ limit: Duration, _ work: @escaping @MainActor () async -> T
 ) async -> T? {
-    await withCheckedContinuation { (continuation: CheckedContinuation<T?, Never>) in
-        let race = DeadlineRace(continuation)
-        Task { race.finish(await work()) }
-        race.timer = Task {
-            try? await Task.sleep(for: limit)
-            race.finish(nil)
+    let race = DeadlineRace<T>()
+    return await withTaskCancellationHandler {
+        guard !Task.isCancelled else { return nil }
+        return await withCheckedContinuation { continuation in
+            race.continuation = continuation
+            race.worker = Task {
+                guard !Task.isCancelled else { return }
+                race.finish(await work())
+            }
+            race.timer = Task {
+                do { try await Task.sleep(for: limit) } catch { return }
+                race.finish(nil)
+            }
         }
+    } onCancel: {
+        Task { @MainActor in race.finish(nil) }
     }
 }
 
-/// Entrega o primeiro resultado (o do trabalho ou o do prazo) e ignora o segundo.
+/// Entrega o primeiro resultado e cancela a espera restante, mesmo se o WebKit não responder.
 @MainActor
 private final class DeadlineRace<T: Sendable> {
-    private var continuation: CheckedContinuation<T?, Never>?
+    var continuation: CheckedContinuation<T?, Never>?
     var timer: Task<Void, Never>?
-
-    init(_ continuation: CheckedContinuation<T?, Never>) {
-        self.continuation = continuation
-    }
+    var worker: Task<Void, Never>?
 
     func finish(_ value: T?) {
+        guard let continuation else { return }
+        self.continuation = nil
         timer?.cancel()
-        continuation?.resume(returning: value)
-        continuation = nil
+        worker?.cancel()
+        timer = nil
+        worker = nil
+        continuation.resume(returning: value)
     }
 }

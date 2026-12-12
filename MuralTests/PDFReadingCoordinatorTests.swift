@@ -31,6 +31,13 @@ struct PDFReadingCoordinatorTests {
         view.currentPage.map { document.index(for: $0) }
     }
 
+    @Test("Limites de zoom invertidos ou inválidos não formam intervalos impossíveis")
+    func safeScaleRange() {
+        #expect(PDFKitView.Coordinator.scaleRange(minimum: 3, maximum: 2) == 3...3)
+        #expect(PDFKitView.Coordinator.scaleRange(minimum: .nan, maximum: .infinity) == 0...0)
+        #expect(PDFKitView.Coordinator.scaleRange(minimum: 1, maximum: 5) == 1...5)
+    }
+
     @Test("Clicar numa linha do painel leva o PDFView até a página")
     func goToPageMovesTheView() async throws {
         let document = try PDFReadingFixtures.document(pages: ["Um", "Dois", "Três"])

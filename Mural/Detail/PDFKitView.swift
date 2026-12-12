@@ -102,6 +102,7 @@ struct PDFKitView: NSViewRepresentable {
     }
 
     func updateNSView(_ view: PDFView, context: Context) {
+        context.coordinator.onLoadStateChange = onLoadStateChange
         if context.coordinator.update(url: url, in: view) {
             context.coordinator.loadDocument(at: url, into: view)
         }
@@ -158,7 +159,7 @@ struct PDFKitView: NSViewRepresentable {
         private var requestedURL: URL?
         private var isLoadingDocument = false
         private var loadStatePublication = PDFLoadStatePublication()
-        private let onLoadStateChange: (PDFLoadState) -> Void
+        var onLoadStateChange: (PDFLoadState) -> Void
         /// As anotações de destaque do documento aberto e a lista de que elas saíram (`PDFKitView+Highlights`).
         let painter = PDFHighlightPainter()
         var highlightList: [PDFHighlight] = []
@@ -343,7 +344,7 @@ struct PDFKitView: NSViewRepresentable {
             let bounds = page.bounds(for: .mediaBox)
             let restoration = PDFScaleRestoration.resolve(
                 savedScale: Double(scale), isAutoFit: isAutoFit, fitScale: view.scaleFactorForSizeToFit,
-                range: view.minScaleFactor...max(view.minScaleFactor, view.maxScaleFactor))
+                range: Self.scaleRange(minimum: view.minScaleFactor, maximum: view.maxScaleFactor))
             switch restoration {
             case .autoFit:
                 // Volta ao ajuste: o PDF acompanha a janela, mesmo que ela tenha mudado de tamanho desde a última vez.
@@ -491,7 +492,7 @@ struct PDFKitView: NSViewRepresentable {
                     pageIndex: index,
                     pageCount: document.pageCount,
                     scale: Double(view.scaleFactor),
-                    scaleRange: Double(view.minScaleFactor)...Double(view.maxScaleFactor),
+                    scaleRange: Self.scaleRange(minimum: view.minScaleFactor, maximum: view.maxScaleFactor),
                     pointInPage: BoardPoint(x: destination.point.x, y: destination.point.y),
                     pageBounds: bounds,
                     isAutoFit: view.autoScales)
@@ -520,7 +521,7 @@ struct PDFKitView: NSViewRepresentable {
                 pageIndex: document.index(for: page),
                 pageCount: document.pageCount,
                 scale: Double(view.scaleFactor),
-                scaleRange: Double(view.minScaleFactor)...Double(view.maxScaleFactor),
+                scaleRange: Self.scaleRange(minimum: view.minScaleFactor, maximum: view.maxScaleFactor),
                 pointInPage: BoardPoint(x: destination.point.x, y: destination.point.y),
                 pageBounds: bounds,
                 isAutoFit: view.autoScales)
@@ -539,6 +540,19 @@ struct PDFKitView: NSViewRepresentable {
             if let presentationToken {
                 session?.unregisterReadingFinalizer(for: presentationToken)
             }
+        }
+
+        static func scaleRange(minimum: CGFloat, maximum: CGFloat) -> ClosedRange<Double> {
+            let lower = minimum.isFinite ? Double(minimum) : 0
+            return lower...(maximum.isFinite ? max(lower, Double(maximum)) : lower)
+        }
+
+        isolated deinit {
+            pendingCapture?.cancel()
+            restoreDeadline?.cancel()
+            documentLoad?.cancel()
+            searchPublish?.cancel()
+            observers.forEach(NotificationCenter.default.removeObserver)
         }
 
         func invalidate() {

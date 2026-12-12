@@ -25,6 +25,7 @@ struct PDFDetailView: View {
                         onLoadStateChange: { loadState = $0 }
                     )
                     .id(retryID)
+                    .id(itemID)
                     switch loadState {
                     case .loading:
                         ProgressView("Carregando PDF…")

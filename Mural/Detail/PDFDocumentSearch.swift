@@ -63,8 +63,8 @@ final class PDFDocumentSearch: NSObject, PDFDocumentDelegate {
         guard selections.count < limit else {
             // Um achado além do teto: há mais do que cabe, e a busca para aqui.
             isCapped = true
-            document.cancelFindString()
             finish()
+            document.cancelFindString()
             return
         }
         guard let page = instance.pages.first else { return }

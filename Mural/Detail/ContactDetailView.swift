@@ -11,7 +11,6 @@ struct ContactDetailView: View {
     @Environment(\.detailTextScale) private var textScale
     @Environment(\.colorScheme) private var colorScheme
     @State private var failure: String?
-    @State private var isShowingFailure = false
 
     var body: some View {
         let contact = item.contact
@@ -37,10 +36,10 @@ struct ContactDetailView: View {
             .frame(maxWidth: .infinity)
         }
         .discreetScrollIndicators()
-        .alert("Não foi possível abrir", isPresented: $isShowingFailure) {
+        .alert("Não foi possível abrir", item: $failure) { _ in
             Button("OK", role: .cancel) {}
-        } message: {
-            Text(failure ?? "")
+        } message: { message in
+            Text(message)
         }
     }
 
@@ -118,7 +117,6 @@ struct ContactDetailView: View {
     private func open(_ link: ContactActionLink) {
         guard let message = ContactActionOpener.open(link) else { return }
         failure = message
-        isShowingFailure = true
     }
 
     private func copy(_ text: String) {

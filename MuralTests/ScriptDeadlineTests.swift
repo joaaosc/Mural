@@ -6,6 +6,24 @@ import Testing
 @Suite("Prazo das chamadas de script")
 @MainActor
 struct ScriptDeadlineTests {
+    @Test("Cancelar a leitura libera o prazo e cancela o trabalho em curso")
+    func cancellationCutsDeadline() async {
+        var started = false
+        let task = Task {
+            await runWithDeadline(.seconds(10)) {
+                started = true
+                do { try await Task.sleep(for: .seconds(20)) } catch { return 1 }
+                return 2
+            }
+        }
+        while !started { await Task.yield() }
+        let clock = ContinuousClock()
+        let start = clock.now
+        task.cancel()
+        #expect(await task.value == nil)
+        #expect(clock.now - start < .seconds(2))
+    }
+
     @Test("Trabalho que não volta devolve nil no prazo; trabalho rápido devolve o resultado")
     func deadlineCutsStuckWork() async {
         let clock = ContinuousClock()
