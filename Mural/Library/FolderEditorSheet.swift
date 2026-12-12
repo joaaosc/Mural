@@ -52,7 +52,8 @@ struct FolderEditorSheet: View {
             Text(title).font(.headline)
             FolderPreview(color: color, icon: icon)
             TextField("Nome da pasta", text: $name)
-                .textFieldStyle(.roundedBorder)
+                .textFieldStyle(.bordered)
+                .textInputBorderShape(.roundedRectangle)
                 .focused($focus, equals: .name)
                 .accessibilityIdentifier("folder-editor-name")
             colorRow
@@ -190,7 +191,8 @@ struct FolderEditorSheet: View {
             Spacer()
             if showsEmojiField {
                 TextField("Emoji", text: $emojiDraft)
-                    .textFieldStyle(.roundedBorder)
+                    .textFieldStyle(.bordered)
+                    .textInputBorderShape(.roundedRectangle)
                     .multilineTextAlignment(.center)
                     .frame(width: 64)
                     .focused($focus, equals: .emoji)

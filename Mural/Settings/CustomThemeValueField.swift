@@ -27,7 +27,8 @@ struct CustomThemeValueField: View {
         TextField(title, text: $text)
             // Num formulário (Ajustes) o título do campo aparecia em cima dele, cortado; o rótulo da linha já o apresenta.
             .labelsHidden()
-            .textFieldStyle(.roundedBorder)
+            .textFieldStyle(.bordered)
+            .textInputBorderShape(.roundedRectangle)
             .multilineTextAlignment(.trailing)
             .monospacedDigit()
             .frame(width: Self.width)

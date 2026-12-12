@@ -21,7 +21,8 @@ struct PasteTitleSheet: View {
                     .truncationMode(.middle)
             }
             TextField("Título", text: $title)
-                .textFieldStyle(.roundedBorder)
+                .textFieldStyle(.bordered)
+                .textInputBorderShape(.roundedRectangle)
                 .focused($fieldHasFocus)
                 .onSubmit(confirm)
                 .accessibilityIdentifier("paste-title-field")

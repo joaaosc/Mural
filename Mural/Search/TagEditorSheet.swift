@@ -32,7 +32,8 @@ struct TagEditorSheet: View {
             currentTags
             HStack {
                 TextField("Nova etiqueta", text: $draft)
-                    .textFieldStyle(.roundedBorder)
+                    .textFieldStyle(.bordered)
+                    .textInputBorderShape(.roundedRectangle)
                     .focused($isFieldFocused)
                     .accessibilityIdentifier("tag-editor-field")
                     .onSubmit(submit)

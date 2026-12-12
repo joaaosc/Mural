@@ -24,7 +24,8 @@ struct NameSheet: View {
         VStack(alignment: .leading, spacing: 16) {
             Text(title).font(.headline)
             TextField(placeholder, text: $text)
-                .textFieldStyle(.roundedBorder)
+                .textFieldStyle(.bordered)
+                .textInputBorderShape(.roundedRectangle)
                 // O texto de exemplo some ao digitar e não conta como descrição para o VoiceOver.
                 .accessibilityLabel(Text(placeholder))
                 .focused($fieldHasFocus)
