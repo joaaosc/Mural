@@ -375,6 +375,9 @@ private struct LoadedRootView: View {
             setupPreviewCoordinators()
         }
         .onDisappear {
+            commandHoldTask?.cancel()
+            commandHoldTask = nil
+            session.isCommandSelecting = false
             // O painel de cores do sistema não pode continuar mirando a caixa de ferramentas de um mural que saiu da janela.
             InkColorPanel.shared.detach(from: session.ink)
             linkPreviewCoordinator?.cancelAll()

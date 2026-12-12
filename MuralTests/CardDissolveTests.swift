@@ -116,6 +116,23 @@ struct CardDissolveTests {
         #expect(!moments.isDeparting(other.id))
     }
 
+    @Test("O prazo de uma exclusão anterior não encerra uma segunda exclusão do mesmo cartão")
+    func staleDepartureDeadlineDoesNotFinishNewDissolve() throws {
+        let moments = CardMoments()
+        let card = item(.text)
+        moments.dissolve([departure(card)], now: 1)
+        let firstSerial = try #require(moments.moment(for: card.id)?.serial)
+        moments.start(.arrival, for: [card.id], now: 1.1)
+        moments.dissolve([departure(card)], now: 1.2)
+        let secondSerial = try #require(moments.moment(for: card.id)?.serial)
+
+        moments.finishDeparture(of: [card.id], serials: [card.id: firstSerial])
+
+        #expect(secondSerial != firstSerial)
+        #expect(moments.isDeparting(card.id))
+        #expect(moments.moment(for: card.id)?.serial == secondSerial)
+    }
+
     @Test("Terminado o momento, o cartão sai da lista e a caixa é esquecida, mas a de quem voltou com outro momento fica")
     func finishForgetsTheSlot() {
         let moments = CardMoments()

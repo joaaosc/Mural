@@ -67,6 +67,7 @@ final class MenuBarIconCoordinator {
     private let iconHiddenChanged: @MainActor (Bool) -> Void
     private var observers: [any NSObjectProtocol] = []
     private var preferenceObserver: (any NSObjectProtocol)?
+    private var runningApplicationsObservation: NSKeyValueObservation?
     /// A preferência na última avaliação: só uma mudança dela reavalia.
     private var lastIconHidden = false
 
@@ -99,8 +100,19 @@ final class MenuBarIconCoordinator {
         self.iconHiddenChanged = iconHiddenChanged
     }
 
+    isolated deinit {
+        observers.forEach(notificationCenter.removeObserver)
+        if let preferenceObserver { NotificationCenter.default.removeObserver(preferenceObserver) }
+        runningApplicationsObservation?.invalidate()
+    }
+
     /// Decide agora e passa a reavaliar sempre que uma cópia do Buvard abre ou fecha. Uma segunda chamada só reavalia.
     func start() {
+        if runningApplicationsObservation == nil {
+            runningApplicationsObservation = NSWorkspace.shared.observe(\.runningApplications, options: [.new]) { [weak self] _, _ in
+                Task { @MainActor in self?.runningApplicationsDidChange() }
+            }
+        }
         if observers.isEmpty {
             observers = [NSWorkspace.didLaunchApplicationNotification, NSWorkspace.didTerminateApplicationNotification].map { name in
                 notificationCenter.addObserver(forName: name, object: nil, queue: .main) { [weak self] notification in
@@ -123,6 +135,11 @@ final class MenuBarIconCoordinator {
                 }
             }
         }
+        evaluate()
+    }
+
+    /// A lista pode mudar sem avisos de ciclo de vida do app em modo `.accessory`.
+    func runningApplicationsDidChange() {
         evaluate()
     }
 

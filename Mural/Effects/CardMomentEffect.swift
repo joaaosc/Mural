@@ -134,22 +134,33 @@ final class CardMoments {
         guard departures.count <= Self.maximumAtOnce else { return }
         let targets = departures.filter { Self.dissolves($0.item.kind) }
         guard !targets.isEmpty else { return }
+        var serials: [UUID: Int] = [:]
         for departure in targets {
             serial &+= 1
             departing[departure.item.id] = departure
             slot(for: departure.item.id).moment = Moment(kind: .dissolve, serial: serial, startedAt: now)
+            serials[departure.item.id] = serial
         }
         let ids = targets.map(\.item.id)
         // Um pouco depois do fim do momento o cartão, já transparente, sai da árvore.
         Task { [weak self] in
             try? await Task.sleep(for: .seconds(Self.dissolveDuration + 0.1))
-            self?.finishDeparture(of: ids)
+            self?.finishDeparture(of: ids, serials: serials)
         }
     }
 
     /// O momento acabou: os cartões saem da lista e a caixa deles é esquecida (menos a de quem voltou com outro momento).
     func finishDeparture(of ids: [UUID]) {
-        for id in ids where departing.removeValue(forKey: id) != nil {
+        finishDeparture(of: ids, serials: nil)
+    }
+
+    func finishDeparture(of ids: [UUID], serials: [UUID: Int]) {
+        finishDeparture(of: ids, serials: Optional(serials))
+    }
+
+    private func finishDeparture(of ids: [UUID], serials: [UUID: Int]?) {
+        for id in ids where serials?[id] == nil || slots[id]?.moment?.serial == serials?[id] {
+            guard departing.removeValue(forKey: id) != nil else { continue }
             if slots[id]?.moment?.kind == .dissolve { slots[id] = nil }
         }
     }

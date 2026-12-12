@@ -198,6 +198,19 @@ struct MenuBarIconCoordinatorTests {
         #expect(fixture.visibility == [true])
     }
 
+    @Test("Mudança na lista de processos reavalia a posse do ícone")
+    func runningApplicationsChangeReevaluatesOwnership() {
+        let fixture = Fixture(running: [copy(20, launched: 2)])
+        let owner = coordinator(fixture, processID: 10)
+
+        owner.evaluate()
+        fixture.running.append(installed(10, launched: 1))
+        owner.runningApplicationsDidChange()
+
+        #expect(fixture.ownership == [false, true])
+        #expect(fixture.visibility == [false, true])
+    }
+
     @Test("Com o ícone escondido pela preferência, a dona continua dona (e com o atalho), só sem o ícone")
     func hiddenIconKeepsOwnershipAndHotKey() {
         let fixture = Fixture(running: [installed(10, launched: 1), copy(20, launched: 2)])

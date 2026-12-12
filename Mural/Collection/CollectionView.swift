@@ -249,7 +249,10 @@ struct CollectionView: View {
         }
         // O foco de luz da busca (uma camada só, sem cliques e montada só enquanto toca) sobre a pasta aberta.
         .overlay { RevealSpotlightOverlay(spotlight: session?.spotlight, extendsUnderBars: false) }
-        .onDisappear { lightUpTask?.cancel() }
+        .onDisappear {
+            lightUpTask?.cancel()
+            endRestore()
+        }
         // Limpeza adiada do gesto inativo, cancelada se outro gesto começar ou a pasta sair da tela.
         .task(id: isDraggingSticky) {
             guard !isDraggingSticky else { return }

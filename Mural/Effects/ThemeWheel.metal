@@ -9,7 +9,7 @@ using namespace metal;
 [[ stitchable ]] half4 muralThemeWheel(
     float2 position, half4 color, float2 size, float lightness, float maximumSaturation
 ) {
-    float radius = 0.5 * min(size.x, size.y);
+    float radius = max(0.5 * min(size.x, size.y), 1.0);
     float2 offset = position - 0.5 * size;
     float distanceFromCenter = length(offset);
     // Cobertura do pixel na borda do círculo: 1 por dentro, 0 por fora, com ponto de transição.
