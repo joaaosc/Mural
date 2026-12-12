@@ -54,7 +54,7 @@ struct BoardLayoutTests {
 
     @Test("Coordenadas inválidas e passo extremo não causam trap")
     func clampsNonFiniteCoordinatesAndGridInputs() {
-        #expect(BoardLayout.clamped(BoardPoint(x: .infinity, y: -.infinity)) == .zero)
+        #expect(BoardLayout.clamped(BoardPoint(x: .infinity, y: -.infinity)) == BoardPoint(x: 0, y: -1_638))
         #expect(
             BoardLayout.clamped(BoardPoint(x: Double.greatestFiniteMagnitude, y: -.greatestFiniteMagnitude))
                 == BoardPoint(x: BoardLayout.maximumCoordinate, y: BoardLayout.minimumCoordinate.rounded()))

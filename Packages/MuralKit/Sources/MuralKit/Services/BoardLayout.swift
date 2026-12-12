@@ -527,8 +527,8 @@ public enum BoardLayout {
     /// origem. É o limite de mover, arrastar o grupo, as setas, criar e mudar de tamanho: o cartão sozinho e o grupo param no mesmo lugar.
     public static func clamped(_ point: BoardPoint) -> BoardPoint {
         func limited(_ value: Double) -> Double {
-            // Valores não finitos não entram em geometria; ambos os lados respeitam os limites do mural.
-            value.isFinite ? min(max(value, minimumCoordinate), maximumCoordinate).rounded() + 0 : 0
+            if value == -.infinity { return minimumCoordinate.rounded() }
+            return value.isFinite ? min(max(value, minimumCoordinate), maximumCoordinate).rounded() + 0 : 0
         }
         return BoardPoint(x: limited(point.x), y: limited(point.y))
     }
