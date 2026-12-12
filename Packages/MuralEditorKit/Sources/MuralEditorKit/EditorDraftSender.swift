@@ -91,7 +91,7 @@ public final class EditorDraftSender {
             do {
                 id = try await outbox.send(contents)
             } catch {
-                Self.logger.error("Rascunho não gravado: \(String(describing: error), privacy: .public)")
+                Self.logger.error("Rascunho não gravado: \(String(describing: error), privacy: .private)")
                 guard !Task.isCancelled else { return }
                 let advice = (error as? TextEditorDraft.Failure)?.advice
                 self?.status = .failed(
@@ -108,6 +108,7 @@ public final class EditorDraftSender {
             }
             guard let pasteURL = EditorOutbox.pasteURL(for: id) else {
                 await outbox.removeAsync(id)
+                guard !Task.isCancelled else { return }
                 self?.status = .failed(Self.couldNotOpenMural)
                 return
             }
@@ -118,8 +119,9 @@ public final class EditorDraftSender {
                     await outbox.removeAsync(id)
                     return
                 }
-                Self.logger.error("O Buvard não abriu: \(error.localizedDescription, privacy: .public)")
+                Self.logger.error("O Buvard não abriu: \(error.localizedDescription, privacy: .private)")
                 await outbox.removeAsync(id)
+                guard !Task.isCancelled else { return }
                 self?.status = .failed(Self.couldNotOpenMural)
                 return
             }
@@ -165,10 +167,12 @@ public final class EditorDraftSender {
             switch outcome {
             case .pasted(let receipt):
                 await outbox.removeAsync(id)
+                guard !Task.isCancelled else { return }
                 status = .pasted(receipt.boardName)
                 return
             case .cancelled:
                 await outbox.removeAsync(id)
+                guard !Task.isCancelled else { return }
                 status = .cancelled
                 do { try await Task.sleep(for: cancelledDisplay) } catch { return }
                 if !Task.isCancelled, status == .cancelled { status = .idle }

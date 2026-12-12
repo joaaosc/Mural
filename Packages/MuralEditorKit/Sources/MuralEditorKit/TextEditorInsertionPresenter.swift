@@ -38,7 +38,7 @@ struct TextEditorInsertionPresenter: ViewModifier {
     @Binding var request: TextEditorInsertion?
 
     @State private var photoItems: [PhotosPickerItem] = []
-    @State private var photoTask: Task<Void, Never>?
+    @State private var insertionTask: Task<Void, Never>?
     @State private var problem: String?
 
     func body(content: Content) -> some View {
@@ -73,8 +73,8 @@ struct TextEditorInsertionPresenter: ViewModifier {
             )
             .onChange(of: photoItems) { _, items in insertPhotos(items) }
             .onDisappear {
-                photoTask?.cancel()
-                photoTask = nil
+                insertionTask?.cancel()
+                insertionTask = nil
             }
             .fileImporter(
                 isPresented: isPickingFile,
@@ -129,8 +129,10 @@ struct TextEditorInsertionPresenter: ViewModifier {
             return
         }
         guard !urls.isEmpty else { return }
-        Task {
+        insertionTask?.cancel()
+        insertionTask = Task {
             let reading = await TextEditorFileInsertion.read(urls)
+            guard !Task.isCancelled else { return }
             document.insert(reading.pieces)
             if reading.failures > 0 { problem = Self.failureMessage(reading.failures) }
         }
@@ -138,9 +140,9 @@ struct TextEditorInsertionPresenter: ViewModifier {
 
     private func insertPhotos(_ items: [PhotosPickerItem]) {
         guard !items.isEmpty else { return }
-        photoTask?.cancel()
+        insertionTask?.cancel()
         photoItems = []
-        photoTask = Task {
+        insertionTask = Task {
             var failures = 0
             var totalBytes = 0
             var sources: [NoteImagePaste.Source] = []
