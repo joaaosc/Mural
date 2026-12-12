@@ -36,7 +36,7 @@ public enum DocumentTextExtractor {
         case .pdf: try extractPDF(url, into: &result, budget: &budget)
         case .epub: try extractEPUB(url, into: &result, budget: &budget)
         }
-        result.isTruncated = budget.isExhausted
+        result.isTruncated = result.isTruncated || budget.isExhausted
         result.wasCutByTime = budget.timedOut
         return result
     }
