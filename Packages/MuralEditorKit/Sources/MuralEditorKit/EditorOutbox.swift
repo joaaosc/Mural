@@ -97,7 +97,7 @@ nonisolated public struct EditorOutbox: Sendable {
         do {
             try TextEditorDraft.write(contents, to: folder)
         } catch {
-            remove(id)
+            await remove(id)
             throw error
         }
         return id
@@ -111,14 +111,16 @@ nonisolated public struct EditorOutbox: Sendable {
     }
 
     /// O que o Buvard fez com o rascunho; `nil` enquanto ele não disse nada. O recibo do colar vale mais que o cancelamento.
-    public func outcome(for id: UUID) -> Outcome? {
+    @concurrent
+    public func outcome(for id: UUID) async -> Outcome? {
         if let receipt = receipt(for: id) { return .pasted(receipt) }
         let cancellation = folder(for: id).appending(path: Self.cancellationFileName)
         return FileManager.default.fileExists(atPath: cancellation.path(percentEncoded: false)) ? .cancelled : nil
     }
 
     /// Apaga a pasta do rascunho (sem erro se ela já não existe).
-    public func remove(_ id: UUID) {
+    @concurrent
+    public func remove(_ id: UUID) async {
         try? FileManager.default.removeItem(at: folder(for: id))
     }
 

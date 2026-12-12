@@ -348,7 +348,10 @@ public final class TextEditorDocument {
 
     private static func image(from source: NoteImagePaste.Source) -> NSImage? {
         switch source {
-        case .file(let url): NSImage(contentsOf: url)
+        case .file(let url):
+            let didStartAccessing = url.startAccessingSecurityScopedResource()
+            defer { if didStartAccessing { url.stopAccessingSecurityScopedResource() } }
+            return NSImage(contentsOf: url)
         case .data(let data, _), .needsPNGConversion(let data): NSImage(data: data)
         }
     }

@@ -103,19 +103,23 @@ public final class EditorDraftSender {
             }
             // A pessoa voltou a escrever (ou enviou de novo) enquanto o rascunho era gravado: ele não vai.
             guard !Task.isCancelled else {
-                outbox.remove(id)
+                await outbox.remove(id)
                 return
             }
             guard let pasteURL = EditorOutbox.pasteURL(for: id) else {
-                outbox.remove(id)
+                await outbox.remove(id)
                 self?.status = .failed(Self.couldNotOpenMural)
                 return
             }
             do {
                 try await openURL(pasteURL)
             } catch {
+                guard !Task.isCancelled else {
+                    await outbox.remove(id)
+                    return
+                }
                 Self.logger.error("O Buvard não abriu: \(error.localizedDescription, privacy: .public)")
-                outbox.remove(id)
+                await outbox.remove(id)
                 self?.status = .failed(Self.couldNotOpenMural)
                 return
             }
@@ -156,13 +160,15 @@ public final class EditorDraftSender {
         let start = clock.now
         let deadline = start + watchLimit
         while !Task.isCancelled, clock.now < deadline {
-            switch outbox.outcome(for: id) {
+            let outcome = await outbox.outcome(for: id)
+            guard !Task.isCancelled else { return }
+            switch outcome {
             case .pasted(let receipt):
-                outbox.remove(id)
+                await outbox.remove(id)
                 status = .pasted(receipt.boardName)
                 return
             case .cancelled:
-                outbox.remove(id)
+                await outbox.remove(id)
                 status = .cancelled
                 try? await Task.sleep(for: cancelledDisplay)
                 if !Task.isCancelled, status == .cancelled { status = .idle }
