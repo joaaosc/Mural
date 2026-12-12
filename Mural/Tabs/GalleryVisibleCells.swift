@@ -11,6 +11,10 @@ final class GalleryVisibleCells {
     private var counts: [BoardID: Int] = [:]
     private var pending: Task<Void, Never>?
 
+    isolated deinit {
+        pending?.cancel()
+    }
+
     /// Os murais com pelo menos uma célula na tela.
     var visible: Set<BoardID> { Set(counts.keys) }
 

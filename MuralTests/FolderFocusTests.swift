@@ -31,6 +31,18 @@ struct FolderFocusTests {
         #expect(focus.folderIgnoringObservation == nil)
     }
 
+    @Test("Tarefas de entrada não retêm o foco depois que a view sai")
+    func pendingEntryDoesNotRetainFocus() async {
+        var focus: FolderFocus? = FolderFocus()
+        weak var weakFocus = focus
+        focus?.pointerMoved(over: UUID(), inside: true, isIdle: true, isDragging: { false })
+
+        focus = nil
+        await Task.yield()
+
+        #expect(weakFocus == nil)
+    }
+
     /// Se o cartão fica acima do véu: vermelho é o cartão, com o modificador de camada; azul, uma camada na altura do véu, por cima
     /// dele no código (sem camada, ganharia o último).
     private func isAboveTheVeil(

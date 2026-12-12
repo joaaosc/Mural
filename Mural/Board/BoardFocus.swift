@@ -101,6 +101,11 @@ final class FolderFocus {
     @ObservationIgnored private(set) var evaluations = Evaluations()
     #endif
 
+    isolated deinit {
+        entryTask?.cancel()
+        exitTask?.cancel()
+    }
+
     /// Põe a pasta em foco (`nil` tira o foco). Gravar o mesmo valor não avisa ninguém: o ponteiro indo da pasta para a prévia dela
     /// pede o mesmo foco de novo. Desfaz a espera de uma entrada: quem chama decide agora.
     func show(_ folderID: UUID?) {
@@ -117,14 +122,14 @@ final class FolderFocus {
     private func arrive(at folderID: UUID, isDragging: @escaping () -> Bool) {
         entryTask?.cancel()
         if arriving != nil { arriving = nil }
-        entryTask = Task {
+        entryTask = Task { [weak self] in
             do { try await Task.sleep(for: Self.mountDelay) } catch { return }
             guard !Task.isCancelled else { return }
-            arriving = folderID
+            self?.arriving = folderID
             do { try await Task.sleep(for: Self.entryDelay - Self.mountDelay) } catch { return }
-            guard !Task.isCancelled else { return }
-            entryTask = nil
-            if pointerFolder == folderID, !isDragging() { show(folderID) } else { cancelArrival() }
+            guard !Task.isCancelled, let self else { return }
+            self.entryTask = nil
+            if self.pointerFolder == folderID, !isDragging() { self.show(folderID) } else { self.cancelArrival() }
         }
     }
 
@@ -160,10 +165,10 @@ final class FolderFocus {
         }
         cancelArrival()
         guard folder != nil else { return }
-        exitTask = Task {
+        exitTask = Task { [weak self] in
             do { try await Task.sleep(for: Self.exitGrace) } catch { return }
-            guard !Task.isCancelled else { return }
-            if pointerFolder == nil || isDragging() { show(nil) }
+            guard !Task.isCancelled, let self else { return }
+            if self.pointerFolder == nil || isDragging() { self.show(nil) }
         }
     }
 }

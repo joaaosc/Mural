@@ -130,6 +130,12 @@ final class LibrarySearchModel {
     @ObservationIgnored private lazy var documentIndexer = DocumentTextIndexer(
         index: index, cache: documentCache, didIndex: { [weak self] in await self?.documentTextDidChange() })
 
+    isolated deinit {
+        searchTask?.cancel()
+        refreshTask?.cancel()
+        revealTask?.cancel()
+    }
+
     init(library: BoardLibrary, documentCache: DocumentTextCache? = .standard) {
         self.library = library
         self.documentCache = documentCache
