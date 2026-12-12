@@ -95,7 +95,7 @@ struct InkInputLayer: View {
         from origin: CGPoint, to point: CGPoint, radius: CGFloat, among candidates: [InkStroke]
     ) -> Set<UUID> {
         let length = hypot(point.x - origin.x, point.y - origin.y)
-        guard length.isFinite else { return [] }
+        guard length.isFinite, radius.isFinite, radius >= 0 else { return [] }
         let steps = max(1, Int(min((length / max(radius, 0.5)).rounded(.up), 100_000)))
         var touched = Set<UUID>()
         for step in 0...steps {

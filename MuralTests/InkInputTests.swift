@@ -84,5 +84,6 @@ struct InkInputTests {
         let touched = InkInputLayer.strokesTouched(
             from: CGPoint(x: 0, y: 0), to: CGPoint(x: 400, y: 0), radius: 4, among: [thin])
         #expect(touched == [thin.id])
+        #expect(InkInputLayer.strokesTouched(from: .zero, to: .zero, radius: .nan, among: [thin]).isEmpty)
     }
 }
