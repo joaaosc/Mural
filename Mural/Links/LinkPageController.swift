@@ -60,6 +60,7 @@ final class LinkPageController {
     @ObservationIgnored private var lastRequestedURL: URL?
     @ObservationIgnored private var observer: Task<Void, Never>?
     @ObservationIgnored private var feedbackTask: Task<Void, Never>?
+    @ObservationIgnored private var previewTask: Task<Void, Never>?
 
     // MARK: Ciclo de vida
 
@@ -68,6 +69,10 @@ final class LinkPageController {
     func start(url: URL?, source: Source) {
         guard page == nil, failure == nil else { return }
         guard let url else {
+            failure = Failure(message: String(localized: "O endereço deste cartão não é de uma página da web."), url: nil)
+            return
+        }
+        guard source != .web || WebLink.isWeb(url) else {
             failure = Failure(message: String(localized: "O endereço deste cartão não é de uma página da web."), url: nil)
             return
         }
@@ -89,6 +94,9 @@ final class LinkPageController {
         observer = nil
         feedbackTask?.cancel()
         feedbackTask = nil
+        previewTask?.cancel()
+        previewTask = nil
+        if previewState == .capturing { previewState = .idle }
         guard let page else { return }
         page.stopLoading()
         Task { await page.pauseAllMediaPlayback() }
@@ -268,15 +276,19 @@ final class LinkPageController {
         }
 
         previewState = .capturing
-        Task {
+        previewTask?.cancel()
+        previewTask = Task { [weak self, weak model] in
             do {
                 let data = try await Self.capturePreview(of: page, region: region)
+                guard !Task.isCancelled, let self, let model else { return }
                 guard let name = try await Self.storePreviewImage(data, itemID: itemID, files: files) else {
                     throw PreviewError.unreadableImage
                 }
+                guard !Task.isCancelled else { return }
                 model.applyLinkPreviews([LinkPreviewUpdate(itemID: itemID, previewImageFile: name, state: .ready(fetchedAt: .now))])
                 showSaved()
             } catch {
+                guard !Task.isCancelled, let self, let model else { return }
                 previewState = .idle
                 model.lastError = Self.previewFailureMessage
             }

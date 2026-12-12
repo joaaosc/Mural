@@ -108,6 +108,18 @@ struct DocumentTextCacheTests {
         #expect(DocumentTextCache.isPlainFileName("4C1E.pdf"))
     }
 
+    @Test func nomeDeArquivoNoLimiteDoAPFSNaoGeraUmNomeDeCacheGrandeDemais() throws {
+        let (cache, folder) = try makeCache()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let maximumCacheNameBytes = 255 - DocumentTextCache.fileExtension.utf8.count - 1
+        let name = String(repeating: "a", count: maximumCacheNameBytes + 1)
+
+        cache.store(sample, fileName: name, stamp: stamp)
+
+        #expect(cache.load(fileName: name, stamp: stamp) == nil)
+        #expect((try? FileManager.default.contentsOfDirectory(atPath: cache.directory.path))?.isEmpty != false)
+    }
+
     @Test func podaApagaSoOCacheDeQuemNaoEstaMaisVivo() throws {
         let (cache, folder) = try makeCache()
         defer { try? FileManager.default.removeItem(at: folder) }

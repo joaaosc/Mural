@@ -58,7 +58,12 @@ enum ThumbnailLoader {
             let source = CGImageSourceCreateWithURL(
                 url as CFURL,
                 [kCGImageSourceShouldCache: false] as CFDictionary
-            )
+            ),
+            let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+            let width = (properties[kCGImagePropertyPixelWidth] as? NSNumber)?.doubleValue,
+            let height = (properties[kCGImagePropertyPixelHeight] as? NSNumber)?.doubleValue,
+            width.isFinite, height.isFinite, width > 0, height > 0,
+            width * height <= Double(BookCoverLoader.maximumSourcePixels)
         else { return nil }
         let options: [CFString: Any] = [
             kCGImageSourceCreateThumbnailFromImageAlways: true,

@@ -258,8 +258,9 @@ extension View {
     /// tela ela fica sempre do tamanho da região na janela, em qualquer zoom, e o traço sai nítido no zoom de agora. Quem desenha
     /// multiplica as contas por `zoom` (`GraphicsContext.scaleBy`).
     func inkScreenResolution(size: CGSize, zoom: CGFloat) -> some View {
-        frame(width: size.width * zoom, height: size.height * zoom, alignment: .topLeading)
-            .scaleEffect(1 / zoom, anchor: .topLeading)
+        let safeZoom = max(zoom.isFinite ? zoom : 0.01, 0.01)
+        return frame(width: size.width * safeZoom, height: size.height * safeZoom, alignment: .topLeading)
+            .scaleEffect(1 / safeZoom, anchor: .topLeading)
     }
 }
 

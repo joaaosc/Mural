@@ -91,10 +91,10 @@ struct LinkNavigationPolicyTests {
         #expect(decide(mail, mainFrame: false, newWindow: true) == .openExternally(mail))
     }
 
-    @Test("Esquema de fora da web num quadro embutido é permitido, porque a página inteira é que decide sair do app")
-    func appSchemesInSubframeAreAllowed() {
-        #expect(decide(mail, mainFrame: false) == .allow)
-        #expect(decide(URL(string: "slack://channel?team=T1")!, mainFrame: false) == .allow)
+    @Test("Esquema externo em quadro embutido é descartado")
+    func appSchemesInSubframeAreCancelled() {
+        #expect(decide(mail, mainFrame: false) == .cancel)
+        #expect(decide(URL(string: "slack://channel?team=T1")!, mainFrame: false) == .cancel)
     }
 
     @Test(
@@ -110,11 +110,11 @@ struct LinkNavigationPolicyTests {
         #expect(decide(URL(string: "about:blank")!) == .allow)
     }
 
-    @Test("data:, blob: e javascript: no quadro principal ficam no WebKit e não vão para o sistema")
-    func internalSchemesInMainFrameStayInTheWebKit() throws {
+    @Test("data:, blob: e javascript: no quadro principal são descartados")
+    func internalSchemesInMainFrameAreCancelled() throws {
         for address in ["data:text/html,oi", "blob:https://example.com/1234", "javascript:void(0)"] {
             let url = try #require(URL(string: address))
-            #expect(decide(url) == .allow, "\(address)")
+            #expect(decide(url) == .cancel, "\(address)")
         }
     }
 

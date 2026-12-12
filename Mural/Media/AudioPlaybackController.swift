@@ -89,7 +89,8 @@ final class AudioPlaybackController {
     }
 
     func seek(to seconds: TimeInterval) {
-        player?.seek(to: CMTime(seconds: seconds, preferredTimescale: 600))
+        guard seconds.isFinite else { return }
+        player?.seek(to: CMTime(seconds: max(0, seconds), preferredTimescale: 600))
     }
 
     private func observe(_ player: AVPlayer, item: AVPlayerItem) {

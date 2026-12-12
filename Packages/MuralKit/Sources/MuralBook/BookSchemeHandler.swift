@@ -13,7 +13,7 @@ public struct BookSchemeHandler: Sendable {
 
     /// Nada de script, de rede, de `object`/`frame`: só imagens, estilos e fontes do próprio livro (e imagens em `data:`).
     public static let contentSecurityPolicy =
-        "default-src 'none'; img-src mural-book: data:; style-src mural-book: 'unsafe-inline'; font-src mural-book:"
+        "default-src 'none'; base-uri 'self'; form-action 'none'; img-src mural-book: data:; style-src mural-book: 'unsafe-inline'; font-src mural-book:"
 
     /// Teto de um capítulo (XHTML ou SVG carregado como documento), bem abaixo do de uma entrada qualquer: o capítulo inteiro vira
     /// DOM e colunas CSS na memória do WebKit. 8 MiB cobrem os maiores livros de um arquivo só (a Bíblia inteira em texto tem

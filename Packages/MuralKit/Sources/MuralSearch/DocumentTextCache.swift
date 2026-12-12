@@ -77,7 +77,7 @@ public struct DocumentTextCache: Sendable {
 
     /// Só nomes simples: o nome vem do `board.json`, que pode ter vindo de fora, e não pode sair de `directory`.
     private func cacheURL(for fileName: String) -> URL? {
-        guard Self.isPlainFileName(fileName) else { return nil }
+        guard Self.isPlainFileName(fileName), fileName.utf8.count + Self.fileExtension.utf8.count + 1 <= 255 else { return nil }
         return directory.appendingPathComponent(fileName + "." + Self.fileExtension, isDirectory: false)
     }
 

@@ -17,6 +17,7 @@ struct LinkDetailView: View {
     var onRequestDelete: () -> Void
 
     @Environment(\.linkPreviewFiles) private var files
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var controller = LinkPageController()
 
     var body: some View {
@@ -61,7 +62,7 @@ struct LinkDetailView: View {
                     .transition(.opacity)
             }
         }
-        .animation(.default, value: controller.page?.isLoading)
+        .animation(reduceMotion ? nil : .default, value: controller.page?.isLoading)
         .clipShape(.rect(cornerRadius: Theme.mediaCorner))
         // O recorte da prévia sai do tamanho da área da página.
         .onGeometryChange(for: CGSize.self, of: \.size) { controller.viewportSize = $0 }

@@ -71,7 +71,9 @@ public enum DocumentTextExtractor {
             try Task.checkCancellation()
             guard budget.canRead(unit: position) else { return }
             // Capítulo ilegível some; o resto do livro continua.
-            guard let chapter = try? EpubText(path: item.path, in: archive), !chapter.text.isEmpty else { continue }
+            guard let chapter = try? EpubText(path: item.path, in: archive) else { continue }
+            result.isTruncated = result.isTruncated || chapter.isTruncated
+            guard !chapter.text.isEmpty else { continue }
             guard let kept = budget.take(chapter.text) else { return }
             result.segments.append(.init(index: position, label: titles[item.path] ?? "", text: kept))
         }

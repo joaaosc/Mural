@@ -17,7 +17,7 @@ public enum LinkNavigationPolicy {
         case cancel
     }
 
-    /// Esquemas que só existem dentro do WebKit (HTML local, dados embutidos, scripts): não há outro app para abri-los.
+    /// Esquemas que só existem dentro do WebKit (HTML local e dados embutidos).
     private static let internalSchemes: Set<String> = ["about", "data", "blob", "javascript"]
 
     /// Esquemas de fora da web que um clique pode entregar ao sistema (ver `ExternalURLPolicy.systemSchemes`).
@@ -55,8 +55,13 @@ public enum LinkNavigationPolicy {
 
         // A partir daqui o esquema não é da web.
         if shouldDownload || scheme == "file" { return .cancel }
-        if internalSchemes.contains(scheme) { return opensNewWindow ? .cancel : .allow }
-        guard isMainFrame || opensNewWindow else { return .allow }
+        if internalSchemes.contains(scheme) {
+            guard !opensNewWindow, !shouldDownload else { return .cancel }
+            if scheme == "javascript" { return .cancel }
+            if isMainFrame { return scheme == "about" && url.absoluteString == "about:blank" ? .allow : .cancel }
+            return .allow
+        }
+        guard isMainFrame || opensNewWindow else { return .cancel }
         return isUserInitiated && externalSchemes.contains(scheme) ? .openExternally(url) : .cancel
     }
 

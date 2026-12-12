@@ -43,6 +43,7 @@ final class ThumbnailCache {
     /// A liberação agendada ao sair do primeiro plano; voltar antes do prazo a cancela.
     private(set) var backgroundRelease: Task<Void, Never>?
     private var memoryPressure: (any DispatchSourceMemoryPressure)?
+    private var notificationObservers: [any NSObjectProtocol] = []
     private let loader: Loader
     private let requestObserver: RequestObserver?
     private let decodeLimiter: DecodeLimiter
@@ -165,12 +166,14 @@ final class ThumbnailCache {
     /// Liga o cache compartilhado aos avisos do sistema; as instâncias dos testes chamam os métodos acima direto.
     private func observeSystemSignals() {
         let center = NotificationCenter.default
-        _ = center.addObserver(forName: NSApplication.didResignActiveNotification, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.applicationDidResignActive() }
-        }
-        _ = center.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.applicationDidBecomeActive() }
-        }
+        notificationObservers.append(
+            center.addObserver(forName: NSApplication.didResignActiveNotification, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.applicationDidResignActive() }
+            })
+        notificationObservers.append(
+            center.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.applicationDidBecomeActive() }
+            })
         // Com o sistema pedindo memória (aviso ou crítico), solta tudo na hora. A fonte vive tanto quanto o cache.
         let source = DispatchSource.makeMemoryPressureSource(eventMask: [.warning, .critical], queue: .main)
         source.setEventHandler { [weak self] in
