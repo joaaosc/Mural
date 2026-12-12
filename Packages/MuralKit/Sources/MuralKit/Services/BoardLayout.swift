@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 
 /// Escolhe onde colocar um cartão novo no mural sem cobrir os existentes.
 public enum BoardLayout {
@@ -552,7 +553,13 @@ public enum BoardLayout {
     #if DEBUG
     /// Quantos testes de colisão a busca de vaga fez, para um teste medir o trabalho dela. Vale só dentro de
     /// `$overlapChecks.withValue(...)`, na tarefa de quem mede: os testes que rodam em paralelo não somam nele.
-    final class OverlapChecks: @unchecked Sendable { var count = 0 }
+    final class OverlapChecks: Sendable {
+        private let storage = Mutex(0)
+
+        var count: Int { storage.withLock { $0 } }
+
+        func increment() { storage.withLock { $0 += 1 } }
+    }
     @TaskLocal static var overlapChecks: OverlapChecks?
     #endif
 
@@ -561,7 +568,7 @@ public enum BoardLayout {
         _ b: BoardPoint, _ sb: (width: Double, height: Double), gap: Double
     ) -> Bool {
         #if DEBUG
-        overlapChecks?.count += 1
+        overlapChecks?.increment()
         #endif
         return a.x < b.x + sb.width + gap && b.x < a.x + sa.width + gap && a.y < b.y + sb.height + gap && b.y < a.y + sa.height + gap
     }

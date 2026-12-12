@@ -57,7 +57,7 @@ struct BoardLayoutTests {
         #expect(BoardLayout.clamped(BoardPoint(x: .infinity, y: -.infinity)) == .zero)
         #expect(
             BoardLayout.clamped(BoardPoint(x: Double.greatestFiniteMagnitude, y: -.greatestFiniteMagnitude))
-                == BoardPoint(x: BoardLayout.maximumCoordinate, y: BoardLayout.minimumCoordinate))
+                == BoardPoint(x: BoardLayout.maximumCoordinate, y: BoardLayout.minimumCoordinate.rounded()))
         #expect(
             BoardLayout.freePosition(for: .sticky, avoiding: [], origin: BoardPoint(x: .infinity, y: .nan), step: .infinity)
                 == BoardPoint(x: 0, y: 0))
@@ -175,6 +175,24 @@ struct BoardLayoutTests {
 
         #expect(batch == oneByOne)
         #expect(batchChecks.count * 5 <= oneByOneChecks.count, "lote \(batchChecks.count) × um por vez \(oneByOneChecks.count)")
+    }
+
+    @Test("Contador de colisões permanece correto entre tarefas herdadas")
+    func overlapChecksAreThreadSafe() async {
+        let checks = BoardLayout.OverlapChecks()
+        await BoardLayout.$overlapChecks.withValue(checks) {
+            await withTaskGroup(of: Void.self) { group in
+                for _ in 0..<8 {
+                    group.addTask {
+                        for _ in 0..<1_000 {
+                            _ = BoardLayout.overlaps(.zero, (1, 1), BoardPoint(x: 2, y: 2), (1, 1), gap: 0)
+                        }
+                    }
+                }
+            }
+        }
+
+        #expect(checks.count == 8_000)
     }
 
     @Test("Foto panorâmica sem tamanho gravado nunca fica com lado menor abaixo de 60 pt")
