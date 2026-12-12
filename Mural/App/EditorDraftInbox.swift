@@ -36,10 +36,11 @@ final class EditorDraftInbox: NSObject {
     var galleryRetryDelay: Duration = .milliseconds(200)
     /// Avisa que o rascunho não pôde ser lido.
     var reportFailure: @MainActor (String) -> Void = { EditorDraftInbox.showAlert($0) }
-    /// Algum endereço do editor chegou desde que o app abriu: o lançamento não abre a janela dos murais junto com a galeria.
+    /// A galeria recebeu um rascunho desde que o app abriu: o lançamento não abre a janela dos murais junto com a galeria.
     private(set) var hasReceivedDraft = false
 
     private var pending: [UUID] = []
+    private var activeID: UUID?
     /// A entrega em andamento (leitura do rascunho e abertura da galeria), uma de cada vez, na ordem dos pedidos.
     private var work: Task<Void, Never>?
     private static let logger = Logger(subsystem: "com.joaocosta.Mural", category: "EditorAuxiliar")
@@ -65,35 +66,38 @@ final class EditorDraftInbox: NSObject {
             Self.logger.notice("Endereço ignorado: \(url.absoluteString, privacy: .private)")
             return false
         }
-        hasReceivedDraft = true
+        guard activeID != id, !pending.contains(id) else { return true }
         pending.append(id)
         deliverPending()
         return true
     }
 
-    /// Espera as entregas pedidas até agora. Para os testes.
+    /// Espera a tentativa em curso, sem esperar a pessoa fechar a galeria.
     func waitUntilIdle() async {
         await work?.value
     }
 
     private func deliverPending() {
-        guard let destination, !pending.isEmpty else { return }
-        let ids = pending
-        pending = []
-        let previous = work
+        guard let destination, activeID == nil, !pending.isEmpty else { return }
+        activeID = pending.removeFirst()
         work = Task {
-            await previous?.value
-            for id in ids { await deliver(id, to: destination) }
+            while let id = activeID {
+                if await deliver(id, to: destination) {
+                    hasReceivedDraft = true
+                    return
+                }
+                activeID = pending.isEmpty ? nil : pending.removeFirst()
+            }
         }
     }
 
-    private func deliver(_ id: UUID, to destination: PasteDestinationModel) async {
+    private func deliver(_ id: UUID, to destination: PasteDestinationModel) async -> Bool {
         guard let outbox else {
             reportFailure(
                 String(
                     localized: "A pasta compartilhada com o Editor do Buvard não está disponível.",
                     comment: "Erro ao receber um texto do Editor do Buvard; «Editor do Buvard» é o nome do app auxiliar"))
-            return
+            return false
         }
         let copies = copiesDirectory.appending(path: Self.copyPrefix + id.uuidString, directoryHint: .isDirectory)
         let contents: TextEditorDraft.Contents
@@ -102,9 +106,9 @@ final class EditorDraftInbox: NSObject {
         } catch TextEditorDraft.Failure.missing {
             // Já colado e apagado, ou um endereço velho: nada a avisar, e o app não vem para a frente por isso.
             Self.logger.notice("Rascunho inexistente: \(id.uuidString, privacy: .private)")
-            return
+            return false
         } catch {
-            Self.logger.error("Rascunho \(id.uuidString, privacy: .public) não lido: \(String(describing: error), privacy: .public)")
+            Self.logger.error("Rascunho \(id.uuidString, privacy: .private) não lido: \(String(describing: error), privacy: .private)")
             Self.removeCopies(at: copies)
             // O auxiliar para de esperar; o alerta daqui diz por quê.
             try? outbox.markCancelled(id)
@@ -114,7 +118,7 @@ final class EditorDraftInbox: NSObject {
                     ?? String(
                         localized: "O texto do Editor do Buvard não pôde ser lido.",
                         comment: "Erro ao receber um texto do Editor do Buvard; «Editor do Buvard» é o nome do app auxiliar"))
-            return
+            return false
         }
         destination.receive(
             contents.makeDocument(),
@@ -122,17 +126,20 @@ final class EditorDraftInbox: NSObject {
                 do {
                     try outbox.markDone(id, boardName: boardName)
                 } catch {
-                    Self.logger.error("Recibo não gravado: \(error.localizedDescription, privacy: .public)")
+                    Self.logger.error("Recibo não gravado: \(error.localizedDescription, privacy: .private)")
                 }
             },
-            onFinished: { pasted in
+            onFinished: { [weak self] pasted in
                 if !pasted { try? outbox.markCancelled(id) }
                 Self.removeCopies(at: copies)
+                guard let self, activeID == id else { return }
+                activeID = nil
+                deliverPending()
             })
-        if await !presentGallery() {
-            // Sem galeria, o texto não tem como ser colado: sai dela, e o auxiliar para de esperar.
-            destination.galleryDidClose()
-        }
+        if await presentGallery() { return true }
+        activeID = nil
+        destination.galleryDidClose()
+        return false
     }
 
     /// Com o app abrindo pelo endereço, a cena pode ainda não ter registrado como abrir a galeria: tenta de novo até o teto.
@@ -141,7 +148,7 @@ final class EditorDraftInbox: NSObject {
         for attempt in 0...galleryAttempts {
             if openGallery() { return true }
             guard attempt < galleryAttempts else { break }
-            try? await Task.sleep(for: galleryRetryDelay)
+            do { try await Task.sleep(for: galleryRetryDelay) } catch { return false }
         }
         Self.logger.error("A galeria não abriu")
         return false
@@ -149,7 +156,7 @@ final class EditorDraftInbox: NSObject {
 
     /// Apaga a pasta das cópias fora do ator principal.
     private static func removeCopies(at folder: URL) {
-        Task.detached(priority: .utility) { try? FileManager.default.removeItem(at: folder) }
+        Task(priority: .utility) { await TemporaryExports.removeInBackground([folder]) }
     }
 
     private static func showAlert(_ message: String) {
@@ -159,6 +166,10 @@ final class EditorDraftInbox: NSObject {
         alert.informativeText = message
         alert.addButton(withTitle: String(localized: "OK", comment: "Botão que fecha um alerta"))
         NSApp.activate()
-        alert.runModal()
+        if let window = NSApp.mainWindow {
+            alert.beginSheetModal(for: window)
+        } else {
+            alert.runModal()
+        }
     }
 }

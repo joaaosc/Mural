@@ -82,7 +82,8 @@ struct MuralWindowView: View {
     /// Com a lista à mostra, a largura dela vira área segura da esquerda do conteúdo (animada junto com ela): o mural, a galeria e as
     /// páginas começam à direita da lista, e só o que rola (o `ScrollView` do mural) e os fundos passam por baixo dela.
     private var window: some View {
-        ZStack(alignment: .leading) {
+        @Bindable var tabs = tabs
+        return ZStack(alignment: .leading) {
             // Declarada antes do conteúdo, como era ao lado dele: a ordem do teclado e do VoiceOver começa pela lista. O `zIndex` a
             // põe por cima, também durante a transição de saída.
             if showsSidebar {
@@ -172,11 +173,7 @@ struct MuralWindowView: View {
                 }
             }
         }
-        .alert(
-            alert?.title ?? "",
-            isPresented: Binding(get: { alert != nil }, set: { if !$0 { alert = nil } }),
-            presenting: alert
-        ) { alert in
+        .alert(alert?.title ?? "", item: $alert) { alert in
             // Aviso do iCloud: o OK o dispensa. Os outros alertas ficam com o botão padrão.
             if let noticeID = alert.noticeID {
                 Button("OK") { CloudSyncController.current?.dismissNotice(noticeID) }
@@ -184,13 +181,7 @@ struct MuralWindowView: View {
         } message: { alert in
             Text(alert.message)
         }
-        .confirmationDialog(
-            tabs.deletionRequest?.title ?? "",
-            isPresented: Binding(
-                get: { tabs.deletionRequest != nil }, set: { if !$0 { tabs.deletionRequest = nil } }),
-            titleVisibility: .visible,
-            presenting: tabs.deletionRequest
-        ) { request in
+        .confirmationDialog(tabs.deletionRequest?.title ?? "", item: $tabs.deletionRequest, titleVisibility: .visible) { request in
             Button(request.confirmTitle, role: request.isDestructive ? .destructive : nil) { delete(request) }
             Button("Cancelar", role: .cancel) {}
         } message: { request in
@@ -210,7 +201,7 @@ struct MuralWindowView: View {
         .onChange(of: tabs.snapshot) { _, snapshot in storedTabs = snapshot.storage }
         .onChange(of: tabs.isSidebarVisible) { _, visible in storedSidebar = visible }
         .onOpenURL { source in
-            guard source.pathExtension.lowercased() == "mural" else { return }
+            guard source.isFileURL, source.pathExtension.lowercased() == "mural" else { return }
             importPackage(from: source)
         }
     }
@@ -284,7 +275,8 @@ struct MuralWindowView: View {
             isNewBoardPresented || isNewFolderPresented || isPackageImporterPresented || isTutorialPresented
             || tabs.renameRequest != nil || tabs.deletionRequest != nil || alert != nil
         if WelcomePolicy.shouldPresentOnLaunch(
-            defaults: .standard, isTesting: WelcomePolicy.isRunningTests, isAnotherSheetPresented: isAnotherSheetPresented)
+            defaults: AppearancePreferences.appDefaults,
+            isTesting: WelcomePolicy.isRunningTests, isAnotherSheetPresented: isAnotherSheetPresented)
         {
             isWelcomePresented = true
         }

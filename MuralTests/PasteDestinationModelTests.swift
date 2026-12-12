@@ -527,6 +527,7 @@ struct PasteDestinationModelTests {
         #expect(!inbox.receive(try #require(URL(string: "mural://abrir?draft=\(UUID().uuidString)"))))
         #expect(inbox.receive(try Self.pasteURL(for: UUID())), "o pedido é do editor, mas o rascunho não existe")
         await inbox.waitUntilIdle()
+        #expect(!inbox.hasReceivedDraft)
         #expect(opened == 0 && failures.messages.isEmpty, "sem alerta e sem galeria")
         await workspace.finish()
     }
@@ -564,6 +565,25 @@ struct PasteDestinationModelTests {
         model.galleryDidClose()
         #expect(model.document === workspace.document, "reaberta pelo menu Janela, a galeria mostra o texto daqui")
         await waitUntil("o cancelamento chegar à caixa") { box.outcome(for: id) == .cancelled }
+        await workspace.finish()
+    }
+
+    @Test("Duas entregas preservam a primeira até fechar a galeria")
+    func draftsWaitForGallery() async throws {
+        let workspace = try await DestinationWorkspace(boards: ["Casa"])
+        let model = workspace.makeModel()
+        let (box, first) = try await sentDraft("Primeiro", in: workspace)
+        let (_, second) = try await sentDraft("Segundo", in: workspace)
+        let (inbox, _) = makeInbox(box, in: workspace)
+        inbox.destination = model
+        inbox.receive(try Self.pasteURL(for: first))
+        inbox.receive(try Self.pasteURL(for: second))
+        await inbox.waitUntilIdle()
+        #expect(inbox.hasReceivedDraft)
+        #expect(model.document.text == "Primeiro")
+        model.galleryDidClose()
+        await waitUntil("a segunda entrega") { model.document.text == "Segundo" }
+        model.galleryDidClose()
         await workspace.finish()
     }
 

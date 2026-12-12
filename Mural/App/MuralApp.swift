@@ -53,7 +53,10 @@ struct MuralApp: App {
 
         // Pastas de exportação e de envio (imagem e cópia) esquecidas na pasta temporária do contêiner.
         let temporary = FileManager.default.temporaryDirectory
-        Task.detached(priority: .utility) { TemporaryExports.sweep(in: temporary) }
+        Task.detached(priority: .utility) {
+            TemporaryExports.sweep(in: temporary)
+            PhotoImportCleanup.sweep()
+        }
 
         // As capas da vitrine do painel. Um serviço só para o app inteiro: ele guarda as imagens na memória entre uma
         // abertura do painel e outra. `libraryRoot()` só calcula o endereço; `store()` apagaria a pasta dos testes de
@@ -212,6 +215,7 @@ struct MuralApp: App {
         // principal, o app sairia ao fechar a janela.
         WindowGroup(id: MuralWindowView.sceneID) {
             MuralWindowView(tabs: tabs)
+                .handlesExternalEvents(preferring: ["*"], allowing: ["*"])
                 .environment(remoteContent)
                 .environment(organization)
                 // Material fino do sistema atrás de tudo: o mural deixa ver o que está atrás da janela, como

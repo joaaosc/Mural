@@ -253,7 +253,10 @@ final class MuralAppDelegate: NSObject, NSApplicationDelegate {
         NSApp.windows.contains { ($0.isVisible || $0.isMiniaturized) && $0.canBecomeMain }
     }
     /// Chegou um endereço do Editor do Buvard no lançamento; trocado nos testes.
-    var launchedForEditorDraft: @MainActor () -> Bool = { EditorDraftInbox.shared.hasReceivedDraft }
+    var launchedForEditorDraft: @MainActor () async -> Bool = {
+        await EditorDraftInbox.shared.waitUntilIdle()
+        return EditorDraftInbox.shared.hasReceivedDraft
+    }
     /// O controlador da sincronização com o iCloud; `nil` com ela desligada (então o app não faz nada a mais por causa dela).
     var cloudSync: @MainActor () -> CloudSyncController? = { CloudSyncController.current }
     private var isTerminating = false
@@ -287,7 +290,7 @@ final class MuralAppDelegate: NSObject, NSApplicationDelegate {
             try? await Task.sleep(for: delay)
             // Aberto pelo "Colar no Mural…" do Editor do Buvard: só a galeria aparece, sem a janela dos murais atrás dela. Depois do
             // colar o app fica sem janela, com o ícone do Dock e o da barra de menus para abrir os murais.
-            guard !launchedForEditorDraft() else { return }
+            guard await !launchedForEditorDraft() else { return }
             openWindowIfNeeded()
         }
     }
