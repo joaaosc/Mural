@@ -34,7 +34,7 @@ struct FolderFocusTests {
     @Test("Tarefas de entrada não retêm o foco depois que a view sai")
     func pendingEntryDoesNotRetainFocus() async {
         var focus: FolderFocus? = FolderFocus()
-        weak var weakFocus = focus
+        weak let weakFocus = focus
         focus?.pointerMoved(over: UUID(), inside: true, isIdle: true, isDragging: { false })
 
         focus = nil
