@@ -155,6 +155,19 @@ struct DocumentTextExtractorTests {
         #expect(text.isTruncated)
     }
 
+    @Test func epubMarcaComoTruncadoCapituloQuePassaDoTetoDeTexto() throws {
+        let folder = try directory()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let url = folder.appendingPathComponent("a.epub")
+        let body = String(repeating: "palavra ", count: EpubText.maxTextBytes / 8 + 1)
+        try DocumentFixtures.writeEPUB(chapters: [("A", body)], to: url)
+
+        let text = try DocumentTextExtractor.extract(from: url, kind: .epub)
+
+        #expect(text.segments.count == 1)
+        #expect(text.isTruncated)
+    }
+
     @Test func epubComProtecaoNaoDaTextoNemErro() throws {
         let folder = try directory()
         defer { try? FileManager.default.removeItem(at: folder) }

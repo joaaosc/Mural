@@ -210,6 +210,24 @@ struct ItemImporterTests {
         #expect(try Data(contentsOf: stored) == Data(contentsOf: target))
     }
 
+    @Test("Importação com tipo explícito copia o alvo do symlink")
+    func explicitImportOfSymlinkCopiesTarget() throws {
+        let importer = makeImporter()
+        let dir = importer.itemsDirectory.deletingLastPathComponent()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let target = try makeTestPNG(in: dir.appendingPathComponent("src"))
+        let link = dir.appendingPathComponent("atalho.png")
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: target)
+
+        let item = try importer.importFile(at: link, contentTypeIdentifier: UTType.png.identifier)
+        let stored = try #require(importer.fileURL(for: item))
+        let values = try stored.resourceValues(forKeys: [.isSymbolicLinkKey, .isRegularFileKey])
+
+        #expect(item.kind == .image)
+        #expect(values.isSymbolicLink == false && values.isRegularFile == true)
+        #expect(try Data(contentsOf: stored) == Data(contentsOf: target))
+    }
+
     @Test("Atalho para imagem anexado à nota guarda o arquivo apontado")
     func symlinkNoteImageCopiesTarget() throws {
         let importer = makeImporter()

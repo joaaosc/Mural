@@ -200,6 +200,17 @@ struct ZipArchiveTests {
         #expect(throws: ZipError.entryOutOfBounds("a.txt")) { try ZipArchive(data: data) }
     }
 
+    @Test func cabecalhosLocaisSobrepostosSaoRecusadosNaAbertura() {
+        let first = ZipBuilder.stored("a.txt", "primeira")
+        let second = ZipBuilder.stored("b.txt", "segunda")
+        var data = ZipBuilder([first, second]).build()
+        let directoryStart = Int(data.readLE32(at: data.count - 6))
+        let secondCentralEntry = directoryStart + 46 + first.name.utf8.count
+        data.patchLE32(at: secondCentralEntry + 42, 0)
+
+        #expect(throws: ZipError.corruptEntry("local entries overlap")) { try ZipArchive(data: data) }
+    }
+
     // MARK: Nomes
 
     @Test(arguments: ["../x", "/abs", "a/../b", "a/..", "..", "a\\b", "C:\\x", "a\u{01}b", "a\u{7F}b", "a\0b"])
