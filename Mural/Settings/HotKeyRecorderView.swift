@@ -23,7 +23,7 @@ struct HotKeyRecorderView: View {
     @FocusState private var recorderIsFocused: Bool
 
     var body: some View {
-        Group {
+        VStack(alignment: .leading, spacing: 8) {
             row
             if let failure = center.failure {
                 Label {
