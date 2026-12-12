@@ -291,10 +291,12 @@ private struct LoadedRootView: View {
         }
         // Um só contêiner para os avisos do topo: empilhados, nunca se sobrepõem.
         .overlay(alignment: .top) {
-            VStack(spacing: 8) {
-                errorBanner
-                EditStatusBanner(session: session, model: model)
-                remoteContentBanner
+            GlassEffectContainer(spacing: 8) {
+                VStack(spacing: 8) {
+                    errorBanner
+                    EditStatusBanner(session: session, model: model)
+                    remoteContentBanner
+                }
             }
             .padding(12)
             .containerCornerOffset(.top)

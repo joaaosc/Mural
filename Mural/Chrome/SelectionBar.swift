@@ -34,7 +34,7 @@ struct SelectionBar: View {
             colorButtons
             if let session { SelectionExportButton(session: session) }
             Button("Apagar…", systemImage: "trash", role: .destructive, action: onDelete)
-                .foregroundStyle(count == 0 ? AnyShapeStyle(.tertiary) : AnyShapeStyle(.red))
+                .foregroundStyle(count == 0 ? AnyShapeStyle(.secondary) : AnyShapeStyle(.red))
                 .disabled(count == 0)
                 .help("Apagar os cartões marcados (⌫)")
             Button("Cancelar", systemImage: "xmark", action: onCancel)

@@ -146,7 +146,7 @@ struct NowPlayingBar: View {
             TimelineView(.animation(minimumInterval: 1, paused: summary.phase != .playing)) { _ in
                 let fraction = min(max(elapsed() / duration, 0), 1)
                 Capsule()
-                    .fill(.tertiary)
+                    .fill(.secondary)
                     .overlay(alignment: .leading) {
                         Capsule()
                             .fill(.primary)

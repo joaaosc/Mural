@@ -135,6 +135,7 @@ extension FloatingToolbar {
             .background {
                 if colorFilter != nil { SelectionHighlight(shape: .rect(cornerRadius: 10), tinted: true, opacity: 0.16) }
             }
+            .accessibilityHidden(true)
             .overlay {
                 Menu {
                     Picker("Destacar a cor", selection: $colorFilter) {
