@@ -66,7 +66,7 @@ public struct Diagram: Codable, Equatable, Sendable {
         self.nodes = nodes
         self.edges = edges
     }
-    /// Tetos aplicados na criação, na leitura do arquivo e na chegada da sincronização (`isValid`). Comparações com NaN são
+    /// Tetos aplicados na leitura do arquivo e na chegada da sincronização (`isValid`). Comparações com NaN são
     /// falsas, então os `<=` já recusam NaN e infinitos.
     enum Limits {
         static let coordinate = 1_000_000.0
@@ -88,24 +88,5 @@ public struct Diagram: Codable, Equatable, Sendable {
             else { return false }
         }
         return edges.allSatisfy { ids.contains($0.source) && ids.contains($0.target) && ($0.label?.utf8.count ?? 0) <= 4_096 }
-    }
-
-}
-
-public struct MermaidError: Error, Equatable, Sendable, LocalizedError {
-    public let line: Int
-    public let column: Int
-    public let message: String
-    public init(line: Int, column: Int, message: String) {
-        self.line = line
-        self.column = column
-        self.message = message
-    }
-    public var errorDescription: String? {
-        String(
-            localized: "Linha \(String(line)), coluna \(String(column)): \(message).", bundle: #bundle,
-            comment:
-                "Erro ao ler um diagrama em Mermaid. Os valores são a linha, a coluna e a descrição do problema (uma frase curta, sem ponto final, já traduzida)."
-        )
     }
 }

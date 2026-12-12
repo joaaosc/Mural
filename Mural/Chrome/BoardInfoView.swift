@@ -54,6 +54,11 @@ struct BoardInfoView: View {
                 contents(of: summary)
             }
 
+            if let count = session.model?.unreadableDiagramCount, count > 0 {
+                Divider()
+                UnreadableDiagramsNotice(count: count, onDiscard: session.discardUnreadableDiagrams)
+            }
+
             if let consent, consent.canBlock(session.boardID) {
                 Divider()
                 Button("Bloquear conteúdo da web") { consent.block(session.boardID) }

@@ -1,23 +1,4 @@
-import Foundation
-import MuralDiagram
-import MuralKit
-
 extension BoardWindowSession {
-    func addDiagram(_ diagram: Diagram, at position: BoardPoint, undoName: LocalizedStringResource = "Adicionar Diagrama") -> Bool {
-        guard acceptsNewContent, path.isEmpty, let model else { return false }
-        let item = BoardDiagram(position: position, diagram: diagram)
-        let changed = recordUndo(undoName, diagrams: [item.id]) { model.addDiagram(item) }
-        if changed { captureBoardIfNeeded() }
-        return changed
-    }
-
-    func updateDiagram(_ item: BoardDiagram, change: DiagramChange = .edit) {
-        guard !isClosed, let model,
-            recordUndo(change.undoName, diagrams: [item.id], { model.updateDiagram(item) })
-        else { return }
-        captureBoardIfNeeded()
-    }
-
     /// Com o consentimento da pessoa, tira os diagramas que não puderam ser lidos e volta a gravar o mural. Não entra no desfazer:
     /// o que não foi lido não tem como voltar. A gravação sai pelo autosave de sempre, mesmo que sobrem diagramas legíveis
     /// (`BoardSession.update` conta os ilegíveis).
@@ -25,32 +6,6 @@ extension BoardWindowSession {
     func discardUnreadableDiagrams() -> Bool {
         guard !isClosed, let model, model.discardUnreadableDiagrams() else { return false }
         captureBoardIfNeeded()
-        return true
-    }
-
-    /// Uma cópia do diagrama, um pouco deslocada, como entrada única de desfazer. Se o diagrama já não está no mural (a folha de
-    /// edição o devolve depois de apagado em outro Mac), não é cópia: entra onde estava, como "Inserir Diagrama".
-    func duplicateDiagram(_ item: BoardDiagram) {
-        let isReturning = model?.board.diagrams.contains { $0.id == item.id } != true
-        let offset = isReturning ? 0.0 : 40.0
-        _ = addDiagram(
-            item.diagram, at: BoardPoint(x: item.position.x + offset, y: item.position.y + offset),
-            undoName: isReturning ? LocalizedStringResource("Inserir Diagrama") : LocalizedStringResource("Duplicar Diagrama"))
-    }
-
-    func deleteDiagram(_ id: UUID) {
-        guard !isClosed, let model,
-            recordUndo("Apagar Diagrama", diagrams: [id], { model.deleteDiagram(id: id) })
-        else { return }
-        captureBoardIfNeeded()
-    }
-
-    /// Apaga o diagrama marcado (⌫). `false` quando não há um, e ⌫ segue para os cartões.
-    @discardableResult
-    func deleteSelectedDiagram() -> Bool {
-        guard let id = selectedDiagramID, model?.board.diagrams.contains(where: { $0.id == id }) == true else { return false }
-        deleteDiagram(id)
-        selectedDiagramID = nil
         return true
     }
 }

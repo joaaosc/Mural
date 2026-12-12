@@ -1,5 +1,4 @@
 import Foundation
-import MuralDiagram
 
 public struct BoardDiagram: Codable, Equatable, Identifiable, Sendable {
     public var id: UUID

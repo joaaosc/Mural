@@ -1,4 +1,3 @@
-import MuralDiagram
 import MuralKit
 import SwiftUI
 

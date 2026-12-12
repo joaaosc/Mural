@@ -1,5 +1,4 @@
 import Foundation
-import MuralDiagram
 import Testing
 
 @testable import MuralKit

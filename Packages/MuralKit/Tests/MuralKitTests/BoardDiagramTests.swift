@@ -1,5 +1,4 @@
 import Foundation
-import MuralDiagram
 import Testing
 
 @testable import MuralKit
@@ -57,21 +56,34 @@ import Testing
         #expect(try encoder.encode(board) == plain, "sem o último diagrama, o arquivo é o de antes, na mesma versão")
     }
 
-    @Test func fileRoundTripKeepsDiagram() throws {
+    @Test @MainActor func fileRoundTripKeepsDiagram() throws {
         let group = BoardDiagram(
             position: BoardPoint(x: 10, y: 20),
             diagram: Diagram(
-                nodes: [.init(id: "A", label: "Ação 日本"), .init(id: "B", label: "B", x: 200)],
+                nodes: [
+                    .init(
+                        id: "A", label: "Ação 日本", fontName: "Helvetica", fontSize: 18,
+                        style: .init(fill: "#A1B2C3", stroke: "#123456", color: "#010203")), .init(id: "B", label: "B", x: 200),
+                ],
                 edges: [.init(source: "A", target: "B", label: "sim")]))
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(
             "MuralDiagram-\(UUID().uuidString)", isDirectory: true)
         defer { try? FileManager.default.removeItem(at: directory) }
         let store = BoardStore(directory: directory)
         try store.save(Board(diagrams: [group]))
+        let model = BoardModel(store: store, seedIfEmpty: false)
+        let sticky = model.createSticky()
         let loaded = try #require(try store.load())
         #expect(loaded.diagrams.map(\.id) == [group.id])
         #expect(loaded.diagrams.map(\.diagram) == [group.diagram] && loaded.diagrams.map(\.position) == [group.position])
         #expect(loaded.formatVersion == 20)
+        #expect(loaded.items.count == 1)
+
+        let beforeCreation = BoardEdit.Snapshot.absent(itemIDs: [sticky.id])
+        let edit = try #require(model.edit(since: beforeCreation))
+        #expect(model.revert(edit) != nil)
+        let afterUndo = try #require(try store.load())
+        #expect(afterUndo.items.isEmpty && afterUndo.diagrams == loaded.diagrams)
     }
 
     @Test @MainActor func unreadableDiagramKeepsTheFileUntouched() throws {
@@ -96,8 +108,7 @@ import Testing
         #expect(model.isPersistenceSuspended)
         #expect(model.lastError != nil)
         // Tentativas de editar não gravam nada.
-        _ = model.addDiagram(BoardDiagram(diagram: Diagram(nodes: [.init(id: "C", label: "novo")])))
-        _ = model.deleteDiagram(id: good.id)
+        _ = model.createSticky()
         #expect(try Data(contentsOf: store.fileURL) == before)
     }
 
@@ -138,7 +149,7 @@ import Testing
         try unreadableBoardJSON(good: good).write(to: store.fileURL)
         let model = BoardModel(store: store, seedIfEmpty: false)
         let message = try #require(model.lastError)
-        #expect(message.contains("Diagramas"), "o aviso diz onde está a saída: \(message)")
+        #expect(message.contains("Informações do Mural"), "o aviso diz onde está a saída: \(message)")
 
         #expect(model.discardUnreadableDiagrams(), "com o consentimento da pessoa")
         #expect(!model.isReadOnly && !model.isPersistenceSuspended && model.unreadableDiagramCount == 0)
@@ -148,8 +159,9 @@ import Testing
         #expect(!model.discardUnreadableDiagrams(), "não há mais o que tirar")
 
         // E o mural volta a gravar o que a pessoa faz.
-        #expect(model.addDiagram(BoardDiagram(diagram: Diagram(nodes: [.init(id: "C", label: "novo")]))))
-        #expect(try #require(try store.load()).diagrams.count == 2)
+        _ = model.createSticky()
+        let edited = try #require(try store.load())
+        #expect(edited.items.count == 1 && edited.diagrams == reread.diagrams)
     }
 
     @Test func sessionWritesTheBoardWhenOnlyTheUnreadableCountChanges() async throws {
@@ -187,20 +199,11 @@ import Testing
         #expect(Board(diagrams: [good]) == Board(diagrams: [good]))
     }
 
-    @Test @MainActor func emptyDiagramIsRefusedOnInsertButStillReads() throws {
+    @Test func emptyDiagramStillReads() throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(
             "MuralDiagram-\(UUID().uuidString)", isDirectory: true)
         defer { try? FileManager.default.removeItem(at: directory) }
         let store = BoardStore(directory: directory)
-        let model = BoardModel(store: store, seedIfEmpty: false)
-        let before = try Data(contentsOf: store.fileURL)
-
-        #expect(!model.addDiagram(BoardDiagram(diagram: Diagram())), "um diagrama sem nós não entra no mural")
-        #expect(model.board.diagrams.isEmpty)
-        #expect(model.board.formatVersion < Board.diagramsFormatVersion, "o mural não passa para o formato dos diagramas")
-        #expect(try Data(contentsOf: store.fileURL) == before, "nada é gravado")
-
-        // Um mural já gravado com um diagrama vazio continua abrindo, sem nada ilegível.
         let empty = BoardDiagram(diagram: Diagram())
         try store.save(Board(diagrams: [empty]))
         let loaded = try #require(try store.load())
@@ -216,42 +219,4 @@ import Testing
         #expect(!BoardDiagram(diagram: Diagram(nodes: many)).isValid)
     }
 
-    @Test @MainActor func undoAndRedoOfCreateEditAndDelete() throws {
-        let model = BoardModel(
-            board: Board(),
-            store: BoardStore(
-                directory: FileManager.default.temporaryDirectory.appendingPathComponent(
-                    "MuralDiagram-\(UUID().uuidString)", isDirectory: true)),
-            persistence: .deferred)
-        let group = BoardDiagram(diagram: Diagram(nodes: [.init(id: "A", label: "Original")]))
-
-        // Criar.
-        var before = model.snapshot(diagramIDs: [group.id])
-        #expect(model.addDiagram(group))
-        let created = try #require(model.edit(since: before))
-        let redoCreate = try #require(model.revert(created))
-        #expect(model.board.diagrams.isEmpty)
-        model.revert(redoCreate)
-        #expect(model.board.diagrams == [group])
-
-        // Editar.
-        before = model.snapshot(diagramIDs: [group.id])
-        var edited = group
-        edited.diagram.nodes[0].label = "Editado"
-        #expect(model.updateDiagram(edited))
-        let editedEdit = try #require(model.edit(since: before))
-        let redoEdit = try #require(model.revert(editedEdit))
-        #expect(model.board.diagrams[0].diagram.nodes[0].label == "Original")
-        model.revert(redoEdit)
-        #expect(model.board.diagrams[0].diagram.nodes[0].label == "Editado")
-
-        // Apagar.
-        before = model.snapshot(diagramIDs: [group.id])
-        #expect(model.deleteDiagram(id: group.id))
-        let deleted = try #require(model.edit(since: before))
-        let redoDelete = try #require(model.revert(deleted))
-        #expect(model.board.diagrams == [edited])
-        model.revert(redoDelete)
-        #expect(model.board.diagrams.isEmpty)
-    }
 }

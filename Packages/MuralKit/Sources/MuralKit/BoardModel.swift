@@ -201,10 +201,10 @@ public final class BoardModel {
     static func unreadableDiagramsMessage(count: Int) -> String {
         String(
             localized:
-                "\(count) diagramas deste mural não puderam ser lidos (arquivo de uma versão mais nova ou alterado fora do Buvard). Para não perdê-los, nada é gravado. Em Diagramas, na barra lateral, dá para removê-los e voltar a editar.",
+                "\(count) diagramas deste mural não puderam ser lidos (arquivo de uma versão mais nova ou alterado fora do Buvard). Para não perdê-los, nada é gravado. Em Informações do Mural, dá para removê-los e voltar a editar.",
             bundle: #bundle,
             comment:
-                "Aviso ao abrir um mural com diagramas que não puderam ser lidos. O valor é a quantidade (plural). «mural» é o quadro de cartões do app. «Diagramas» é o nome de uma seção da barra lateral: use o mesmo texto dela."
+                "Aviso ao abrir um mural com diagramas que não puderam ser lidos. O valor é a quantidade (plural). «mural» é o quadro de cartões do app. «Informações do Mural» é o nome do painel do menu Arquivo."
         )
     }
 

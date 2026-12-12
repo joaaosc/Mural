@@ -26,12 +26,6 @@ enum LaunchConfiguration {
         isUITesting && ProcessInfo.processInfo.arguments.contains("-uiTestingShortcutsDenied")
     }
 
-    /// `-uiTestingRemoveEditedDiagram` (junto de `-uiTesting`): 1 s depois de a folha de editar diagrama abrir, o diagrama some do
-    /// mural, como se outro Mac o tivesse apagado; a folha segue aberta com o aviso e "Inserir como Novo Diagrama".
-    static var removesEditedDiagram: Bool {
-        isUITesting && ProcessInfo.processInfo.arguments.contains("-uiTestingRemoveEditedDiagram")
-    }
-
     /// `-uiTestingPurchaseUnverified` (junto de `-uiTesting`): a verificação de compra começa "não validada", para conferir a seção
     /// "App Store" dos Ajustes, que sem problema não aparece.
     static var showsUnverifiedPurchase: Bool {

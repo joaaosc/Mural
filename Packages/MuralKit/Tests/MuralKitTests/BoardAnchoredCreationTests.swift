@@ -1,5 +1,4 @@
 import Foundation
-import MuralDiagram
 import Testing
 
 @testable import MuralKit
@@ -9,9 +8,9 @@ import Testing
 struct BoardAnchoredCreationTests {
     private let anchor = BoardPoint(x: 1000, y: 800)
 
-    private func makeModel() -> BoardModel {
+    private func makeModel(diagrams: [BoardDiagram] = []) -> BoardModel {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent("MuralAnchor-\(UUID().uuidString)")
-        return BoardModel(store: BoardStore(directory: directory), seedIfEmpty: false)
+        return BoardModel(board: Board(diagrams: diagrams), store: BoardStore(directory: directory), persistence: .deferred)
     }
 
     private func center(_ item: BoardItem) -> [Double] {
@@ -33,15 +32,14 @@ struct BoardAnchoredCreationTests {
 
     @Test("Cartão novo não nasce por cima de texto livre nem de diagrama na mesma âncora")
     func avoidsFreeTextAndDiagrams() throws {
-        let model = makeModel()
+        let diagram = BoardDiagram(diagram: Diagram(nodes: [.init(id: "A", label: "Nó")]))
+        let model = makeModel(diagrams: [diagram])
         let text = model.createFreeText("Solto", anchor: anchor)
         let textSize = BoardLayout.size(of: text)
         let sticky = model.createSticky(anchor: anchor)
         #expect(!BoardLayout.overlaps(sticky.position, BoardLayout.size(of: sticky), text.position, textSize, gap: 0))
 
-        let diagram = BoardDiagram(diagram: Diagram(nodes: [.init(id: "A", label: "Nó")]))
         let frame = try #require(diagram.bounds)
-        #expect(model.addDiagram(diagram))
         let note = model.createNote(anchor: BoardPoint(x: frame.x + frame.width / 2, y: frame.y + frame.height / 2))
         #expect(
             !BoardLayout.overlaps(
@@ -65,11 +63,10 @@ struct BoardAnchoredCreationTests {
         #expect(
             !BoardLayout.overlaps(movedFirst.position, BoardLayout.size(of: movedFirst), text.position, BoardLayout.size(of: text), gap: 0))
 
-        let withDiagram = makeModel()
-        let second = stickyInFolder(withDiagram)
         let diagram = BoardDiagram(diagram: Diagram(nodes: [.init(id: "A", label: "Nó", x: 80, y: 80)]))
+        let withDiagram = makeModel(diagrams: [diagram])
+        let second = stickyInFolder(withDiagram)
         let frame = try #require(diagram.bounds)
-        #expect(withDiagram.addDiagram(diagram))
         let diagramOrigin = BoardPoint(x: frame.x, y: frame.y)
         // Prova de que o cenário é real: a busca que só olha os cartões soltos cairia em cima do diagrama.
         let cardsOnly = BoardLayout.freePosition(for: second, avoiding: withDiagram.board.rootItems)

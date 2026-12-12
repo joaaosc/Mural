@@ -1,5 +1,4 @@
 import Foundation
-import MuralDiagram
 import MuralKit
 
 /// Um mural de exemplo com todos os tipos de registro e todas as chaves do esquema do iCloud, para gravar uma vez no ambiente de

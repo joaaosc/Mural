@@ -76,8 +76,6 @@ struct MuralsSidebar: View {
             case .draw:
                 // O painel começa no topo, logo abaixo do seletor de modo, e rola quando a janela é baixa.
                 InkToolsPanel(tabs: tabs)
-            case .diagrams:
-                DiagramPanel(tabs: tabs)
             }
         }
         // Os dois blocos fixos ficam direto sobre o vidro da lista, que é um só de cima a baixo e refrata o mural também ali. As

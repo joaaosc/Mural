@@ -12,7 +12,6 @@ let package = Package(
         .library(name: "MuralSync", targets: ["MuralSync"]),
         .library(name: "MuralSearch", targets: ["MuralSearch"]),
         .library(name: "MuralBook", targets: ["MuralBook"]),
-        .library(name: "MuralDiagram", targets: ["MuralDiagram"]),
     ],
     dependencies: [
         // Dependência remota da dobra do texto das notas (segmentar e montar), sem o modelo do aparelho: a frase curta é a
@@ -20,22 +19,10 @@ let package = Package(
         .package(url: "https://github.com/joaaosc/StretchText.git", from: "1.1.0")
     ],
     targets: [
-        // As mensagens de erro do Mermaid aparecem para a pessoa: o alvo tem catálogo próprio.
-        .target(
-            name: "MuralDiagram",
-            resources: [.process("Localizable.xcstrings")],
-            swiftSettings: [.enableUpcomingFeature("ApproachableConcurrency")],
-        ),
-        .testTarget(
-            name: "MuralDiagramTests",
-            dependencies: ["MuralDiagram"],
-            swiftSettings: [.enableUpcomingFeature("ApproachableConcurrency")],
-        ),
         .target(
             name: "MuralKit",
             dependencies: [
                 "MuralBook",
-                "MuralDiagram",
                 .product(name: "StretchText", package: "StretchText"),
             ],
             resources: [.process("Localizable.xcstrings")],
@@ -43,12 +30,12 @@ let package = Package(
         ),
         .target(
             name: "MuralSync",
-            dependencies: ["MuralKit", "MuralDiagram"],
+            dependencies: ["MuralKit"],
             swiftSettings: [.enableUpcomingFeature("ApproachableConcurrency")],
         ),
         .target(
             name: "MuralSearch",
-            dependencies: ["MuralKit", "MuralBook", "MuralDiagram"],
+            dependencies: ["MuralKit", "MuralBook"],
             swiftSettings: [.enableUpcomingFeature("ApproachableConcurrency")],
         ),
         // Leitor de zip e de EPUB: só Foundation e Compression, sem depender do domínio do mural.
@@ -63,12 +50,12 @@ let package = Package(
         ),
         .testTarget(
             name: "MuralSyncTests",
-            dependencies: ["MuralSync", "MuralKit", "MuralDiagram"],
+            dependencies: ["MuralSync", "MuralKit"],
             swiftSettings: [.enableUpcomingFeature("ApproachableConcurrency")],
         ),
         .testTarget(
             name: "MuralSearchTests",
-            dependencies: ["MuralSearch", "MuralKit", "MuralBook", "MuralDiagram"],
+            dependencies: ["MuralSearch", "MuralKit", "MuralBook"],
             swiftSettings: [.enableUpcomingFeature("ApproachableConcurrency")],
         ),
         .testTarget(

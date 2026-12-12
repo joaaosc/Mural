@@ -9,7 +9,6 @@ struct ErrorTextSourceTests {
         "Mural/Books/BookSearchSheet.swift",
         "Mural/Integrations/VoiceMemoSheet.swift",
         "Mural/Integrations/Shortcuts/ShortcutPickerSheet.swift",
-        "Mural/Diagrams/DiagramEditorSheet.swift",
         "Mural/Tabs/SidebarOrganizationNotice.swift",
         "Mural/Integrations/PlaceSearchSheet.swift",
         "Mural/Chrome/NameSheet.swift",

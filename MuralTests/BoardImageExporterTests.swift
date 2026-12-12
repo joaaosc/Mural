@@ -1,6 +1,5 @@
 import CoreGraphics
 import ImageIO
-import MuralDiagram
 import MuralKit
 import SwiftUI
 import Testing

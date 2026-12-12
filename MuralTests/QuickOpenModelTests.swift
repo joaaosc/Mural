@@ -147,7 +147,6 @@ struct QuickOpenModelTests {
         #expect(byTitle["Ajuda do Buvard"] != nil)
         #expect(byTitle["Nova Nota"] == nil)
         #expect(byTitle["Renomear Mural…"] == nil)
-        #expect(byTitle["Inserir Diagrama…"] == nil, "sem mural aberto não há onde inserir")
         #expect(byTitle["Fechar Aba"] == nil)
         #expect(commands.allSatisfy { $0.kind == .command })
     }
