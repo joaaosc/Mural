@@ -4,6 +4,7 @@ import SwiftUI
 /// Página de uma referência a arquivo: a mesma ficha do cartão em tamanho de leitura, com "Mostrar no Finder" e "Abrir".
 struct FileReferenceDetailView: View {
     let item: BoardItem
+    let model: BoardModel
 
     var body: some View {
         if let reference = item.fileReference {
@@ -30,9 +31,9 @@ struct FileReferenceDetailView: View {
                         .foregroundStyle(.yellow)
                 }
                 HStack {
-                    Button("Mostrar no Finder") { FileReferenceOpener.reveal(item) }
+                    Button("Mostrar no Finder") { FileReferenceOpener.reveal(item, in: model) }
                         .accessibilityIdentifier("file-reference-reveal")
-                    Button("Abrir") { FileReferenceOpener.open(item) }
+                    Button("Abrir") { FileReferenceOpener.open(item, in: model) }
                         .accessibilityIdentifier("file-reference-open")
                 }
                 .disabled(!available)

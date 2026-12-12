@@ -46,7 +46,10 @@ struct FileReferenceResolverTests {
         try FileManager.default.removeItem(at: file)
 
         #expect(FileReferenceResolver.resolve(reference) == .missing)
-        #expect(FileReferenceResolver.withAccess(to: reference) { _ in true } == nil)
+        let result = FileReferenceResolver.withAccess(
+            to: reference, onRefresh: { _ in Issue.record("Não se renova o marcador de um arquivo ausente") }
+        ) { _ in true }
+        #expect(result == nil)
     }
 
     @Test("Sem marcador, vale só o caminho: inexistente não é encontrado; existente é, sem marcador novo")

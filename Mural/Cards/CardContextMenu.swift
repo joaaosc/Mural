@@ -135,9 +135,9 @@ struct CardContextMenu: View {
     private var fileReferenceMenu: some View {
         if item.kind == .fileReference, let reference = item.fileReference {
             let available = !reference.isMissing && reference.bookmark != nil
-            Button("Mostrar no Finder") { FileReferenceOpener.reveal(item) }
+            Button("Mostrar no Finder") { FileReferenceOpener.reveal(item, in: model) }
                 .disabled(!available)
-            Button("Abrir no app padrão") { FileReferenceOpener.open(item) }
+            Button("Abrir no app padrão") { FileReferenceOpener.open(item, in: model) }
                 .disabled(!available)
             if reference.path != nil {
                 Button("Copiar caminho") { PasteboardExporter.copy(item, from: model) }

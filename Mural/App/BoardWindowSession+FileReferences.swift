@@ -50,13 +50,17 @@ extension BoardWindowSession {
 /// Mostrar no Finder e abrir uma referência a arquivo. O acesso de sandbox vem do marcador e dura só a chamada; sem marcador
 /// (cartão de outro Mac) ou com o alvo ausente, não faz nada. Não depende da sessão: o menu do cartão e a página usam igual.
 enum FileReferenceOpener {
-    static func reveal(_ item: BoardItem) {
-        guard let info = item.fileReference else { return }
-        FileReferenceResolver.withAccess(to: info) { NSWorkspace.shared.activateFileViewerSelecting([$0]) }
+    static func reveal(_ item: BoardItem, in model: BoardModel) {
+        access(item, in: model) { NSWorkspace.shared.activateFileViewerSelecting([$0]) }
     }
 
-    static func open(_ item: BoardItem) {
-        guard let info = item.fileReference else { return }
-        FileReferenceResolver.withAccess(to: info) { NSWorkspace.shared.open($0) }
+    static func open(_ item: BoardItem, in model: BoardModel) {
+        access(item, in: model) { NSWorkspace.shared.open($0) }
+    }
+
+    private static func access(_ item: BoardItem, in model: BoardModel, perform: (URL) -> Void) {
+        guard let info = model.item(id: item.id)?.fileReference else { return }
+        FileReferenceResolver.withAccess(
+            to: info, onRefresh: { model.refreshFileReference(itemID: item.id, with: $0) }, perform)
     }
 }

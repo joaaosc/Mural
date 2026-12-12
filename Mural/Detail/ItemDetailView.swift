@@ -61,7 +61,7 @@ struct ItemDetailView: View {
                     localized: "Não foi possível tocar este áudio.", comment: "Aviso quando o áudio do cartão não toca")
             }
         case .fileReference:
-            FileReferenceDetailView(item: item)
+            FileReferenceDetailView(item: item, model: model)
         case .appLink:
             AppLinkDetailView(item: item, model: model)
         case .pdf:
