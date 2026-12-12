@@ -43,7 +43,24 @@ enum CoverRequester: Hashable {
 @Observable
 final class BoardCoverService {
     /// A capa de cada mural que está na memória; a vitrine observa.
-    private(set) var images: [BoardID: CGImage] = [:]
+    @ObservationIgnored private var storage: [BoardID: CGImage] = [:]
+    var images: [BoardID: CGImage] {
+        access(keyPath: \.images)
+        return storage
+    }
+
+    /// Uma célula acompanha apenas o seu mural. A vitrine que pede todas as capas acompanha o conjunto.
+    private(set) subscript(id: BoardID) -> CGImage? {
+        get {
+            access(keyPath: \.[id])
+            return storage[id]
+        }
+        set {
+            withMutation(keyPath: \.[id]) {
+                withMutation(keyPath: \.images) { storage[id] = newValue }
+            }
+        }
+    }
 
     private static let log = Logger(subsystem: "com.joaocosta.Mural", category: "Capas")
 
@@ -106,7 +123,7 @@ final class BoardCoverService {
     }
     /// Os murais dos pedidos, para refazer a capa de um deles quando o tema muda sem novo pedido.
     @ObservationIgnored private var knownEntries: [BoardID: BoardLibraryEntry] = [:]
-    @ObservationIgnored private var isObservingThemes = false
+    @ObservationIgnored private var themeObservation: ObservationTracking.Token?
     @ObservationIgnored private var memoryPressure: (any DispatchSourceMemoryPressure)?
     @ObservationIgnored private var isDrainScheduled = false
     /// Os redesenhos que esperam a pausa nas mudanças, um por mural aberto: cada mudança nova refaz a espera.
@@ -264,26 +281,15 @@ final class BoardCoverService {
 
     /// Fica de olho no padrão do app, na receita do tema próprio e no tema próprio dos murais abertos; quando algum muda,
     /// refaz as capas afetadas.
-    /// A observação dura uma mudança: depois de tratá-la, é armada de novo.
     private func observeThemesIfNeeded() {
-        guard !isObservingThemes else { return }
-        isObservingThemes = true
-        observeThemes()
-    }
-
-    private func observeThemes() {
-        withObservationTracking {
+        guard themeObservation == nil else { return }
+        themeObservation = withContinuousObservation(options: .didSet) { [weak self] event in
+            guard let self else { return }
             _ = defaultPalette()
             _ = customCoverMark()
-            // `liveBoards()` lê as sessões abertas (abrir e fechar uma conta) e o tema próprio de cada uma; ler tudo dentro
-            // do bloco é o que registra a dependência. O `LiveBoard` devolvido é só uma cópia, e ler dele não registra nada.
             _ = liveBoards()
-        } onChange: { [weak self] in
-            // O aviso vem antes da mudança valer: o desvio para a thread principal espera ela terminar.
-            Task { @MainActor [weak self] in
-                guard let self else { return }
-                themesChanged()
-                observeThemes()
+            if event.kind == .didSet {
+                Task { @MainActor [weak self] in self?.themesChanged() }
             }
         }
     }
@@ -438,7 +444,7 @@ final class BoardCoverService {
             return (board, await repository.packageURL(for: id))
         } catch {
             Self.log.error(
-                "Não foi possível ler o mural \(id.description, privacy: .public): \(error.localizedDescription, privacy: .public)")
+                "Não foi possível ler o mural \(id.description, privacy: .public): \(error.localizedDescription, privacy: .private)")
             return nil
         }
     }
@@ -459,7 +465,7 @@ final class BoardCoverService {
             try await Self.storeCover(image, files: files, boardID: boardID, revision: revision, variant: variant)
         } catch {
             Self.log.error(
-                "Não foi possível gravar a capa de \(boardID.description, privacy: .public): \(error.localizedDescription, privacy: .public)"
+                "Não foi possível gravar a capa de \(boardID.description, privacy: .public): \(error.localizedDescription, privacy: .private)"
             )
         }
         // A imagem vale mesmo que a gravação tenha falhado: só a próxima abertura do app a desenha de novo.
@@ -473,7 +479,7 @@ final class BoardCoverService {
         _ image: CGImage, for id: BoardID, revision: Int?, live: LiveDrawing? = nil, variant: String?,
         ownPalette: ThemePalette?
     ) {
-        images[id] = image
+        self[id] = image
         memory[id] = Shown(
             revision: revision, live: live, variant: variant, ownPalette: ownPalette, lastUse: nextTick())
         trimMemory()
@@ -490,7 +496,7 @@ final class BoardCoverService {
     }
 
     private func forget(_ id: BoardID) {
-        images[id] = nil
+        self[id] = nil
         memory[id] = nil
     }
 

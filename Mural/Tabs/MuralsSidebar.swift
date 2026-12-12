@@ -399,7 +399,7 @@ private struct SidebarRowWithCover: View {
 
     var body: some View {
         var row = row
-        row.cover = covers?.images[id]
+        row.cover = covers?[id]
         return row
     }
 }

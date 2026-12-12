@@ -342,6 +342,12 @@ struct BoardCoverTests {
         let probe = CoverRenderProbe()
         let service = makeService(fixture, probe: probe)
 
+        let otherID = BoardID()
+        withObservationTracking {
+            _ = service[otherID]
+        } onChange: {
+            Issue.record("desenhar a capa de outro mural não deve invalidar esta célula")
+        }
         service.request([entry])
         await service.waitUntilIdle()
 

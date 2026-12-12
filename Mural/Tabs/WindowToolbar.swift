@@ -1,6 +1,7 @@
 import AppKit
 import MuralEditorKit
 import MuralKit
+import Observation
 import SwiftUI
 
 /// A barra da janela, montada em AppKit como a do Safari.
@@ -37,6 +38,7 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation, NS
     /// escondido.
     private var measuredGap = SidebarEdgeMetrics.defaultGap
     /// Ouve a mudança das preferências para mostrar ou esconder o botão de ajuda assim que a pessoa mexe nos Ajustes.
+    private var visibilityObservation: ObservationTracking.Token?
     private var defaultsObserver: (any NSObjectProtocol)?
 
     init(tabs: MuralTabs, undoState: UndoState, remoteContent: RemoteContentConsent? = nil) {
@@ -111,16 +113,17 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation, NS
 
     /// A casa e os botões de grade e lista trocam de lugar quando a galeria abre ou fecha, ou a aba muda, e o Compartilhar
     /// aparece ou some conforme a aba ativa tenha um mural salvo: o sistema só revalida a barra por eventos da janela, e a
-    /// troca não pode esperar o próximo. A observação se rearma a cada disparo.
+    /// troca não pode esperar o próximo.
     private func watchGalleryVisibility() {
-        withObservationTracking {
+        visibilityObservation = withContinuousObservation(options: .didSet) { [weak self] event in
+            guard let self else { return }
             _ = tabs.hasVisibleBoard
             _ = tabs.shareTarget != nil
-        } onChange: { [weak self] in
-            Task { @MainActor [weak self] in
-                self?.updateHomeAndGalleryItems()
-                self?.toolbar.validateVisibleItems()
-                self?.watchGalleryVisibility()
+            if event.kind == .didSet {
+                Task { @MainActor [weak self] in
+                    self?.updateHomeAndGalleryItems()
+                    self?.toolbar.validateVisibleItems()
+                }
             }
         }
     }

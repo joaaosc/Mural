@@ -59,7 +59,7 @@ struct ShareExportToolbarMenu: View {
 
     /// A capa do mural, se já existe; senão, o símbolo dos murais.
     private func previewImage(for boardID: BoardID?) -> Image {
-        if let boardID, let cover = tabs.covers?.images[boardID] {
+        if let boardID, let cover = tabs.covers?[boardID] {
             return Image(decorative: cover, scale: BoardCoverRenderer.scale)
         }
         return Image(systemName: "rectangle.on.rectangle")

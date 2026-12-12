@@ -364,7 +364,7 @@ private struct GalleryGridCell: View {
         VStack(alignment: .leading, spacing: 6) {
             Color.clear
                 .aspectRatio(BoardCoverView.size.width / BoardCoverView.size.height, contentMode: .fit)
-                .overlay { BoardCoverThumbnail(entry: entry, cover: covers?.images[entry.manifest.id], cornerRadius: 10) }
+                .overlay { BoardCoverThumbnail(entry: entry, cover: covers?[entry.manifest.id], cornerRadius: 10) }
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(entry.manifest.name)
@@ -392,7 +392,7 @@ private struct GalleryListRow: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            BoardCoverThumbnail(entry: entry, cover: covers?.images[entry.manifest.id], cornerRadius: 5)
+            BoardCoverThumbnail(entry: entry, cover: covers?[entry.manifest.id], cornerRadius: 5)
                 .frame(width: BoardGalleryView.listCoverSize.width, height: BoardGalleryView.listCoverSize.height)
             Text(entry.manifest.name)
                 .lineLimit(1)
