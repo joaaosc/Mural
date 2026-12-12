@@ -95,6 +95,8 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation, NS
             // Escondido, o `validate()` do botão não roda mais: sem isto, religar o ajuste só o traria de volta ao reabrir o app.
             let hidden = !TutorialPreference.showsButton()
             if item.isHidden != hidden { item.isHidden = hidden }
+        case .magneticGrid:
+            item.validate()
         case .iCloudShare:
             // Escondido por falta de mural salvo, o `validate()` do item não roda mais: sem isto, abrir um mural salvo na aba
             // não o traria de volta.
@@ -156,7 +158,7 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation, NS
 
     /// Os que ficam na paleta de personalização, fora do padrão.
     static let optionalIdentifiers: [NSToolbarItem.Identifier] = [
-        .fit, .newNote, .newSticky, .appearance,
+        .fit, .newNote, .newSticky, .appearance, .magneticGrid,
     ]
 
     /// O comando da barra de menus que faz o mesmo que cada botão da barra (padrão e paleta); a borda da lista não é botão. Todo
@@ -183,6 +185,7 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation, NS
         .newBoard: "Arquivo › Novo Mural…",
         .fit: "Visualizar › Ajustar à Janela",
         .minimap: "Visualizar › Mostrar Minimapa",
+        .magneticGrid: "Editar › Grade magnética",
         .newNote: "Arquivo › Nova Nota",
         .newSticky: "Arquivo › Nova Nota Adesiva",
         .appearance: "Visualizar › Aparência",
@@ -252,6 +255,7 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation, NS
         case .panel: panelItem()
         case .fit: fitItem()
         case .minimap: minimapItem()
+        case .magneticGrid: magneticGridItem()
         case .newNote: newCardItem(note: true)
         case .newSticky: newCardItem(note: false)
         case .textEditor: textEditorItem()
@@ -568,6 +572,21 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation, NS
         AppearancePreferences.appDefaults.object(forKey: MinimapPreference.storageKey) as? Bool ?? true
     }
 
+    private func magneticGridItem() -> NSToolbarItem {
+        let item = buttonItem(
+            .magneticGrid, title: String(localized: "Grade magnética"),
+            symbol: "grid", accessibilityID: "toolbar-magnetic-grid",
+            help: String(localized: "Mostrar a grade e alinhar cartões ao arrastá-los"),
+            action: #selector(toggleMagneticGrid)
+        ) { [weak self] button, _ in
+            update(button, \.state, to: BoardGridPreference.isEnabled ? .on : .off)
+            update(button, \.isEnabled, to: self?.tabs.hasVisibleBoard == true && self?.tabs.selected?.session.path.isEmpty == true)
+        }
+        (item.view as? NSButton)?.setButtonType(.pushOnPushOff)
+        item.visibilityPriority = .low
+        return item
+    }
+
     private func newCardItem(note: Bool) -> NSToolbarItem {
         buttonItem(
             note ? .newNote : .newSticky,
@@ -626,6 +645,7 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation, NS
     @objc private func showPanel() { MenuBarController.shared.presentCentered() }
     @objc private func fitToWindow() { tabs.selected?.session.zoom.fitToWindow() }
     @objc private func toggleMinimap() { AppearancePreferences.appDefaults.set(!Self.showsMinimap, forKey: MinimapPreference.storageKey) }
+    @objc private func toggleMagneticGrid() { BoardGridPreference.isEnabled.toggle() }
     @objc private func newNote() { tabs.selected?.session.actions.newNote() }
     @objc private func newSticky() { tabs.selected?.session.actions.newSticky() }
     @objc private func openTextEditor() { EditorHelperLauncher.openEditor() }
@@ -915,6 +935,7 @@ extension NSToolbarItem.Identifier {
     static let panel = Self("panel")
     static let fit = Self("fit")
     static let minimap = Self("minimap")
+    static let magneticGrid = Self("magnetic-grid")
     static let newNote = Self("new-note")
     static let newSticky = Self("new-sticky")
     static let textEditor = Self("text-editor")
