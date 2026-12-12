@@ -84,6 +84,10 @@ extension BoardRepositoryError: PortugueseLocalizedError {
 extension BoardLibraryError: PortugueseLocalizedError {
     public var errorDescription: String? {
         switch self {
+        case .welcomeDraftTransitionInProgress:
+            String(
+                localized: "O rascunho está sendo atualizado. Tente novamente em instantes.", bundle: #bundle,
+                comment: "Erro ao tentar salvar ou descartar um rascunho durante outra alteração.")
         case .futureSchema(let version):
             String(
                 localized: "A biblioteca foi salva por uma versão mais nova do Buvard (formato \(version)).", bundle: #bundle,

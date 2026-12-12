@@ -3408,6 +3408,35 @@
         }
       }
     },
+    "O rascunho está sendo atualizado. Tente novamente em instantes." : {
+      "comment" : "Erro ao tentar salvar ou descartar um rascunho durante outra alteração.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Der Entwurf wird aktualisiert. Versuche es gleich noch einmal."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "The draft is being updated. Try again in a moment."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Se está actualizando el borrador. Inténtalo de nuevo en unos instantes."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le brouillon est en cours de mise à jour. Réessayez dans un instant."
+          }
+        }
+      }
+    },
     "O acesso ao %@ está restrito neste Mac, por Tempo de Uso ou por um perfil de gerenciamento. Não dá para mudar por aqui; fale com quem administra o Mac." : {
       "comment" : "Aviso quando um app não pode pedir uma permissão. O valor é o nome de um app (por exemplo, Apple Música ou app Calendário). «Tempo de Uso» é o recurso do macOS: use o nome oficial no seu idioma.",
       "localizations" : {
