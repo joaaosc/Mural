@@ -32,6 +32,17 @@ struct AudioPlaybackControllerTests {
         #expect(failures == 1)
     }
 
+    @Test("O histórico de arquivos ausentes tem limite")
+    func missingFilesAreBounded() async {
+        let cache = AudioDurationCache()
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        for index in 0...128 {
+            _ = await cache.state(for: folder.appendingPathComponent(String(index)))
+        }
+        #expect(cache.cachedState(for: folder.appendingPathComponent("0")) == nil)
+        #expect(cache.cachedState(for: folder.appendingPathComponent("128")) == .missing)
+    }
+
     @Test("Tocar de novo o mesmo pausa e retoma")
     func pauseResume() {
         let player = AudioPlaybackController()

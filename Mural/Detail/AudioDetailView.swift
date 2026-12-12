@@ -6,6 +6,7 @@ struct AudioDetailView: View {
     let url: URL?
     let title: String
     let owner: ObjectIdentifier
+    let onFailure: () -> Void
 
     @State private var duration: TimeInterval?
     @State private var isMissing = false
@@ -34,12 +35,12 @@ struct AudioDetailView: View {
                     .frame(maxWidth: 360)
                 }
                 Button {
-                    if let url { player.toggle(itemID: itemID, url: url, owner: owner) }
+                    if let url { player.toggle(itemID: itemID, url: url, owner: owner, onFailure: onFailure) }
                 } label: {
                     Image(systemName: player.isPlaying(itemID) ? "pause.fill" : "play.fill")
                         .font(.system(size: 26, weight: .semibold))
                         .frame(width: 64, height: 64)
-                        .glassEffect(.regular, in: .circle)
+                        .background(.quaternary, in: .circle)
                         .contentShape(.circle)
                 }
                 .buttonStyle(.plain)
@@ -58,7 +59,15 @@ struct AudioDetailView: View {
             isMissing = true
             return
         }
-        isMissing = !FileManager.default.fileExists(atPath: url.path)
-        if !isMissing { duration = await AudioDurationCache.shared.duration(for: url) }
+        let state = await AudioDurationCache.shared.state(for: url)
+        guard !Task.isCancelled else { return }
+        switch state {
+        case .missing:
+            isMissing = true
+            duration = nil
+        case .ready(let seconds):
+            isMissing = false
+            duration = seconds
+        }
     }
 }

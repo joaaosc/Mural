@@ -27,11 +27,16 @@ final class AudioPlaybackController {
     /// Chamado (no ator principal) quando o arquivo do áudio atual não abre; quem pediu mostra a mensagem.
     @ObservationIgnored private var onFailure: (() -> Void)?
 
+    isolated deinit {
+        if let endObserver { NotificationCenter.default.removeObserver(endObserver) }
+    }
+
     func isPlaying(_ itemID: UUID) -> Bool { isPlaying && currentItemID == itemID }
 
     /// Toca, pausa ou retoma. Um áudio diferente do atual troca o tocador (o anterior para).
     func toggle(itemID: UUID, url: URL, owner: ObjectIdentifier, onFailure: (() -> Void)? = nil) {
-        if currentItemID == itemID, let player {
+        if currentItemID == itemID, self.owner == owner, let player {
+            if let onFailure { self.onFailure = onFailure }
             if isPlaying {
                 player.pause()
                 isPlaying = false
@@ -154,13 +159,24 @@ final class AudioDurationCache {
     /// Confere se o arquivo existe (fora do ator principal) e lê a duração.
     func state(for url: URL) async -> AudioFileState {
         if let cached = cachedState(for: url) { return cached }
-        let exists = await Task.detached(priority: .utility) { FileManager.default.fileExists(atPath: url.path) }.value
+        let exists = await Self.exists(url)
+        guard !Task.isCancelled else { return .missing }
         guard exists else {
-            missingSince[url] = .now
+            let now = Date.now
+            missingSince = missingSince.filter { now.timeIntervalSince($0.value) < Self.missingLifetime }
+            if missingSince.count >= 128, let oldest = missingSince.min(by: { $0.value < $1.value }) {
+                missingSince[oldest.key] = nil
+            }
+            missingSince[url] = now
             return .missing
         }
         missingSince[url] = nil
         return .ready(duration: await duration(for: url))
+    }
+
+    @concurrent
+    private nonisolated static func exists(_ url: URL) async -> Bool {
+        !Task.isCancelled && FileManager.default.fileExists(atPath: url.path)
     }
 
     /// `nil` quando o arquivo não existe ou não é áudio legível.
