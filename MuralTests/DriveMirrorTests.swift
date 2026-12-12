@@ -349,6 +349,40 @@ struct DriveMirrorTests {
         #expect(env.copyNames() == ["Um.mural"])
     }
 
+    @Test("A conclusão de uma exclusão da conta anterior preserva a pendência da nova")
+    func accountChangesWhileDiscarding() async throws {
+        let env = try DriveMirrorEnvironment()
+        defer { env.removeFiles() }
+        let id = try await env.seed("Um")
+        await env.makeController().reconcileNow()
+        try await env.library.deleteBoard(.saved(id))
+        let documents = env.documents
+        let (started, signal) = AsyncStream<Void>.makeStream()
+        let resume = DispatchSemaphore(value: 0)
+        let mirror = DriveMirror(
+            documents: { documents },
+            discard: { url in
+                signal.yield()
+                _ = resume.wait(timeout: .now() + 5)
+                try FileManager.default.removeItem(at: url)
+            })
+        let controller = env.makeController(mirror: mirror)
+        controller.boardDeletedByUser(id)
+        let pass = Task {
+            await controller.reconcileNow()
+            signal.finish()
+        }
+        for await _ in started {
+            controller.accountDidChange()
+            controller.boardDeletedByUser(id)
+            resume.signal()
+            break
+        }
+        await pass.value
+        #expect(!FileManager.default.fileExists(atPath: env.package(named: "Um").path))
+        #expect(controller.pendingTrash == [id])
+    }
+
     // MARK: Agenda
 
     @Test("Avisos seguidos viram uma passada só, que roda sozinha depois da espera")

@@ -156,6 +156,7 @@ final class DriveMirrorController {
     }
 
     isolated deinit {
+        waiting?.cancel()
         accountObserver?.cancel()
         activationObserver?.cancel()
     }
@@ -243,6 +244,7 @@ final class DriveMirrorController {
     private func reconcile() async {
         guard isEnabled, isAvailable() else { return }
         let epoch = accountEpoch
+        let trashAtStart = pendingTrash
         changedSincePassStart = []
         let boards: [BoardManifest]
         let listing: DriveMirror.Listing
@@ -266,7 +268,7 @@ final class DriveMirrorController {
             return lastWritten[id] != Mark(manifest)
         }
         let copied = Set(listing.copies.values.compactMap { $0 })
-        pendingTrash = pendingTrash.filter { copied.contains($0) && current[$0] == nil }
+        pendingTrash = pendingTrash.filter { !trashAtStart.contains($0) || (copied.contains($0) && current[$0] == nil) }
         lastWritten = lastWritten.filter { current[$0.key] != nil }
 
         let plan = DriveMirrorPlan.make(
@@ -292,8 +294,10 @@ final class DriveMirrorController {
     }
 
     private func trash(_ id: BoardID, fileName: String) async {
+        let epoch = accountEpoch
         do {
             try await mirror.trash(fileName)
+            guard epoch == accountEpoch else { return }
             pendingTrash.remove(id)
             lastWritten[id] = nil
         } catch {
@@ -314,17 +318,19 @@ final class DriveMirrorController {
 
     private func write(_ id: BoardID, fileName: String) async {
         // O aviso sai antes de copiar: uma gravação que chegar durante a cópia o põe de volta, e a próxima passada a refaz.
+        let epoch = accountEpoch
         let wasPending = pendingWrites.remove(id) != nil
         var staging: URL?
         do {
             let package = try await library.exportPackage(.saved(id))
             staging = package
+            guard epoch == accountEpoch, isEnabled else { throw CancellationError() }
             // A marca é a do que foi copiado, não a do manifesto lido no começo da passada.
             let exported = try BoardPackageMirror.manifest(ofPackageAt: package)
             _ = try await mirror.write(package, as: fileName)
-            lastWritten[id] = Mark(exported)
+            if epoch == accountEpoch { lastWritten[id] = Mark(exported) }
         } catch {
-            if wasPending { pendingWrites.insert(id) }
+            if epoch == accountEpoch, wasPending, !pendingTrash.contains(id) { pendingWrites.insert(id) }
             Self.log.error("Cópia ‘\(fileName, privacy: .private)’ não foi gravada: \(String(describing: error), privacy: .public)")
         }
         if let staging {
