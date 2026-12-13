@@ -1204,6 +1204,35 @@
         }
       }
     },
+    "Etiquetas" : {
+      "comment" : "Etiquetas do cartão exportado em Markdown.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tags"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tags"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Etiquetas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Étiquettes"
+          }
+        }
+      }
+    },
     "Falta um arquivo de mídia no pacote (%@)." : {
       "comment" : "Erro ao importar: falta uma foto, vídeo ou áudio. O valor é o nome do arquivo.",
       "localizations" : {
@@ -1490,6 +1519,35 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Fusionner les lignes"
+          }
+        }
+      }
+    },
+    "Legenda" : {
+      "comment" : "Legenda do cartão exportado em Markdown.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Beschriftung"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Caption"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Descripción"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Légende"
           }
         }
       }
@@ -3033,6 +3091,7 @@
     },
     "Não foi possível salvar o diagrama: %@" : {
       "comment" : "Aviso ao gravar um diagrama. O valor é o motivo, uma frase completa já traduzida.",
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -3062,6 +3121,7 @@
     },
     "Não foi possível salvar o diagrama." : {
       "comment" : "Aviso ao gravar um diagrama, sem motivo específico.",
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -3404,35 +3464,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Nouveau dossier"
-          }
-        }
-      }
-    },
-    "O rascunho está sendo atualizado. Tente novamente em instantes." : {
-      "comment" : "Erro ao tentar salvar ou descartar um rascunho durante outra alteração.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Der Entwurf wird aktualisiert. Versuche es gleich noch einmal."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "The draft is being updated. Try again in a moment."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Se está actualizando el borrador. Inténtalo de nuevo en unos instantes."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Le brouillon est en cours de mise à jour. Réessayez dans un instant."
           }
         }
       }
@@ -4748,6 +4779,35 @@
         }
       }
     },
+    "O rascunho está sendo atualizado. Tente novamente em instantes." : {
+      "comment" : "Erro ao tentar salvar ou descartar um rascunho durante outra alteração.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Der Entwurf wird aktualisiert. Versuche es gleich noch einmal."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "The draft is being updated. Try again in a moment."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Se está actualizando el borrador. Inténtalo de nuevo en unos instantes."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le brouillon est en cours de mise à jour. Réessayez dans un instant."
+          }
+        }
+      }
+    },
     "O tipo de um arquivo do pacote não combina com o cartão." : {
       "comment" : "Erro ao importar: por exemplo, uma foto num cartão de vídeo.",
       "localizations" : {
@@ -5556,62 +5616,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Vous n’avez pas l’autorisation d’accéder à ce tableau sur iCloud."
-          }
-        }
-      }
-    },
-    "Etiquetas" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Tags"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Tags"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Etiquetas"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Étiquettes"
-          }
-        }
-      }
-    },
-    "Legenda" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Beschriftung"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Caption"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Descripción"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Légende"
           }
         }
       }

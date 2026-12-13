@@ -112,6 +112,7 @@
       "shouldTranslate" : false
     },
     "Diagrama do Buvard" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
