@@ -201,6 +201,32 @@ struct BoardPackageMirrorTests {
         #expect(try contents(of: destination) == before)
     }
 
+    @Test("Os arquivos de uma cópia futura do mesmo mural ficam intactos", arguments: ["manifest.json", "board.json", "view-state.json"])
+    func refusesNewerDestination(name: String) async throws {
+        let workspace = try makeWorkspace()
+        defer { workspace.remove() }
+        let (source, _) = try await exportBoard(named: "Original", in: workspace.library)
+        let destination = workspace.drive.appendingPathComponent("Original.mural", isDirectory: true)
+        _ = try BoardPackageMirror.sync(from: source, to: destination)
+        let url = destination.appendingPathComponent(name)
+        var object = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+        switch name {
+        case "manifest.json": object["schemaVersion"] = BoardManifest.currentSchemaVersion + 1
+        case "board.json": object["formatVersion"] = Board.currentFormatVersion + 1
+        default: object["schemaVersion"] = BoardWorkspaceState.currentSchemaVersion + 1
+        }
+        try JSONSerialization.data(withJSONObject: object).write(to: url)
+        try changeBoard(in: source)
+        try Data([9, 9]).write(to: destination.appendingPathComponent("Items/future.png"))
+        let before = try contents(of: destination)
+
+        #expect(throws: BoardPackageMirrorError.self) {
+            _ = try BoardPackageMirror.sync(from: source, to: destination)
+        }
+
+        #expect(try contents(of: destination) == before)
+    }
+
     @Test("Destino que é um arquivo: recusado, e o arquivo fica")
     func refusesADestinationThatIsAFile() async throws {
         let workspace = try makeWorkspace()

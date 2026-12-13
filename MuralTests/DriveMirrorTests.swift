@@ -87,6 +87,35 @@ struct DriveMirrorTests {
         #expect(controller.lastWritten[id]?.contentRevision == revision)
     }
 
+    @Test("Cópia de formato futuro é preservada ao atualizar ou descartar o mural local")
+    func futureCopyIsPreserved() async throws {
+        let env = try DriveMirrorEnvironment()
+        defer { env.removeFiles() }
+        let id = try await env.seed("Diario")
+        let controller = env.makeController()
+        await controller.reconcileNow()
+
+        let json = env.boardJSON("Diario")
+        var object = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: json)) as? [String: Any])
+        object["formatVersion"] = Board.currentFormatVersion + 1
+        let future = try JSONSerialization.data(withJSONObject: object)
+        try future.write(to: json)
+
+        try await env.edit(id)
+        controller.boardChanged(id)
+        await controller.reconcileNow()
+
+        #expect(try Data(contentsOf: json) == future)
+        #expect(controller.pendingWrites == [id])
+
+        try await env.library.deleteBoard(.saved(id))
+        controller.boardDeletedByUser(id)
+        await controller.reconcileNow()
+
+        #expect(try Data(contentsOf: json) == future)
+        #expect(controller.pendingTrash == [id])
+    }
+
     @Test("Gravação avisada enquanto a passada lê a pasta (a biblioteca já lida) não se perde: a cópia recebe o conteúdo novo")
     func changeAnnouncedDuringTheScanIsNotDropped() async throws {
         let env = try DriveMirrorEnvironment()

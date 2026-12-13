@@ -68,6 +68,8 @@ actor DriveMirror {
         let package = try packageURL(fileName)
         let discard = self.discard
         try await Self.coordinate([.writingIntent(with: package, options: .forDeleting)], on: queue) { urls, _ in
+            try Self.checkForUnresolvedVersions(of: urls[0])
+            try BoardRepository.checkCompatibility(at: urls[0])
             try discard(urls[0])
         }
     }
@@ -88,16 +90,14 @@ actor DriveMirror {
         }
     }
 
-    /// Deixa a cópia `fileName` igual ao pacote `source` (ver `BoardPackageMirror.sync`) e resolve os conflitos do iCloud Drive
-    /// ficando com a versão atual.
+    /// Deixa a cópia `fileName` igual ao pacote `source` (ver `BoardPackageMirror.sync`) se não houver conflito no iCloud Drive.
     func write(_ source: URL, as fileName: String) async throws -> BoardPackageMirror.Outcome {
         try Self.validate(fileName)
         let folder = try await ensureFolder()
         let package = folder.appendingPathComponent(fileName, isDirectory: true)
         return try await Self.coordinate([.writingIntent(with: package, options: [])], on: queue) { urls, _ in
-            let outcome = try BoardPackageMirror.sync(from: source, to: urls[0])
-            try Self.keepCurrentVersion(of: urls[0])
-            return outcome
+            try Self.checkForUnresolvedVersions(of: urls[0])
+            return try BoardPackageMirror.sync(from: source, to: urls[0])
         }
     }
 
@@ -150,11 +150,10 @@ actor DriveMirror {
         return listing
     }
 
-    /// Resolve os conflitos do iCloud Drive ficando com a versão atual: as outras são marcadas como resolvidas e saem.
-    private static func keepCurrentVersion(of package: URL) throws {
-        guard let conflicts = NSFileVersion.unresolvedConflictVersionsOfItem(at: package), !conflicts.isEmpty else { return }
-        for version in conflicts { version.isResolved = true }
-        try NSFileVersion.removeOtherVersionsOfItem(at: package)
+    private static func checkForUnresolvedVersions(of package: URL) throws {
+        if let conflicts = NSFileVersion.unresolvedConflictVersionsOfItem(at: package), !conflicts.isEmpty {
+            throw BoardPackageMirrorError.io("A cópia tem versões conflitantes no iCloud Drive.")
+        }
     }
 
     /// Pede o acesso ao coordenador e roda `work` dentro do bloco, com os endereços que ele liberou (na ordem de `intents`).

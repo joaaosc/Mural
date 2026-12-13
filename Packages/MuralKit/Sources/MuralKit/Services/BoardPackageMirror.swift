@@ -35,8 +35,7 @@ public enum BoardPackageMirror {
 
     /// Deixa o pacote `destination` igual ao pacote `source`, e devolve o que precisou mudar.
     ///
-    /// - Throws: `BoardPackageMirrorError`. A origem incompleta, o destino que não é pasta e o destino que é de outro mural
-    ///   são recusados antes de qualquer gravação.
+    /// - Throws: `BoardPackageMirrorError`. Origem incompleta e destino incompatível são recusados antes de gravar.
     public static func sync(from source: URL, to destination: URL) throws -> Outcome {
         do {
             return try performSync(from: source, to: destination)
@@ -87,10 +86,10 @@ public enum BoardPackageMirror {
             }
         }
         guard isDirectory.boolValue else { throw BoardPackageMirrorError.destinationNotAPackage(destination) }
-        // Só a pasta de outro mural trava. Sem manifesto legível, é cópia nossa danificada: segue e regrava.
         if let existing = boardID(ofPackageAt: destination), existing != sourceManifest.id {
             throw BoardPackageMirrorError.destinationIsAnotherBoard(existing)
         }
+        try BoardRepository.checkCompatibility(at: destination)
         return try bringUpToDate(destination, from: source)
     }
 
