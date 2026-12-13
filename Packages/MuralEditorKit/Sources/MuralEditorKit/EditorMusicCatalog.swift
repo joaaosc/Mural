@@ -13,6 +13,9 @@ public enum EditorMusicAccess: Equatable, Sendable {
 public nonisolated enum EditorMusicSearchError: Error, Equatable, Sendable {
     /// O serviço ou a loja do Apple Music não está disponível para a região da conta.
     case regionUnavailable
+    case appAuthorizationFailed
+    case accountSignInRequired
+    case accountPrivacyAcknowledgementRequired
 }
 
 /// A busca no catálogo do Apple Music que "Música…" usa. O Buvard a liga ao tocador dele; o Editor do Buvard, ao MusicKit direto.

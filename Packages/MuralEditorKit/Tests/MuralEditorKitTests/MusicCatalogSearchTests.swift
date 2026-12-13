@@ -6,6 +6,28 @@ import Testing
 
 @Suite("Busca do catálogo do Apple Music")
 struct MusicCatalogSearchTests {
+    @Test("Repete só com faixas se a resposta mista não decodificar e respeita falhas de autorização")
+    @MainActor
+    func fallback() async throws {
+        var requests: [Bool] = []
+        let found = try await MusicCatalogSearch.withSongFallback { songsOnly in
+            requests.append(songsOnly)
+            guard songsOnly else { throw DecodingError.dataCorrupted(.init(codingPath: [], debugDescription: "album")) }
+            return ["Faixa"]
+        }
+        #expect(requests == [false, true])
+        #expect(found == ["Faixa"])
+        requests.removeAll()
+        do {
+            try await MusicCatalogSearch.withSongFallback { songsOnly in
+                requests.append(songsOnly)
+                throw MusicTokenRequestError.permissionDenied
+            }
+            Issue.record("A falha de autorização deveria chegar ao editor")
+        } catch MusicTokenRequestError.permissionDenied {}
+        #expect(requests == [false])
+    }
+
     @Test("Só identifica loja indisponível para erro explícito do parâmetro storefront (400/404), sem confundir 403 ou 451")
     func storefrontUnavailableHTTPClassification() {
         #expect(MusicCatalogSearch.isStorefrontUnavailable(status: 400, storefrontParameter: true))
@@ -35,5 +57,14 @@ struct MusicCatalogSearchTests {
         #expect(!MusicCatalogSearch.isRegionUnavailable(CancellationError()))
         #expect(!MusicCatalogSearch.isRegionUnavailable(MusicTokenRequestError.permissionDenied))
         #expect(!MusicCatalogSearch.isRegionUnavailable(MusicTokenRequestError.userNotSignedIn))
+    }
+
+    @Test("Distingue falhas de token do app, entrada na conta e aceite de privacidade")
+    func tokenFailureClassification() {
+        #expect(MusicCatalogSearch.tokenFailure(.developerTokenRequestFailed) == .appAuthorizationFailed)
+        #expect(MusicCatalogSearch.tokenFailure(.userNotSignedIn) == .accountSignInRequired)
+        #expect(MusicCatalogSearch.tokenFailure(.privacyAcknowledgementRequired) == .accountPrivacyAcknowledgementRequired)
+        #expect(MusicCatalogSearch.tokenFailure(.userTokenRequestFailed) == nil)
+        #expect(MusicCatalogSearch.tokenFailure(.permissionDenied) == nil)
     }
 }

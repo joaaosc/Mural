@@ -2,25 +2,66 @@ import CoreGraphics
 import Foundation
 import MuralKit
 import MusicKit
+import OSLog
 
 /// A busca no catálogo do Apple Music (músicas, álbuns e playlists) e a permissão de acesso, pelo MusicKit. O tocador do Buvard
 /// (`MusicKitService`) e o Editor do Buvard usam esta mesma busca.
 public enum MusicCatalogSearch {
+    private static let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "MuralEditorKit", category: "MusicCatalogSearch")
+
     /// Quantos itens de cada tipo a busca pede.
     public static let limit = 10
 
     /// Procura o termo no catálogo, na ordem músicas, álbuns e playlists.
     public static func search(term: String) async throws -> [MusicSnapshot] {
-        var request = MusicCatalogSearchRequest(term: term, types: [Song.self, Album.self, Playlist.self])
-        request.limit = limit
         do {
-            let response = try await request.response()
+            let response = try await withSongFallback { songsOnly in
+                var request = MusicCatalogSearchRequest(
+                    term: term, types: songsOnly ? [Song.self] : [Song.self, Album.self, Playlist.self])
+                request.limit = limit
+                return try await request.response()
+            }
             return response.songs.map(snapshot(of:)) + response.albums.map(snapshot(of:)) + response.playlists.map(snapshot(of:))
         } catch {
-            if error is CancellationError || error is URLError || error is MusicTokenRequestError { throw error }
+            try Task.checkCancellation()
+            if let urlError = error as? URLError, urlError.code == .cancelled { throw error }
+            if error is CancellationError { throw error }
+            if let tokenError = error as? MusicTokenRequestError {
+                logger.error("Falha de token na busca musical: \(tokenError.rawValue, privacy: .public)")
+                if let failure = tokenFailure(tokenError) { throw failure }
+                throw error
+            }
+            if let dataError = error as? MusicDataRequest.Error {
+                logger.error(
+                    "Falha da busca musical: HTTP \(dataError.status, privacy: .public), código \(dataError.code, privacy: .public)")
+                if dataError.status == 401 { throw EditorMusicSearchError.appAuthorizationFailed }
+            } else {
+                let nsError = error as NSError
+                logger.error("Falha da busca musical: \(nsError.domain, privacy: .public) \(nsError.code, privacy: .public)")
+            }
+            if error is URLError { throw error }
             if isRegionUnavailable(error) { throw EditorMusicSearchError.regionUnavailable }
             if await !isStorefrontAvailable() { throw EditorMusicSearchError.regionUnavailable }
             throw error
+        }
+    }
+
+    // Se um álbum ou uma playlist não decodificar, ainda é possível recuperar as faixas.
+    static func withSongFallback<Result>(_ request: (_ songsOnly: Bool) async throws -> Result) async throws -> Result {
+        do {
+            return try await request(false)
+        } catch is DecodingError {
+            try Task.checkCancellation()
+            return try await request(true)
+        }
+    }
+
+    nonisolated static func tokenFailure(_ error: MusicTokenRequestError) -> EditorMusicSearchError? {
+        switch error {
+        case .developerTokenRequestFailed: .appAuthorizationFailed
+        case .userNotSignedIn: .accountSignInRequired
+        case .privacyAcknowledgementRequired: .accountPrivacyAcknowledgementRequired
+        default: nil
         }
     }
 

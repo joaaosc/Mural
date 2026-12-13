@@ -427,11 +427,7 @@ final class MusicKitService: MusicProviding {
 
     /// A busca do catálogo é a mesma do Editor do Buvard (`MusicCatalogSearch`, no pacote do editor).
     func search(term: String) async throws -> [MusicSnapshot] {
-        do {
-            return try await MusicCatalogSearch.search(term: term)
-        } catch {
-            throw Self.playbackError(for: error)
-        }
+        try await MusicCatalogSearch.search(term: term)
     }
 
     func lookup(_ snapshot: MusicSnapshot) async throws -> MusicSnapshot? {

@@ -15,18 +15,17 @@ struct MusicSearchSheet: View {
     /// Quanto a busca espera a pessoa parar de digitar.
     private static let typingPause: Duration = .milliseconds(300)
 
-    private enum SearchFailure: Equatable {
-        case generic
-        case regionUnavailable
+    private nonisolated struct SearchRequest: Equatable, Sendable {
+        let term: String
+        let attempt: Int
     }
 
     @Environment(\.dismiss) private var dismiss
     @State private var access: EditorMusicAccess
     @State private var query = ""
-    @State private var results: [MusicSnapshot] = []
     @State private var selectedKey: String?
-    @State private var isSearching = false
-    @State private var failure: SearchFailure?
+    @State private var attempt = 0
+    @State private var completedSearch: (request: SearchRequest, outcome: Result<[MusicSnapshot], any Error>)?
     @FocusState private var fieldHasFocus: Bool
 
     init(catalog: any EditorMusicCatalog, services: any EditorServices, onPick: @escaping (MusicSnapshot) -> Void) {
@@ -36,11 +35,24 @@ struct MusicSearchSheet: View {
         _access = State(initialValue: catalog.access)
     }
 
+    private var searchRequest: SearchRequest? {
+        let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard access == .granted, !term.isEmpty else { return nil }
+        return SearchRequest(term: term, attempt: attempt)
+    }
+
+    private var searchOutcome: Result<[MusicSnapshot], any Error>? {
+        guard let searchRequest, completedSearch?.request == searchRequest else { return nil }
+        return completedSearch?.outcome
+    }
+
     private var selected: MusicSnapshot? {
-        results.first { $0.dedupeKey == selectedKey }
+        guard case .success(let results) = searchOutcome else { return nil }
+        return results.first { $0.dedupeKey == selectedKey }
     }
 
     var body: some View {
+        let request = searchRequest
         VStack(spacing: 0) {
             switch access {
             case .granted: search
@@ -53,7 +65,7 @@ struct MusicSearchSheet: View {
         }
         .frame(minWidth: 400, idealWidth: 480, minHeight: 320, idealHeight: 420)
         .presentationSizing(.fitted)
-        .task(id: query) { await runSearch() }
+        .task(id: request) { await runSearch(request) }
         // Voltando dos Ajustes do Sistema, a permissão pode ter mudado.
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             access = catalog.access
@@ -135,41 +147,10 @@ struct MusicSearchSheet: View {
 
     @ViewBuilder
     private var resultList: some View {
-        if failure == .regionUnavailable {
-            ContentUnavailableView(
-                String(
-                    localized: "Apple Music indisponível nesta região", bundle: #bundle,
-                    comment: "Título quando o catálogo do Apple Music não está disponível na região da conta."),
-                systemImage: "globe",
-                description: Text(
-                    "O Apple Music não está disponível para a região desta conta.", bundle: #bundle,
-                    comment: "Descrição quando o catálogo do Apple Music não está disponível na região da conta."))
-        } else if failure == .generic {
-            ContentUnavailableView(
-                String(
-                    localized: "Não foi possível procurar", bundle: #bundle,
-                    comment: "Título quando a busca de músicas falhou."),
-                systemImage: "exclamationmark.triangle",
-                description: Text("Confira a conexão e tente de novo.", bundle: #bundle, comment: "Dica quando a busca de músicas falhou."))
-        } else if results.isEmpty {
-            if query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                ContentUnavailableView(
-                    String(
-                        localized: "Procurar no Apple Music", bundle: #bundle,
-                        comment: "Campo de busca de músicas, álbuns e playlists. Apple Music é o nome do app da Apple."),
-                    systemImage: "music.note",
-                    description: Text(
-                        "Digite o nome de uma música, de um álbum ou de uma playlist.", bundle: #bundle,
-                        comment: "Dica da busca de músicas ainda sem nada digitado."))
-            } else if isSearching {
-                ProgressView(
-                    String(localized: "Procurando…", bundle: #bundle, comment: "Indicador de que a busca de músicas está em andamento.")
-                )
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else {
-                ContentUnavailableView.search(text: query)
-            }
-        } else {
+        switch searchOutcome {
+        case .success(let results) where results.isEmpty:
+            ContentUnavailableView.search(text: query)
+        case .success(let results):
             List(results, id: \.dedupeKey, selection: $selectedKey) { music in
                 services.musicSearchRow(for: music)
             }
@@ -178,6 +159,71 @@ struct MusicSearchSheet: View {
                 insert()
             }
             .accessibilityIdentifier("music-search-results")
+        case .failure(let error):
+            searchError(error as? EditorMusicSearchError)
+        case nil:
+            if searchRequest == nil {
+                ContentUnavailableView(
+                    String(
+                        localized: "Procurar no Apple Music", bundle: #bundle,
+                        comment: "Campo de busca de músicas, álbuns e playlists. Apple Music é o nome do app da Apple."),
+                    systemImage: "music.note",
+                    description: Text(
+                        "Digite o nome de uma música, de um álbum ou de uma playlist.", bundle: #bundle,
+                        comment: "Dica da busca de músicas ainda sem nada digitado."))
+            } else {
+                ProgressView(
+                    String(localized: "Procurando…", bundle: #bundle, comment: "Indicador de que a busca de músicas está em andamento.")
+                )
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+        }
+    }
+
+    private func searchError(_ error: EditorMusicSearchError?) -> some View {
+        ContentUnavailableView {
+            if error == .regionUnavailable {
+                Label {
+                    Text(
+                        "Apple Music indisponível nesta região", bundle: #bundle,
+                        comment: "Título quando o catálogo do Apple Music não está disponível na região da conta.")
+                } icon: {
+                    Image(systemName: "globe")
+                }
+            } else {
+                Label {
+                    Text("Não foi possível procurar", bundle: #bundle, comment: "Título quando a busca de músicas falhou.")
+                } icon: {
+                    Image(systemName: "exclamationmark.triangle")
+                }
+            }
+        } description: {
+            switch error {
+            case .regionUnavailable:
+                Text(
+                    "O Apple Music não está disponível para a região desta conta.", bundle: #bundle,
+                    comment: "Descrição quando o catálogo do Apple Music não está disponível na região da conta.")
+            case .appAuthorizationFailed:
+                Text(
+                    "O Apple Music não autorizou a busca neste app. Tente novamente mais tarde.", bundle: #bundle,
+                    comment: "Falha na autorização do aplicativo pelo serviço Apple Music.")
+            case .accountSignInRequired:
+                Text(
+                    "Abra o app Música e inicie sessão para procurar no Apple Music.", bundle: #bundle,
+                    comment: "Orientação quando falta entrar na conta Apple Music. Traduza Música com o nome oficial do app.")
+            case .accountPrivacyAcknowledgementRequired:
+                Text(
+                    "Abra o app Música e aceite os termos de privacidade do Apple Music.", bundle: #bundle,
+                    comment: "Orientação quando a conta ainda precisa aceitar os termos de privacidade do Apple Music.")
+            case nil:
+                Text("Confira a conexão e tente de novo.", bundle: #bundle, comment: "Dica quando a busca de músicas falhou.")
+            }
+        } actions: {
+            Button(
+                String(localized: "Tentar novamente", bundle: #bundle, comment: "Refaz a busca no catálogo do Apple Music.")
+            ) {
+                attempt += 1
+            }
         }
     }
 
@@ -215,30 +261,21 @@ struct MusicSearchSheet: View {
         dismiss()
     }
 
-    private func runSearch() async {
-        let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        failure = nil
-        guard access == .granted, !term.isEmpty else {
-            results = []
-            return
-        }
+    private func runSearch(_ request: SearchRequest?) async {
+        guard !Task.isCancelled, request == searchRequest else { return }
+        completedSearch = nil
+        selectedKey = nil
+        guard let request else { return }
         do { try await Task.sleep(for: Self.typingPause) } catch { return }
-        guard !Task.isCancelled else { return }
-        isSearching = true
-        defer { isSearching = false }
+        guard !Task.isCancelled, request == searchRequest else { return }
         do {
-            let found = try await catalog.search(term: term)
-            guard !Task.isCancelled else { return }
-            results = found
+            let found = try await catalog.search(term: request.term)
+            guard !Task.isCancelled, request == searchRequest else { return }
+            completedSearch = (request, .success(found))
             selectedKey = found.first?.dedupeKey
-        } catch EditorMusicSearchError.regionUnavailable {
-            guard !Task.isCancelled else { return }
-            results = []
-            failure = .regionUnavailable
         } catch {
-            guard !Task.isCancelled else { return }
-            results = []
-            failure = .generic
+            guard !Task.isCancelled, request == searchRequest else { return }
+            completedSearch = (request, .failure(error))
         }
     }
 }
