@@ -1,5 +1,4 @@
 import AppKit
-import MuralDiagram
 import MuralKit
 import MusicKit
 import PhotosUI
@@ -47,7 +46,6 @@ private struct LoadedRootView: View {
     @State private var isNewFolderPresented = false
     /// A folha de Lembretes, com o destino de quando abriu.
     @State private var reminderRequest: ReminderPickerRequest?
-    @State private var isNewDiagramPresented = false
     @State private var isPhotoPickerPresented = false
     /// App da Apple escolhido em "Apps…": a folha dele abre com o destino de agora.
     @State private var appSourceRequest: AppSourceRequest?
@@ -155,12 +153,7 @@ private struct LoadedRootView: View {
     }
 
     private var canvasView: some View {
-        // Fora da chamada: com os dois ternários dentro dela o compilador desistia de checar os tipos.
-        let updateDiagram: ((BoardDiagram, DiagramChange) -> Void)? = session.canDraw ? session.diagramUpdateAction : nil
-        let deleteDiagram: ((UUID) -> Void)? = session.canDraw ? session.diagramDeleteAction : nil
-        let duplicateDiagram: ((BoardDiagram) -> Void)? = session.canDraw ? session.diagramDuplicateAction : nil
-        let selectDiagram: (UUID) -> Void = session.diagramSelectAction
-        return BoardCanvasView(
+        BoardCanvasView(
             model: model,
             hero: hero,
             filter: filter,
@@ -203,12 +196,7 @@ private struct LoadedRootView: View {
             inkTools: session.canDraw ? session.ink : nil,
             onAddStroke: session.addStroke,
             onRemoveStrokes: session.removeStrokes,
-            connectors: path.isEmpty ? ConnectorActions(session: session) : nil,
-            onDiagramUpdate: updateDiagram,
-            onDiagramDelete: deleteDiagram,
-            onDiagramDuplicate: duplicateDiagram,
-            selectedDiagramID: session.selectedDiagramID,
-            onDiagramSelect: selectDiagram
+            connectors: path.isEmpty ? ConnectorActions(session: session) : nil
         )
     }
 
@@ -563,11 +551,6 @@ private struct LoadedRootView: View {
         if itemID == nil { isCanvasFocused = true }
     }
 
-    private func handleDiagramDrop(_ diagrams: [DiagramTransfer], location: CGPoint) -> Bool {
-        guard let diagram = diagrams.first else { return false }
-        return session.addDiagram(diagram.diagram, at: session.dropAnchor(localPoint: location))
-    }
-
     private func handleDrop(urls: [URL], location: CGPoint) -> Bool {
         guard session.acceptsNewContent else {
             explainRefusalIfNeeded()
@@ -692,9 +675,7 @@ private struct LoadedRootView: View {
             session.ink.deactivate()
             return .handled
         }
-        if session.isMarkingMode || !session.currentSelection.isEmpty || session.selectedConnectorID != nil
-            || session.selectedDiagramID != nil
-        {
+        if session.isMarkingMode || !session.currentSelection.isEmpty || session.selectedConnectorID != nil {
             session.clearSelection()
             return .handled
         }
@@ -878,11 +859,6 @@ private struct LoadedRootView: View {
                 session.isCommandSelecting = false
             }
             .onDeleteCommand(perform: selectionDeleteAction)
-            // O diagrama marcado não toma o teclado: ele vem para o mural, para ⌫ apagar o diagrama e não uma letra do campo de
-            // texto do editor da barra lateral, que pode ter ficado com ele.
-            .onChange(of: session.selectedDiagramID) { _, id in
-                if id != nil, !isCanvasFocused { isCanvasFocused = true }
-            }
             .onMoveCommand(perform: selectionMoveAction)
             .onCommand(#selector(NSResponder.selectAll(_:)), perform: selectAllAction)
             .onCommand(#selector(NSText.copy(_:)), perform: copySelectionAction)
@@ -959,9 +935,6 @@ private struct LoadedRootView: View {
         if path.isEmpty, session.canEdit, session.selectedConnectorID != nil {
             return { session.deleteSelectedConnector() }
         }
-        if path.isEmpty, session.canEdit, session.selectedDiagramID != nil {
-            return { session.deleteSelectedDiagram() }
-        }
         guard !session.currentSelection.isEmpty else { return nil }
         return { isConfirmingSelectionDelete = true }
     }
@@ -1010,7 +983,6 @@ private struct LoadedRootView: View {
     /// Folhas de nome (renomear o mural e nova pasta) e avisos da sessão.
     private func withDialogs(_ content: some View) -> some View {
         content
-            .dropDestination(for: DiagramTransfer.self) { handleDiagramDrop($0, location: $1) }
             .sheet(isPresented: $isRenamePresented) {
                 NameSheet(
                     title: String(localized: "Renomear mural", comment: "Título da folha para mudar o nome de um quadro da biblioteca"),
@@ -1040,13 +1012,6 @@ private struct LoadedRootView: View {
             }
             .sheet(item: $taggingCard) { request in
                 tagsSheet(for: request.id)
-            }
-            .sheet(isPresented: $isNewDiagramPresented) {
-                DiagramEditorSheet(
-                    item: BoardDiagram(position: BoardPoint(x: 0, y: 0), diagram: Diagram()), title: String(localized: "Novo Diagrama")
-                ) {
-                    insertNewDiagram($0.diagram)
-                }
             }
             .sheet(item: $reminderRequest) { request in
                 ReminderPickerSheet(session: session, request: request)
@@ -1184,16 +1149,7 @@ private struct LoadedRootView: View {
             if session.acceptsNewContent { openReminderPicker() }
         case .addFromApp(let app):
             if session.acceptsNewContent { openAppSource(app) }
-        case .insertDiagram:
-            if session.canDraw { isNewDiagramPresented = true }
         }
-    }
-
-    /// Põe o diagrama da folha no centro da área visível, como o painel da barra lateral.
-    private func insertNewDiagram(_ diagram: Diagram) -> Bool {
-        guard let anchor = session.visibleBoardAnchor else { return false }
-        let size = diagram.extent
-        return session.addDiagram(diagram, at: BoardPoint(x: anchor.x - size.width / 2, y: anchor.y - size.height / 2))
     }
 
     private func openReminderPicker() {

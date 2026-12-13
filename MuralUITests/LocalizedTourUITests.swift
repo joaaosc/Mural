@@ -72,7 +72,6 @@ private struct LocaleSpec {
     let sampleDraftTitle: String
     let muralsMode: String
     let drawMode: String
-    let diagramsMode: String
     let generalTab: String
     let panelTab: String
     let welcomeMenu: String
@@ -80,37 +79,37 @@ private struct LocaleSpec {
     static let pseudo = LocaleSpec(
         code: "pseudo", language: "pt-BR", locale: "pt_BR", doubleStrings: true,
         sampleDraftTitle: "Rascunho de exemplo",
-        muralsMode: "Murais", drawMode: "Desenhar", diagramsMode: "Diagramas",
+        muralsMode: "Murais", drawMode: "Desenhar",
         generalTab: "Geral", panelTab: "Painel", welcomeMenu: "Boas-vindas ao Buvard"
     )
     static let ptBR = LocaleSpec(
         code: "pt-BR", language: "pt-BR", locale: "pt_BR", doubleStrings: false,
         sampleDraftTitle: "Rascunho de exemplo",
-        muralsMode: "Murais", drawMode: "Desenhar", diagramsMode: "Diagramas",
+        muralsMode: "Murais", drawMode: "Desenhar",
         generalTab: "Geral", panelTab: "Painel", welcomeMenu: "Boas-vindas ao Buvard"
     )
     static let en = LocaleSpec(
         code: "en", language: "en", locale: "en_US", doubleStrings: false,
         sampleDraftTitle: "Sample draft",
-        muralsMode: "Boards", drawMode: "Draw", diagramsMode: "Diagrams",
+        muralsMode: "Boards", drawMode: "Draw",
         generalTab: "General", panelTab: "Panel", welcomeMenu: "Welcome to Buvard"
     )
     static let es = LocaleSpec(
         code: "es", language: "es", locale: "es_ES", doubleStrings: false,
         sampleDraftTitle: "Borrador de ejemplo",
-        muralsMode: "Tableros", drawMode: "Dibujar", diagramsMode: "Diagramas",
+        muralsMode: "Tableros", drawMode: "Dibujar",
         generalTab: "General", panelTab: "Panel", welcomeMenu: "Te damos la bienvenida a Buvard"
     )
     static let de = LocaleSpec(
         code: "de", language: "de", locale: "de_DE", doubleStrings: false,
         sampleDraftTitle: "Beispielentwurf",
-        muralsMode: "Boards", drawMode: "Zeichnen", diagramsMode: "Diagramme",
+        muralsMode: "Boards", drawMode: "Zeichnen",
         generalTab: "Allgemein", panelTab: "Panel", welcomeMenu: "Willkommen bei Buvard"
     )
     static let fr = LocaleSpec(
         code: "fr", language: "fr", locale: "fr_FR", doubleStrings: false,
         sampleDraftTitle: "Brouillon d’exemple",
-        muralsMode: "Tableaux", drawMode: "Dessiner", diagramsMode: "Diagrammes",
+        muralsMode: "Tableaux", drawMode: "Dessiner",
         generalTab: "Général", panelTab: "Panneau", welcomeMenu: "Bienvenue dans Buvard"
     )
 }
@@ -215,11 +214,6 @@ private final class LocalizedTour {
             try setSidebar(open: true)
             try chooseSidebarMode(index: 1, title: spec.drawMode)
             settle(try appear("ink-panel", timeout: 5))
-        }
-        stop(6, "barra-diagramas", reset: false, undo: .muralsSidebarMode) {
-            try setSidebar(open: true)
-            try chooseSidebarMode(index: 2, title: spec.diagramsMode)
-            settle(try appear("diagram-editor-preview", timeout: 5))
         }
         stop(7, "apps-popover", undo: .escape("create-app-maps")) {
             try onBoard()

@@ -1,3 +1,5 @@
+import Foundation
+
 enum BoardGridPreference {
     static let storageKey = "showsMagneticGrid"
 

@@ -112,8 +112,6 @@ struct MuralCommands: Commands {
             // O painel de arquivos escolhe vCards exportados do app Contatos; não depende do app estar aberto.
             Button("Adicionar Contato…", action: { actions?.addFromApp(.contacts) })
                 .disabled(!(actions?.canCreateContent ?? false))
-            Button("Inserir Diagrama…", action: { actions?.insertDiagram() })
-                .disabled(!(actions?.canInsertDiagram ?? false))
             Menu("Adicionar de App") {
                 // O Livros e o Contatos já têm item logo acima, como o Calendário.
                 ForEach(AppleApp.creationSources.filter { $0 != .books && $0 != .contacts }) { app in

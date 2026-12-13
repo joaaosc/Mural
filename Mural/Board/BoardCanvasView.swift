@@ -58,11 +58,6 @@ struct BoardCanvasView: View {
     var onRemoveStrokes: ((Set<UUID>) -> Void)? = nil
     /// Clique, menu e ferramenta das ligações entre cartões; `nil` deixa as ligações só desenhadas (prévias, nível coberto).
     var connectors: ConnectorActions? = nil
-    var onDiagramUpdate: ((BoardDiagram, DiagramChange) -> Void)? = nil
-    var onDiagramDelete: ((UUID) -> Void)? = nil
-    var onDiagramDuplicate: ((BoardDiagram) -> Void)? = nil
-    var selectedDiagramID: UUID? = nil
-    var onDiagramSelect: ((UUID) -> Void)? = nil
 
     /// A pasta em foco, a pasta sob o ponteiro e a saída adiada da prévia. Fica fora do estado do mural: o corpo dele não lê a
     /// pasta em foco, então o ponteiro entrar e sair de uma pasta não refaz o mural inteiro.
@@ -73,8 +68,7 @@ struct BoardCanvasView: View {
     @State private var peekCache = FolderPeekCache()
     /// Cartão arrastado e quanto andou, em pontos do mural (sem zoom).
     @State private var drag: CardDrag?
-    /// A folha de editar diagrama mora aqui, e não no diagrama, para não fechar com a edição quando ele some do mural.
-    @State private var diagramEditing = DiagramEditing()
+    @AppStorage(BoardGridPreference.storageKey, store: AppearancePreferences.appDefaults) private var showsMagneticGrid = false
     /// Texto livre arrastado e quanto andou, em pontos do mural (sem zoom).
     @State private var freeTextDrag: FreeTextDrag?
     /// Post-it, foto ou texto livre com o ponteiro em cima: é quando a alça de redimensionar aparece. Fica fora do estado do mural,
@@ -257,13 +251,9 @@ struct BoardCanvasView: View {
                 }
                 // Só os diagramas na área desenhada (o mesmo recorte dos cartões), numa camada estável entre cartões e textos.
                 ForEach(rendered.diagrams) { diagram in
-                    DiagramCanvasItem(
-                        item: diagram, coordinateSpace: Self.space, onUpdate: onDiagramUpdate, onDelete: onDiagramDelete,
-                        onDuplicate: onDiagramDuplicate, onEdit: { diagramEditing.item = $0 },
-                        isSelected: selectedDiagramID == diagram.id, onSelect: onDiagramSelect, zoom: CGFloat(zoom.zoom)
-                    )
-                    .offset(x: diagram.position.x, y: diagram.position.y)
-                    .zIndex(BoardFocus.diagramLayer)
+                    DiagramCanvasItem(item: diagram)
+                        .offset(x: diagram.position.x, y: diagram.position.y)
+                        .zIndex(BoardFocus.diagramLayer)
                 }
                 ForEach(renderedFreeTexts) { freeText in
                     let freeTextSize = displayedSize(for: freeText, cachedSizes: freeTextSizes, override: freeTextSizeOverride)
@@ -334,9 +324,9 @@ struct BoardCanvasView: View {
             .marqueeSelecting(
                 in: Self.space + ".background", selection: selection, lineWidth: 1 / zoom.zoom, isActive: $isMarqueeActive,
                 onPan: { zoom.pan($0) }, backgroundMenu: backgroundMenu,
-                // O clique no fundo vazio tira a marcação da ligação e a do diagrama (`selectConnector(nil)` cuida das duas).
+                // O clique no fundo vazio tira a marcação da ligação.
                 onBackgroundTap: connectors.map { actions in
-                    { if actions.selectedID != nil || selectedDiagramID != nil { actions.select(nil) } }
+                    { if actions.selectedID != nil { actions.select(nil) } }
                 }
             ) {
                 cardFrames(of: items, displayedSizes: itemSizes, sizeOverride: itemSizeOverride)
@@ -456,9 +446,6 @@ struct BoardCanvasView: View {
         .animation(reduceMotion ? nil : .smooth(duration: 0.25), value: colorFilter)
         // O minimapa e a barra de criar ficam fora do mural (`RootView`).
         .withoutNowPlayingObstacles()
-        .modifier(
-            DiagramEditSheetHost(
-                editing: diagramEditing, model: model, onUpdate: onDiagramUpdate, onInsertCopy: onDiagramDuplicate))
     }
 
     // MARK: Desenhar

@@ -151,15 +151,6 @@ final class BoardWindowSession {
     /// Depois de fechada (janela fechada, rascunho promovido), a janela não grava mais.
     private(set) var isClosed = false
     /// O armazém das fotos dos contatos desta sessão; criado no primeiro contato (`contactThumbnailStore()`).
-    /// Os fechos entregues ao mural para alterar e apagar diagramas: criados uma vez, e não a cada corpo da tela.
-    @ObservationIgnored lazy var diagramUpdateAction: (BoardDiagram, DiagramChange) -> Void = { [weak self] item, change in
-        self?.updateDiagram(item, change: change)
-    }
-    @ObservationIgnored lazy var diagramDuplicateAction: (BoardDiagram) -> Void = { [weak self] item in
-        self?.duplicateDiagram(item)
-    }
-    @ObservationIgnored lazy var diagramSelectAction: (UUID) -> Void = { [weak self] id in self?.selectDiagram(id) }
-    @ObservationIgnored lazy var diagramDeleteAction: (UUID) -> Void = { [weak self] id in self?.deleteDiagram(id) }
     @ObservationIgnored var contactThumbnails: ContactThumbnailStore?
     private(set) var restorationPhase: CanvasRestorationPhase = .loading
     private(set) var error: String?
@@ -217,8 +208,6 @@ final class BoardWindowSession {
     /// e Esc tira a marcação. Trocar de nível a limpa, e a ligação que sai do mural (apagada, levada com o cartão, desfeita ou
     /// tirada pelo iCloud) deixa de valer na gravação seguinte (`captureBoardIfNeeded`).
     private(set) var selectedConnectorID: UUID?
-    /// O diagrama marcado (o clique nele): ⌫ o apaga e Esc tira a marcação, como na ligação. O diagrama não toma o foco do teclado.
-    var selectedDiagramID: UUID?
     /// Modo de marcar ligado pelo menu Cartão: o seletor fica aberto, e o clique marca, sem precisar segurar ⌘. Esc e Cancelar desligam.
     private(set) var isMarkingMode = false
     /// As ferramentas de desenho desta janela (menu Desenhar). Abrir uma pasta ou uma página desliga a ferramenta: só se desenha
@@ -665,7 +654,6 @@ final class BoardWindowSession {
         isMarkingMode = false
         selectedItemIDs = []
         selectedConnectorID = nil
-        selectedDiagramID = nil
         if restoration.acceptsPersistence {
             recordCanvas(zoom.prepareToLeave())
         }
@@ -822,7 +810,6 @@ final class BoardWindowSession {
             isMarkingMode = false
             selectedItemIDs = []
             selectedConnectorID = nil
-            selectedDiagramID = nil
             colorFilter = nil
             ink.deactivate()
         }
@@ -873,14 +860,9 @@ final class BoardWindowSession {
 
     func captureBoardIfNeeded() {
         guard let model, !isClosed else { return }
-        // Toda mudança do mural passa por aqui, inclusive desfazer e o que chega do iCloud: é o lugar único para a ligação e o
-        // diagrama marcados que saíram do mural deixarem de valer (senão um desfazer posterior os devolveria já marcados, e o
-        // primeiro Esc seria gasto em tirar uma marcação invisível).
+        // Se a ligação marcada saiu do mural, tira a marcação antes de gravar.
         if let selectedConnectorID, model.board.connector(id: selectedConnectorID) == nil {
             self.selectedConnectorID = nil
-        }
-        if let selectedDiagramID, !model.board.diagrams.contains(where: { $0.id == selectedDiagramID }) {
-            self.selectedDiagramID = nil
         }
         // É também o único caminho do conteúdo ao disco. Com a gravação suspensa (diagrama que não foi lido), nem o que muda
         // sozinho, como a conferência das referências a arquivo, vai: o arquivo sairia sem o diagrama. Fica na memória até a
@@ -2599,11 +2581,11 @@ final class BoardWindowSession {
     @discardableResult
     func recordUndo<Result>(
         _ name: LocalizedStringResource, items: Set<UUID> = [], freeTexts: Set<UUID> = [], strokes: Set<UUID> = [],
-        connectors: Set<UUID> = [], diagrams: Set<UUID> = [], includingContents: Bool = false, _ change: () -> Result
+        connectors: Set<UUID> = [], includingContents: Bool = false, _ change: () -> Result
     ) -> Result {
         recordUndo(
             String(localized: name), items: items, freeTexts: freeTexts, strokes: strokes, connectors: connectors,
-            diagrams: diagrams, includingContents: includingContents, change)
+            includingContents: includingContents, change)
     }
 
     /// A mesma entrada com o nome já em texto (de uma fonte que não é literal). O literal prefere a versão traduzível acima.
@@ -2611,11 +2593,11 @@ final class BoardWindowSession {
     @discardableResult
     func recordUndo<Result>(
         _ name: String, items: Set<UUID> = [], freeTexts: Set<UUID> = [], strokes: Set<UUID> = [],
-        connectors: Set<UUID> = [], diagrams: Set<UUID> = [], includingContents: Bool = false, _ change: () -> Result
+        connectors: Set<UUID> = [], includingContents: Bool = false, _ change: () -> Result
     ) -> Result {
         guard let model, undoManager != nil else { return change() }
         let before = model.snapshot(
-            itemIDs: items, freeTextIDs: freeTexts, strokeIDs: strokes, connectorIDs: connectors, diagramIDs: diagrams,
+            itemIDs: items, freeTextIDs: freeTexts, strokeIDs: strokes, connectorIDs: connectors,
             includingContents: includingContents)
         let result = change()
         if let edit = model.edit(since: before) { registerUndo(edit, named: name) }
@@ -2868,10 +2850,8 @@ final class BoardWindowSession {
             selectedItemIDs.insert(itemID)
             markingOrder.append(itemID)
         }
-        // A marcação é de um tipo por vez (`selectDiagram`): ⌫ olha a ligação e o diagrama antes dos cartões e os apagaria no
-        // lugar do cartão.
+        // ⌫ prioriza a ligação marcada. Ao marcar um cartão, limpa a marcação da ligação.
         if selectedConnectorID != nil { selectedConnectorID = nil }
-        if selectedDiagramID != nil { selectedDiagramID = nil }
     }
 
     /// A ordem em que os cartões foram marcados pelo clique, para Ligar Marcados sair do primeiro e chegar no segundo. O retângulo
@@ -2888,36 +2868,16 @@ final class BoardWindowSession {
         selectedItemIDs = []
         markingOrder = []
         selectedConnectorID = nil
-        selectedDiagramID = nil
     }
 
-    /// Marca uma ligação do mural (o clique nela) ou tira a marcação (`nil`, o clique no fundo, que tira também a do diagrama). Só
-    /// vale no mural solto, onde as ligações aparecem; uma ligação que não está no mural não é marcada.
+    /// Marca uma ligação no mural ou tira a marcação ao clicar no fundo (`nil`).
     func selectConnector(_ id: UUID?) {
         guard let id else {
             if selectedConnectorID != nil { selectedConnectorID = nil }
-            if selectedDiagramID != nil { selectedDiagramID = nil }
             return
         }
         guard !isClosed, path.isEmpty, model?.board.connector(id: id) != nil, selectedConnectorID != id else { return }
         selectedConnectorID = id
-        if selectedDiagramID != nil { selectedDiagramID = nil }
-    }
-
-    /// Marca um diagrama do mural solto (o clique nele) ou tira a marcação (`nil`). A marcação é exclusiva: os cartões e a ligação
-    /// marcados antes saem, senão ⌫ apagaria o que não foi o último marcado. Mora aqui, e não com os diagramas, porque a marcação
-    /// dos cartões e a da ligação só se gravam neste arquivo.
-    func selectDiagram(_ id: UUID?) {
-        guard let id else {
-            if selectedDiagramID != nil { selectedDiagramID = nil }
-            return
-        }
-        guard !isClosed, path.isEmpty, model?.board.diagrams.contains(where: { $0.id == id }) == true, selectedDiagramID != id
-        else { return }
-        if !selectedItemIDs.isEmpty { selectedItemIDs = [] }
-        markingOrder = []
-        if selectedConnectorID != nil { selectedConnectorID = nil }
-        selectedDiagramID = id
     }
 
     /// Marca exatamente estes cartões (o retângulo de Shift + arrastar); os que não são do nível aberto ficam de fora.
@@ -2926,7 +2886,6 @@ final class BoardWindowSession {
         let selection = itemIDs.intersection(selectableItemIDs)
         if selection != selectedItemIDs { selectedItemIDs = selection }
         if selectedConnectorID != nil { selectedConnectorID = nil }
-        if selectedDiagramID != nil { selectedDiagramID = nil }
     }
 
     /// Apaga de uma vez os cartões marcados; uma pasta leva o conteúdo junto, como ao apagar um só.
