@@ -23,7 +23,7 @@ struct MuralApp: App {
     private static let log = Logger(subsystem: "com.joaocosta.Mural", category: "Sincronização")
 
     init() {
-        if !WelcomePolicy.isRunningTests {
+        if LaunchConfiguration.shouldCheckPurchaseAtLaunch {
             Task { await AppPurchaseVerification.shared.check() }
         }
         LaunchConfiguration.preparePerformanceFixtureIfRequested()

@@ -9,7 +9,9 @@ final class AppPurchaseVerification {
     private static let logger = Logger(subsystem: "com.joaocosta.Mural", category: "Compra")
 
     enum Status: Equatable {
-        case notChecked, verified, testing, unverified, revoked, unavailable
+        case notChecked, testing, unverified, revoked, unavailable
+        /// Só em produção. No macOS a versão original é a comercial, e o sandbox sempre informa 1.0.
+        case verified(originalAppVersion: String, originalPurchaseDate: Date)
 
         var message: String {
             switch self {
@@ -87,7 +89,10 @@ final class AppPurchaseVerification {
             // Quem cancela o pedido de senha da App Store não deu resposta nenhuma: o estado anterior continua valendo.
         } catch {
             Self.logger.error("Verificação da compra indisponível: \(String(describing: error), privacy: .private)")
-            if status != .verified && status != .testing { status = .unavailable }
+            switch status {
+            case .verified, .testing: break
+            case .notChecked, .unverified, .revoked, .unavailable: status = .unavailable
+            }
         }
     }
 
@@ -102,13 +107,19 @@ final class AppPurchaseVerification {
         // um jeito de uma compra legítima ser tratada como inválida.
         guard case .verified(let transaction) = result else { return .unverified }
         return evaluate(
-            bundleID: transaction.bundleID, environment: transaction.environment, revocationDate: transaction.revocationDate)
+            bundleID: transaction.bundleID, environment: transaction.environment, revocationDate: transaction.revocationDate,
+            originalAppVersion: transaction.originalAppVersion, originalPurchaseDate: transaction.originalPurchaseDate)
     }
 
-    static func evaluate(bundleID: String, environment: AppStore.Environment, revocationDate: Date?) -> Status {
+    static func evaluate(
+        bundleID: String, environment: AppStore.Environment, revocationDate: Date?,
+        originalAppVersion: String, originalPurchaseDate: Date
+    ) -> Status {
         guard bundleID == "com.joaocosta.Mural" else { return .unverified }
         if revocationDate != nil { return .revoked }
-        if environment == .production { return .verified }
+        if environment == .production {
+            return .verified(originalAppVersion: originalAppVersion, originalPurchaseDate: originalPurchaseDate)
+        }
         if environment == .sandbox { return .testing }
         #if DEBUG
         if environment == .xcode { return .testing }

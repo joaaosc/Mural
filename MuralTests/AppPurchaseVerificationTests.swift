@@ -6,9 +6,47 @@ import Testing
 
 @MainActor
 struct AppPurchaseVerificationTests {
+    private static let date = Date(timeIntervalSince1970: 1_700_000_000.125)
+    private static let purchase = AppPurchaseVerification.Status.verified(originalAppVersion: "1.10.2", originalPurchaseDate: date)
+
+    @Test("A consulta de lançamento só pode ser suprimida nos testes em Debug")
+    func launchPolicy() {
+        #if DEBUG
+        #expect(!LaunchConfiguration.shouldCheckPurchaseAtLaunch)
+        #else
+        #expect(LaunchConfiguration.shouldCheckPurchaseAtLaunch)
+        #endif
+        #expect(!LaunchConfiguration.showsUnverifiedPurchase)
+    }
+
+    @Test("Nova consulta de produção substitui a versão e a data originais juntas")
+    func refreshReplacesOriginalPurchase() async {
+        let date = Date(timeIntervalSince1970: 1_800_000_000)
+        let verification = AppPurchaseVerification { refresh in
+            if !refresh { return Self.purchase }
+            return AppPurchaseVerification.evaluate(
+                bundleID: "com.joaocosta.Mural", environment: .production, revocationDate: nil,
+                originalAppVersion: "2.0", originalPurchaseDate: date)
+        }
+        await verification.check()
+        #expect(verification.status == Self.purchase)
+        await verification.check(refresh: true)
+        #expect(verification.status == .verified(originalAppVersion: "2.0", originalPurchaseDate: date))
+    }
+
+    @Test("Revogação ou ambiente de teste substituem os dados da compra anterior")
+    func clearsOriginalPurchase() async {
+        var results: [AppPurchaseVerification.Status] = [Self.purchase, .revoked, Self.purchase, .testing]
+        let verification = AppPurchaseVerification { _ in results.removeFirst() }
+        for expected in results {
+            await verification.check()
+            #expect(verification.status == expected)
+        }
+    }
+
     @Test("O identificador do app decide; a revogação não autoriza compra")
     func validatesIdentityAndRevocation() {
-        #expect(evaluate() == .verified)
+        #expect(evaluate() == Self.purchase)
         #expect(evaluate(bundleID: "com.example.other") == .unverified)
         #expect(evaluate(revocationDate: Date()) == .revoked)
     }
@@ -27,7 +65,7 @@ struct AppPurchaseVerificationTests {
     func needsAttentionOnlyForProblems() {
         typealias Status = AppPurchaseVerification.Status
         let problems = [Status.unverified, .revoked]
-        let fine = [Status.notChecked, .verified, .testing, .unavailable]
+        let fine = [Status.notChecked, Self.purchase, .testing, .unavailable]
         #expect(problems.allSatisfy { $0.needsAttention })
         #expect(!fine.contains { $0.needsAttention })
     }
@@ -37,12 +75,12 @@ struct AppPurchaseVerificationTests {
         var requests: [Bool] = []
         let verification = AppPurchaseVerification { refresh in
             requests.append(refresh)
-            return .verified
+            return Self.purchase
         }
         await verification.check()
         await verification.check(refresh: true)
         #expect(requests == [false, true])
-        #expect(verification.status == .verified)
+        #expect(verification.status == Self.purchase)
         #expect(!verification.isChecking)
     }
 
@@ -52,7 +90,7 @@ struct AppPurchaseVerificationTests {
         var requests = 0
         let verification = AppPurchaseVerification { refresh in
             requests += 1
-            if refresh { return .verified }
+            if refresh { return Self.purchase }
             return await withCheckedContinuation { continuation = $0 }
         }
         let first = Task { await verification.check() }
@@ -60,10 +98,10 @@ struct AppPurchaseVerificationTests {
         await verification.check(refresh: true)
         #expect(requests == 1)
         #expect(verification.isChecking)
-        continuation?.resume(returning: .verified)
+        continuation?.resume(returning: Self.purchase)
         await first.value
         #expect(requests == 2)
-        #expect(verification.status == .verified)
+        #expect(verification.status == Self.purchase)
         #expect(!verification.isChecking)
     }
 
@@ -71,11 +109,11 @@ struct AppPurchaseVerificationTests {
     func offlineAfterVerification() async {
         let verification = AppPurchaseVerification { refresh in
             if refresh { throw URLError(.notConnectedToInternet) }
-            return .verified
+            return Self.purchase
         }
         await verification.check()
         await verification.check(refresh: true)
-        #expect(verification.status == .verified)
+        #expect(verification.status == Self.purchase)
     }
 
     @Test("Erro de rede não é tratado como prova inválida")
@@ -103,13 +141,13 @@ struct AppPurchaseVerificationTests {
         var calls = 0
         let verification = AppPurchaseVerification { _ in
             calls += 1
-            if calls == 1 { return .verified }
+            if calls == 1 { return Self.purchase }
             if calls == 2 { throw CancellationError() }
             return .unverified
         }
         await verification.check()
         await verification.check(refresh: true)
-        #expect(verification.status == .verified)
+        #expect(verification.status == Self.purchase)
         await verification.check()
         #expect(verification.status == .unverified)
         #expect(!verification.isChecking)
@@ -132,6 +170,8 @@ struct AppPurchaseVerificationTests {
     private func evaluate(
         bundleID: String = "com.joaocosta.Mural", environment: AppStore.Environment = .production, revocationDate: Date? = nil
     ) -> AppPurchaseVerification.Status {
-        AppPurchaseVerification.evaluate(bundleID: bundleID, environment: environment, revocationDate: revocationDate)
+        AppPurchaseVerification.evaluate(
+            bundleID: bundleID, environment: environment, revocationDate: revocationDate,
+            originalAppVersion: "1.10.2", originalPurchaseDate: Self.date)
     }
 }
