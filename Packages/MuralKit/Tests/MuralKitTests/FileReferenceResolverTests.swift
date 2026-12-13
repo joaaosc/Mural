@@ -46,6 +46,7 @@ struct FileReferenceResolverTests {
         try FileManager.default.removeItem(at: file)
 
         #expect(FileReferenceResolver.resolve(reference) == .missing)
+        #expect(FileReferenceResolver.resolveBookmarked(reference) == .missing)
         let result = FileReferenceResolver.withAccess(
             to: reference, onRefresh: { _ in Issue.record("Não se renova o marcador de um arquivo ausente") },
             { _ in true })
@@ -68,5 +69,11 @@ struct FileReferenceResolverTests {
         #expect(!refreshed.isMissing && refreshed.bookmark == nil && !isStale)
         // Sem marcador não há acesso de sandbox: o caminho confere a existência, mas não abre nada.
         #expect(FileReferenceResolver.withAccess(to: present) { _ in true } == nil)
+    }
+
+    @Test("Conferência automática não trata um marcador ilegível como alvo ausente")
+    func automaticResolutionWithInvalidBookmarkIsInconclusive() {
+        let reference = FileReferenceInfo(displayName: "x.zip", bookmark: Data([0]), path: "/nao/existe/x.zip")
+        #expect(FileReferenceResolver.resolveBookmarked(reference) == nil)
     }
 }
