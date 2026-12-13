@@ -222,6 +222,17 @@ class VerifyAppStoreTests(unittest.TestCase):
                 )
                 executable.write_bytes(b"fixture executable")
 
+    def test_rejects_sync_code_even_without_entitlements(self):
+        for bundle in (self.app, self.helper):
+            for marker in (b'CloudKit.framework/Versions/A/CloudKit', b'CloudSyncController', b'DriveMirrorController'):
+                with self.subTest(bundle=bundle.name, marker=marker):
+                    executable = bundle / "Contents/MacOS" / bundle.stem
+                    executable.write_bytes(marker)
+                    result = self.run_verifier()
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn(f"{bundle.name}: código de sincronização presente", result.stderr)
+                    executable.write_bytes(b"fixture executable")
+
     def test_rejects_bundle_without_executable_to_check(self):
         (self.helper / "Contents/MacOS" / self.helper.stem).unlink()
         result = self.run_verifier()

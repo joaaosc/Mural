@@ -1,6 +1,9 @@
 import MuralKit
-import MuralSync
 import SwiftUI
+
+#if DEBUG
+import MuralSync
+#endif
 
 /// O que se sabe do mural: nome, onde está, datas, o que tem dentro, quanto ocupa, tema e zoom.
 struct BoardInfoView: View {
@@ -130,12 +133,16 @@ struct BoardInfoView: View {
 
     /// Onde o mural está.
     private var location: String {
+        #if DEBUG
         // O dono só sabe que o mural é compartilhado pelo convite que o iCloud devolveu (`shareStates`); sem a sincronização
         // ligada não há convite, e o mural aparece como privado ou neste Mac.
         let share = CloudSyncController.current?.shareStates[session.boardID]
         return Self.location(
             of: session.cloud, syncRole: tabs.role(for: session.cloud),
             hasParticipants: share?.participants.isEmpty == false)
+        #else
+        String(localized: "Neste Mac", comment: "Local de armazenamento do mural")
+        #endif
     }
 
     private var themeName: String {

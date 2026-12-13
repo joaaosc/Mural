@@ -1,3 +1,4 @@
+#if DEBUG
 import Foundation
 import MuralSync
 import Synchronization
@@ -352,3 +353,4 @@ struct SeededGenerator: RandomNumberGenerator {
         return UUID(uuidString: text) ?? UUID()
     }
 }
+#endif

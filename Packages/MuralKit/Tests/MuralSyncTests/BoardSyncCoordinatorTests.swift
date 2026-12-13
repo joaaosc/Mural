@@ -1,3 +1,4 @@
+#if DEBUG
 import Foundation
 import MuralKit
 import MuralSync
@@ -1219,3 +1220,4 @@ struct BoardSyncCoordinatorTests {
         #expect(try await restarted.pendingChanges(for: setup.boardID).isEmpty)
     }
 }
+#endif

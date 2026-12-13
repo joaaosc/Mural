@@ -1,3 +1,4 @@
+#if DEBUG
 import Foundation
 import MuralKit
 import MuralSync
@@ -200,3 +201,4 @@ struct InMemoryCloudTests {
         #expect(failed.saved.isEmpty && failed.failures.count == 1)
     }
 }
+#endif

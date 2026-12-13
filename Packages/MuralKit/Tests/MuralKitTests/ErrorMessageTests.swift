@@ -1,8 +1,11 @@
-import CloudKit
 import Foundation
 import Testing
 
 @testable import MuralKit
+
+#if DEBUG
+import CloudKit
+#endif
 
 @Suite("Mensagens de erro")
 struct ErrorMessageTests {
@@ -106,6 +109,7 @@ struct ErrorMessageTests {
         }
     }
 
+    #if DEBUG
     @Test("Traduz códigos CK de conta, rede, quota e conflito")
     func cloudKitErrorCode() {
         let network = "Não foi possível sincronizar agora. Verifique a conexão e tente novamente."
@@ -122,6 +126,8 @@ struct ErrorMessageTests {
             #expect(ErrorMessage.message(for: bridgedError(domain: CKErrorDomain, code: code)) == expected)
         }
     }
+
+    #endif
 
     @Test("Não mostra detalhes técnicos de erros IO")
     func ioDetailsStayOutOfMessage() {

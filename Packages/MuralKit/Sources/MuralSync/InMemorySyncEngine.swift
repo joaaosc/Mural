@@ -1,3 +1,4 @@
+#if DEBUG
 import Foundation
 import MuralKit
 
@@ -359,3 +360,4 @@ public actor InMemorySyncEngine {
         }
     }
 }
+#endif

@@ -1,8 +1,11 @@
 import AppKit
 import Foundation
 import MuralKit
-import MuralSync
 import Observation
+
+#if DEBUG
+import MuralSync
+#endif
 
 /// Uma aba da janela: um mural aberto e a sessão que o apresenta.
 struct BoardTab: Identifiable {
@@ -26,8 +29,10 @@ enum MuralWindowRequest: Equatable, Sendable {
     /// Pede o nome de uma pasta de murais nova (barra de ferramentas e Arquivo › Nova Pasta de Murais…).
     case newBoardFolder
     case openPackage
+    #if DEBUG
     /// Abre o popover do botão Compartilhar para o mural da aba (Arquivo › Compartilhar…).
     case share(BoardRoute)
+    #endif
     /// Abre a folha do tutorial (menu Ajuda).
     case tutorial
 }
@@ -44,12 +49,14 @@ struct BoardDeletionRequest: Identifiable, Equatable, Sendable {
     enum Kind: Equatable, Sendable {
         /// Mural só deste Mac (ou o rascunho de exemplo): vai para o Lixo.
         case local
+        #if DEBUG
         /// Mural do dono no iCloud: sai do iCloud e de todos os Macs dele. `participants` são os convidados que já aceitaram.
         case everywhere(participants: Int, publicLink: Bool = false)
         /// Mural recebido por convite: a pessoa sai dele, e quem compartilhou continua com o mural.
         case leave
         /// Mural do dono no iCloud que fica só neste Mac (não é uma exclusão, mas passa pela mesma confirmação).
         case removeFromICloud(participants: Int, publicLink: Bool = false)
+        #endif
     }
 
     let route: BoardRoute
@@ -61,19 +68,24 @@ struct BoardDeletionRequest: Identifiable, Equatable, Sendable {
 
     /// O rótulo do item de menu que pede a exclusão, conforme o papel da pessoa no mural (`MuralTabs.role(for:)`).
     static func menuTitle(role: BoardCloudInfo.Database?) -> String {
-        role == .shared
-            ? String(localized: "Sair do Mural Compartilhado…", comment: "Ação de menu para sair de um mural compartilhado")
-            : String(localized: "Apagar Mural…", comment: "Ação de menu para apagar um mural")
+        #if DEBUG
+        if role == .shared {
+            return String(localized: "Sair do Mural Compartilhado…", comment: "Ação de menu para sair de um mural compartilhado")
+        }
+        #endif
+        return String(localized: "Apagar Mural…", comment: "Ação de menu para apagar um mural")
     }
 
     /// O título do diálogo de confirmação.
     var title: String {
         switch kind {
         case .local: String(localized: "Apagar “\(name)”?", comment: "Confirmação para apagar um mural deste Mac")
+        #if DEBUG
         case .everywhere:
             String(localized: "Apagar “\(name)” em todos os seus Macs?", comment: "Confirmação para apagar um mural do iCloud")
         case .leave: String(localized: "Sair de “\(name)”?", comment: "Confirmação para sair de um mural compartilhado")
         case .removeFromICloud: String(localized: "Tirar “\(name)” do iCloud?", comment: "Confirmação para tirar um mural do iCloud")
+        #endif
         }
     }
 
@@ -88,6 +100,7 @@ struct BoardDeletionRequest: Identifiable, Equatable, Sendable {
                 : String(
                     localized: "O mural e os arquivos guardados nele vão para o Lixo do Mac.",
                     comment: "Confirmação para apagar um mural local")
+        #if DEBUG
         case .everywhere(let participants, let publicLink):
             Self.everywhereMessage(participants: participants, publicLink: publicLink)
         case .leave:
@@ -96,9 +109,11 @@ struct BoardDeletionRequest: Identifiable, Equatable, Sendable {
                 comment: "Confirmação para sair de um mural compartilhado")
         case .removeFromICloud(let participants, let publicLink):
             Self.removeFromICloudMessage(participants: participants, publicLink: publicLink)
+        #endif
         }
     }
 
+    #if DEBUG
     /// Explica quem perde o acesso, com frases completas para cada combinação de convidados e link público.
     private static func everywhereMessage(participants: Int, publicLink: Bool) -> String {
         guard participants > 0 else {
@@ -139,6 +154,7 @@ struct BoardDeletionRequest: Identifiable, Equatable, Sendable {
                 localized: "O mural continua neste Mac, mas sai dos seus outros Macs.",
                 comment: "Tirar do iCloud sem convidados nem link público")
     }
+    #endif
 
     /// O texto do botão que confirma.
     var confirmTitle: String {
@@ -147,24 +163,32 @@ struct BoardDeletionRequest: Identifiable, Equatable, Sendable {
             isDraft
                 ? String(localized: "Descartar", comment: "Confirmação para descartar um rascunho")
                 : String(localized: "Mover para o Lixo", comment: "Confirmação para apagar um mural local")
+        #if DEBUG
         case .everywhere: String(localized: "Apagar", comment: "Confirmação para apagar um mural do iCloud")
         case .leave: String(localized: "Sair", comment: "Confirmação para sair de um mural compartilhado")
         case .removeFromICloud: String(localized: "Tirar do iCloud", comment: "Confirmação para tirar um mural do iCloud")
+        #endif
         }
     }
 
     /// O botão que confirma é destrutivo: o mural sai deste Mac ou some do iCloud para todos. Tirar do iCloud mantém o mural aqui.
     var isDestructive: Bool {
-        if case .removeFromICloud = kind { false } else { true }
+        #if DEBUG
+        if case .removeFromICloud = kind { return false }
+        #endif
+        return true
     }
 
     /// O título do alerta se a confirmação falhar.
     var failureTitle: String {
         switch kind {
-        case .local, .everywhere: String(localized: "Não foi possível apagar o mural", comment: "Título de erro ao apagar um mural")
+        case .local: String(localized: "Não foi possível apagar o mural", comment: "Título de erro ao apagar um mural")
+        #if DEBUG
+        case .everywhere: String(localized: "Não foi possível apagar o mural", comment: "Título de erro ao apagar um mural")
         case .leave: String(localized: "Não foi possível sair do mural", comment: "Título de erro ao sair de um mural compartilhado")
         case .removeFromICloud:
             String(localized: "Não foi possível tirar o mural do iCloud", comment: "Título de erro ao tirar um mural do iCloud")
+        #endif
         }
     }
 }
@@ -222,7 +246,9 @@ final class MuralTabs {
     var request: MuralWindowRequest?
     /// O popover do Compartilhar (iCloud) aberto, pelo botão da barra ou por Arquivo › Compartilhar…. Fica no modelo porque o
     /// botão vive na barra da janela, em AppKit, fora da hierarquia SwiftUI da janela.
+    #if DEBUG
     var isSharePresented = false
+    #endif
     /// Mural a excluir, esperando a confirmação na janela.
     var deletionRequest: BoardDeletionRequest?
     /// Mural a renomear, esperando o nome na folha da janela.
@@ -294,7 +320,9 @@ final class MuralTabs {
         try? FileManager.default.removeItem(at: LaunchConfiguration.linkPreviewsDirectory(for: boardID))
     }
     /// O controlador da sincronização com o iCloud; `nil` com ela desligada. Os testes trocam.
+    #if DEBUG
     @ObservationIgnored var cloudSync: @MainActor () -> CloudSyncController? = { CloudSyncController.current }
+    #endif
     /// Chamado com o mural que a pessoa apagou neste Mac ("Apagar" só daqui ou em todos os Macs), depois de a exclusão terminar sem
     /// erro; nunca ao sair de mural recebido nem ao tirar do iCloud. A cópia do iCloud Drive sai junto. Um ouvinte só.
     @ObservationIgnored var onBoardDeletedByUser: (@MainActor (BoardID) -> Void)?
@@ -595,6 +623,7 @@ final class MuralTabs {
         showWindow()
     }
 
+    #if DEBUG
     /// A aba ativa e o controlador, quando o mural dela pode ser compartilhado: um mural salvo (não o rascunho de exemplo) e a
     /// sincronização ligada. O botão Compartilhar da barra, a largura da faixa de abas e o item do menu seguem esta regra.
     var shareTarget: (tab: BoardTab, sync: CloudSyncController)? {
@@ -613,6 +642,7 @@ final class MuralTabs {
         request = .share(selected.route)
         showWindow()
     }
+    #endif
 
     // MARK: Biblioteca
 
@@ -669,8 +699,12 @@ final class MuralTabs {
     /// O papel da pessoa num mural do iCloud, para escolher a exclusão e os rótulos dos menus: `nil` num mural só deste Mac ou com a
     /// sincronização desligada (a exclusão é então a local, mesmo que o manifesto ainda tenha `cloud`).
     func role(for cloud: BoardCloudInfo?) -> BoardCloudInfo.Database? {
+        #if DEBUG
         guard cloudSync()?.isEnabled == true else { return nil }
         return cloud?.database
+        #else
+        return nil
+        #endif
     }
 
     /// Pede a confirmação para excluir o mural (a janela pergunta). O que a confirmação faz depende do papel da pessoa nele, lido do
@@ -678,6 +712,7 @@ final class MuralTabs {
     /// sair de um mural recebido.
     func requestDelete(_ route: BoardRoute, name: String) async {
         guard Self.boardID(of: route) != nil else { return }
+        #if DEBUG
         let kind: BoardDeletionRequest.Kind
         switch await cloudRole(of: route) {
         case nil: kind = .local
@@ -685,6 +720,9 @@ final class MuralTabs {
         case (.private, let participants, let publicLink)?: kind = .everywhere(participants: participants, publicLink: publicLink)
         }
         deletionRequest = BoardDeletionRequest(route: route, name: name, kind: kind)
+        #else
+        deletionRequest = BoardDeletionRequest(route: route, name: name)
+        #endif
         showWindow()
     }
 
@@ -697,10 +735,12 @@ final class MuralTabs {
     /// Pede a confirmação para tirar do iCloud o mural do dono: ele continua neste Mac e sai dos outros. Não faz nada para o mural
     /// que não é do dono no iCloud.
     func requestRemoveFromICloud(_ route: BoardRoute, name: String) async {
+        #if DEBUG
         guard case (.private, let participants, let publicLink)? = await cloudRole(of: route) else { return }
         deletionRequest = BoardDeletionRequest(
             route: route, name: name, kind: .removeFromICloud(participants: participants, publicLink: publicLink))
         showWindow()
+        #endif
     }
 
     /// Faz o que a janela confirmou, conforme o tipo do pedido.
@@ -708,6 +748,7 @@ final class MuralTabs {
     ///   desligada depois do pedido.
     func perform(_ request: BoardDeletionRequest) async throws {
         guard let boardID = Self.boardID(of: request.route) else { throw BoardLibraryError.unavailableRoute(request.route) }
+        #if DEBUG
         switch request.kind {
         case .local:
             try await deleteBoard(request.route)
@@ -720,8 +761,13 @@ final class MuralTabs {
         case .removeFromICloud:
             try await enabledCloudSync().removeFromICloud(boardID)
         }
+        #else
+        try await deleteBoard(request.route)
+        onBoardDeletedByUser?(boardID)
+        #endif
     }
 
+    #if DEBUG
     private func enabledCloudSync() throws -> CloudSyncController {
         guard let sync = cloudSync(), sync.isEnabled else { throw CloudSyncControllerError.disabled }
         return sync
@@ -736,6 +782,7 @@ final class MuralTabs {
         let share = sync.shareStates[id]
         return (database, share?.participants.count { $0.isAccepted } ?? 0, share.map { $0.publicPermission != .none } ?? false)
     }
+    #endif
 
     /// Exclui o mural: fecha a aba dele gravando o que faltava, aposenta a sessão (nenhuma gravação tardia
     /// recria o pacote) e manda o pacote para o Lixo. A janela continua aberta, mesmo sem abas.

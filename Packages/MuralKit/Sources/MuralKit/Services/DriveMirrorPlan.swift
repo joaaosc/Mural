@@ -1,3 +1,4 @@
+#if DEBUG
 import Foundation
 
 /// O que fazer na pasta do iCloud Drive para as cópias acompanharem os murais deste Mac: função pura da biblioteca, do que há na
@@ -224,3 +225,4 @@ public struct DriveMirrorPlan: Equatable, Sendable {
         return "\(base) (\(uuid))\(packageExtension)"
     }
 }
+#endif

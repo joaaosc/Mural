@@ -1,3 +1,4 @@
+#if DEBUG
 import Foundation
 import MuralKit
 
@@ -146,3 +147,4 @@ public enum CloudSchemaSample {
         ]
     }
 }
+#endif

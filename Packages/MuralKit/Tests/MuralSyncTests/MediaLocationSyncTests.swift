@@ -1,3 +1,4 @@
+#if DEBUG
 import AVFoundation
 import CoreVideo
 import Foundation
@@ -295,3 +296,4 @@ private func hasLocation(_ url: URL) async throws -> Bool {
         return identifier.contains("location") || identifier.contains("xyz") || identifier.contains("loci")
     }
 }
+#endif

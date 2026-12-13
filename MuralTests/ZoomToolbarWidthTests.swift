@@ -12,7 +12,7 @@ import Testing
 struct ZoomToolbarWidthTests {
     @Test("A cápsula do zoom mede o mesmo de 40 % a 250 %, com dois ou três algarismos")
     func capsuleKeepsItsWidth() async throws {
-        let env = try SyncEnvironment()
+        let env = try LocalBoardTestEnvironment()
         defer { env.removeFiles() }
         let bar = WindowToolbar(tabs: env.tabs, undoState: UndoState())
         let id = try await env.seed(items: [])

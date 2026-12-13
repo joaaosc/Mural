@@ -1,3 +1,4 @@
+#if DEBUG
 import Foundation
 import MuralKit
 import Testing
@@ -569,9 +570,9 @@ struct DriveMirrorTests {
         try await env.library.cleanupTransfer(staging)
 
         #expect(try env.copyManifest("Dois").id == second)
-        let manifest = await DriveMirror.manifest(ofPackageAt: env.package(named: "Um"))
+        let manifest = await coordinatedPackageManifest(at: env.package(named: "Um"))
         #expect(manifest?.id == first)
-        #expect(await DriveMirror.manifest(ofPackageAt: env.package(named: "Inexistente")) == nil)
+        #expect(await coordinatedPackageManifest(at: env.package(named: "Inexistente")) == nil)
     }
 
     // MARK: Configuração
@@ -738,3 +739,4 @@ private final class DriveMirrorEnvironment {
         defaults.removePersistentDomain(forName: suiteName)
     }
 }
+#endif

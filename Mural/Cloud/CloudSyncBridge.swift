@@ -1,3 +1,4 @@
+#if DEBUG
 import Foundation
 import MuralKit
 import MuralSync
@@ -344,3 +345,4 @@ final class CloudSyncBridge: BoardSyncHost {
         return false
     }
 }
+#endif

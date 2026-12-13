@@ -1,3 +1,4 @@
+#if DEBUG
 import Foundation
 import MuralKit
 import MuralSync
@@ -285,3 +286,4 @@ private struct SharePopoverGallery: View {
         .background(.background)
     }
 }
+#endif

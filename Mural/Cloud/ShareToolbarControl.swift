@@ -1,3 +1,4 @@
+#if DEBUG
 import CloudKit
 import MuralKit
 import MuralSync
@@ -163,3 +164,4 @@ private struct ShareButtonGallery: View {
         .background(.background)
     }
 }
+#endif

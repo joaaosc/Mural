@@ -97,8 +97,10 @@ struct BoardWindowSessionAppLinkTests {
         let session = try await makeSession(directory)
         #expect(session.isOwnBoard(imported: false))
         #expect(!session.isOwnBoard(imported: true))
+        #if DEBUG
         try await session.setCloud(
             BoardCloudInfo(database: .shared, zoneName: "z", zoneOwnerName: "o", ownerDisplayName: "Ana", permission: .readOnly))
         #expect(!session.isOwnBoard(imported: false))
+        #endif
     }
 }

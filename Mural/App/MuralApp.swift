@@ -1,7 +1,9 @@
 import MuralEditorKit
 import MuralKit
 import SwiftUI
+#if DEBUG
 import os
+#endif
 
 @main
 struct MuralApp: App {
@@ -9,8 +11,10 @@ struct MuralApp: App {
     @NSApplicationDelegateAdaptor(MuralAppDelegate.self) private var appDelegate
     @State private var tabs: MuralTabs
     @State private var spotlightIndex: BoardSpotlightIndex?
+    #if DEBUG
     /// As cópias dos murais na pasta Buvard do iCloud Drive. Existe com o entitlement do iCloud Drive; os Ajustes o recebem daqui.
     @State private var driveMirror: DriveMirrorController?
+    #endif
     /// Murais importados de arquivo que ainda não podem buscar prévias e capas na internet.
     @State private var remoteContent: RemoteContentConsent
     /// Favoritos e pastas de murais da barra lateral.
@@ -20,7 +24,9 @@ struct MuralApp: App {
     /// A galeria "Colar no mural" do editor de texto.
     @State private var pasteDestination: PasteDestinationModel
 
+    #if DEBUG
     private static let log = Logger(subsystem: "com.joaocosta.Mural", category: "Sincronização")
+    #endif
 
     init() {
         if LaunchConfiguration.shouldCheckPurchaseAtLaunch {
@@ -124,6 +130,7 @@ struct MuralApp: App {
         }
         _remoteContent = State(initialValue: remoteContent)
 
+        #if DEBUG
         // A sincronização com o iCloud. Sem o entitlement de CloudKit e fora dos testes de interface ela fica desligada: nenhum
         // controlador, nenhum motor, e o app se comporta como sempre. O delegado do app (buscar ao ativar) o encontra em `current`.
         let cloudMode = LaunchConfiguration.cloudSync()
@@ -172,6 +179,7 @@ struct MuralApp: App {
             mirror = controller
         }
         _driveMirror = State(initialValue: mirror)
+        #endif
 
         // O painel de vidro que o ícone da barra de menus abre. O conteúdo é montado a cada apresentação, com um modelo
         // novo: a lista e o mural do centro nascem do instante em que o painel abre.
@@ -199,6 +207,7 @@ struct MuralApp: App {
         MenuBarIconCoordinator.shared.start()
     }
 
+    #if DEBUG
     /// A pasta do estado de sincronização do ambiente desta cópia (`SyncLocation`) e se ela é a do outro ambiente. `nil` se a marca não
     /// pôde ser lida nem gravada: o controlador usa então `Sync`, como antes da separação.
     private static func syncLocation() -> (directory: URL, isOtherEnvironment: Bool)? {
@@ -209,6 +218,7 @@ struct MuralApp: App {
             return nil
         }
     }
+    #endif
 
     var body: some Scene {
         // Uma janela só, com as abas dentro dela. `WindowGroup`, e não `Window`: com `Window` como cena
@@ -263,7 +273,11 @@ struct MuralApp: App {
 
         // Mural › Ajustes… (⌘,) e a engrenagem do painel da barra de menus abrem esta janela.
         Settings {
+            #if DEBUG
             MuralSettingsView(driveMirror: driveMirror)
+            #else
+            MuralSettingsView()
+            #endif
         }
         .defaultAppStorage(AppearancePreferences.appDefaults)
     }

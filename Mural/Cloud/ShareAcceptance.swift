@@ -1,3 +1,4 @@
+#if DEBUG
 import CloudKit
 import MuralKit
 import MuralSync
@@ -72,3 +73,4 @@ nonisolated enum ShareAcceptance {
             permission: .readOnly)
     }
 }
+#endif

@@ -1,3 +1,4 @@
+#if DEBUG
 import Foundation
 import MuralKit
 
@@ -340,3 +341,4 @@ public actor InMemoryCloud {
         return Int(exactly: data.reduce(UInt64(0)) { ($0 << 8) | UInt64($1) })
     }
 }
+#endif

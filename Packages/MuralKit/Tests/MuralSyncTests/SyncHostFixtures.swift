@@ -1,3 +1,4 @@
+#if DEBUG
 import Foundation
 import MuralKit
 import MuralSync
@@ -173,3 +174,4 @@ actor SyncTestHost: BoardSyncHost {
         return true
     }
 }
+#endif

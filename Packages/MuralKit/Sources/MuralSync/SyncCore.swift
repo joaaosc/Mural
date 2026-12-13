@@ -1,3 +1,4 @@
+#if DEBUG
 import Foundation
 import MuralKit
 
@@ -499,3 +500,4 @@ public enum SyncCore {
         }
     }
 }
+#endif

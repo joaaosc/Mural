@@ -9,7 +9,7 @@ import Testing
 struct NewBoardIntentTests {
     @Test("A criação aplica o nome como no menu e abre o mural salvo", arguments: ["  Viagem  ", "   "])
     func createsAndOpensBoard(name: String) async throws {
-        let env = try SyncEnvironment()
+        let env = try LocalBoardTestEnvironment()
         defer { env.removeFiles() }
         let opener = DeferredWindowOpener(tabs: env.tabs)
         let intent = NewBoardIntent(tabs: env.tabs)

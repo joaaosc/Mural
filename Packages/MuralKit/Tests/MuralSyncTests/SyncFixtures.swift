@@ -1,3 +1,4 @@
+#if DEBUG
 import Foundation
 import MuralKit
 import MuralSync
@@ -125,3 +126,4 @@ enum SyncFixtures {
             titleSetByUser: true)
     }
 }
+#endif

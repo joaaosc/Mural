@@ -230,20 +230,16 @@ enum LaunchConfiguration {
         return ITunesBookSearch()
     }
 
-    /// A distribuição mantém a biblioteca local mesmo se a assinatura ganhar acesso ao iCloud.
+    #if DEBUG
     static func cloudSync(
         arguments: [String] = ProcessInfo.processInfo.arguments,
         environment: [String: String] = ProcessInfo.processInfo.environment,
         hasCloudKitEntitlement: Bool = CloudAvailability.hasCloudKitEntitlement
     ) -> CloudSyncMode {
-        #if DEBUG
         if arguments.contains("-uiTesting") || arguments.contains("-uiTestingKeep") { return .inMemory }
         guard !arguments.contains("-manualTesting") else { return .off }
         guard environment["XCTestConfigurationFilePath"] == nil else { return .off }
         return hasCloudKitEntitlement ? .cloudKit : .off
-        #else
-        return .off
-        #endif
     }
 
     static func mirrorsToICloudDrive(
@@ -251,15 +247,12 @@ enum LaunchConfiguration {
         environment: [String: String] = ProcessInfo.processInfo.environment,
         hasCloudDocumentsEntitlement: Bool = CloudAvailability.hasCloudDocumentsEntitlement
     ) -> Bool {
-        #if DEBUG
         let testArguments = ["-uiTesting", "-uiTestingKeep", "-manualTesting", "-performanceFixture"]
         guard !arguments.contains(where: testArguments.contains) else { return false }
         guard environment["XCTestConfigurationFilePath"] == nil else { return false }
         return hasCloudDocumentsEntitlement
-        #else
-        return false
-        #endif
     }
+    #endif
 
     /// Se o detalhe de um link carrega a página de verdade: nos testes de interface, não; ele mostra uma página
     /// local de exemplo (`FixtureLinkPage`), sem rede.

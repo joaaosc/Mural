@@ -1,3 +1,4 @@
+#if DEBUG
 import AppKit
 import Foundation
 import MuralKit
@@ -373,3 +374,4 @@ final class DriveMirrorController {
         }
     }
 }
+#endif

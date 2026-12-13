@@ -1,5 +1,4 @@
 import Foundation
-import MuralSync
 
 /// Limpeza das pastas temporárias de exportação que ficaram para trás.
 ///
@@ -12,7 +11,7 @@ import MuralSync
 nonisolated enum TemporaryExports {
     /// Prefixos das pastas que o app cria para exportar ou receber.
     static let prefixes = [
-        "MuralExport-", "MuralShare-", EditorDraftInbox.copyPrefix, CloudKitSyncEngine.fullFetchScratchPrefix,
+        "MuralExport-", "MuralShare-", EditorDraftInbox.copyPrefix, "MuralFullFetch-",
     ]
     /// Idade mínima para apagar: uma exportação em andamento (ou uma folha de compartilhamento aberta) nunca tem tanto.
     static let minimumAge: TimeInterval = 60 * 60

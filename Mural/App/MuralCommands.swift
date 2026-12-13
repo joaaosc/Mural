@@ -160,12 +160,12 @@ struct MuralCommands: Commands {
             Button("Informações do Mural…") { tabs.windowToolbar?.showInfo(nil) }
                 .keyboardShortcut("i", modifiers: [.command, .option])
                 .disabled(toolbarAvailable != true || !tabs.canShowInfo)
+            #if DEBUG
             if tabs.cloudSync()?.isEnabled == true {
                 Button("Compartilhar…") { tabs.requestShareSelected() }
                     .disabled(!tabs.canShareSelected)
                     .help("Disponível quando o mural da aba ativa terminar de abrir.")
             }
-            #if DEBUG
             if tabs.cloudSync()?.mode == .cloudKit {
                 Button("Preparar o Esquema do iCloud…", action: prepareCloudSchema)
             }

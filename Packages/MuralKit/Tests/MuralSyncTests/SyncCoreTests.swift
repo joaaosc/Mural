@@ -1,3 +1,4 @@
+#if DEBUG
 import Foundation
 import MuralKit
 import MuralSync
@@ -1250,3 +1251,4 @@ struct SyncCoreTests {
             "mural de app mais novo: o motor recusa editar")
     }
 }
+#endif

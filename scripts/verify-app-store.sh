@@ -225,13 +225,18 @@ def has_bundle_executable(bundle):
 # O endereço provisório de AppLinks (pacote MuralEditorKit); some quando a base do site publicado entra no código.
 placeholder_address = b'endereco-a-definir.invalid'
 
-def check_no_placeholder_address(label, bundle, bundle_info):
+def check_executable(label, bundle, bundle_info):
     name = bundle_info.get('CFBundleExecutable')
     executable = bundle / 'Contents/MacOS' / name if isinstance(name, str) and name else None
     if executable is None or not executable.is_file():
         errors.append(f'{label}: executável não encontrado para conferir o endereço da política de privacidade.')
-    elif placeholder_address in executable.read_bytes():
+        return
+    data = executable.read_bytes()
+    if placeholder_address in data:
         errors.append(f'{label}: o pacote ainda tem o endereço provisório da política de privacidade (AppLinks).')
+    for marker in (b'CloudKit.framework/', b'CloudSyncController', b'DriveMirrorController'):
+        if marker in data:
+            errors.append(f'{label}: código de sincronização presente na versão local ({marker.decode()}).')
 
 def check_unverified_code(app, verified_bundles):
     for suffix in ('.app', '.appex', '.xpc', '.framework', '.bundle'):
@@ -370,7 +375,7 @@ if app_group not in app_groups:
 info = plist_dictionary(app / 'Contents/Info.plist', 'Buvard.app', 'Info.plist')
 check_local_info('Buvard.app', info)
 check_ats('Buvard.app', info)
-check_no_placeholder_address('Buvard.app', app, info)
+check_executable('Buvard.app', app, info)
 if info.get('CFBundleIdentifier') != 'com.joaocosta.Mural':
     errors.append('Bundle ID diferente do projeto.')
 for key in ('NSRemindersFullAccessUsageDescription', 'NSAppleMusicUsageDescription',
@@ -420,7 +425,7 @@ for helper in helpers:
     if hinfo.get('CFBundleIdentifier') != 'com.joaocosta.Mural.Editor':
         errors.append(f'{label}: Bundle ID deveria ser com.joaocosta.Mural.Editor.')
     check_ats(label, hinfo)
-    check_no_placeholder_address(label, helper, hinfo)
+    check_executable(label, helper, hinfo)
     for key in ('CFBundleShortVersionString', 'CFBundleVersion'):
         if hinfo.get(key) != info.get(key):
             errors.append(f'{label}: {key} {hinfo.get(key)} diferente do app ({info.get(key)}).')

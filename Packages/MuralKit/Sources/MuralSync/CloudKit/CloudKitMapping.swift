@@ -1,3 +1,4 @@
+#if DEBUG
 import CloudKit
 import Foundation
 import MuralKit
@@ -546,3 +547,4 @@ enum CloudKitMapping {
         ])
     }
 }
+#endif

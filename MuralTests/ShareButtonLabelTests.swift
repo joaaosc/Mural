@@ -1,3 +1,4 @@
+#if DEBUG
 import AppKit
 import MuralKit
 import SwiftUI
@@ -51,3 +52,4 @@ struct ShareButtonLabelTests {
         #expect(Set([display(nil), display(guest)].map(\.buttonSymbolName)) == Set(ShareButtonLabel.symbolNames))
     }
 }
+#endif

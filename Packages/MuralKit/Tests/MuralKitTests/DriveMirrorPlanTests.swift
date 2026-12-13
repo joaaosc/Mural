@@ -1,3 +1,4 @@
+#if DEBUG
 import Foundation
 import Testing
 
@@ -322,3 +323,4 @@ struct DriveMirrorPlanTests {
         #expect("\(base) (\(UUID().uuidString)).mural".utf8.count <= 255)
     }
 }
+#endif

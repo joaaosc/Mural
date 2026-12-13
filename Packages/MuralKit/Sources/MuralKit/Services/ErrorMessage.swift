@@ -1,6 +1,9 @@
-import CloudKit
 import Foundation
 import os
+
+#if DEBUG
+import CloudKit
+#endif
 
 public protocol PortugueseLocalizedError: LocalizedError {}
 
@@ -33,8 +36,10 @@ public enum ErrorMessage {
             return message(forPOSIXCode: error.code)
         case NSURLErrorDomain:
             return message(forURLErrorCode: error.code)
+        #if DEBUG
         case CKErrorDomain:
             return message(forCKErrorCode: error.code)
+        #endif
         default:
             return fallback
         }
@@ -136,6 +141,7 @@ public enum ErrorMessage {
         }
     }
 
+    #if DEBUG
     private static func message(forCKErrorCode code: Int) -> String {
         switch code {
         case CKError.Code.notAuthenticated.rawValue:
@@ -174,4 +180,5 @@ public enum ErrorMessage {
                 comment: "Erro do iCloud genérico, sem motivo conhecido. «mural» é o quadro de cartões do app.")
         }
     }
+    #endif
 }

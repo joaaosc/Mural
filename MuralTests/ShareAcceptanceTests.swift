@@ -1,3 +1,4 @@
+#if DEBUG
 import CloudKit
 import MuralKit
 import MuralSync
@@ -71,3 +72,4 @@ struct ShareAcceptanceTests {
         #expect(ShareAcceptance.cloudInfo(zone: zone, ownerName: nil).ownerDisplayName == nil)
     }
 }
+#endif

@@ -12,15 +12,15 @@ import Testing
 struct WindowToolbarShareItemTests {
     @Test("Sem sincronização, o convite não aparece na barra nem na paleta de personalização")
     func localLibraryOmitsInvitations() throws {
-        let env = try SyncEnvironment()
+        let env = try LocalBoardTestEnvironment()
         defer { env.removeFiles() }
-        env.tabs.cloudSync = { nil }
         let bar = WindowToolbar(tabs: env.tabs, undoState: UndoState())
         #expect(!bar.toolbarDefaultItemIdentifiers(bar.toolbar).contains(.iCloudShare))
         #expect(!bar.toolbarAllowedItemIdentifiers(bar.toolbar).contains(.iCloudShare))
         #expect(bar.toolbarDefaultItemIdentifiers(bar.toolbar).contains(.export))
     }
 
+    #if DEBUG
     @Test("Escondido sem mural salvo, o Compartilhar volta quando a aba passa a ter um e some quando ela fecha")
     func shareItemFollowsTheSelectedBoard() async throws {
         let env = try SyncEnvironment()
@@ -74,10 +74,11 @@ struct WindowToolbarShareItemTests {
         #expect(try !addedItem().isHidden, "com um mural salvo na aba o botão aparece")
         await env.finish()
     }
+    #endif
 
     @Test("Itens do » (Minimapa, grade e lista) levam a marca de ligado e o habilitado do botão")
     func overflowMenuItemsMirrorTheButtons() async throws {
-        let env = try SyncEnvironment()
+        let env = try LocalBoardTestEnvironment()
         defer { env.removeFiles() }
         let bar = WindowToolbar(tabs: env.tabs, undoState: UndoState())
         func menuItem(_ id: NSToolbarItem.Identifier) throws -> NSMenuItem {

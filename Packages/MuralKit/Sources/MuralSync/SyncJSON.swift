@@ -1,3 +1,4 @@
+#if DEBUG
 import Foundation
 
 /// O JSON de tudo que o MuralSync grava, nos campos do iCloud e no disco: chaves em ordem fixa e datas como o número de segundos
@@ -25,3 +26,4 @@ enum SyncJSON {
         return try decoder.decode(type, from: data)
     }
 }
+#endif

@@ -1,3 +1,4 @@
+#if DEBUG
 import Foundation
 import MuralKit
 import MuralSync
@@ -1701,3 +1702,4 @@ struct TwoMacsTests {
         await macs.expectConverged()
     }
 }
+#endif

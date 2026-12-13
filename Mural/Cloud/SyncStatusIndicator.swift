@@ -1,3 +1,4 @@
+#if DEBUG
 import MuralSync
 import SwiftUI
 
@@ -103,3 +104,4 @@ private struct SyncStatusDisplayGallery: View {
         .background(.background)
     }
 }
+#endif

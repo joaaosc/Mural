@@ -1,3 +1,4 @@
+#if DEBUG
 import CloudKit
 import Foundation
 import MuralKit
@@ -184,3 +185,4 @@ struct CloudSchemaSampleTests {
         #expect(keys == Set(CloudSchema.Key.allCases.map(\.rawValue)))
     }
 }
+#endif

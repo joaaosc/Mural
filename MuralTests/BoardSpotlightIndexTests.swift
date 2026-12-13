@@ -11,7 +11,7 @@ import Testing
 struct BoardSpotlightIndexTests {
     @Test("O item indexado tem identidade e título, sem conteúdo de cartões")
     func indexesOnlyIdentityAndName() async throws {
-        let env = try SyncEnvironment()
+        let env = try LocalBoardTestEnvironment()
         defer { env.removeFiles() }
         let id = try await env.seed(
             name: "Viagem", items: [BoardItem(kind: .sticky, title: "Segredo", text: "Conteúdo privado")])
@@ -33,7 +33,7 @@ struct BoardSpotlightIndexTests {
 
     @Test("O índice acompanha início, criação, renomeação e exclusão")
     func observesLibraryChanges() async throws {
-        let env = try SyncEnvironment()
+        let env = try LocalBoardTestEnvironment()
         defer { env.removeFiles() }
         let recorder = SpotlightRecorder()
         let index = BoardSpotlightIndex(tabs: env.tabs, settle: .zero) {
@@ -62,7 +62,7 @@ struct BoardSpotlightIndexTests {
 
     @Test("Mudanças durante a indexação são processadas em série e a versão final prevalece")
     func serializesRefreshes() async throws {
-        let env = try SyncEnvironment()
+        let env = try LocalBoardTestEnvironment()
         defer { env.removeFiles() }
         let recorder = SpotlightRecorder()
         recorder.suspendFirst = true
@@ -84,7 +84,7 @@ struct BoardSpotlightIndexTests {
 
     @Test("Gravações em sequência dentro da espera viram uma leitura só")
     func coalescesChangesDuringSettle() async throws {
-        let env = try SyncEnvironment()
+        let env = try LocalBoardTestEnvironment()
         defer { env.removeFiles() }
         let recorder = SpotlightRecorder()
         let index = BoardSpotlightIndex(tabs: env.tabs, settle: .milliseconds(500)) { await recorder.record($0) }
@@ -102,7 +102,7 @@ struct BoardSpotlightIndexTests {
 
     @Test("Mudanças que preservam nomes e identificadores não regravam o índice")
     func skipsUnchangedNames() async throws {
-        let env = try SyncEnvironment()
+        let env = try LocalBoardTestEnvironment()
         defer { env.removeFiles() }
         let recorder = SpotlightRecorder()
         let index = BoardSpotlightIndex(tabs: env.tabs, settle: .zero) { await recorder.record($0) }
@@ -113,7 +113,7 @@ struct BoardSpotlightIndexTests {
 
     @Test("Uma falha de indexação não impede a atualização seguinte")
     func retriesAfterFailure() async throws {
-        let env = try SyncEnvironment()
+        let env = try LocalBoardTestEnvironment()
         defer { env.removeFiles() }
         let recorder = SpotlightRecorder()
         let index = BoardSpotlightIndex(tabs: env.tabs, settle: .zero) { entities in
@@ -130,7 +130,7 @@ struct BoardSpotlightIndexTests {
 
     @Test("A instalação não registra murais de teste no Spotlight do Mac")
     func skipsInstallationInTests() throws {
-        let env = try SyncEnvironment()
+        let env = try LocalBoardTestEnvironment()
         defer { env.removeFiles() }
         #expect(WelcomePolicy.isRunningTests)
         #expect(BoardSpotlightIndex.install(tabs: env.tabs) == nil)
@@ -138,7 +138,7 @@ struct BoardSpotlightIndexTests {
 
     @Test("Uma falha invalida o conjunto anterior mesmo se o nome voltar ao original")
     func retriesWhenNamesReturnAfterFailure() async throws {
-        let env = try SyncEnvironment()
+        let env = try LocalBoardTestEnvironment()
         defer { env.removeFiles() }
         let id = try await env.seed(name: "Original", items: [])
         let recorder = SpotlightRecorder()

@@ -1,3 +1,4 @@
+#if DEBUG
 import Foundation
 
 // O registro como o iCloud o guarda, sem depender do CloudKit. O motor de verdade converte de e para `CKRecord`, e o iCloud falso
@@ -64,3 +65,4 @@ public struct CloudRecord: Hashable, Sendable {
         self.systemFields = systemFields
     }
 }
+#endif

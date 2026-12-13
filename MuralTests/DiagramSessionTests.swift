@@ -97,6 +97,7 @@ struct DiagramSessionTests {
         #expect(try Data(contentsOf: fixture.boardFile) == before, "o arquivo continua com o diagrama que não foi lido")
     }
 
+    #if DEBUG
     @Test("Diagrama ilegível: o que chega do iCloud é recusado como gravação suspensa, e o arquivo fica intacto")
     func remoteChangesToABoardWithAnUnreadableDiagramAreRefusedAsSuspended() async throws {
         let fixture = try await makeFixture(withUnreadableDiagram: true)
@@ -111,6 +112,7 @@ struct DiagramSessionTests {
         #expect(try Data(contentsOf: fixture.boardFile) == before)
         #expect(fixture.model.board.items.isEmpty)
     }
+    #endif
 
     @Test("Remover os diagramas ilegíveis grava logo: reaberto do disco, o mural vem sem aviso e com os diagramas legíveis")
     func discardingUnreadableDiagramsIsWrittenEvenWithReadableOnesLeft() async throws {

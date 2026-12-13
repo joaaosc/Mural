@@ -25,6 +25,7 @@ struct EditRefusalMessageTests {
         #expect(session.editRefusalMessage == nil)
     }
 
+    #if DEBUG
     @Test("Aguardando o iCloud e somente leitura dão motivos diferentes")
     func awaitingAndReadOnlyDiffer() async throws {
         let (session, url) = try await makeSession()
@@ -40,4 +41,5 @@ struct EditRefusalMessageTests {
         #expect(readOnly.contains("somente leitura"))
         #expect(readOnly != awaiting)
     }
+    #endif
 }

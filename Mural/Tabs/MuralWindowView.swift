@@ -174,10 +174,12 @@ struct MuralWindowView: View {
             }
         }
         .alert(alert?.title ?? "", item: $alert) { alert in
+            #if DEBUG
             // Aviso do iCloud: o OK o dispensa. Os outros alertas ficam com o botão padrão.
             if let noticeID = alert.noticeID {
                 Button("OK") { CloudSyncController.current?.dismissNotice(noticeID) }
             }
+            #endif
         } message: { alert in
             Text(alert.message)
         }
@@ -191,13 +193,17 @@ struct MuralWindowView: View {
         // O popover é do mural da aba: trocar de aba, ou o botão perder o sentido (mural excluído, ainda carregando), o fecha.
         .onChange(of: tabs.selectedID) { _, _ in
             tabs.quickOpen.dismiss()
+            #if DEBUG
             tabs.isSharePresented = false
+            #endif
             windowToolbar?.closePopover()
         }
+        #if DEBUG
         .onChange(of: tabs.canShareSelected) { _, canShare in if !canShare { tabs.isSharePresented = false } }
         // Os avisos de murais que saíram do iCloud usam o alerta da janela, um de cada vez.
         .onChange(of: CloudSyncController.current?.notices, initial: true) { _, _ in presentNextNotice() }
         .onChange(of: alert?.id) { _, id in if id == nil { presentNextNotice() } }
+        #endif
         .onChange(of: tabs.snapshot) { _, snapshot in storedTabs = snapshot.storage }
         .onChange(of: tabs.isSidebarVisible) { _, visible in storedSidebar = visible }
         .onOpenURL { source in
@@ -297,17 +303,21 @@ struct MuralWindowView: View {
             isPackageImporterPresented = true
         case .tutorial:
             isTutorialPresented = true
+        #if DEBUG
         case .share(let route):
             // O pedido vale para a aba que estava ativa ao pedir; quem trocou de aba nesse meio-tempo não vê o popover de outro mural.
             tabs.isSharePresented = tabs.selected?.route == route && tabs.canShareSelected
+        #endif
         }
     }
 
+    #if DEBUG
     /// Mostra o aviso mais antigo do iCloud quando a janela não tem outro alerta na frente.
     private func presentNextNotice() {
         guard alert == nil, let notice = CloudSyncController.current?.notices.first else { return }
         alert = WindowAlert(title: notice.title, message: notice.message, noticeID: notice.id)
     }
+    #endif
 
     private func createBoard() {
         isNewBoardPresented = false
@@ -374,7 +384,7 @@ struct MuralWindowView: View {
     /// - Returns: `true` se abriu o mural que já existe.
     private func openExistingBoard(forPackageAt source: URL) async -> Bool {
         let manifest = await SecurityScopedAccess.withAccess(to: [source]) {
-            await DriveMirror.manifest(ofPackageAt: source)
+            await coordinatedPackageManifest(at: source)
         }
         guard let id = manifest?.id, let existing = try? await tabs.registry.library.open(.saved(id)) else { return false }
         tabs.open(.saved(id), title: existing.manifest.name)
@@ -415,8 +425,10 @@ private struct WindowAlert: Identifiable {
     let id = UUID()
     let title: String
     let message: String
+    #if DEBUG
     /// O aviso do iCloud que este alerta mostra; `nil` nos demais.
     var noticeID: UUID?
+    #endif
 }
 
 /// O conteúdo de uma aba: o mural, ou o carregamento, ou o erro com as saídas possíveis.

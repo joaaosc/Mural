@@ -1,3 +1,4 @@
+#if DEBUG
 import Foundation
 import MuralKit
 import MuralSync
@@ -99,3 +100,4 @@ struct CloudSchemaTests {
         #expect(decoded == id)
     }
 }
+#endif

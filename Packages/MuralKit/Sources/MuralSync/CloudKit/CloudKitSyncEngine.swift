@@ -1,3 +1,4 @@
+#if DEBUG
 import CloudKit
 import Foundation
 import MuralKit
@@ -683,3 +684,4 @@ public actor CloudKitSyncEngine: CKSyncEngineDelegate {
         }
     }
 }
+#endif

@@ -1,3 +1,4 @@
+#if DEBUG
 import Foundation
 import MuralKit
 import MuralSync
@@ -65,3 +66,4 @@ extension InMemorySyncEngine: CloudSyncEngine {
         try await fetchChanges()
     }
 }
+#endif

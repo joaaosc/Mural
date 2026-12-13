@@ -1,3 +1,4 @@
+#if DEBUG
 /// As gravações cujo registro o coordenador está montando agora, e as que voltaram à fila durante a montagem, para o motor não tirar
 /// da fila uma gravação que a pessoa refez enquanto ele esperava: o coordenador pode ter lido o mural antes dela. O motor guarda uma
 /// pendência por registro, e a reposta é igual à que já estava; só a marca feita na entrada (`noteQueued`) as distingue.
@@ -49,3 +50,4 @@ struct PendingSaveBuilds {
         before.filter { change in if case .save(let id) = change { !wasRequeued(id) } else { true } }
     }
 }
+#endif

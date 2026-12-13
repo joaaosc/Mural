@@ -1,3 +1,4 @@
+#if DEBUG
 import Foundation
 import Security
 
@@ -79,3 +80,4 @@ nonisolated enum CloudAvailability {
         return (apsEnvironment as? String) == "production" ? .production : .development
     }
 }
+#endif

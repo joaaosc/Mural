@@ -791,12 +791,14 @@ struct BoardWindowSessionUndoTests {
         session.selectInkTool(.pen)
         #expect(session.ink.isActive)
 
+        #if DEBUG
         // O mural passa a esperar o iCloud: só para ver.
         session.setAwaitingCloud(true)
         #expect(!session.canDraw)
         #expect(!session.ink.isActive, "a ferramenta sai junto com a permissão")
         session.setAwaitingCloud(false)
         #expect(session.canDraw)
+        #endif
 
         // Qualquer outro caminho até o só para ver: a janela confere ao ver `canDraw` mudar.
         session.selectEraser()

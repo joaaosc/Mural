@@ -1,3 +1,4 @@
+#if DEBUG
 import CloudKit
 import Foundation
 import MuralKit
@@ -909,3 +910,4 @@ struct CloudKitConversionTests {
         #expect(PendingChange.delete(CloudRecordID(zone: zone, name: "outro")).isZoneShareDeletion == false)
     }
 }
+#endif

@@ -1,3 +1,4 @@
+#if DEBUG
 import Foundation
 import MuralKit
 import MuralSync
@@ -183,3 +184,4 @@ struct SyncStatusIndicatorTests {
         #expect(viewer.status.text == "Você só pode ver este mural")
     }
 }
+#endif

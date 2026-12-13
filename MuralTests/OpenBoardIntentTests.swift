@@ -10,7 +10,7 @@ import Testing
 struct OpenBoardIntentTests {
     @Test("A ação usa a aba existente e pede a janela com o nome atual")
     func opensExistingRoute() async throws {
-        let env = try SyncEnvironment()
+        let env = try LocalBoardTestEnvironment()
         defer { env.removeFiles() }
         let id = try await env.seed(name: "Nome atual", items: [])
         let opener = DeferredWindowOpener(tabs: env.tabs)
@@ -29,7 +29,7 @@ struct OpenBoardIntentTests {
 
     @Test("Aberta a frio, a ação espera a janela antes de abrir a aba: a restauração das abas guardadas ainda vê o modelo vazio")
     func waitsForTheWindowBeforeOpening() async throws {
-        let env = try SyncEnvironment()
+        let env = try LocalBoardTestEnvironment()
         defer { env.removeFiles() }
         let id = try await env.seed(name: "Viagem", items: [])
         let opener = DeferredWindowOpener(tabs: env.tabs)
@@ -47,7 +47,7 @@ struct OpenBoardIntentTests {
 
     @Test("Uma entidade apagada ou recebida não abre uma aba", arguments: [false, true])
     func rejectsUnavailableBoard(received: Bool) async throws {
-        let env = try SyncEnvironment()
+        let env = try LocalBoardTestEnvironment()
         defer { env.removeFiles() }
         let id = try await env.seed(name: "Mural", items: [], database: received ? .shared : nil)
         if !received { try await env.library.deleteBoard(.saved(id)) }

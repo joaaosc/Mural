@@ -22,7 +22,7 @@ struct ToolbarMenuAccessibilityTests {
 
     @Test("Zoom, Compartilhar e Destacar a cor oferecem apertar ou mostrar o menu, como um botão comum da barra")
     func menusOfferAnOpeningAction() async throws {
-        let env = try SyncEnvironment()
+        let env = try LocalBoardTestEnvironment()
         defer { env.removeFiles() }
         let id = try await env.seed(items: [])
         let tab = try #require(env.tabs.open(.saved(id), title: "Aberto"))

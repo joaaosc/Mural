@@ -418,6 +418,7 @@ struct MuralTabsTests {
 
         try await tabs.deleteBoard(swept)
         #expect(deleted.ids.isEmpty, "a exclusão por outro caminho (como a sincronização) não é da pessoa")
+        #if DEBUG
         // Sem sincronização ligada, sair do mural recebido e tirar do iCloud recusam, e nada é avisado.
         await #expect(throws: CloudSyncControllerError.disabled) {
             try await tabs.perform(BoardDeletionRequest(route: doomed, name: "Excluir", kind: .leave))
@@ -428,6 +429,7 @@ struct MuralTabsTests {
         await #expect(throws: CloudSyncControllerError.disabled) {
             try await tabs.perform(BoardDeletionRequest(route: doomed, name: "Excluir", kind: .everywhere(participants: 0)))
         }
+        #endif
         #expect(deleted.ids.isEmpty)
 
         try await tabs.perform(BoardDeletionRequest(route: doomed, name: "Excluir"))

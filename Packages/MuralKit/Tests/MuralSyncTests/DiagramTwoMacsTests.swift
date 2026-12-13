@@ -1,3 +1,4 @@
+#if DEBUG
 import Foundation
 import MuralKit
 import MuralSync
@@ -145,3 +146,4 @@ struct DiagramTwoMacsTests {
         #expect(await macs.guest.board.diagrams.count <= 1_000)
     }
 }
+#endif

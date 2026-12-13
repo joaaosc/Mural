@@ -9,8 +9,14 @@ import Testing
 struct LaunchConfigurationTests {
     @Test("O app instalado abre uma biblioteca local sem sincronização, espelho ou convites")
     func localLibraryWithoutCloudServices() {
+        #if DEBUG
         #expect(LaunchConfiguration.cloudSync(arguments: [], environment: [:]) == .off)
         #expect(!LaunchConfiguration.mirrorsToICloudDrive(arguments: [], environment: [:]))
+        #else
+        let delegate = MuralAppDelegate()
+        #expect(!delegate.responds(to: NSSelectorFromString("application:userDidAcceptCloudKitShareWithMetadata:")))
+        #expect(!delegate.responds(to: NSSelectorFromString("application:didReceiveRemoteNotification:")))
+        #endif
         #expect(Bundle.main.object(forInfoDictionaryKey: "CKSharingSupported") == nil)
         #expect(Bundle.main.object(forInfoDictionaryKey: "NSUbiquitousContainers") == nil)
     }

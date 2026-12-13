@@ -7,6 +7,7 @@ import os
 
 @testable import Mural
 
+#if DEBUG
 /// O controlador da sincronização e a ponte com as sessões de janela, com o iCloud falso. O "segundo Mac" é outro coordenador, com
 /// um host em memória e outro motor falso sobre o mesmo `InMemoryCloud`.
 @Suite("Sincronização no app: controlador e ponte", .serialized)
@@ -1613,12 +1614,11 @@ private final class SendingRecorder {
     }
 }
 
-/// Biblioteca temporária, abas, entrega e controlador, ligados como no app, com o iCloud falso.
-@MainActor
-final class SyncEnvironment {
-    /// A espera entre gravar e enviar nos testes, bem menor que a de uso (1 s).
-    static let sendDelay: Duration = .milliseconds(100)
+#endif
 
+/// Biblioteca temporária com sessões e abas locais para testes de janela, busca e Atalhos.
+@MainActor
+class LocalBoardTestEnvironment {
     let directory: URL
     /// A biblioteca com que o teste monta o mural (sem falhas); `library` é a do app, que pode ter a falha injetada.
     let seedLibrary: BoardLibrary
@@ -1626,19 +1626,10 @@ final class SyncEnvironment {
     let registry: BoardSessionRegistry
     let delivery: BoardDelivery
     let tabs: MuralTabs
-    let cloud: InMemoryCloud
-    let controller: CloudSyncController
     /// As janelas abertas deste "Mac": cada ambiente tem as suas, para dois deles no mesmo teste não se misturarem.
     let openSessions: OpenBoardSessions
 
-    /// - Parameters:
-    ///   - cloud: o iCloud falso; um segundo ambiente recebe o do primeiro, e os dois viram dois Macs sobre o mesmo iCloud.
-    ///   - user: quem usa este Mac no iCloud falso; o mesmo nome nos dois ambientes são dois Macs da mesma pessoa.
-    ///   - sendDelay: a espera entre gravar e enviar; um teste que não quer o envio agendado dentro dele a alonga.
-    init(
-        faults: BoardRepositoryFaultInjection = .none, cloud: InMemoryCloud = InMemoryCloud(),
-        user: String = CloudSyncController.testUser, sendDelay: Duration = SyncEnvironment.sendDelay
-    ) throws {
+    init(localFaults faults: BoardRepositoryFaultInjection = .none) throws {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("MuralCloudSync-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -1660,22 +1651,14 @@ final class SyncEnvironment {
 
         self.directory = directory
         self.openSessions = openSessions
-        self.cloud = cloud
         self.seedLibrary = BoardLibrary(rootDirectory: root, discardPackage: discard)
         self.library = library
         self.registry = registry
         self.delivery = delivery
         self.tabs = tabs
-        let controller = CloudSyncController(
-            mode: .inMemory, registry: registry, delivery: delivery, directory: directory.appendingPathComponent("Sync"),
-            cloud: cloud, user: user, openSessions: openSessions, sendDelay: sendDelay)
-        // As abas escolhem a exclusão pelo papel da pessoa, que vem do controlador deste "Mac" e não do global do app.
-        tabs.cloudSync = { controller }
-        self.controller = controller
-    }
-
-    func bridge() -> CloudSyncBridge {
-        CloudSyncBridge(scope: .private, registry: registry, delivery: delivery, openSessions: openSessions, notify: { _ in })
+        #if DEBUG
+        tabs.cloudSync = { nil }
+        #endif
     }
 
     // MARK: Murais
@@ -1706,44 +1689,23 @@ final class SyncEnvironment {
     nonisolated static func cloudInfo(
         database: BoardCloudInfo.Database, for id: BoardID, permission: BoardCloudInfo.Permission? = nil
     ) -> BoardCloudInfo {
-        switch database {
+        #if DEBUG
+        let zoneName = CloudSchema.zoneName(for: id)
+        let ownerName = CloudZoneID.defaultOwnerName
+        #else
+        let zoneName = "mural-\(id.rawValue.uuidString)"
+        let ownerName = "__defaultOwner__"
+        #endif
+        return switch database {
         case .private:
             BoardCloudInfo(
-                database: .private, zoneName: CloudSchema.zoneName(for: id), zoneOwnerName: CloudZoneID.defaultOwnerName,
+                database: .private, zoneName: zoneName, zoneOwnerName: ownerName,
                 permission: .owner)
         case .shared:
             BoardCloudInfo(
-                database: .shared, zoneName: CloudSchema.zoneName(for: id), zoneOwnerName: "ana", ownerDisplayName: "Ana",
+                database: .shared, zoneName: zoneName, zoneOwnerName: "ana", ownerDisplayName: "Ana",
                 permission: permission ?? .readOnly)
         }
-    }
-
-    /// No banco compartilhado a zona é de outra pessoa, que a deu a este usuário; no privado, o motor a cria em `track`.
-    func joinZone(of info: BoardCloudInfo) async throws {
-        guard info.database == .shared else { return }
-        await cloud.createZone(info.zoneName, owner: info.zoneOwnerName)
-        try await cloud.share(
-            zone: info.zoneName, owner: info.zoneOwnerName, with: CloudSyncController.testUser,
-            permission: info.permission == .readOnly ? .readOnly : .readWrite)
-    }
-
-    /// Acompanha o mural no banco privado e manda tudo ao iCloud.
-    /// - Returns: o nome do mural.
-    @discardableResult
-    func uploadToCloud(_ id: BoardID) async throws -> String {
-        let info = Self.cloudInfo(database: .private, for: id)
-        var snapshot = try #require(try await seedLibrary.open(.saved(id)))
-        snapshot.manifest.cloud = info
-        try await seedLibrary.repository(for: .saved(id)).save(snapshot)
-        await controller.start()
-        try await controller.track(id, cloud: info)
-        return snapshot.manifest.name
-    }
-
-    /// Como `uploadToCloud` e põe o segundo Mac para acompanhar o mural também.
-    func putInCloud(_ id: BoardID) async throws -> RemoteMac {
-        let name = try await uploadToCloud(id)
-        return try await RemoteMac.join(boardID: id, name: name, cloud: cloud, root: directory.appendingPathComponent("OutroMac"))
     }
 
     // MARK: Conferir
@@ -1775,6 +1737,65 @@ final class SyncEnvironment {
 
     func removeFiles() {
         try? FileManager.default.removeItem(at: directory)
+    }
+}
+
+#if DEBUG
+/// Acrescenta o iCloud falso ao mesmo ambiente local, como o app em Debug.
+@MainActor
+final class SyncEnvironment: LocalBoardTestEnvironment {
+    static let sendDelay: Duration = .milliseconds(100)
+
+    let cloud: InMemoryCloud
+    private let user: String
+    private let delay: Duration
+    private(set) lazy var controller = CloudSyncController(
+        mode: .inMemory, registry: registry, delivery: delivery, directory: directory.appendingPathComponent("Sync"),
+        cloud: cloud, user: user, openSessions: openSessions, sendDelay: delay)
+
+    init(
+        faults: BoardRepositoryFaultInjection = .none, cloud: InMemoryCloud = InMemoryCloud(),
+        user: String = CloudSyncController.testUser, sendDelay: Duration = SyncEnvironment.sendDelay
+    ) throws {
+        self.cloud = cloud
+        self.user = user
+        self.delay = sendDelay
+        try super.init(localFaults: faults)
+        // As abas escolhem a exclusão pelo papel deste "Mac", sem consultar o controlador global do app.
+        let controller = self.controller
+        tabs.cloudSync = { controller }
+    }
+
+    func bridge() -> CloudSyncBridge {
+        CloudSyncBridge(scope: .private, registry: registry, delivery: delivery, openSessions: openSessions, notify: { _ in })
+    }
+
+    /// No banco compartilhado a zona é de outra pessoa, que a deu a este usuário; no privado, o motor a cria em `track`.
+    func joinZone(of info: BoardCloudInfo) async throws {
+        guard info.database == .shared else { return }
+        await cloud.createZone(info.zoneName, owner: info.zoneOwnerName)
+        try await cloud.share(
+            zone: info.zoneName, owner: info.zoneOwnerName, with: CloudSyncController.testUser,
+            permission: info.permission == .readOnly ? .readOnly : .readWrite)
+    }
+
+    /// Acompanha o mural no banco privado e manda tudo ao iCloud.
+    /// - Returns: o nome do mural.
+    @discardableResult
+    func uploadToCloud(_ id: BoardID) async throws -> String {
+        let info = Self.cloudInfo(database: .private, for: id)
+        var snapshot = try #require(try await seedLibrary.open(.saved(id)))
+        snapshot.manifest.cloud = info
+        try await seedLibrary.repository(for: .saved(id)).save(snapshot)
+        await controller.start()
+        try await controller.track(id, cloud: info)
+        return snapshot.manifest.name
+    }
+
+    /// Como `uploadToCloud` e põe o segundo Mac para acompanhar o mural também.
+    func putInCloud(_ id: BoardID) async throws -> RemoteMac {
+        let name = try await uploadToCloud(id)
+        return try await RemoteMac.join(boardID: id, name: name, cloud: cloud, root: directory.appendingPathComponent("OutroMac"))
     }
 }
 
@@ -1845,3 +1866,4 @@ struct RemoteMac {
         try await engine.sendChanges()
     }
 }
+#endif

@@ -97,11 +97,13 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation, NS
             if item.isHidden != hidden { item.isHidden = hidden }
         case .magneticGrid:
             item.validate()
+        #if DEBUG
         case .iCloudShare:
             // Escondido por falta de mural salvo, o `validate()` do item não roda mais: sem isto, abrir um mural salvo na aba
             // não o traria de volta.
             let hidden = tabs.shareTarget == nil
             if item.isHidden != hidden { item.isHidden = hidden }
+        #endif
         default: break
         }
     }
@@ -120,7 +122,9 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation, NS
         visibilityObservation = withContinuousObservation(options: .didSet) { [weak self] event in
             guard let self else { return }
             _ = tabs.hasVisibleBoard
+            #if DEBUG
             _ = tabs.shareTarget != nil
+            #endif
             if event.kind == .didSet {
                 Task { @MainActor [weak self] in
                     self?.updateHomeAndGalleryItems()
@@ -208,7 +212,10 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation, NS
     }
 
     func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
-        tabs.cloudSync()?.isEnabled == true ? Self.defaultIdentifiers : Self.defaultIdentifiers.filter { $0 != .iCloudShare }
+        #if DEBUG
+        if tabs.cloudSync()?.isEnabled == true { return Self.defaultIdentifiers }
+        #endif
+        return Self.defaultIdentifiers.filter { $0 != .iCloudShare }
     }
 
     func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
@@ -246,7 +253,9 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation, NS
                 menu: exportMenu(),
                 content: ShareExportToolbarMenu(tabs: tabs))
         case .help: helpItem()
+        #if DEBUG
         case .iCloudShare: iCloudShareItem()
+        #endif
         case .home: homeItem()
         case .galleryGrid: galleryItem(.grid)
         case .galleryList: galleryItem(.list)
@@ -453,6 +462,7 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation, NS
         return item
     }
 
+    #if DEBUG
     /// O Compartilhar do iCloud (a view SwiftUI de sempre, com o popover dela). Só aparece com mural salvo e sincronização ligada:
     /// a barra o esconde e o mostra (`applyHomeOrGalleryVisibility`), e o `onValidate` repete a regra enquanto ele está à mostra.
     private func iCloudShareItem() -> NSToolbarItem {
@@ -465,6 +475,7 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation, NS
         }
         return item
     }
+    #endif
 
     /// A casa leva de volta à galeria (o formato guardado). Ela toma o lugar de grade e lista enquanto um mural está na frente.
     private func homeItem() -> NSToolbarItem {
@@ -892,6 +903,7 @@ private final class PopoverHost: NSHostingController<AnyView> {
     var toolbarItemIdentifier: NSToolbarItem.Identifier?
 }
 
+#if DEBUG
 /// O conteúdo do item do iCloud: o botão de sempre quando há o que compartilhar; sem isso, o mesmo botão, invisível e desabilitado (o
 /// item fica escondido pela barra), para a hospedagem nunca começar com tamanho zero e medir o mesmo nos dois estados. O estilo e o
 /// `fixedSize` repetem os de `ShareToolbarControl`; o teste de `ShareButtonLabelTests` mede o conteúdo hospedado nos dois estados.
@@ -914,6 +926,7 @@ private struct ICloudShareToolbarContent: View {
         }
     }
 }
+#endif
 
 extension NSToolbarItem.Identifier {
     static let sidebar = Self("sidebar")

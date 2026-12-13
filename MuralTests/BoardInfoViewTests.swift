@@ -11,7 +11,7 @@ import Testing
 struct BoardInfoViewTests {
     @Test("O popover criado pela barra permite bloquear novamente o conteúdo da web")
     func toolbarPopoverOffersWebBlocking() async throws {
-        let env = try SyncEnvironment()
+        let env = try LocalBoardTestEnvironment()
         defer { env.removeFiles() }
         let id = try await env.seed(name: "Mural importado", items: [])
         let tab = try #require(env.tabs.open(.saved(id), title: "Mural importado"))

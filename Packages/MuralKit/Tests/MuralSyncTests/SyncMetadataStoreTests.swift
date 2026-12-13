@@ -1,3 +1,4 @@
+#if DEBUG
 import Foundation
 import MuralKit
 import MuralSync
@@ -497,3 +498,4 @@ struct SyncMetadataStoreTests {
     }
 
 }
+#endif

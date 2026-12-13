@@ -1,3 +1,4 @@
+#if DEBUG
 import Foundation
 import MuralKit
 import OSLog
@@ -470,3 +471,4 @@ private struct FieldReader {
         .invalidRecord("o campo \(key.rawValue) tem o tipo errado")
     }
 }
+#endif

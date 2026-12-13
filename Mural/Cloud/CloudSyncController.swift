@@ -1,3 +1,4 @@
+#if DEBUG
 import CloudKit
 import Foundation
 import MuralKit
@@ -1013,3 +1014,4 @@ enum CloudSyncControllerError: PortugueseLocalizedError, Equatable {
         }
     }
 }
+#endif

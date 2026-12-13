@@ -1,3 +1,4 @@
+#if DEBUG
 import Foundation
 import MuralKit
 import MuralSync
@@ -575,3 +576,4 @@ struct BoardWindowSessionRemoteTests {
         #expect(try await diskBoard(scene).items.map(\.id) == persisted.items.map(\.id))
     }
 }
+#endif

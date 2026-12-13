@@ -1,3 +1,4 @@
+#if DEBUG
 import Foundation
 import MuralKit
 import MuralSync
@@ -27,3 +28,4 @@ import Testing
         #expect(throws: CardRecordMappingError.self) { try CardRecordMapping.diagram(from: record) }
     }
 }
+#endif

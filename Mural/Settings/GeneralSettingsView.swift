@@ -9,8 +9,10 @@ import SwiftUI
 /// os caminhos que sobram.
 struct GeneralSettingsView: View {
     let loginItem: LoginItemModel
+    #if DEBUG
     /// As cópias no iCloud Drive; `nil` sem iCloud Drive (nos testes, ou sem o entitlement): a opção não aparece.
     var driveMirror: DriveMirrorController?
+    #endif
     @AppStorage(HapticFeedback.enabledKey) private var hapticFeedback = true
     @AppStorage(VisualEffectsLevel.storageKey) private var effectsLevel = VisualEffectsLevel.default
     @AppStorage(BoardGridPreference.storageKey, store: AppearancePreferences.appDefaults) private var showsMagneticGrid = false
@@ -49,6 +51,7 @@ struct GeneralSettingsView: View {
                 Text("Aberto assim, o Buvard fica só no ícone da barra de menus, sem janela.")
             }
 
+            #if DEBUG
             if let driveMirror {
                 Section {
                     Toggle("Guardar cópias no iCloud Drive", isOn: Bindable(driveMirror).isEnabled)
@@ -62,6 +65,7 @@ struct GeneralSettingsView: View {
                     )
                 }
             }
+            #endif
 
             Section {
                 AppAppearancePicker()

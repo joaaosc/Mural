@@ -1,3 +1,4 @@
+#if DEBUG
 import CloudKit
 import CoreTransferable
 import Foundation
@@ -156,3 +157,4 @@ nonisolated struct BoardShareItem: Transferable, Sendable {
         }
     }
 }
+#endif

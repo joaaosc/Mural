@@ -1,3 +1,4 @@
+#if DEBUG
 import CloudKit
 import Foundation
 
@@ -200,3 +201,4 @@ extension CloudRecord {
         return record
     }
 }
+#endif

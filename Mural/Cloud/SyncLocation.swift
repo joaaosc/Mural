@@ -1,3 +1,4 @@
+#if DEBUG
 import Foundation
 
 /// Em que pasta fica o estado de sincronização (`SyncMetadataStore`) desta cópia do app.
@@ -53,3 +54,4 @@ nonisolated enum SyncLocation {
         return owner
     }
 }
+#endif

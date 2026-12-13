@@ -1,3 +1,4 @@
+#if DEBUG
 import Foundation
 import MuralKit
 import OSLog
@@ -869,3 +870,4 @@ extension PendingChange {
         }
     }
 }
+#endif

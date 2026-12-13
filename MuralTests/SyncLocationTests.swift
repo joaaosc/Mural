@@ -1,3 +1,4 @@
+#if DEBUG
 import Foundation
 import Testing
 
@@ -156,3 +157,4 @@ struct SyncLocationTests {
         }
     }
 }
+#endif

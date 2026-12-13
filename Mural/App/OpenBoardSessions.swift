@@ -1,8 +1,10 @@
 import AppKit
-import CloudKit
 import Foundation
 import MuralEditorKit
 import Observation
+#if DEBUG
+import CloudKit
+#endif
 
 /// Janelas de mural abertas, para que sair do app (⌘Q, logout, reinício) espere a
 /// gravação de todas. Guarda referências fracas: uma janela fechada sai sozinha.
@@ -258,7 +260,9 @@ final class MuralAppDelegate: NSObject, NSApplicationDelegate {
         return EditorDraftInbox.shared.hasReceivedDraft
     }
     /// O controlador da sincronização com o iCloud; `nil` com ela desligada (então o app não faz nada a mais por causa dela).
+    #if DEBUG
     var cloudSync: @MainActor () -> CloudSyncController? = { CloudSyncController.current }
+    #endif
     private var isTerminating = false
 
     /// As abas são do próprio app (`MuralWindowView`), como no Safari: sem isso, com a preferência do
@@ -279,8 +283,10 @@ final class MuralAppDelegate: NSObject, NSApplicationDelegate {
     /// Aberto pelo início de sessão, não abre: o Buvard fica só com o ícone da barra de menus e sai do Dock. Se a
     /// restauração do macOS já trouxe uma janela, o Dock fica como está, porque há janela.
     func applicationDidFinishLaunching(_ notification: Notification) {
+        #if DEBUG
         // O iCloud de verdade avisa por notificação remota quando o que está lá muda. O iCloud falso não envia nenhuma.
         if cloudSync()?.mode == .cloudKit { NSApplication.shared.registerForRemoteNotifications() }
+        #endif
         if LaunchContext.isLoginItemLaunch(currentAppleEvent()) {
             if !hasOpenWindow() { dockPresence(false) }
             return
@@ -301,10 +307,13 @@ final class MuralAppDelegate: NSObject, NSApplicationDelegate {
     /// Ao ativar o app, busca também o que mudou no iCloud enquanto ele estava em segundo plano (sem sincronização, nada).
     func applicationDidBecomeActive(_ notification: Notification) {
         LoginItemModel.shared.refresh()
+        #if DEBUG
         guard let sync = cloudSync() else { return }
         Task { @MainActor in await sync.fetch() }
+        #endif
     }
 
+    #if DEBUG
     /// O iCloud avisou que há mudança: busca.
     func application(_ application: NSApplication, didReceiveRemoteNotification userInfo: [String: Any]) {
         guard let sync = cloudSync() else { return }
@@ -316,6 +325,7 @@ final class MuralAppDelegate: NSObject, NSApplicationDelegate {
         guard let sync = cloudSync() else { return }
         Task { @MainActor in await sync.acceptShare(metadata) }
     }
+    #endif
 
     /// Clique no ícone do Dock sem janelas abertas, ou abrir o app pelo Finder ou pelo Spotlight enquanto ele roda só
     /// na barra de menus: abre a janela.

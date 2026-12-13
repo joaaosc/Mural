@@ -1,3 +1,4 @@
+#if DEBUG
 import Foundation
 import MuralKit
 
@@ -291,3 +292,4 @@ public actor SyncMetadataStore {
         error.code == .fileNoSuchFile || error.code == .fileReadNoSuchFile
     }
 }
+#endif

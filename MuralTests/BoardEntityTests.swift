@@ -9,7 +9,7 @@ import Testing
 struct BoardEntityTests {
     @Test("A busca usa parte do nome e ignora acento e maiúscula")
     func matchesLibrarySearch() async throws {
-        let env = try SyncEnvironment()
+        let env = try LocalBoardTestEnvironment()
         defer { env.removeFiles() }
         let viagem = try await env.seed(name: "Viagem a Lisboa", items: [])
         let ferias = try await env.seed(name: "Férias", items: [])
@@ -22,7 +22,7 @@ struct BoardEntityTests {
 
     @Test("O mural apagado não permanece na consulta nem nos identificadores")
     func omitsDeletedBoard() async throws {
-        let env = try SyncEnvironment()
+        let env = try LocalBoardTestEnvironment()
         defer { env.removeFiles() }
         let id = try await env.seed(name: "Viagem a Lisboa", items: [])
         let query = BoardEntityQuery(library: env.library)
@@ -36,7 +36,7 @@ struct BoardEntityTests {
 
     @Test("Murais recebidos de outra pessoa ficam fora das sugestões e da busca")
     func excludesReceivedBoards() async throws {
-        let env = try SyncEnvironment()
+        let env = try LocalBoardTestEnvironment()
         defer { env.removeFiles() }
         let own = try await env.seed(name: "Próprio", items: [], database: .private)
         let received = try await env.seed(name: "Recebido", items: [], database: .shared)

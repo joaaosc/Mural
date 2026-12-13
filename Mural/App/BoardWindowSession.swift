@@ -1,11 +1,13 @@
 import MuralKit
-import MuralSync
 import Observation
 import PhotosUI
 import StretchText
 import SwiftUI
 import UniformTypeIdentifiers
 import os
+#if DEBUG
+import MuralSync
+#endif
 
 struct BoardImportDestination: Equatable, Sendable {
     let route: BoardRoute
@@ -74,6 +76,7 @@ struct ReadingPresentationToken: Hashable, Sendable {
 
 typealias ReadingPresentationFinalizer = @MainActor () -> Void
 
+#if DEBUG
 /// Por que o que chegou do iCloud não foi aplicado nesta janela. Quem pediu (o coordenador) mantém o estado antigo e busca a zona
 /// inteira de novo, então nenhum dos dois casos perde o que está no iCloud.
 enum BoardSyncApplyError: PortugueseLocalizedError, Equatable {
@@ -117,6 +120,7 @@ enum BoardSyncApplyError: PortugueseLocalizedError, Equatable {
         }
     }
 }
+#endif
 
 /// Adaptador MainActor de uma sessão de domínio para uma janela SwiftUI.
 /// Cada instância pertence a exatamente um `BoardID`; não há estado de mural atual.
@@ -430,6 +434,7 @@ final class BoardWindowSession {
         isAwaitingCloud || (cloud?.isViewOnly ?? false) || isCopyingDraft
     }
 
+    #if DEBUG
     /// Liga ou desliga o modo "aguardando o iCloud" e põe o modelo em só leitura, ou volta ao que a permissão do `cloud` manda.
     func setAwaitingCloud(_ awaiting: Bool) {
         guard isAwaitingCloud != awaiting else { return }
@@ -437,6 +442,7 @@ final class BoardWindowSession {
         model?.isReadOnly = isViewOnly
         deactivateInkIfDrawingUnavailable()
     }
+    #endif
 
     /// Carrega o mural uma vez só. Um pedido que chega com outro em andamento espera o mesmo carregamento: começar
     /// outro abriria mais uma referência da sessão de domínio e trocaria o modelo no meio. Acontece quando o painel da
@@ -2086,6 +2092,7 @@ final class BoardWindowSession {
         await task.value
     }
 
+    #if DEBUG
     /// Troca o `cloud` do manifesto pela própria sessão de domínio, na mesma fila dos autosaves e das junções, e grava. Gravar o
     /// manifesto pela biblioteca com a janela aberta não vale: a próxima gravação da sessão devolveria o `cloud` antigo ao disco.
     /// Liga ou desliga o modo só leitura do modelo conforme a permissão nova, sem tirá-lo enquanto o mural espera o iCloud
@@ -2121,12 +2128,14 @@ final class BoardWindowSession {
         sessionPipeline = Task { _ = await work.result }
         try await work.value
     }
+    #endif
 
     private static func normalizedName(_ value: String) -> String {
         let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
         return trimmed.isEmpty ? BoardName.untitled : trimmed
     }
 
+    #if DEBUG
     // MARK: Receber do iCloud
 
     /// Junta o que chegou do iCloud ao mural desta janela e só volta com o resultado no disco (regra 2). Se a gravação falhar, lança:
@@ -2323,6 +2332,7 @@ final class BoardWindowSession {
         }
         return typed
     }
+    #endif
 
     // MARK: Posições de leitura e drafts
 
