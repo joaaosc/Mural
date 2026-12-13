@@ -41,6 +41,7 @@ private struct LoadedRootView: View {
     }
 
     @State private var isFolderInfoPresented = false
+    @State private var pendingMarkdown: [BoardWindowSession.MarkdownFile] = []
     @State private var isRenamePresented = false
     @State private var boardNameDraft = ""
     @State private var isNewFolderPresented = false
@@ -1026,6 +1027,17 @@ private struct LoadedRootView: View {
                 }
             ) { request in
                 AppSourceSheet(request: request, session: session, onChooseAudioFile: { pendingAudioImport = request })
+            }
+            .sheet(
+                isPresented: $session.isMarkdownExportPresented,
+                onDismiss: {
+                    guard !pendingMarkdown.isEmpty else { return }
+                    let files = pendingMarkdown
+                    pendingMarkdown = []
+                    session.saveMarkdown { files }
+                }
+            ) {
+                MarkdownExportSheet(session: session, model: model) { pendingMarkdown = $0 }
             }
             .sheet(isPresented: $session.isSaveCopyOptionsPresented) {
                 SaveCopyOptionsSheet(

@@ -492,4 +492,45 @@ struct NoteMarkdownFileTests {
         #expect(fake.lookupCalls.count == 1)
         await session.handleWindowWillClose()
     }
+
+    @Test("nota mista em disco conserva conteúdo, limita dados pessoais e elimina referências internas")
+    func mixedCardsInSavedMarkdown() async throws {
+        let directory = try makeDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let (model, _) = try makeFixture(in: directory, withPhoto: false)
+        let address = try #require(URL(string: "https://example.com/artigo?utm_source=teste"))
+        let cards: [EmbeddedCard] = [
+            .music(MusicSnapshot(kind: .song, title: "Trem", subtitle: "Trio", albumTitle: "Viagem", duration: 62)),
+            .contact(ContactSnapshot(givenName: "Ana", phones: [.init(value: "555-0100")], emails: [.init(value: "ana@example.com")])),
+            .reminder(
+                ReminderSnapshot(
+                    identifier: "lembrete-privado", title: "Revisar", notes: "confidencial", isCompleted: true,
+                    listTitle: "Particular")),
+            .link(LinkInfo(url: address, pageTitle: "Artigo", summary: "Para ler")),
+        ]
+        var attachments: [NoteAttachment] = []
+        var body = "Início 🍂"
+        for card in cards {
+            let id = UUID()
+            attachments.append(
+                NoteAttachment(fileName: NoteImageMarkup.cardAttachmentName(for: id), pixelWidth: 0, pixelHeight: 0, card: card))
+            body += "\n\n" + NoteImageMarkup.cardLine(id: id, title: card.title)
+        }
+        body += "\n\nFim."
+        let item = BoardItem(kind: .text, title: "Roteiro", text: body, caption: "Versão final", tags: ["Casa"], attachments: attachments)
+        let output = await NoteMarkdownFile.output(for: item, model: model, music: FakeMusic(arguments: []), includingImages: true)
+        let file = try NoteMarkdownFile.write(output, name: "Roteiro")
+        defer { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
+        let saved = try String(contentsOf: file, encoding: .utf8)
+        #expect(saved == output.text)
+        for expected in [
+            "# Roteiro", "Versão final", "Casa", "Início 🍂", "**Música** · Trem — Trio · Viagem · 1:02",
+            "**Contato** · Ana", "- [x] Revisar", "[Artigo](https://example.com/artigo)", "Para ler", "Fim.",
+        ] {
+            #expect(saved.contains(expected))
+        }
+        for omitted in ["555-0100", "ana@example.com", "lembrete-privado", "confidencial", "Particular", "mural-card:", "utm_source"] {
+            #expect(!saved.contains(omitted))
+        }
+    }
 }

@@ -141,7 +141,12 @@ enum NoteMarkdownFile {
         }
     }
 
-    nonisolated static func isAvailable(_ image: URL) -> Bool {
+    @concurrent
+    nonisolated static func hasMissingImages(_ images: [URL]) async -> Bool {
+        !images.allSatisfy(isAvailable)
+    }
+
+    private nonisolated static func isAvailable(_ image: URL) -> Bool {
         guard let attributes = try? FileManager.default.attributesOfItem(atPath: image.path) else { return false }
         return attributes[.type] as? FileAttributeType == .typeRegular && ((attributes[.size] as? NSNumber)?.intValue ?? 0) > 0
     }

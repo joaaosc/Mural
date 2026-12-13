@@ -2759,6 +2759,27 @@ final class MuralUITests: XCTestCase {
         XCTAssertTrue(app.buttons["The Cottage"].exists, "o resto do mural continua")
     }
 
+    @MainActor
+    func testMarkdownExportPreviewAndSelection() throws {
+        let app = launch()
+        XCTAssertTrue(app.buttons["Design Philosophy"].firstMatch.waitForExistence(timeout: 10))
+        app.typeKey("e", modifierFlags: [.command, .shift])
+        let sheet = app.sheets.firstMatch
+        XCTAssertTrue(sheet.waitForExistence(timeout: 5))
+        sheet.buttons["Selecionar tudo"].firstMatch.click()
+        let combined = sheet.checkBoxes["Reunir em um único documento"].firstMatch
+        XCTAssertTrue(combined.waitForExistence(timeout: 5))
+        combined.click()
+        let preview = sheet.descendants(matching: .any)["markdown-export-preview"].firstMatch
+        XCTAssertTrue(preview.waitForExistence(timeout: 10))
+        let save = sheet.buttons["markdown-export-save"].firstMatch
+        XCTAssertTrue(save.isEnabled)
+        sheet.buttons["Limpar seleção"].firstMatch.click()
+        XCTAssertFalse(save.isEnabled)
+        sheet.buttons["Cancelar"].firstMatch.click()
+        XCTAssertTrue(sheet.waitForNonExistence(timeout: 5))
+    }
+
     /// Duas notas marcadas: "Exportar Markdown" na barra do seletor abre o painel de salvar da pasta, e cancelar não grava nada.
     @MainActor
     func testSelectionBarExportsTwoNotesAsMarkdownFolder() throws {
