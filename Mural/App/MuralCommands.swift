@@ -160,15 +160,15 @@ struct MuralCommands: Commands {
             Button("Informações do Mural…") { tabs.windowToolbar?.showInfo(nil) }
                 .keyboardShortcut("i", modifiers: [.command, .option])
                 .disabled(toolbarAvailable != true || !tabs.canShowInfo)
-            // Habilitado quando o botão Compartilhar da barra está: sem o entitlement de CloudKit (`CloudSyncController.current` é
-            // `nil`) o item fica desabilitado; com `-uiTesting` o controlador existe e usa o iCloud falso.
-            Button("Compartilhar…") { tabs.requestShareSelected() }
-                .disabled(!tabs.canShareSelected)
-                .help("Disponível quando o mural da aba ativa terminar de abrir.")
+            if tabs.cloudSync()?.isEnabled == true {
+                Button("Compartilhar…") { tabs.requestShareSelected() }
+                    .disabled(!tabs.canShareSelected)
+                    .help("Disponível quando o mural da aba ativa terminar de abrir.")
+            }
             #if DEBUG
-            // Só nas compilações de desenvolvimento, e só com o iCloud de verdade (`CloudSyncMode.cloudKit`).
-            Button("Preparar o Esquema do iCloud…", action: prepareCloudSchema)
-                .disabled(CloudSyncController.current?.mode != .cloudKit)
+            if tabs.cloudSync()?.mode == .cloudKit {
+                Button("Preparar o Esquema do iCloud…", action: prepareCloudSchema)
+            }
             #endif
             Button(BoardDeletionRequest.menuTitle(role: tabs.role(for: tabs.selected?.session.cloud))) {
                 Task { await tabs.requestDeleteSelected() }

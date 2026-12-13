@@ -23143,31 +23143,31 @@
         }
       }
     },
-    "Guarde murais no iCloud para vê-los em outros Macs e convide pessoas pelo botão Compartilhar. Para enviar uma imagem ou uma cópia, use \"Compartilhar ou exportar\"." : {
-      "comment" : "Instrução completa sobre iCloud e compartilhamento",
+    "Use Arquivo › Salvar uma Cópia… para criar um arquivo .mural. Abra a cópia em outro Mac com o Buvard. As alterações ficam em cada Mac." : {
+      "comment" : "Instrução completa sobre o envio de cópias",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Sichere Boards in iCloud, um sie auf anderen Macs zu sehen, und lade Personen über die Taste „Teilen“ ein. Um ein Bild oder eine Kopie zu senden, verwende „Teilen oder exportieren“."
+            "value" : "Wähle „Ablage › Kopie sichern…“, um eine .mural-Datei zu erstellen. Öffne die Kopie mit Buvard auf einem anderen Mac. Änderungen bleiben auf dem jeweiligen Mac."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Keep boards in iCloud to view them on other Macs, and invite people using the Share button. To send an image or a copy, use \"Share or Export\"."
+            "value" : "Choose File › Save a Copy… to create a .mural file. Open the copy in Buvard on another Mac. Changes stay on each Mac."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Guarda tableros en iCloud para verlos en otros Mac e invita a personas con el botón Compartir. Para enviar una imagen o una copia, usa “Compartir o exportar”."
+            "value" : "Elige Archivo › Guardar una copia… para crear un archivo .mural. Abre la copia en Buvard en otro Mac. Los cambios se guardan en cada Mac."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Conservez des tableaux sur iCloud pour les consulter sur d’autres Mac et invitez des personnes à l’aide du bouton Partager. Pour envoyer une image ou une copie, utilisez « Partager ou exporter »."
+            "value" : "Choisissez Fichier › Enregistrer une copie… pour créer un fichier .mural. Ouvrez la copie dans Buvard sur un autre Mac. Les modifications restent sur chaque Mac."
           }
         }
       }
@@ -23404,31 +23404,31 @@
         }
       }
     },
-    "iCloud e compartilhar" : {
+    "Compartilhar cópias" : {
       "comment" : "Título de uma página da ajuda",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "iCloud und Teilen"
+            "value" : "Kopien teilen"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "iCloud and Sharing"
+            "value" : "Sharing copies"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "iCloud y compartir"
+            "value" : "Compartir copias"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "iCloud et partage"
+            "value" : "Partager des copies"
           }
         }
       }
@@ -28933,30 +28933,30 @@
         }
       }
     },
-    "Murais no Mac, sincronização pelo iCloud e conteúdo de serviços online." : {
+    "Murais no Mac, envio de cópias e conteúdo online." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Boards auf dem Mac, iCloud-Synchronisierung und Inhalte von Online-Diensten."
+            "value" : "Boards auf dem Mac, Kopien und Online-Inhalte."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Boards on this Mac, iCloud sync, and content from online services."
+            "value" : "Boards on your Mac, sending copies, and online content."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Tableros en el Mac, sincronización con iCloud y contenido de servicios en línea."
+            "value" : "Tableros en el Mac, envío de copias y contenido en línea."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Tableaux sur le Mac, synchronisation iCloud et contenu de services en ligne."
+            "value" : "Tableaux sur le Mac, envoi de copies et contenu en ligne."
           }
         }
       }
@@ -37108,58 +37108,58 @@
         }
       }
     },
-    "Os murais são salvos neste computador e podem ter cópias no iCloud." : {
+    "O Buvard salva seus murais neste Mac, mesmo sem internet." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Boards werden auf diesem Computer gesichert und können Kopien in iCloud haben."
+            "value" : "Buvard sichert deine Boards auf diesem Mac, auch offline."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Boards are saved on this computer and can have copies in iCloud."
+            "value" : "Buvard saves your boards on this Mac, even when offline."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Los tableros se guardan en este equipo y pueden tener copias en iCloud."
+            "value" : "Buvard guarda tus tableros en este Mac, incluso sin conexión."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Les tableaux sont enregistrés sur cet ordinateur et peuvent avoir des copies sur iCloud."
+            "value" : "Buvard enregistre vos tableaux sur ce Mac, même hors ligne."
           }
         }
       }
     },
-    "Os murais sincronizados ou compartilhados usam sua conta do iCloud." : {
+    "Você escolhe com quem compartilhar uma cópia do mural." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Synchronisierte oder geteilte Boards verwenden deinen iCloud-Account."
+            "value" : "Du entscheidest, mit wem du eine Kopie des Boards teilst."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Synced or shared boards use your iCloud account."
+            "value" : "You choose who to share a copy of your board with."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Los tableros sincronizados o compartidos usan tu cuenta de iCloud."
+            "value" : "Tú eliges con quién compartir una copia del tablero."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Les tableaux synchronisés ou partagés utilisent votre compte iCloud."
+            "value" : "Vous choisissez avec qui partager une copie du tableau."
           }
         }
       }
@@ -43198,30 +43198,30 @@
         }
       }
     },
-    "Sincronização pelo iCloud" : {
+    "Envio de cópias" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "iCloud-Synchronisierung"
+            "value" : "Kopien senden"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "iCloud Sync"
+            "value" : "Sending copies"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Sincronización con iCloud"
+            "value" : "Envío de copias"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Synchronisation iCloud"
+            "value" : "Envoi de copies"
           }
         }
       }

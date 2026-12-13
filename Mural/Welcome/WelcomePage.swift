@@ -32,7 +32,7 @@ enum WelcomePage: Int, CaseIterable, Identifiable {
             )
         case .read: String(localized: "As notas longas abrem numa página de leitura. Aumente o texto e a coluna acompanha.")
         case .draw: String(localized: "Ligue cartões com setas e escreva à mão livre direto no mural.")
-        case .privacy: String(localized: "Murais no Mac, sincronização pelo iCloud e conteúdo de serviços online.")
+        case .privacy: String(localized: "Murais no Mac, envio de cópias e conteúdo online.")
         }
     }
 }

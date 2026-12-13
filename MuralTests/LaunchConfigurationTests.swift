@@ -7,6 +7,14 @@ import Testing
 /// Só caminhos: nenhum destes testes cria ou apaga pastas (`-uiTesting` apagaria a pasta de testes).
 @MainActor
 struct LaunchConfigurationTests {
+    @Test("O app instalado abre uma biblioteca local sem sincronização, espelho ou convites")
+    func localLibraryWithoutCloudServices() {
+        #expect(LaunchConfiguration.cloudSync(arguments: [], environment: [:]) == .off)
+        #expect(!LaunchConfiguration.mirrorsToICloudDrive(arguments: [], environment: [:]))
+        #expect(Bundle.main.object(forInfoDictionaryKey: "CKSharingSupported") == nil)
+        #expect(Bundle.main.object(forInfoDictionaryKey: "NSUbiquitousContainers") == nil)
+    }
+
     @Test("A raiz da biblioteca é a pasta padrão e, nos testes de interface, uma pasta própria ao lado dela")
     func libraryRootFollowsLaunchArguments() {
         let real = LaunchConfiguration.libraryRoot(arguments: [])

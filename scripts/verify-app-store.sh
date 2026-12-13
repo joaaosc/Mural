@@ -57,14 +57,26 @@ if quarantined="$(xattr -r "$app" 2>/dev/null | grep 'com.apple.quarantine' || t
 fi
 /usr/bin/python3 - "$app" "$work/entitlements.plist" "$work/signature.txt" <<'PY'
 import pathlib, plistlib, re, sys
+from xml.parsers.expat import ExpatError
+
 app = pathlib.Path(sys.argv[1])
-ent = plistlib.loads(pathlib.Path(sys.argv[2]).read_bytes())
 signature = pathlib.Path(sys.argv[3]).read_text()
 errors = []
-warnings = []
 
 team = '33FPG9442W'
 app_group = team + '.com.joaocosta.Mural'
+
+def plist_dictionary(source, label, name):
+    try:
+        data = source.read_bytes() if isinstance(source, pathlib.Path) else source
+        value = plistlib.loads(data)
+    except (OSError, plistlib.InvalidFileException, ExpatError, ValueError, TypeError, OverflowError):
+        errors.append(f'{label}: {name} ausente ou ilegível.')
+        return {}
+    if not isinstance(value, dict) or not all(isinstance(key, str) for key in value):
+        errors.append(f'{label}: {name} deve ser um dicionário com chaves de texto.')
+        return {}
+    return value
 
 def check_signature(label, details, identifier):
     signed_identifiers = [line.removeprefix('Identifier=') for line in details.splitlines()
@@ -84,10 +96,19 @@ def check_signature(label, details, identifier):
 
 def check_forbidden_entitlements(label, executable_entitlements):
     for key, value in executable_entitlements.items():
+        cloud_or_push = key == 'aps-environment' or key.startswith((
+            'com.apple.developer.icloud', 'com.apple.developer.ubiquity',
+            'com.apple.developer.aps-', 'com.apple.developer.pushkit.',
+        ))
         forbidden = key.startswith(('com.apple.security.temporary-exception.', 'com.apple.security.cs.')) or \
             key in ('com.apple.security.get-task-allow', 'get-task-allow', 'com.apple.security.network.server')
-        if value and forbidden:
+        if cloud_or_push or (value and forbidden):
             errors.append(f'{label}: entitlement proibido em distribuição: {key}')
+
+def check_local_info(label, info):
+    for key in ('CKSharingSupported', 'NSUbiquitousContainers'):
+        if key in info:
+            errors.append(f'{label}: chave proibida no Info.plist de distribuição: {key}')
 
 def entitlement_strings(label, executable_entitlements, key):
     value = executable_entitlements.get(key)
@@ -334,6 +355,7 @@ def check_privacy_manifest(label, path, required_reasons):
             errors.append(f'{label}: PrivacyInfo.xcprivacy sem {category}: {", ".join(sorted(missing))}.')
 
 check_signature('Buvard.app', signature, 'com.joaocosta.Mural')
+ent = plist_dictionary(pathlib.Path(sys.argv[2]), 'Buvard.app', 'entitlements')
 for key in ('com.apple.security.app-sandbox', 'com.apple.security.network.client',
             'com.apple.security.files.user-selected.read-write',
             'com.apple.security.personal-information.calendars',
@@ -342,33 +364,11 @@ for key in ('com.apple.security.app-sandbox', 'com.apple.security.network.client
     if ent.get(key) is not True:
         errors.append(f'Permissão necessária ausente: {key}')
 check_forbidden_entitlements('Buvard.app', ent)
-# O arquivo de entitlements do projeto diz "development"; a exportação para a loja troca para "production".
-if ent.get('com.apple.developer.aps-environment') != 'production':
-    errors.append('com.apple.developer.aps-environment deveria ser "production" na distribuição.')
-# Nenhuma exportação real confirmou que a chave sempre vem: só o valor Development reprova; a ausência apenas avisa.
-icloud_environment = ent.get('com.apple.developer.icloud-container-environment')
-if icloud_environment == 'Development':
-    errors.append('O iCloud está no ambiente Development; a distribuição usa Production.')
-elif icloud_environment is None:
-    warnings.append('com.apple.developer.icloud-container-environment ausente nos entitlements; confira o ambiente do iCloud na exportação.')
-elif icloud_environment != 'Production':
-    warnings.append(f'com.apple.developer.icloud-container-environment vale "{icloud_environment}"; a distribuição espera "Production".')
 app_groups = entitlement_strings('Buvard.app', ent, 'com.apple.security.application-groups')
-icloud_services = entitlement_strings('Buvard.app', ent, 'com.apple.developer.icloud-services')
-icloud_containers = entitlement_strings('Buvard.app', ent, 'com.apple.developer.icloud-container-identifiers')
-ubiquity_containers = entitlement_strings('Buvard.app', ent, 'com.apple.developer.ubiquity-container-identifiers')
 if app_group not in app_groups:
     errors.append(f'Buvard.app: faltou o grupo {app_group}.')
-# Murais compartilhados (CloudKit), cópias na pasta Buvard do iCloud Drive (CloudDocuments).
-container = 'iCloud.com.joaocosta.Mural'
-for service in ('CloudKit', 'CloudDocuments'):
-    if service not in icloud_services:
-        errors.append(f'Serviço do iCloud ausente: {service} (com.apple.developer.icloud-services).')
-if container not in icloud_containers:
-    errors.append(f'com.apple.developer.icloud-container-identifiers deveria trazer {container}.')
-if container not in ubiquity_containers:
-    errors.append(f'com.apple.developer.ubiquity-container-identifiers deveria trazer {container}.')
-info = plistlib.loads((app / 'Contents/Info.plist').read_bytes())
+info = plist_dictionary(app / 'Contents/Info.plist', 'Buvard.app', 'Info.plist')
+check_local_info('Buvard.app', info)
 check_ats('Buvard.app', info)
 check_no_placeholder_address('Buvard.app', app, info)
 if info.get('CFBundleIdentifier') != 'com.joaocosta.Mural':
@@ -377,11 +377,6 @@ for key in ('NSRemindersFullAccessUsageDescription', 'NSAppleMusicUsageDescripti
             'NSAppleEventsUsageDescription', 'NSCalendarsFullAccessUsageDescription'):
     if not info.get(key):
         errors.append(f'Descrição de uso ausente: {key}')
-if info.get('CKSharingSupported') is not True:
-    errors.append('CKSharingSupported deveria ser YES: sem ele o convite do iCloud não abre o app.')
-drive = (info.get('NSUbiquitousContainers') or {}).get(container) or {}
-if drive.get('NSUbiquitousContainerIsDocumentScopePublic') is not True or drive.get('NSUbiquitousContainerName') != 'Buvard':
-    errors.append('NSUbiquitousContainers sem a pasta pública "Buvard" do iCloud Drive.')
 # Razões conhecidas no código; a declaração não comprova o comportamento de privacidade.
 app_reasons = {
     'NSPrivacyAccessedAPICategoryUserDefaults': {'CA92.1', '1C8F.1'},
@@ -411,11 +406,7 @@ for helper in helpers:
     hsignature = subprocess.run(['codesign', '-d', '--verbose=4', str(helper)], capture_output=True, text=True)
     check_signature(label, hsignature.stderr + hsignature.stdout, 'com.joaocosta.Mural.Editor')
     out = subprocess.run(['codesign', '-d', '--entitlements', '-', '--xml', str(helper)], capture_output=True)
-    try:
-        hent = plistlib.loads(out.stdout)
-    except Exception:
-        errors.append(f'{label}: entitlements ilegíveis.')
-        hent = {}
+    hent = plist_dictionary(out.stdout, label, 'entitlements')
     if hent.get('com.apple.security.app-sandbox') is not True:
         errors.append(f'{label}: App Sandbox desligada.')
     helper_groups = entitlement_strings(label, hent, 'com.apple.security.application-groups')
@@ -424,11 +415,8 @@ for helper in helpers:
     if hent.get('com.apple.security.network.client') is not True:
         errors.append(f'{label}: network.client ausente.')
     check_forbidden_entitlements(label, hent)
-    try:
-        hinfo = plistlib.loads((helper / 'Contents/Info.plist').read_bytes())
-    except (OSError, plistlib.InvalidFileException) as error:
-        errors.append(f'{label}: Info.plist ausente ou ilegível ({error}).')
-        hinfo = {}
+    hinfo = plist_dictionary(helper / 'Contents/Info.plist', label, 'Info.plist')
+    check_local_info(label, hinfo)
     if hinfo.get('CFBundleIdentifier') != 'com.joaocosta.Mural.Editor':
         errors.append(f'{label}: Bundle ID deveria ser com.joaocosta.Mural.Editor.')
     check_ats(label, hinfo)
@@ -440,8 +428,6 @@ for helper in helpers:
 check_unverified_code(app, {app.resolve(), *(helper.resolve() for helper in helpers)})
 if ent.get('com.apple.developer.weatherkit') is not True:
     errors.append('com.apple.developer.weatherkit ausente; o cartão de Tempo ficará sem dados.')
-for warning in warnings:
-    print('AVISO:', warning, file=sys.stderr)
 for error in errors:
     print('ERRO:', error, file=sys.stderr)
 if errors:

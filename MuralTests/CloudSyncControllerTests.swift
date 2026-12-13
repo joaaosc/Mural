@@ -388,6 +388,27 @@ struct CloudSyncControllerTests {
         return added
     }
 
+    @Test("Biblioteca local preserva murais antigos e a permissão de quem os recebeu", arguments: [false, true])
+    func opensPreviousCloudBoardsLocally(received: Bool) async throws {
+        let env = try SyncEnvironment()
+        defer { env.removeFiles() }
+        env.tabs.cloudSync = { nil }
+        let card = Self.note("Guardado")
+        let id = try await env.seed(items: [card], database: received ? .shared : .private)
+        let original = try #require(try await env.diskManifest(id).cloud)
+        let tab = try #require(env.tabs.open(.saved(id), title: "Anterior"))
+        await waitUntil("a aba carregar") { tab.session.model != nil }
+        let model = try #require(tab.session.model)
+        #expect(model.board.item(id: card.id)?.text == "Guardado")
+        #expect(model.isReadOnly == received)
+        #expect(env.tabs.role(for: tab.session.cloud) == nil)
+        #expect(env.tabs.shareTarget == nil)
+        #expect((model.importText("Novo", as: .text) != nil) == !received)
+        await env.finish()
+        #expect(try await env.diskManifest(id).cloud == original)
+        #expect(try await env.diskBoard(id).items.count == (received ? 1 : 2))
+    }
+
     @Test("Mural só leitura: abre sem edição e ainda recebe o que a dona muda")
     func readOnlyBoardOpensReadOnlyAndStillReceives() async throws {
         let env = try SyncEnvironment()

@@ -9,10 +9,10 @@ struct WelcomePrivacyDemo: View {
             HStack(alignment: .top, spacing: 24) {
                 fact(
                     "internaldrive", title: String(localized: "Murais no seu Mac"),
-                    text: String(localized: "Os murais são salvos neste computador e podem ter cópias no iCloud."))
+                    text: String(localized: "O Buvard salva seus murais neste Mac, mesmo sem internet."))
                 fact(
-                    "icloud", title: String(localized: "Sincronização pelo iCloud"),
-                    text: String(localized: "Os murais sincronizados ou compartilhados usam sua conta do iCloud."))
+                    "square.and.arrow.up", title: String(localized: "Envio de cópias"),
+                    text: String(localized: "Você escolhe com quem compartilhar uma cópia do mural."))
                 fact(
                     "hand.raised", title: String(localized: "Conteúdo da internet"),
                     text: String(localized: "Prévias de links, mapas, livros, música e tempo consultam serviços online."))
