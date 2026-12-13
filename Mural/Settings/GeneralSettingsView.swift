@@ -13,8 +13,10 @@ struct GeneralSettingsView: View {
     var driveMirror: DriveMirrorController?
     @AppStorage(HapticFeedback.enabledKey) private var hapticFeedback = true
     @AppStorage(VisualEffectsLevel.storageKey) private var effectsLevel = VisualEffectsLevel.default
+    @AppStorage(BoardGridPreference.storageKey, store: AppearancePreferences.appDefaults) private var showsMagneticGrid = false
     @AppStorage(TutorialPreference.showsButtonKey) private var showsTutorialButton = true
     @AppStorage(FocusedBoardActions.foldsNoteParagraphsKey) private var foldsNoteParagraphs = true
+    @AppStorage(InkToolbox.Key.letterShortcutsEnabled) private var inkLetterShortcutsEnabled = true
     /// Lida pelo mesmo leitor do lançador (`usesSeparateApp`), que entende também o "NO" dos argumentos de lançamento: o
     /// interruptor mostra o caminho que o painel e o menu Janela vão de fato seguir.
     @State private var editorAsSeparateApp = EditorHelperLauncher.usesSeparateApp()
@@ -95,6 +97,20 @@ struct GeneralSettingsView: View {
                     .accessibilityIdentifier("settings-fold-paragraphs")
             } footer: {
                 Text("Mostra só a primeira frase de cada parágrafo até você abri-lo. Cada nota pode mudar isso no menu do cartão.")
+            }
+
+            Section {
+                Toggle("Selecionar ferramentas de desenho com uma tecla", isOn: $inkLetterShortcutsEnabled)
+                    .accessibilityIdentifier("settings-ink-letter-shortcuts")
+            } footer: {
+                Text("Letras como P e E ativam ferramentas no mural. Você também pode escolher pelo painel ou pelo menu Desenhar.")
+            }
+
+            Section {
+                Toggle("Grade magnética", isOn: $showsMagneticGrid)
+                    .accessibilityIdentifier("settings-magnetic-grid")
+            } footer: {
+                Text("Mostrar a grade e alinhar cartões ao arrastá-los")
             }
 
             Section {

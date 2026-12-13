@@ -21,6 +21,7 @@ struct MuralCommands: Commands {
     @FocusedValue(\.customizableToolbarAvailable) private var toolbarAvailable
     /// A mesma preferência do minimapa; o menu a liga e desliga. Sem atalho: os que fazem sentido já têm dono.
     @AppStorage(MinimapPreference.storageKey, store: AppearancePreferences.appDefaults) private var showsMinimap = true
+    @AppStorage(BoardGridPreference.storageKey, store: AppearancePreferences.appDefaults) private var showsMagneticGrid = false
     /// A mesma preferência do grupo de filtros da barra flutuante.
     @AppStorage(BoardFiltersPreference.storageKey, store: AppearancePreferences.appDefaults) private var showsFilters = true
     @Environment(\.openWindow) private var openWindow
@@ -159,7 +160,8 @@ struct MuralCommands: Commands {
             Button(favorite.isFavorite ? "Tirar dos Favoritos" : "Adicionar aos Favoritos") { tabs.toggleSelectedFavorite() }
                 .disabled(!favorite.canToggle)
             Button("Informações do Mural…") { tabs.windowToolbar?.showInfo(nil) }
-                .disabled(!tabs.canShowInfo)
+                .keyboardShortcut("i", modifiers: [.command, .option])
+                .disabled(toolbarAvailable != true || !tabs.canShowInfo)
             // Habilitado quando o botão Compartilhar da barra está: sem o entitlement de CloudKit (`CloudSyncController.current` é
             // `nil`) o item fica desabilitado; com `-uiTesting` o controlador existe e usa o iCloud falso.
             Button("Compartilhar…") { tabs.requestShareSelected() }
@@ -290,22 +292,26 @@ struct MuralCommands: Commands {
                     .disabled(!(actions?.canTileBoard ?? false))
             }
         }
-        // Antes dos itens do sistema (Localizar etc.), para o ⌘F valer aqui quando um PDF está aberto; sem PDF, o item fica apagado e
-        // o ⌘F segue para quem o usava.
+        // Reserva os atalhos de busca para o mural ou o painel de leitura quando podem atendê-los.
         CommandGroup(before: .textEditing) {
+            let canSearch = reading != nil || actions?.canMark == true
+            let canStepThroughResults = reading?.hasResults == true
             // Com um PDF aberto, busca nele; no mural (ou numa pasta), busca só neste mural. Na página de um texto o item fica
             // apagado, e o ⌘F segue para a busca do editor.
             Button("Buscar…") {
                 if let reading { reading.beginSearch() } else { tabs.searchInSelectedBoard() }
             }
-            .keyboardShortcut("f", modifiers: .command)
-            .disabled(reading == nil && !(actions?.canMark ?? false))
+            .keyboardShortcut(canSearch ? KeyboardShortcut("f", modifiers: .command) : nil)
+            .disabled(!canSearch)
             Button("Buscar Próximo") { reading?.nextResult() }
-                .keyboardShortcut("g", modifiers: .command)
-                .disabled(!(reading?.hasResults ?? false))
+                .keyboardShortcut(canStepThroughResults ? KeyboardShortcut("g", modifiers: .command) : nil)
+                .disabled(!canStepThroughResults)
             Button("Buscar Anterior") { reading?.previousResult() }
-                .keyboardShortcut("g", modifiers: [.command, .shift])
-                .disabled(!(reading?.hasResults ?? false))
+                .keyboardShortcut(canStepThroughResults ? KeyboardShortcut("g", modifiers: [.command, .shift]) : nil)
+                .disabled(!canStepThroughResults)
+            Divider()
+            Toggle("Grade magnética", isOn: $showsMagneticGrid)
+                .disabled(zoom == nil)
             Divider()
         }
         // As formatações, o Inserir e o "Colar no Mural…" do editor de texto, os mesmos botões da barra dele; valem com a janela dele
@@ -313,12 +319,13 @@ struct MuralCommands: Commands {
         TextEditorMenuCommands()
         ToolbarEquivalentCommands(tabs: tabs)
         CommandGroup(before: .windowArrangement) {
+            let canSwitchTabs = toolbarAvailable == true && tabs.tabs.count > 1
             Button("Mostrar Aba Seguinte") { tabs.selectNext() }
-                .keyboardShortcut(.tab, modifiers: .control)
-                .disabled(tabs.tabs.count < 2)
+                .keyboardShortcut(canSwitchTabs ? KeyboardShortcut(.tab, modifiers: .control) : nil)
+                .disabled(!canSwitchTabs)
             Button("Mostrar Aba Anterior") { tabs.selectPrevious() }
-                .keyboardShortcut(.tab, modifiers: [.control, .shift])
-                .disabled(tabs.tabs.count < 2)
+                .keyboardShortcut(canSwitchTabs ? KeyboardShortcut(.tab, modifiers: [.control, .shift]) : nil)
+                .disabled(!canSwitchTabs)
             Divider()
             // O mesmo painel do ícone na barra de menus, aberto no meio da tela.
             Button("Abrir Painel de Murais") { MenuBarController.shared.presentCentered() }

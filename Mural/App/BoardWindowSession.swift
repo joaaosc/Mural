@@ -1567,10 +1567,11 @@ final class BoardWindowSession {
     func createCard(_ kind: ItemKind) -> UUID? {
         guard acceptsNewContent, let model, kind == .text || kind == .sticky else { return nil }
         let folderID = currentFolderID
+        let anchor = cardCreationAnchor(for: kind)
         let item =
             kind == .text
-            ? model.createNote(into: folderID, anchor: visibleBoardAnchor)
-            : model.createSticky(into: folderID, at: folderID.flatMap { folderVisibleCenters[$0] }, anchor: visibleBoardAnchor)
+            ? model.createNote(into: folderID, anchor: anchor)
+            : model.createSticky(into: folderID, at: folderID.flatMap { folderVisibleCenters[$0] }, anchor: anchor)
         newItemIDs.insert(item.id)
         captureBoardIfNeeded()
         let folders = path.filter {
@@ -1652,7 +1653,7 @@ final class BoardWindowSession {
             guard let created = model.createFolder(named: name, into: parentID) else { return nil }
             folder = created
         } else {
-            folder = model.createFolder(named: name, anchor: visibleBoardAnchor)
+            folder = model.createFolder(named: name, anchor: cardCreationAnchor(for: .folder))
         }
         recordCreation("Nova Pasta de Cartões", items: [folder.id])
         captureBoardIfNeeded()
@@ -1681,6 +1682,12 @@ final class BoardWindowSession {
         let center = CanvasWorkspaceMath.logicalCenter(of: zoom.metrics, zoom: zoom.zoom, origin: zoom.canvasOrigin)
         let creationBar = acceptsNewContent ? MinimapOverlay.creationBarClearance / 2 / zoom.zoom : 0
         return BoardPoint(x: center.x, y: center.y - creationBar)
+    }
+
+    private func cardCreationAnchor(for kind: ItemKind) -> BoardPoint? {
+        let visibleAnchor = visibleBoardAnchor
+        guard let anchor = visibleAnchor, BoardGridPreference.isEnabled else { return visibleAnchor }
+        return BoardGrid.alignedCreationAnchor(anchor, for: kind)
     }
 
     /// A área útil em pontos do mural: sem a barra da janela, a lista e, à mostra, a barra de criar por cima. O cartão novo nasce

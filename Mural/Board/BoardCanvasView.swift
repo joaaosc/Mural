@@ -298,6 +298,11 @@ struct BoardCanvasView: View {
             // Com uma ferramenta de desenho ativa, nenhum cartão recebe clique, arrasto ou ponteiro: tudo é da camada de desenho.
             .allowsHitTesting(inkMode == nil)
             .frame(width: area.content.width, height: area.content.height, alignment: .topLeading)
+            .background(alignment: .topLeading) {
+                if showsMagneticGrid {
+                    BoardGridLayer(viewport: renderViewport, zoom: zoom.zoom).equatable()
+                }
+            }
             // A tinta fica por cima dos cartões e dos textos livres, em pontos do mural (o zoom do canvas a amplia junto).
             .overlay(alignment: .topLeading) {
                 InkLayerView(model: model, viewport: renderViewport, zoom: zoom.zoom, cache: inkCache, state: inkState)
@@ -731,13 +736,13 @@ struct BoardCanvasView: View {
                                 excluding: item.id)),
                         acceptedRootItems: acceptedRootItems)
                 }
-                current.translation = current.groupTranslation(value.translation)
                 current.pointer = value.location
                 current.tracker?.update(
                     folderUnderPointer: folderID(
                         at: value.location,
                         among: current.acceptedRootItems,
                         excluding: item.id))
+                current.translation = cardTranslation(value.translation, item: item, drag: current)
                 if !current.origins.isEmpty { folderFocus.show(nil) }
                 drag = current
             }
@@ -765,7 +770,7 @@ struct BoardCanvasView: View {
                         folderFocus.show(folderFocus.pointerFolder)
                         return
                     }
-                    let translation = final.groupTranslation(value.translation)
+                    let translation = cardTranslation(value.translation, item: item, drag: final)
                     let positions = final.origins.mapValues {
                         BoardPoint(x: $0.x + translation.width, y: $0.y + translation.height)
                     }
@@ -797,8 +802,8 @@ struct BoardCanvasView: View {
                     store(item, in: folderID)
                     return
                 }
-                let target = BoardPoint(
-                    x: item.position.x + value.translation.width, y: item.position.y + value.translation.height)
+                let translation = cardTranslation(value.translation, item: item, drag: final)
+                let target = BoardPoint(x: item.position.x + translation.width, y: item.position.y + translation.height)
                 // Sem animação: o cartão já está onde o ponteiro o deixou.
                 var transaction = Transaction()
                 transaction.disablesAnimations = true
@@ -809,6 +814,10 @@ struct BoardCanvasView: View {
                 onCanvasChange(boardID, generation, zoom.confirmedWorkspace())
                 folderFocus.show(folderFocus.pointerFolder)
             }
+    }
+
+    private func cardTranslation(_ translation: CGSize, item: BoardItem, drag: CardDrag) -> CGSize {
+        drag.movementTranslation(translation, from: item.position, gridZoom: showsMagneticGrid ? zoom.displayedZoom : nil)
     }
 
     /// Arrasto de um texto livre. Como no post-it, o arrasto que começa no quadrado de um dos quatro cantos muda o tamanho em vez
@@ -1166,15 +1175,29 @@ struct CardDrag {
     /// Pastas soltas já filtradas para não reconstruir a lista a cada evento de ponteiro.
     var acceptedRootItems: [BoardItem]
 
+    func movementTranslation(_ translation: CGSize, from itemOrigin: BoardPoint, gridZoom: CGFloat?) -> CGSize {
+        guard let gridZoom, tracker?.target == nil else { return groupTranslation(translation) }
+        // Um único deslocamento ancora a seleção no cartão sob o ponteiro, preservando a disposição dos outros.
+        let origin = origins[id] ?? itemOrigin
+        let snapped = BoardGrid.snappedTranslation(translation, from: origin, zoom: gridZoom)
+        return groupTranslation(snapped, limitsMaximum: true)
+    }
+
     /// O deslocamento do grupo marcado, que para quando o cartão mais à esquerda (ou mais acima) chega ao limite do mural
     /// (`BoardLayout.minimumCoordinate`), o mesmo do cartão sozinho. Um cartão que já estava além do limite não empurra o grupo.
-    func groupTranslation(_ translation: CGSize) -> CGSize {
+    func groupTranslation(_ translation: CGSize, limitsMaximum: Bool = false) -> CGSize {
         guard !origins.isEmpty else { return translation }
         let minX = origins.values.map(\.x).min() ?? 0
         let minY = origins.values.map(\.y).min() ?? 0
         let floorX = min(0, (BoardLayout.minimumCoordinate - minX).rounded(.up))
         let floorY = min(0, (BoardLayout.minimumCoordinate - minY).rounded(.up))
-        return CGSize(width: max(floorX, translation.width.rounded()), height: max(floorY, translation.height.rounded()))
+        func ceiling(_ coordinate: KeyPath<BoardPoint, Double>) -> Double {
+            guard limitsMaximum, let farthest = origins.values.lazy.map({ $0[keyPath: coordinate] }).max() else { return .infinity }
+            return max(0, (BoardLayout.maximumCoordinate - farthest).rounded(.down))
+        }
+        return CGSize(
+            width: min(ceiling(\.x), max(floorX, translation.width.rounded())),
+            height: min(ceiling(\.y), max(floorY, translation.height.rounded())))
     }
 }
 
