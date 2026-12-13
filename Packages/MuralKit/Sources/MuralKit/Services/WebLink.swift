@@ -25,7 +25,7 @@ public enum WebLink {
         } else {
             return nil
         }
-        guard let components = URLComponents(string: candidate), isWebAddress(components) else { return nil }
+        guard let components = URLComponents(string: candidate), isWebAddress(components), !hasCredentials(components) else { return nil }
         return components.url
     }
 
@@ -49,6 +49,21 @@ public enum WebLink {
     /// Indica se o endereço é `http` ou `https` e tem host.
     public static func isWeb(_ url: URL) -> Bool {
         URLComponents(url: url, resolvingAgainstBaseURL: false).map(isWebAddress) ?? false
+    }
+
+    /// Endereço aceito para um cartão novo, sem usuário nem senha.
+    public static func isCredentialFreeWebAddress(_ url: URL) -> Bool {
+        guard let components = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return false }
+        return isWebAddress(components) && !hasCredentials(components)
+    }
+
+    /// Endereço para compartilhar, preservando caminho, parâmetros e fragmento.
+    public static func removingCredentials(from url: URL) -> URL? {
+        guard var components = URLComponents(url: url, resolvingAgainstBaseURL: false), isWebAddress(components) else { return nil }
+        guard hasCredentials(components) else { return url }
+        components.user = nil
+        components.password = nil
+        return components.url
     }
 
     /// Chave que iguala endereços da mesma página escrita de formas diferentes: `http` e `https`,
@@ -107,6 +122,10 @@ public enum WebLink {
     private static func isWebAddress(_ components: URLComponents) -> Bool {
         guard let scheme = components.scheme?.lowercased(), webSchemes.contains(scheme) else { return false }
         return components.host?.isEmpty == false
+    }
+
+    private static func hasCredentials(_ components: URLComponents) -> Bool {
+        components.percentEncodedUser != nil || components.percentEncodedPassword != nil
     }
 
     private static func isTracking(_ name: String) -> Bool {

@@ -48,6 +48,18 @@ struct WebLinkTests {
     }
 
     @Test(
+        "Credenciais impedem criar cartões e saem do endereço publicado, inclusive quando vazias ou codificadas",
+        arguments: ["demo:s%40mple@", "demo@", ":example@", "@"])
+    func rejectsCredentialsForNewCardsAndRemovesThemForSharing(userInfo: String) throws {
+        let address = "https://\(userInfo)example.com:8443/arquivo%20novo?q=a%2Fb#secao"
+        let original = try url(address)
+        #expect(WebLink.url(from: address) == nil)
+        #expect(!WebLink.isCredentialFreeWebAddress(original))
+        #expect(WebLink.isWeb(original))
+        #expect(WebLink.removingCredentials(from: original)?.absoluteString == "https://example.com:8443/arquivo%20novo?q=a%2Fb#secao")
+    }
+
+    @Test(
         "Texto com espaço ou quebra de linha no meio não vira link, em qualquer parte do endereço",
         arguments: [
             "veja https://apple.com", "https://apple.com e mais", "https://apple .com",

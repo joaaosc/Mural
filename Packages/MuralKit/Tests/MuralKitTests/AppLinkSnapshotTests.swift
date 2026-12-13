@@ -158,7 +158,7 @@ struct AppLinkSnapshotTests {
         #expect(normalized.identifier.isEmpty && normalized.externalIdentifier == nil && !normalized.isMissing)
 
         let exported = try #require(
-            BoardShareExporter.sharedItem(board.items[0], embedded: [], sizes: [:], now: Self.date).appLink?.event)
+            try BoardShareExporter.sharedItem(board.items[0], embedded: [], sizes: [:], now: Self.date).appLink?.event)
         #expect(exported.identifier.isEmpty && exported.externalIdentifier == nil && !exported.isMissing)
     }
 

@@ -47,6 +47,21 @@ struct BoardModelLinkPreviewTests {
             previewImageFile: imageFile, iconFile: iconFile, replacesContent: replaces, state: .ready(fetchedAt: date))
     }
 
+    @Test("A importação direta rejeita credenciais do link e desconsidera a imagem com credenciais")
+    func importLinksRejectsCredentials() throws {
+        let store = makeStore()
+        defer { try? FileManager.default.removeItem(at: store.directory) }
+        let model = BoardModel(store: store, seedIfEmpty: false)
+        let bad = try url("https://demo:sample@example.com/")
+        let good = try url("https://example.com/guia?pagina=2#secao")
+
+        let cards = model.importLinks([LinkDraft(url: bad), LinkDraft(url: good, imageURL: bad)])
+
+        #expect(cards.count == 1)
+        #expect(cards.first?.link?.url == good)
+        #expect(cards.first?.link?.remoteImageURL == nil)
+    }
+
     // MARK: Versão do formato
 
     @Test("Prévia que muda o cartão grava a versão que o conteúdo exige; a que não muda nada, não")

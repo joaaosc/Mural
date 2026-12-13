@@ -19,12 +19,12 @@ extension BoardModel {
         var seen = Set<String>()
         var pending: [BoardItem] = []
 
-        for draft in drafts where WebLink.isWeb(draft.url) {
+        for draft in drafts where WebLink.isCredentialFreeWebAddress(draft.url) {
             guard seen.insert(WebLink.dedupeKey(for: draft.url)).inserted else { continue }
             let index = Double(pending.count)
             let title = draft.title?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
             let summary = draft.summary?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-            let imageURL = draft.imageURL.flatMap { WebLink.isWeb($0) ? $0 : nil }
+            let imageURL = draft.imageURL.flatMap { WebLink.isCredentialFreeWebAddress($0) ? $0 : nil }
             pending.append(
                 BoardItem(
                     kind: .link,
@@ -151,7 +151,9 @@ extension BoardModel {
         }
         if let siteName = nonBlank(update.siteName) { link.siteName = siteName }
         if update.replacesContent || nonBlank(link.summary) == nil, let summary = nonBlank(update.summary) { link.summary = summary }
-        if update.replacesContent || link.remoteImageURL == nil, let imageURL = update.remoteImageURL, WebLink.isWeb(imageURL) {
+        if update.replacesContent || link.remoteImageURL == nil, let imageURL = update.remoteImageURL,
+            WebLink.isCredentialFreeWebAddress(imageURL)
+        {
             link.remoteImageURL = imageURL
         }
         if let file = update.previewImageFile { link.previewImageFile = file }

@@ -164,6 +164,15 @@ struct NoteMarkdownCardsTests {
         #expect(parts(.link(info)).text == "**Link** · [Guia](https://example.com) — Exemplo")
     }
 
+    @Test("Link embutido sai no Markdown e no PDF com destino sem credenciais")
+    func removesLinkCredentialsFromExportedDestination() throws {
+        let url = try #require(URL(string: "https://demo:sample@example.com/guia?id=7#secao"))
+        let card = EmbeddedCard.link(LinkInfo(url: url, pageTitle: "Guia", siteName: "Exemplo"))
+        let expected = "**Link** · [Guia](https://example.com/guia?id=7#secao) — Exemplo"
+        #expect(NoteMarkdownCards.line(for: card, title: "Guia") == "> " + expected)
+        #expect(parts(card).text == expected)
+    }
+
     @Test("contato no Markdown usa só o nome, sem telefone, e-mail, organização ou rótulo")
     func contactUntrustedAddresses() {
         let contact = ContactSnapshot(

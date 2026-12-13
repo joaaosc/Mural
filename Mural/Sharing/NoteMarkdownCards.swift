@@ -85,8 +85,8 @@ enum NoteMarkdownCards {
         let name = NoteMarkdownExport.escaped(title)
         let label = String(localized: "Link", comment: "Rótulo de um cartão de link embutido numa nota exportada (Markdown ou PDF)")
         var head = "**\(label)**\(separator)"
-        if WebLink.isWeb(link.url) {
-            head += "[\(name)](\(NoteMarkdownExport.linkDestination(for: WebLink.removingTrackingParameters(from: link.url))))"
+        if let address = WebLink.removingCredentials(from: link.url) {
+            head += "[\(name)](\(NoteMarkdownExport.linkDestination(for: WebLink.removingTrackingParameters(from: address))))"
         } else {
             head += name
         }
