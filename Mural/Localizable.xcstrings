@@ -7328,35 +7328,6 @@
         }
       }
     },
-    "Abra um mural para inserir o diagrama." : {
-      "comment" : "Motivo de o botão Inserir no Mural estar desligado",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Öffne ein Board, um das Diagramm einzufügen."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Open a board to insert the diagram."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Abre un tablero para insertar el diagrama."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Ouvrez un tableau pour insérer le diagramme."
-          }
-        }
-      }
-    },
     "Abre e fecha o painel de qualquer app, sem pedir permissão de Acessibilidade. O padrão é %@: grave outra combinação ou remova o atalho no menu ao lado. Se o macOS ou outro app já usar a combinação, escolha outra." : {
       "comment" : "Instrução do atalho padrão do painel; o valor interpolado é a combinação de teclas padrão.",
       "localizations" : {
@@ -8771,35 +8742,6 @@
         }
       }
     },
-    "Adicionar círculo" : {
-      "comment" : "Botão do editor de diagramas",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Kreis hinzufügen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Add Circle"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Añadir círculo"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Ajouter un cercle"
-          }
-        }
-      }
-    },
     "Adicionar Contato" : {
       "localizations" : {
         "de" : {
@@ -8936,34 +8878,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Ajouter depuis une app Apple : Raccourcis, Dictaphone, Plans, Livres, Contacts ou Météo"
-          }
-        }
-      }
-    },
-    "Adicionar Diagrama" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Diagramm hinzufügen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Add Diagram"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Añadir diagrama"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Ajouter un diagramme"
           }
         }
       }
@@ -9363,35 +9277,6 @@
         }
       }
     },
-    "Adicionar losango" : {
-      "comment" : "Botão do editor de diagramas",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Raute hinzufügen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Add Diamond"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Añadir rombo"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Ajouter un losange"
-          }
-        }
-      }
-    },
     "Adicionar Música" : {
       "localizations" : {
         "de" : {
@@ -9444,35 +9329,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Ajouter des morceaux"
-          }
-        }
-      }
-    },
-    "Adicionar retângulo" : {
-      "comment" : "Botão do editor de diagramas",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Rechteck hinzufügen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Add Rectangle"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Añadir rectángulo"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Ajouter un rectangle"
           }
         }
       }
@@ -9617,35 +9473,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Ajouter une note depuis Notes (collez le lien copié)"
-          }
-        }
-      }
-    },
-    "Adicione um nó para inserir o diagrama." : {
-      "comment" : "Motivo de o botão Inserir no Mural estar desligado",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Füge einen Knoten hinzu, um das Diagramm einzufügen."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Add a node to insert the diagram."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Añade un nodo para insertar el diagrama."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Ajoutez un nœud pour insérer le diagramme."
           }
         }
       }
@@ -10990,62 +10817,6 @@
         }
       }
     },
-    "Apagar diagrama" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Diagramm löschen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Delete diagram"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Eliminar diagrama"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Supprimer le diagramme"
-          }
-        }
-      }
-    },
-    "Apagar Diagrama" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Diagramm löschen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Delete Diagram"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Eliminar diagrama"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Supprimer le diagramme"
-          }
-        }
-      }
-    },
     "Apagar este texto livre?" : {
       "localizations" : {
         "de" : {
@@ -11779,34 +11550,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Faire glisser ou coller une note"
-          }
-        }
-      }
-    },
-    "Arrastar para o mural" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Auf das Board ziehen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Drag to the board"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Arrastrar al tablero"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Faire glisser dans le tableau"
           }
         }
       }
@@ -12700,34 +12443,6 @@
         }
       }
     },
-    "Aumentar" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Vergrößern"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Increase"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Aumentar"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Agrandir"
-          }
-        }
-      }
-    },
     "Aumentar a saturação" : {
       "localizations" : {
         "de" : {
@@ -12752,34 +12467,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Augmenter la saturation"
-          }
-        }
-      }
-    },
-    "Aumentar diagrama" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Diagramm vergrößern"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Enlarge diagram"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Ampliar diagrama"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Agrandir le diagramme"
           }
         }
       }
@@ -15178,35 +14865,6 @@
         }
       }
     },
-    "Círculo" : {
-      "comment" : "Forma de um nó do diagrama",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Kreis"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Circle"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Círculo"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Cercle"
-          }
-        }
-      }
-    },
     "Clipe" : {
       "comment" : "Símbolo de clipe de papel (paperclip)",
       "localizations" : {
@@ -15260,34 +14918,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Double-cliquez pour modifier."
-          }
-        }
-      }
-    },
-    "Clique num nó para editar o texto, a forma e as ligações." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Klicke auf einen Knoten, um Text, Form und Verbindungen zu bearbeiten."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Click a node to edit its text, shape, and connections."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Haz clic en un nodo para editar el texto, la forma y las conexiones."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Cliquez sur un nœud pour modifier le texte, la forme et les liens."
           }
         }
       }
@@ -16380,34 +16010,6 @@
         }
       }
     },
-    "Conexões" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Verbindungen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Connections"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Conexiones"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Connexions"
-          }
-        }
-      }
-    },
     "Contato" : {
       "comment" : "Fala do tipo de um cartão embutido numa nota\nFala do tipo do cartão de contato\nRótulo de um cartão de contato embutido numa nota exportada (Markdown ou PDF)\nTipo de cartão: contato do app Contatos",
       "localizations" : {
@@ -16603,34 +16205,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Continuer"
-          }
-        }
-      }
-    },
-    "Continuar editando" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Weiter bearbeiten"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Continue Editing"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Seguir editando"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Continuer à modifier"
           }
         }
       }
@@ -16916,34 +16490,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Copier au format Markdown"
-          }
-        }
-      }
-    },
-    "Copiar como Mermaid" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Als Mermaid kopieren"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Copy as Mermaid"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Copiar como Mermaid"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Copier au format Mermaid"
           }
         }
       }
@@ -18350,34 +17896,6 @@
         }
       }
     },
-    "Descartar as mudanças do diagrama?" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Änderungen am Diagramm verwerfen?"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Discard changes to the diagram?"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "¿Descartar los cambios del diagrama?"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Abandonner les modifications du diagramme ?"
-          }
-        }
-      }
-    },
     "Descartar o texto?" : {
       "comment" : "Título de um alerta",
       "localizations" : {
@@ -18633,122 +18151,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Annuler %@"
-          }
-        }
-      }
-    },
-    "Desfazer desligar conexão" : {
-      "comment" : "Botão do editor de diagramas",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Trennen der Verbindung widerrufen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Undo Disconnect"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Deshacer desconexión"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Annuler la suppression de la connexion"
-          }
-        }
-      }
-    },
-    "Desfazer novo diagrama" : {
-      "comment" : "Botão do editor de diagramas",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Neues Diagramm widerrufen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Undo New Diagram"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Deshacer nuevo diagrama"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Annuler le nouveau diagramme"
-          }
-        }
-      }
-    },
-    "Desfazer remoção do nó" : {
-      "comment" : "Botão do editor de diagramas",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Entfernen des Knotens widerrufen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Undo Remove Node"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Deshacer eliminación del nodo"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Annuler la suppression du nœud"
-          }
-        }
-      }
-    },
-    "Desfazer reorganização" : {
-      "comment" : "Botão do editor de diagramas",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Neuanordnung widerrufen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Undo Reorganize"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Deshacer reorganización"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Annuler la réorganisation"
           }
         }
       }
@@ -19220,128 +18622,6 @@
         }
       }
     },
-    "Diagrama marcado" : {
-      "comment" : "Rótulo falado de um diagrama vazio e marcado no mural",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Ausgewähltes Diagramm"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Selected diagram"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Diagrama seleccionado"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Diagramme sélectionné"
-          }
-        }
-      }
-    },
-    "Diagrama marcado: %@" : {
-      "comment" : "Rótulo falado do diagrama marcado no mural sem ligações. Valor: lista dos textos dos nós.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Ausgewähltes Diagramm: %@"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Selected diagram: %@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Diagrama seleccionado: %@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Diagramme sélectionné : %@"
-          }
-        }
-      }
-    },
-    "Diagrama marcado: %@. Ligações: %@" : {
-      "comment" : "Rótulo falado do diagrama marcado no mural. Valores: lista dos textos dos nós e lista das ligações.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Ausgewähltes Diagramm: %1$@. Verbindungen: %2$@"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Selected diagram: %1$@. Connections: %2$@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Diagrama seleccionado: %1$@. Conexiones: %2$@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Diagramme sélectionné : %1$@. Connexions : %2$@"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Diagrama marcado: %1$@. Ligações: %2$@"
-          }
-        }
-      }
-    },
-    "Diagrama redimensionado" : {
-      "comment" : "Aviso falado depois de mudar o tamanho do diagrama",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Diagrammgröße geändert"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Diagram resized"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Diagrama redimensionado"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Diagramme redimensionné"
-          }
-        }
-      }
-    },
     "Diagrama: %@" : {
       "comment" : "Rótulo falado do diagrama no mural sem ligações. Valor: lista dos textos dos nós.",
       "localizations" : {
@@ -19402,35 +18682,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Diagrama: %1$@. Ligações: %2$@"
-          }
-        }
-      }
-    },
-    "Diagramas" : {
-      "comment" : "Modo da barra lateral: ferramentas de diagramas",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Diagramme"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Diagrams"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Diagramas"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Diagrammes"
           }
         }
       }
@@ -19520,34 +18771,6 @@
         }
       }
     },
-    "Diminuir" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Verkleinern"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Decrease"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Reducir"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Réduire"
-          }
-        }
-      }
-    },
     "Diminuir a saturação" : {
       "localizations" : {
         "de" : {
@@ -19572,34 +18795,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Diminuer la saturation"
-          }
-        }
-      }
-    },
-    "Diminuir diagrama" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Diagramm verkleinern"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Make diagram smaller"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Reducir diagrama"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Réduire le diagramme"
           }
         }
       }
@@ -19884,34 +19079,6 @@
         }
       }
     },
-    "Duplicar Diagrama" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Diagramm duplizieren"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Duplicate Diagram"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Duplicar diagrama"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Dupliquer le diagramme"
-          }
-        }
-      }
-    },
     "E-mail" : {
       "comment" : "Ação rápida de contato",
       "localizations" : {
@@ -20023,63 +19190,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Modifier"
-          }
-        }
-      }
-    },
-    "Editar diagrama" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Diagramm bearbeiten"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Edit Diagram"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Editar diagrama"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Modifier le diagramme"
-          }
-        }
-      }
-    },
-    "Editar Diagrama" : {
-      "comment" : "Nome da ação no menu Editar > Desfazer\nTítulo da folha de edição de um diagrama",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Diagramm bearbeiten"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Edit Diagram"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Editar diagrama"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Modifier le diagramme"
           }
         }
       }
@@ -20848,34 +19958,6 @@
         }
       }
     },
-    "Escolha um nó e use “Ligar a…”." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Wähle einen Knoten und verwende „Verbinden mit…“."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Choose a node and use “Connect to…”."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Elige un nodo y usa “Conectar a…”."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Choisissez un nœud et utilisez « Relier à… »."
-          }
-        }
-      }
-    },
     "Escolha um tema, se quiser" : {
       "localizations" : {
         "de" : {
@@ -21417,64 +20499,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Cette invitation ne concerne pas un tableau Buvard."
-          }
-        }
-      }
-    },
-    "Este diagrama foi apagado em outro Mac. A edição continua aqui: dá para inseri-la como um diagrama novo." : {
-      "comment" : "Aviso na folha de edição quando o diagrama foi apagado em outro Mac e há o botão de inserir como novo",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Dieses Diagramm wurde auf einem anderen Mac gelöscht. Deine Bearbeitung bleibt hier erhalten – du kannst sie als neues Diagramm einfügen."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "This diagram was deleted on another Mac. Your edits are still here, and you can insert them as a new diagram."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Este diagrama se eliminó en otro Mac. La edición continúa aquí: puedes insertarlo como un diagrama nuevo."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Ce diagramme a été supprimé sur un autre Mac. La modification se poursuit ici : vous pouvez l’insérer en tant que nouveau diagramme."
-          }
-        }
-      }
-    },
-    "Este diagrama foi apagado em outro Mac. A edição continua aqui." : {
-      "comment" : "Aviso na folha de edição quando o diagrama foi apagado em outro Mac",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Dieses Diagramm wurde auf einem anderen Mac gelöscht. Deine Bearbeitung bleibt hier erhalten."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "This diagram was deleted on another Mac. Your edits are still here."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Este diagrama se eliminó en otro Mac. La edición continúa aquí."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Ce diagramme a été supprimé sur un autre Mac. La modification se poursuit ici."
           }
         }
       }
@@ -22577,62 +21601,6 @@
         }
       }
     },
-    "Exportar Nota" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Notiz exportieren"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Export Note"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Exportar nota"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Exporter la note"
-          }
-        }
-      }
-    },
-    "Exportar Notas" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Notizen exportieren"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Export Notes"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Exportar notas"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Exporter les notes"
-          }
-        }
-      }
-    },
     "Extra" : {
       "localizations" : {
         "de" : {
@@ -23232,35 +22200,6 @@
         }
       }
     },
-    "Ferramentas de diagramas" : {
-      "comment" : "Dica do segmento da barra lateral que mostra as ferramentas de diagramas",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Diagrammwerkzeuge"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Diagram tools"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Herramientas de diagramas"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Outils de diagrammes"
-          }
-        }
-      }
-    },
     "Filme" : {
       "localizations" : {
         "de" : {
@@ -23540,34 +22479,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Sources de données météo…"
-          }
-        }
-      }
-    },
-    "Forma" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Form"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Shape"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Forma"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Forme"
           }
         }
       }
@@ -25607,90 +24518,6 @@
         }
       }
     },
-    "Inserir como Novo Diagrama" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Als neues Diagramm einfügen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Insert as New Diagram"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Insertar como nuevo diagrama"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Insérer comme nouveau diagramme"
-          }
-        }
-      }
-    },
-    "Inserir Diagrama" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Diagramm einfügen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Insert Diagram"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Insertar diagrama"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Insérer un diagramme"
-          }
-        }
-      }
-    },
-    "Inserir Diagrama…" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Diagramm einfügen…"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Insert Diagram…"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Insertar diagrama…"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Insérer un diagramme…"
-          }
-        }
-      }
-    },
     "Inserir link" : {
       "comment" : "Título da folha que insere um link na nota",
       "localizations" : {
@@ -25716,34 +24543,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Insérer un lien"
-          }
-        }
-      }
-    },
-    "Inserir no Mural" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "In Board einfügen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Insert on Board"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Insertar en el tablero"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Insérer dans le tableau"
           }
         }
       }
@@ -26590,34 +25389,6 @@
         }
       }
     },
-    "Ligar a…" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Verbinden mit…"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Connect to…"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Conectar con…"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Relier à…"
-          }
-        }
-      }
-    },
     "Ligar cartões" : {
       "comment" : "Seção do painel Desenhar com a ferramenta de ligação",
       "localizations" : {
@@ -27337,35 +26108,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Localisation…"
-          }
-        }
-      }
-    },
-    "Losango" : {
-      "comment" : "Forma de um nó do diagrama",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Raute"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Diamond"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Rombo"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Losange"
           }
         }
       }
@@ -29534,35 +28276,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Déplacer"
-          }
-        }
-      }
-    },
-    "Mover Diagrama" : {
-      "comment" : "Nome da ação no menu Editar > Desfazer",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Diagramm bewegen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Move Diagram"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Mover diagrama"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Déplacer le diagramme"
           }
         }
       }
@@ -33173,35 +31886,6 @@
         }
       }
     },
-    "Não há área visível do mural para inserir o diagrama." : {
-      "comment" : "Erro ao inserir um diagrama",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Es gibt keinen sichtbaren Bereich auf dem Board, um das Diagramm einzufügen."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "There is no visible board area to insert the diagram."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "No hay área visible del tablero para insertar el diagrama."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Aucune zone visible du tableau ne permet d’insérer le diagramme."
-          }
-        }
-      }
-    },
     "Não há espaço livre suficiente para continuar a importação de Fotos." : {
       "localizations" : {
         "de" : {
@@ -34437,34 +33121,6 @@
         }
       }
     },
-    "Nó selecionado" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Ausgewählter Knoten"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Selected node"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Nodo seleccionado"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Nœud sélectionné"
-          }
-        }
-      }
-    },
     "no texto" : {
       "comment" : "Resultado de busca: onde o termo foi achado: no texto de uma nota",
       "localizations" : {
@@ -34689,35 +33345,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Normal"
-          }
-        }
-      }
-    },
-    "Nós, textos e ligações. Return salva, Esc cancela." : {
-      "comment" : "Subtítulo da folha de edição de um diagrama",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Knoten, Texte und Verbindungen. Return sichert, Esc bricht ab."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Nodes, text, and links. Return saves, Esc cancels."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Nodos, textos y conexiones. Retorno guarda, Esc cancela."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Nœuds, textes et liens. Retour pour enregistrer, Échap pour annuler."
           }
         }
       }
@@ -35204,34 +33831,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Nouveau dossier de tableaux…"
-          }
-        }
-      }
-    },
-    "Novo Diagrama" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Neues Diagramm"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "New Diagram"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Nuevo diagrama"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Nouveau diagramme"
           }
         }
       }
@@ -36326,180 +34925,6 @@
         }
       }
     },
-    "O diagrama entra no mural, fora de pastas e páginas, e só com permissão de edição." : {
-      "comment" : "Motivo de o botão Inserir no Mural estar desligado",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Diagramme können nur auf dem Board, außerhalb von Ordnern und Seiten, und nur mit Bearbeitungsrechten eingefügt werden."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Diagrams are inserted onto the board, outside folders and pages, and require editing permission."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "El diagrama se inserta en el tablero, fuera de carpetas y páginas, y solo con permiso de edición."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Le diagramme s’insère sur le tableau, en dehors des dossiers et des pages, et uniquement avec l’autorisation de modification."
-          }
-        }
-      }
-    },
-    "O diagrama não foi inserido: o mural não aceitou um diagrama novo." : {
-      "comment" : "Erro ao inserir um diagrama",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Das Diagramm wurde nicht eingefügt: Das Board hat kein neues Diagramm angenommen."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "The diagram wasn’t inserted: the board didn’t accept a new diagram."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "No se insertó el diagrama: el tablero no aceptó un diagrama nuevo."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Le diagramme n’a pas été inséré : le tableau n’a pas accepté de nouveau diagramme."
-          }
-        }
-      }
-    },
-    "O diagrama não foi salvo: o mural ficou somente leitura." : {
-      "comment" : "Erro ao salvar um diagrama",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Das Diagramm wurde nicht gesichert: Das Board ist jetzt schreibgeschützt."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "The diagram wasn’t saved: the board became read-only."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "No se guardó el diagrama: el tablero pasó a ser de solo lectura."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Le diagramme n’a pas été enregistré : le tableau est passé en lecture seule."
-          }
-        }
-      }
-    },
-    "O diagrama passa dos limites do mural e não foi inserido." : {
-      "comment" : "Erro ao inserir um diagrama",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Das Diagramm überschreitet die Grenzen des Boards und wurde nicht eingefügt."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "The diagram exceeds the board limits and wasn’t inserted."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "El diagrama supera los límites del tablero y no se insertó."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Le diagramme dépasse les limites du tableau et n’a pas été inséré."
-          }
-        }
-      }
-    },
-    "O diagrama passa dos limites do mural e não foi salvo." : {
-      "comment" : "Erro ao salvar um diagrama",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Das Diagramm überschreitet die Grenzen des Boards und wurde nicht gesichert."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "The diagram exceeds the board limits and wasn’t saved."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "El diagrama supera los límites del tablero y no se guardó."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Le diagramme dépasse les limites du tableau et n’a pas été enregistré."
-          }
-        }
-      }
-    },
-    "O diagrama passa dos limites do mural." : {
-      "comment" : "Motivo de o botão Inserir no Mural estar desligado",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Das Diagramm überschreitet die Grenzen des Boards."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "The diagram exceeds the board limits."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "El diagrama supera los límites del tablero."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Le diagramme dépasse les limites du tableau."
-          }
-        }
-      }
-    },
     "O Editor do Buvard tem ícone próprio no Dock, guarda o texto sozinho e fecha junto com o Buvard. Desligado, o editor abre numa janela do Buvard." : {
       "localizations" : {
         "de" : {
@@ -37243,35 +35668,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Le tableau a été modifié pendant la préparation de la copie. Réessayez de l’envoyer."
-          }
-        }
-      }
-    },
-    "O mural não aceitou o diagrama; ele não foi inserido." : {
-      "comment" : "Erro ao inserir um diagrama",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Das Board hat das Diagramm nicht angenommen; es wurde nicht eingefügt."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "The board didn’t accept the diagram; it wasn’t inserted."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "El tablero no aceptó el diagrama; no se insertó."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Le tableau n’a pas accepté le diagramme ; il n’a pas été inséré."
           }
         }
       }
@@ -41305,34 +39701,6 @@
         }
       }
     },
-    "Prévia do diagrama" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Diagrammvorschau"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Diagram preview"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Vista previa del diagrama"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Aperçu du diagramme"
-          }
-        }
-      }
-    },
     "Prévia indisponível" : {
       "localizations" : {
         "de" : {
@@ -42457,63 +40825,6 @@
         }
       }
     },
-    "Redimensionar diagrama" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Diagrammgröße ändern"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Resize diagram"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Redimensionar diagrama"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Redimensionner le diagramme"
-          }
-        }
-      }
-    },
-    "Redimensionar Diagrama" : {
-      "comment" : "Nome da ação no menu Editar > Desfazer",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Diagrammgröße ändern"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Resize Diagram"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Redimensionar diagrama"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "le redimensionnement du diagramme"
-          }
-        }
-      }
-    },
     "Redimensionar Imagem" : {
       "comment" : "Nome da ação no menu Editar (Desfazer Redimensionar Imagem)",
       "localizations" : {
@@ -42625,34 +40936,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Refaire le lien"
-          }
-        }
-      }
-    },
-    "Refazer as posições dos nós" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Knotenpositionen neu berechnen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Reset node positions"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Rehacer las posiciones de los nodos"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Recalculer les positions des nœuds"
           }
         }
       }
@@ -42970,62 +41253,6 @@
         }
       }
     },
-    "Remover nó" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Knoten entfernen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Remove Node"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Eliminar nodo"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Supprimer le nœud"
-          }
-        }
-      }
-    },
-    "Remover o nó selecionado" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Ausgewählten Knoten entfernen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Remove the selected node"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Eliminar el nodo seleccionado"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Supprimer le nœud sélectionné"
-          }
-        }
-      }
-    },
     "Remover os diagramas ilegíveis?" : {
       "localizations" : {
         "de" : {
@@ -43219,34 +41446,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Renommer…"
-          }
-        }
-      }
-    },
-    "Reorganizar" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Neu anordnen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Reorganize"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Reorganizar"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Réorganiser"
           }
         }
       }
@@ -43910,68 +42109,6 @@
         }
       }
     },
-    "Rótulo da conexão" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Verbindungsbeschriftung"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Connection label"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Etiqueta de la conexión"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Libellé de la connexion"
-          }
-        }
-      }
-    },
-    "Rótulo da conexão de %@ para %@" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Beschriftung der Verbindung von %1$@ zu %2$@"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Connection label from %1$@ to %2$@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Etiqueta de la conexión de %1$@ a %2$@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Libellé de la connexion de %1$@ vers %2$@"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Rótulo da conexão de %1$@ para %2$@"
-          }
-        }
-      }
-    },
     "Roxo" : {
       "comment" : "Nome da cor de uma etiqueta de cartão\nNome de uma cor da tinta",
       "localizations" : {
@@ -44283,34 +42420,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Enregistrer"
-          }
-        }
-      }
-    },
-    "Salvar com ⌘↩" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Mit ⌘↩ sichern"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Save with ⌘↩"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Guardar con ⌘↩"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Enregistrer avec ⌘↩"
           }
         }
       }
@@ -46198,34 +44307,6 @@
         }
       }
     },
-    "Texto" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Text"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Text"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Texto"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Texte"
-          }
-        }
-      }
-    },
     "Texto colado" : {
       "localizations" : {
         "de" : {
@@ -48093,34 +46174,6 @@
         }
       }
     },
-    "Voltar ao diagrama de antes" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Zurück zum vorherigen Diagramm"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Return to previous diagram"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Volver al diagrama anterior"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Revenir au diagramme précédent"
-          }
-        }
-      }
-    },
     "Voltar ao miniplayer" : {
       "comment" : "Ajuda do controle para devolver a música ao miniplayer",
       "localizations" : {
@@ -48235,34 +46288,6 @@
         }
       }
     },
-    "Zoom da prévia" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Vorschau-Zoom"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Preview zoom"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Zoom de la vista previa"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Zoom de l’aperçu"
-          }
-        }
-      }
-    },
     "Zoom do mural" : {
       "comment" : "Dica do botão de zoom da barra da janela",
       "localizations" : {
@@ -48288,6 +46313,678 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Zoom du tableau"
+          }
+        }
+      }
+    },
+    "Grade magnética" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Magnetisches Raster"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Magnetic grid"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Cuadrícula magnética"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Grille magnétique"
+          }
+        }
+      }
+    },
+    "Mostrar a grade e alinhar cartões ao arrastá-los" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Raster anzeigen und Karten beim Ziehen daran ausrichten"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Show the grid and snap cards to it as you drag"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mostrar la cuadrícula y ajustar las tarjetas al arrastrarlas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Afficher la grille et y aligner les cartes lors du déplacement"
+          }
+        }
+      }
+    },
+    "Selecionar ferramentas de desenho com uma tecla" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Zeichenwerkzeuge mit einer einzelnen Taste wählen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Select drawing tools with a single key"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Seleccionar herramientas de dibujo con una sola tecla"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Sélectionner les outils de dessin avec une seule touche"
+          }
+        }
+      }
+    },
+    "Letras como P e E ativam ferramentas no mural. Você também pode escolher pelo painel ou pelo menu Desenhar." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Buchstabentasten wie P und E aktivieren Werkzeuge auf der Pinnwand. Du kannst ein Werkzeug auch im Zeichenbereich oder im Menü „Zeichnen“ wählen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Letter keys such as P and E activate tools on the board. You can also choose a tool from the drawing panel or the Draw menu."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Las teclas de letras como P y E activan herramientas en el tablero. También puedes elegir una herramienta en el panel de dibujo o en el menú Dibujar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Les touches de lettres comme P et E activent des outils sur le tableau. Vous pouvez aussi choisir un outil dans le panneau de dessin ou le menu Dessiner."
+          }
+        }
+      }
+    },
+    "Escolha uma ferramenta abaixo." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Wähle unten ein Werkzeug."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Choose a tool below."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Elige una herramienta a continuación."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Choisissez un outil ci-dessous."
+          }
+        }
+      }
+    },
+    "Esquecer a posição do painel" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Panelposition vergessen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Forget Panel Position"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Olvidar la posición del panel"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Oublier la position du panneau"
+          }
+        }
+      }
+    },
+    "Centralizar o painel ao usar o atalho" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Panel bei Verwendung des Kurzbefehls zentrieren"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Center the panel when using the shortcut"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Centrar el panel al usar el atajo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Centrer le panneau lors de l’utilisation du raccourci"
+          }
+        }
+      }
+    },
+    "Arraste pelo fundo para mover o painel. A posição lembrada tem prioridade. A opção de centralizar usa a tela do ponteiro." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ziehe den Hintergrund, um das Panel zu verschieben. Eine gespeicherte Position hat Vorrang. Beim Zentrieren wird der Bildschirm mit dem Zeiger verwendet."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Drag the background to move the panel. A saved position takes priority. Centering uses the display where the pointer is."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Arrastra el fondo para mover el panel. La posición guardada tiene prioridad. Si está centrado, el panel aparece en la pantalla donde está el puntero."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Faites glisser l’arrière-plan pour déplacer le panneau. Une position mémorisée est prioritaire. Le centrage utilise l’écran où se trouve le pointeur."
+          }
+        }
+      }
+    },
+    "Há um anexo indisponível em “%@”. Verifique a nota e tente novamente." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ein Anhang in „%@“ ist nicht verfügbar. Überprüfe die Notiz und versuche es erneut."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "An attachment in “%@” is unavailable. Check the note and try again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Hay un archivo adjunto no disponible en «%@». Revisa la nota e inténtalo de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Une pièce jointe de « %@ » est indisponible. Vérifiez la note et réessayez."
+          }
+        }
+      }
+    },
+    "Selecionar Notas e Pré-visualizar…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Notizen auswählen und Vorschau anzeigen…"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Select and Preview Notes…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Seleccionar y previsualizar notas…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Sélectionner et prévisualiser les notes…"
+          }
+        }
+      }
+    },
+    "Exportar Seleção…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Auswahl exportieren…"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Export Selection…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Exportar selección…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Exporter la sélection…"
+          }
+        }
+      }
+    },
+    "Exportar Nota como PDF…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Notiz als PDF exportieren…"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Export Note as PDF…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Exportar nota como PDF…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Exporter la note au format PDF…"
+          }
+        }
+      }
+    },
+    "Reunir em um único documento" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "In einem Dokument zusammenfassen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Combine into one document"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Combinar en un solo documento"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Réunir dans un seul document"
+          }
+        }
+      }
+    },
+    "Exportar…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Exportieren…"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Export…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Exportar…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Exporter…"
+          }
+        }
+      }
+    },
+    "Buscar notas" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Notizen suchen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Search notes"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Buscar notas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Rechercher des notes"
+          }
+        }
+      }
+    },
+    "Selecionar tudo" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Alle auswählen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Select All"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Seleccionar todo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tout sélectionner"
+          }
+        }
+      }
+    },
+    "Limpar seleção" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Auswahl aufheben"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Clear Selection"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Borrar selección"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Effacer la sélection"
+          }
+        }
+      }
+    },
+    "Selecionadas: %lld de %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ausgewählt: %lld von %lld"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Selected: %lld of %lld"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Seleccionadas: %lld de %lld"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Sélection : %lld sur %lld"
+          }
+        }
+      }
+    },
+    "Anexo indisponível" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Anhang nicht verfügbar"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Attachment Unavailable"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Adjunto no disponible"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Pièce jointe indisponible"
+          }
+        }
+      }
+    },
+    "Prévia" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Vorschau"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Preview"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Vista previa"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Aperçu"
+          }
+        }
+      }
+    },
+    "Selecione as notas para exportar" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Notizen zum Exportieren auswählen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Select notes to export"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Selecciona las notas que quieres exportar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Sélectionnez les notes à exporter"
+          }
+        }
+      }
+    },
+    "Nenhuma nota de texto neste mural" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Keine Textnotizen auf diesem Board"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No Text Notes on This Board"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No hay notas de texto en este tablero"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Aucune note de texte sur ce tableau"
+          }
+        }
+      }
+    },
+    "As imagens originais podem conter dados de localização." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Originalbilder können Standortdaten enthalten."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Original images may contain location data."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Las imágenes originales pueden incluir datos de ubicación."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Les images originales peuvent contenir des données de localisation."
+          }
+        }
+      }
+    },
+    "Contatos incluem só o nome. Lembretes incluem só o título e o estado de conclusão." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Kontakte enthalten nur den Namen. Erinnerungen enthalten nur den Titel und den Erledigungsstatus."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Contacts include only the name. Reminders include only the title and completion status."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Los contactos solo incluyen el nombre. Los recordatorios solo incluyen el título y el estado de finalización."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Seul le nom des contacts est inclus. Les rappels incluent uniquement le titre et l’état d’achèvement."
           }
         }
       }
