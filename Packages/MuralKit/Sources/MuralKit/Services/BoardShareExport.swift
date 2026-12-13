@@ -37,7 +37,7 @@ struct BoardShareExporter {
         let sizes = try await cleanMedia(in: staging.appendingPathComponent("Items", isDirectory: true), board: board)
         let embedded = try embedPreviews(of: board, into: staging.appendingPathComponent("Previews", isDirectory: true))
 
-        board.items = board.items.map { Self.sharedItem($0, embedded: embedded, sizes: sizes, now: now) }
+        board.items = try board.items.map { try Self.sharedItem($0, embedded: embedded, sizes: sizes, now: now) }
         board.formatVersion = board.requiredFormatVersion
         manifest.previewsIncluded = embedded.isEmpty ? nil : true
         // A cópia para outras pessoas é um mural novo: com o id do original, abri-la neste Mac abriria o original no lugar dela.
@@ -54,9 +54,9 @@ struct BoardShareExporter {
 
     // MARK: Cartões
 
-    /// O cartão como vai na cópia: sem as partes locais, sem vínculo com o Lembretes, sem rastreamento no endereço, e com as
+    /// O cartão como vai na cópia: sem as partes locais, sem vínculo com o Lembretes, sem credenciais ou rastreamento no endereço, e com as
     /// prévias que foram embutidas de volta.
-    static func sharedItem(_ item: BoardItem, embedded: Set<String>, sizes: [String: Int], now: Date) -> BoardItem {
+    static func sharedItem(_ item: BoardItem, embedded: Set<String>, sizes: [String: Int], now: Date) throws -> BoardItem {
         var copy = SharedFieldPolicy.shared(item)
         if var reminder = copy.reminder {
             reminder.identifier = ""
@@ -66,8 +66,8 @@ struct BoardShareExporter {
         // O evento do cartão de app também vai sem vínculo com o Calendário de quem exporta.
         copy.appLink?.event?.identifier = ""
         copy.appLink?.event?.externalIdentifier = nil
-        if var link = copy.link, let original = item.link {
-            link.url = WebLink.removingTrackingParameters(from: link.url)
+        if let shared = copy.link, let original = item.link {
+            var link = try sharedLink(shared)
             link.previewImageFile = original.previewImageFile.flatMap { embedded.contains($0) ? $0 : nil }
             link.iconFile = original.iconFile.flatMap { embedded.contains($0) ? $0 : nil }
             if link.previewImageFile != nil || link.iconFile != nil {
@@ -77,16 +77,15 @@ struct BoardShareExporter {
         }
         // Cartões embutidos numa nota seguem a mesma limpeza, mas sem arquivos de prévia (`SharedFieldPolicy.shared` já os tirou).
         if let attachments = copy.attachments, attachments.contains(where: \.isCard) {
-            copy.attachments = attachments.map { attachment in
+            copy.attachments = try attachments.map { attachment in
                 var attachment = attachment
                 switch attachment.card {
                 case .reminder(var reminder)?:
                     reminder.identifier = ""
                     reminder.externalIdentifier = nil
                     attachment.card = .reminder(reminder)
-                case .link(var link)?:
-                    link.url = WebLink.removingTrackingParameters(from: link.url)
-                    attachment.card = .link(link)
+                case .link(let link)?:
+                    attachment.card = .link(try sharedLink(link))
                 case .music?, .contact?, nil:
                     break
                 }
@@ -97,6 +96,16 @@ struct BoardShareExporter {
             metadata.fileSizeBytes = size
             copy.imageMetadata = metadata
         }
+        return copy
+    }
+
+    private static func sharedLink(_ link: LinkInfo) throws -> LinkInfo {
+        guard let url = WebLink.removingCredentials(from: link.url) else {
+            throw BoardPortablePackageError.invalidBoard("Endereço de cartão de link inválido.")
+        }
+        var copy = link
+        copy.url = WebLink.removingTrackingParameters(from: url)
+        copy.remoteImageURL = link.remoteImageURL.flatMap(WebLink.removingCredentials(from:))
         return copy
     }
 

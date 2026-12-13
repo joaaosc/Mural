@@ -40,7 +40,7 @@ Suas referências num só mural
 Cole, arraste ou importe imagens, vídeos, PDFs, notas e links e organize tudo em murais, com pastas, cores e filtros. Compra única, sem conta no Buvard e sem assinatura.
 ```
 
-### Descrição (limite 4 000) — 2685 caracteres
+### Descrição (limite 4 000) — 2530 caracteres
 
 ```text
 O Buvard reúne num mural o que você junta para um projeto, um estudo ou uma viagem: imagens, vídeos, PDFs, notas, notas adesivas, listas, links e músicas. Cole com ⌘V, arraste para a janela ou importe arquivos: cada coisa vira um cartão e fica salva no seu Mac.
@@ -73,12 +73,11 @@ ORGANIZAÇÃO
 BARRA DE MENUS
 • Um painel com a vitrine dos seus murais, aberto pelo ícone da barra de menus ou por um atalho de teclado que você pode mudar.
 
-ICLOUD
-• Compartilhe um mural pelo iCloud com acesso de leitura. Quem recebe acompanha as mudanças, e o mural aparece nos seus outros Macs com a mesma conta.
-• O Buvard também pode guardar cópias dos seus murais na pasta Buvard do iCloud Drive.
+CÓPIAS DE MURAIS
+• Salve uma cópia do mural em formato .mural ou envie uma cópia pelo menu de compartilhamento do macOS.
 
 PRIVACIDADE
-Compra única. O Buvard dispensa conta própria e assinatura do app. O desenvolvedor não coleta dados, e o app não exibe anúncios. Seus murais ficam no seu Mac e, se você usar, no seu iCloud.
+Compra única. O Buvard dispensa conta própria e assinatura do app. O desenvolvedor não coleta dados, e o app não exibe anúncios. Seus murais ficam no seu Mac.
 
 Disponível em português do Brasil, inglês, espanhol, alemão e francês. Requer macOS 27 ou mais novo.
 ```
@@ -89,7 +88,7 @@ Disponível em português do Brasil, inglês, espanhol, alemão e francês. Requ
 moodboard,quadro,inspiração,coleção,adesiva,notas,pastas,links,imagens,pdf,organizar,projeto
 ```
 
-### Novidades da versão 2.1.7 (limite 4 000) — 43 caracteres
+### Novidades da versão (limite 4 000) — 43 caracteres
 
 ```text
 Primeira versão do Buvard na Mac App Store.
@@ -117,7 +116,7 @@ Your references on one board
 Paste, drag or import images, videos, PDFs, notes and links. Organize them on boards with folders, colors and filters. Buy once, with no Buvard account or subscription.
 ```
 
-### Description (limit 4 000) — 2654 caracteres
+### Description (limit 4 000) — 2469 caracteres
 
 ```text
 Buvard gathers on a board what you collect for a project, a study or a trip: images, videos, PDFs, notes, sticky notes, lists, links and music. Paste with Command-V, drag onto the window or import files: each item becomes a card and is saved on your Mac.
@@ -150,12 +149,11 @@ ORGANIZATION
 MENU BAR
 • A panel showing your boards, opened from the menu bar icon or with a keyboard shortcut you can change.
 
-ICLOUD
-• Share a board through iCloud with view-only access. Recipients can follow changes, and the board appears on your other Macs signed in to the same account.
-• Buvard can also keep copies of your boards in the Buvard folder of iCloud Drive.
+BOARD COPIES
+• Save a copy of a board as a .mural file or send one through the macOS share menu.
 
 PRIVACY
-One-time purchase. Buvard requires no separate account or app subscription. The developer collects no data, and the app shows no ads. Your boards stay on your Mac and, if you use it, in your iCloud.
+One-time purchase. Buvard requires no separate account or app subscription. The developer collects no data, and the app shows no ads. Your boards stay on your Mac.
 
 Available in English, Brazilian Portuguese, Spanish, German and French. Requires macOS 27 or later.
 ```
@@ -166,7 +164,7 @@ Available in English, Brazilian Portuguese, Spanish, German and French. Requires
 moodboard,research,ideas,inspiration,sticky,notes,folders,links,images,pdf,organize,collage,project
 ```
 
-### What's New in version 2.1.7 (limit 4 000) — 45 caracteres
+### What's New (limit 4 000) — 45 caracteres
 
 ```text
 First release of Buvard on the Mac App Store.
@@ -194,7 +192,7 @@ Tus referencias en un tablero
 Pega, arrastra o importa imágenes, vídeos, PDF, notas y enlaces. Ordénalos en tableros con carpetas, colores y filtros. Compra única, sin cuenta de Buvard ni suscripción.
 ```
 
-### Descripción (límite 4 000) — 3097 caracteres
+### Descripción (límite 4 000) — 2914 caracteres
 
 ```text
 Reúne en un tablero las imágenes, los vídeos, los PDF, las notas, las notas adhesivas, las listas de tareas, los enlaces y la música que guardas para un proyecto, tus estudios o un viaje. Pega con ⌘V, arrastra contenido a la ventana o importa archivos. Cada elemento se convierte en una tarjeta y se guarda en tu Mac.
@@ -227,12 +225,11 @@ ORGANIZACIÓN
 BARRA DE MENÚS
 • Consulta tus tableros en un panel que se abre con el icono de la barra de menús o con un atajo de teclado configurable.
 
-ICLOUD
-• Comparte un tablero por iCloud con acceso de solo lectura. Quienes lo reciban podrán seguir los cambios. El tablero también aparecerá en tus otros Mac con la misma cuenta.
-• Buvard puede guardar copias de tus tableros en la carpeta Buvard de iCloud Drive.
+COPIAS DE TABLEROS
+• Guarda una copia del tablero como archivo .mural o envíala desde el menú Compartir de macOS.
 
 PRIVACIDAD
-Compra única. Buvard no requiere una cuenta propia ni una suscripción a la app. El desarrollador no recopila datos y la app no muestra anuncios. Tus tableros se guardan en tu Mac y, si usas iCloud, en tu cuenta.
+Compra única. Buvard no requiere una cuenta propia ni una suscripción a la app. El desarrollador no recopila datos y la app no muestra anuncios. Tus tableros se guardan en tu Mac.
 
 La interfaz está disponible en español, alemán, francés, inglés y portugués de Brasil. Requiere macOS 27 o posterior.
 ```
@@ -243,7 +240,7 @@ La interfaz está disponible en español, alemán, francés, inglés y portugué
 moodboard,collage,inspiración,nota,adhesiva,carpeta,imagen,idea,pdf,proyecto,organizar,colección
 ```
 
-### Novedades de la versión 2.1.7 (límite 4 000) — 46 caracteres
+### Novedades de la versión (límite 4 000) — 46 caracteres
 
 ```text
 Primera versión de Buvard en la Mac App Store.
@@ -271,7 +268,7 @@ Deine Sammlung auf einem Board
 Füge Bilder, Videos, PDFs, Notizen und Links ein oder importiere sie. Ordne sie auf Boards mit Ordnern, Farben und Filtern. Einmal kaufen, ohne Buvard-Konto oder Abo.
 ```
 
-### Beschreibung (Limit 4 000) — 3167 Zeichen
+### Beschreibung (Limit 4 000) — 2968 Zeichen
 
 ```text
 Sammle Bilder, Videos, PDFs, Notizen, Haftnotizen, Checklisten, Links und Musik für dein Projekt, dein Studium oder deine Reise auf einem Board. Füge Inhalte mit ⌘V ein, ziehe sie ins Fenster oder importiere Dateien. Jeder Inhalt wird zu einer Karte und bleibt auf deinem Mac gespeichert.
@@ -304,12 +301,11 @@ ORGANISATION
 MENÜLEISTE
 • Öffne die Übersicht deiner Boards über das Menüleistensymbol oder mit einer Tastenkombination, die du ändern kannst.
 
-ICLOUD
-• Teile ein Board über iCloud mit Lesezugriff. Eingeladene Personen können Änderungen mitverfolgen. Das Board erscheint auch auf deinen anderen Macs mit demselben Account.
-• Buvard kann Kopien deiner Boards im Ordner „Buvard“ in iCloud Drive sichern.
+BOARD-KOPIEN
+• Speichere eine Kopie des Boards als .mural-Datei oder sende sie über das Teilen-Menü von macOS.
 
 DATENSCHUTZ
-Einmaliger Kauf. Für Buvard brauchst du weder ein eigenes Buvard-Konto noch ein App-Abonnement. Der Entwickler erhebt keine Daten und die App zeigt keine Werbung. Deine Boards bleiben auf deinem Mac und, wenn du iCloud nutzt, in deinem iCloud-Account.
+Einmaliger Kauf. Für Buvard brauchst du weder ein eigenes Buvard-Konto noch ein App-Abonnement. Der Entwickler erhebt keine Daten und die App zeigt keine Werbung. Deine Boards bleiben auf deinem Mac.
 
 Die Oberfläche ist auf Deutsch, Englisch, Französisch, Spanisch und brasilianischem Portugiesisch verfügbar. Erfordert macOS 27 oder neuer.
 ```
@@ -320,7 +316,7 @@ Die Oberfläche ist auf Deutsch, Englisch, Französisch, Spanisch und brasiliani
 moodboard,collage,inspiration,haftnotiz,notiz,ordner,bild,pdf,projekt,recherche,material
 ```
 
-### Neu in Version 2.1.7 (Limit 4 000) — 42 Zeichen
+### Neu (Limit 4 000) — 42 Zeichen
 
 ```text
 Erste Version von Buvard im Mac App Store.
@@ -348,7 +344,7 @@ Vos références sur un tableau
 Collez ou importez des images, vidéos, PDF, notes et liens. Organisez vos tableaux avec dossiers, couleurs et filtres. Achat unique, sans compte Buvard ni abonnement.
 ```
 
-### Description (limite 4 000) — 3410 caractères
+### Description (limite 4 000) — 3211 caractères
 
 ```text
 Rassemblez vos images, vidéos, PDF, notes, notes adhésives, listes de tâches, liens et musique sur un tableau pour un projet, des études ou un voyage. Collez avec ⌘V, faites glisser du contenu dans la fenêtre ou importez des fichiers. Chaque élément devient une carte enregistrée sur votre Mac.
@@ -381,12 +377,11 @@ ORGANISATION
 BARRE DES MENUS
 • Affichez vos tableaux dans un panneau depuis l’icône de la barre des menus ou avec un raccourci clavier modifiable.
 
-ICLOUD
-• Partagez un tableau via iCloud en lecture seule. Les destinataires peuvent suivre les modifications. Le tableau apparaît aussi sur vos autres Mac connectés au même compte.
-• Buvard peut conserver des copies de vos tableaux dans le dossier Buvard d’iCloud Drive.
+COPIES DE TABLEAUX
+• Enregistrez une copie du tableau au format .mural ou envoyez-la avec le menu de partage de macOS.
 
 CONFIDENTIALITÉ
-Achat unique. Buvard ne nécessite ni compte propre ni abonnement à l’app. Le développeur ne collecte aucune donnée et l’app n’affiche pas de publicité. Vos tableaux restent sur votre Mac et, si vous utilisez iCloud, dans votre compte.
+Achat unique. Buvard ne nécessite ni compte propre ni abonnement à l’app. Le développeur ne collecte aucune donnée et l’app n’affiche pas de publicité. Vos tableaux restent sur votre Mac.
 
 L’interface est disponible en français, allemand, anglais, espagnol et portugais du Brésil. Nécessite macOS 27 ou version ultérieure.
 ```
@@ -397,7 +392,7 @@ L’interface est disponible en français, allemand, anglais, espagnol et portug
 moodboard,collage,inspiration,note,adhésive,dossier,image,pdf,projet,organiser,lien,classement
 ```
 
-### Nouveautés de la version 2.1.7 (limite 4 000) — 48 caractères
+### Nouveautés de la version (limite 4 000) — 48 caractères
 
 ```text
 Première version de Buvard sur le Mac App Store.

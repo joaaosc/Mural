@@ -210,7 +210,7 @@ private func makeFixture(
         BoardItem(
             id: linkItem, kind: .link, title: "Site", position: BoardPoint(x: 5, y: 6),
             link: LinkInfo(
-                url: URL(string: "https://exemplo.test/pagina?utm_source=news&id=7&fbclid=abc")!, pageTitle: "Página",
+                url: URL(string: "https://demo:sample@exemplo.test/pagina?utm_source=news&id=7&fbclid=abc")!, pageTitle: "Página",
                 previewImageFile: "link-image.png", iconFile: "link-icon.png", preview: .ready(fetchedAt: Date(timeIntervalSince1970: 5)))),
         BoardItem(
             id: musicItem, kind: .music, title: "Faixa", position: BoardPoint(x: 7, y: 8),
@@ -398,7 +398,8 @@ struct ShareExportTests {
             fileName: NoteImageMarkup.cardAttachmentName(for: UUID()), pixelWidth: 0, pixelHeight: 0,
             card: .link(
                 LinkInfo(
-                    url: URL(string: "https://exemplo.test/p?utm_source=x&id=7")!, pageTitle: "P", previewImageFile: "link-image.png",
+                    url: URL(string: "https://demo:sample@exemplo.test/p?utm_source=x&id=7#secao")!, pageTitle: "P",
+                    remoteImageURL: URL(string: "https://demo:sample@exemplo.test/thumb.png"), previewImageFile: "link-image.png",
                     iconFile: "link-icon.png", preview: .ready(fetchedAt: Date(timeIntervalSince1970: 5)))))
         let fixture = try await makeFixture(noteAttachments: [reminder, link])
         defer { try? FileManager.default.removeItem(at: fixture.root) }
@@ -412,7 +413,8 @@ struct ShareExportTests {
             return
         }
         #expect(sharedReminder.identifier == "" && sharedReminder.externalIdentifier == nil && sharedReminder.title == "Lembrar")
-        #expect(sharedLink.url.absoluteString == "https://exemplo.test/p?id=7")
+        #expect(sharedLink.url.absoluteString == "https://exemplo.test/p?id=7#secao")
+        #expect(sharedLink.remoteImageURL?.absoluteString == "https://exemplo.test/thumb.png")
         #expect(sharedLink.previewImageFile == nil && sharedLink.iconFile == nil && sharedLink.preview == .pending)
         #expect(board.formatVersion == 13)
     }
@@ -500,7 +502,9 @@ struct ShareExportTests {
         let board = try decodeJSON(Board.self, at: package.appendingPathComponent("board.json"))
         #expect(board.items.first { $0.id == fixture.reminderItem }?.reminder?.identifier == "ABC-123")
         #expect(board.items.first { $0.id == fixture.linkItem }?.link?.previewImageFile == "link-image.png")
-        #expect(board.items.first { $0.id == fixture.linkItem }?.link?.url.absoluteString.contains("utm_source") == true)
+        #expect(
+            board.items.first { $0.id == fixture.linkItem }?.link?.url.absoluteString
+                == "https://demo:sample@exemplo.test/pagina?utm_source=news&id=7&fbclid=abc")
         let workspace = try decodeJSON(BoardWorkspaceState.self, at: package.appendingPathComponent("view-state.json"))
         #expect(!workspace.path.isEmpty && workspace.filter == .notes && !workspace.readingPositions.isEmpty)
     }

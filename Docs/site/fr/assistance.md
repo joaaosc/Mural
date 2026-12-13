@@ -17,7 +17,6 @@ Dans la plupart des cas, vous pouvez décrire le problème sans envoyer le conte
 ## Configuration requise
 
 - Un Mac avec macOS 27 ou version ultérieure.
-- Pour synchroniser et partager des tableaux, connectez-vous à iCloud sur le Mac et activez iCloud Drive.
 - Pour écouter de la musique, vous avez besoin d’un abonnement Apple Music.
 
 ## Questions fréquentes
@@ -25,20 +24,18 @@ Dans la plupart des cas, vous pouvez décrire le problème sans envoyer le conte
 ### Où sont conservés mes tableaux ?
 
 L’original reste sur votre Mac, dans le dossier de l’app (`~/Library/Containers/com.joaocosta.Mural`). Chaque
-tableau est un paquet qui contient ses cartes et des copies des fichiers que vous avez collés. Les tableaux que
-vous placez dans iCloud sont également conservés dans votre compte iCloud.
+tableau est un paquet qui contient ses cartes et des copies des fichiers que vous avez collés.
 
-### Comment fonctionne iCloud ?
+### Comment transférer un tableau vers un autre Mac ou l’envoyer à quelqu’un ?
 
-Pour commencer à synchroniser un tableau, utilisez le bouton Partager de la barre d’outils de la fenêtre ou
-choisissez Fichier › Partager…, puis « Inviter des personnes… ». Le tableau apparaît sur vos autres Mac connectés
-au même compte Apple. Les personnes invitées peuvent consulter le tableau et suivre ses modifications.
-« Gérer les personnes… » permet de modifier les accès. « Retirer d’iCloud… » arrête le partage et la synchronisation
-via CloudKit. Les copies dans iCloud Drive sont gérées par le réglage ci-dessous.
+Choisissez **Fichier › Enregistrer une copie…** pour créer un fichier `.mural`. Pour l’envoyer via le menu de
+partage de macOS, choisissez **Envoyer une copie…** dans **Partager ou exporter**, dans la barre d’outils de la
+fenêtre. Ouvrez le fichier dans Buvard sur le Mac de destination pour l’importer. La copie est indépendante.
+Buvard ne synchronise pas les modifications et n’envoie pas d’invitations pour suivre le tableau d’origine.
 
-### Que sont les copies dans iCloud Drive ?
-
-Le réglage « Conserver des copies dans iCloud Drive » est activé par défaut (Buvard › Réglages… › Général). Le dossier Buvard de votre iCloud Drive conserve une copie (`.mural`) de chacun de vos tableaux. Les tableaux reçus d’autres personnes ne sont pas copiés. Désactiver ce réglage ne supprime pas les copies existantes. Supprimez-les dans le Finder.
+Vous pouvez enregistrer la copie dans iCloud Drive ou l’y déplacer dans le Finder. Buvard ne crée ni ne met à
+jour ces copies automatiquement. Les copies issues des versions de test précédentes restent dans iCloud Drive et
+vous pouvez les gérer dans le Finder.
 
 ### Pourquoi la musique ne se lance-t-elle pas ?
 

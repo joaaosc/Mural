@@ -110,6 +110,15 @@ struct TextEditorPasteReaderTests {
         #expect(TextEditorPaste.text("x").embeddedCards.isEmpty && TextEditorPaste.nothing.embeddedCards.isEmpty)
     }
 
+    @Test("O Editor rejeita o cartão com credenciais e descarta a imagem de prévia com credenciais")
+    func rejectsLinkCredentialsInEmbeddedCards() throws {
+        let bad = try #require(URL(string: "https://demo:sample@example.com/"))
+        let good = try #require(URL(string: "https://example.com/guia?pagina=2#secao"))
+        let cards = TextEditorPaste.links([LinkDraft(url: bad), LinkDraft(url: good, imageURL: bad)]).embeddedCards
+
+        #expect(cards == [.link(LinkInfo(url: good))])
+    }
+
     @Test("Parágrafo com um link continua texto mesmo com os tipos de link do Safari na área de transferência")
     func paragraphWinsOverSafariLinkTypes() {
         let pasteboard = makePasteboard()

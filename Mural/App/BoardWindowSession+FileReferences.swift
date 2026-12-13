@@ -11,7 +11,7 @@ extension BoardWindowSession {
         }
     }
 
-    /// Confere todas as referências a arquivo do mural com o disco: relê nome, tamanho e caminho de quem existe e marca quem sumiu.
+    /// Confere referências com marcador de acesso: relê nome, tamanho e caminho de quem existe e marca quem sumiu.
     /// A resolução dos marcadores toca o disco, então roda fora do ator principal, com cópias; só grava quando algo mudou.
     func refreshFileReferences() async {
         guard let model, !isClosed else { return }
@@ -41,7 +41,9 @@ extension BoardWindowSession {
         var results: [(UUID, FileReferenceInfo, FileReferenceResolver.Resolution)] = []
         for (id, info) in items {
             guard !Task.isCancelled else { return [] }
-            results.append((id, info, FileReferenceResolver.resolve(info)))
+            if let resolution = FileReferenceResolver.resolveBookmarked(info) {
+                results.append((id, info, resolution))
+            }
         }
         return results
     }

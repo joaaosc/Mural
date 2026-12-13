@@ -56,11 +56,11 @@ struct TutorialPage: Equatable {
                     "Abra o editor pelo menu Janela ou pelo painel para escrever com calma. Depois, \"Colar no Mural\" leva o texto para o mural que você escolher.",
                 comment: "Instrução completa sobre o editor de texto")),
         TutorialPage(
-            symbol: "icloud", title: String(localized: "iCloud e compartilhar", comment: "Título de uma página da ajuda"),
+            symbol: "square.and.arrow.up", title: String(localized: "Compartilhar cópias", comment: "Título de uma página da ajuda"),
             text: String(
                 localized:
-                    "Guarde murais no iCloud para vê-los em outros Macs e convide pessoas pelo botão Compartilhar. Para enviar uma imagem ou uma cópia, use \"Compartilhar ou exportar\".",
-                comment: "Instrução completa sobre iCloud e compartilhamento")),
+                    "Use Arquivo › Salvar uma Cópia… para criar um arquivo .mural. Abra a cópia em outro Mac com o Buvard. As alterações ficam em cada Mac.",
+                comment: "Instrução completa sobre o envio de cópias")),
     ]
 }
 

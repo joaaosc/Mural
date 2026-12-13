@@ -18,7 +18,6 @@ nicht erforderlich.
 ## Voraussetzungen
 
 - Ein Mac mit macOS 27 oder neuer.
-- Zum Synchronisieren und Teilen von Boards brauchst du ein auf dem Mac angemeldetes iCloud-Konto mit iCloud Drive.
 - Zum Abspielen von Musik brauchst du ein Apple Music-Abonnement.
 
 ## Häufig gestellte Fragen
@@ -26,23 +25,18 @@ nicht erforderlich.
 ### Wo werden meine Boards gespeichert?
 
 Das Original wird auf deinem Mac im App-Ordner aufbewahrt (`~/Library/Containers/com.joaocosta.Mural`). Jedes
-Board ist ein Paket mit seinen Karten und den Kopien der eingefügten Dateien. Boards, die du in iCloud ablegst,
-werden auch in deinem iCloud-Konto gespeichert.
+Board ist ein Paket mit seinen Karten und den Kopien der eingefügten Dateien.
 
-### Wie funktioniert iCloud?
+### Wie übertrage ich ein Board auf einen anderen Mac oder sende es jemandem?
 
-Um die Synchronisierung eines Boards zu starten, verwende die Taste „Teilen“ in der Fenstersymbolleiste (oder
-Datei › Teilen…) und dann „Personen einladen…“. Das Board wird auf deinen anderen Macs mit demselben
-Apple Account verfügbar. Eingeladene Personen können das Board ansehen und Änderungen verfolgen. Mit
-„Personen verwalten…“ änderst du, wer Zugriff hat. „Aus iCloud entfernen…“ beendet das Teilen und die Synchronisierung
-über CloudKit. Kopien in iCloud Drive werden über die folgende Einstellung verwaltet.
+Mit **Datei › Kopie sichern…** erstellst du eine `.mural`-Datei. Wenn du sie über das Teilen-Menü von macOS
+senden möchtest, wähle in der Fenstersymbolleiste **Teilen oder exportieren** und dann **Kopie senden…**. Öffne
+die Datei in Buvard auf dem Ziel-Mac, um sie zu importieren. Die Kopie ist eigenständig. Buvard
+synchronisiert keine Änderungen und sendet keine Einladungen zum ursprünglichen Board.
 
-### Was sind die Kopien in iCloud Drive?
-
-Wenn „Kopien in iCloud Drive sichern“ aktiviert ist (Buvard › Einstellungen… › Allgemein), enthält der Buvard-Ordner in
-deinem iCloud Drive eine `.mural`-Kopie jedes deiner Boards, auch von nicht geteilten Boards. Die Einstellung ist
-standardmäßig aktiviert. Boards, die du von anderen Personen erhalten hast, werden nicht kopiert. Um vorhandene
-Kopien zu entfernen, schalte die Einstellung aus und lösche sie im Finder.
+Du kannst die Kopie in iCloud Drive speichern oder sie im Finder dorthin verschieben. Buvard erstellt oder
+aktualisiert solche Kopien nicht automatisch. Kopien aus früheren Testversionen bleiben in iCloud Drive und
+lassen sich im Finder verwalten.
 
 ### Warum wird keine Musik abgespielt?
 

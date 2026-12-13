@@ -10,6 +10,17 @@ import Testing
 @Suite("Compartilhar na barra: some e volta com o mural salvo", .serialized)
 @MainActor
 struct WindowToolbarShareItemTests {
+    @Test("Sem sincronização, o convite não aparece na barra nem na paleta de personalização")
+    func localLibraryOmitsInvitations() throws {
+        let env = try SyncEnvironment()
+        defer { env.removeFiles() }
+        env.tabs.cloudSync = { nil }
+        let bar = WindowToolbar(tabs: env.tabs, undoState: UndoState())
+        #expect(!bar.toolbarDefaultItemIdentifiers(bar.toolbar).contains(.iCloudShare))
+        #expect(!bar.toolbarAllowedItemIdentifiers(bar.toolbar).contains(.iCloudShare))
+        #expect(bar.toolbarDefaultItemIdentifiers(bar.toolbar).contains(.export))
+    }
+
     @Test("Escondido sem mural salvo, o Compartilhar volta quando a aba passa a ter um e some quando ela fecha")
     func shareItemFollowsTheSelectedBoard() async throws {
         let env = try SyncEnvironment()

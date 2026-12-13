@@ -21,10 +21,10 @@ enum TextEditorPaste: Sendable {
         case .music(let drafts):
             drafts.map { .music($0.snapshot) }
         case .links(let drafts):
-            drafts.map {
-                .link(
-                    LinkInfo(
-                        url: $0.url, pageTitle: $0.title, summary: $0.summary, remoteImageURL: $0.imageURL, preview: .pending))
+            drafts.compactMap { draft in
+                guard WebLink.isCredentialFreeWebAddress(draft.url) else { return nil }
+                let imageURL = draft.imageURL.flatMap { WebLink.isCredentialFreeWebAddress($0) ? $0 : nil }
+                return .link(LinkInfo(url: draft.url, pageTitle: draft.title, summary: draft.summary, remoteImageURL: imageURL))
             }
         case .images, .text, .nothing:
             []

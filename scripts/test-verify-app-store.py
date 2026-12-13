@@ -132,11 +132,6 @@ class VerifyAppStoreTests(unittest.TestCase):
                 "com.apple.security.personal-information.calendars": True,
                 "com.apple.security.automation.apple-events": True,
                 "com.apple.security.application-groups": [APP_GROUP],
-                "com.apple.developer.aps-environment": "production",
-                "com.apple.developer.icloud-container-environment": "Production",
-                "com.apple.developer.icloud-services": ["CloudKit", "CloudDocuments"],
-                "com.apple.developer.icloud-container-identifiers": ["iCloud.com.joaocosta.Mural"],
-                "com.apple.developer.ubiquity-container-identifiers": ["iCloud.com.joaocosta.Mural"],
                 "com.apple.developer.weatherkit": True,
             },
             signature=distribution_signature("com.joaocosta.Mural"),
@@ -178,13 +173,6 @@ class VerifyAppStoreTests(unittest.TestCase):
             "NSAppleMusicUsageDescription": "fixture",
             "NSAppleEventsUsageDescription": "fixture",
             "NSCalendarsFullAccessUsageDescription": "fixture",
-            "CKSharingSupported": True,
-            "NSUbiquitousContainers": {
-                "iCloud.com.joaocosta.Mural": {
-                    "NSUbiquitousContainerIsDocumentScopePublic": True,
-                    "NSUbiquitousContainerName": "Buvard",
-                },
-            },
         })
         write_plist(resources / "test-entitlements.plist", entitlements)
         (resources / "test-signature.txt").write_text(signature)
@@ -334,75 +322,77 @@ class VerifyAppStoreTests(unittest.TestCase):
                 write_plist(path, entitlements)
 
     def test_rejects_scalar_or_mixed_membership_entitlements(self):
+        key = "com.apple.security.application-groups"
+        for bundle in (self.app, self.helper):
+            path = bundle / "Contents/Resources/test-entitlements.plist"
+            entitlements = plistlib.loads(path.read_bytes())
+            for value in (f"prefix{APP_GROUP}suffix", [APP_GROUP, 1]):
+                with self.subTest(bundle=bundle.name, value=value):
+                    write_plist(path, {**entitlements, key: value})
+                    result = self.run_verifier()
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn(f"{key} deve ser uma lista de strings", result.stderr)
+            write_plist(path, entitlements)
+
+    def test_rejects_cloud_and_push_entitlements_regardless_of_value(self):
         cases = (
-            (self.app, "com.apple.security.application-groups", f"prefix{APP_GROUP}suffix"),
-            (self.app, "com.apple.developer.icloud-services", "CloudKit CloudDocuments"),
-            (self.app, "com.apple.developer.icloud-container-identifiers", "prefixiCloud.com.joaocosta.MuralSuffix"),
-            (self.app, "com.apple.developer.ubiquity-container-identifiers", "prefixiCloud.com.joaocosta.MuralSuffix"),
-            (self.helper, "com.apple.security.application-groups", f"prefix{APP_GROUP}suffix"),
-            (self.app, "com.apple.developer.icloud-services", ["CloudKit", 1, "CloudDocuments"]),
+            ("com.apple.developer.icloud-container-environment", "Production"),
+            ("com.apple.developer.icloud-services", ["CloudKit", "CloudDocuments"]),
+            ("com.apple.developer.icloud-services", "CloudKit CloudDocuments"),
+            ("com.apple.developer.icloud-container-identifiers", []),
+            ("com.apple.developer.ubiquity-container-identifiers", ["iCloud.com.joaocosta.Mural"]),
+            ("com.apple.developer.ubiquity-kvstore-identifier", ""),
+            ("com.apple.developer.aps-environment", "production"),
+            ("aps-environment", "development"),
+            ("com.apple.developer.pushkit.unrestricted-voip", False),
         )
-        for bundle, key, value in cases:
-            with self.subTest(bundle=bundle.name, key=key, value=value):
-                path = bundle / "Contents/Resources/test-entitlements.plist"
-                entitlements = plistlib.loads(path.read_bytes())
-                entitlements[key] = value
-                write_plist(path, entitlements)
-                result = self.run_verifier()
-                self.assertNotEqual(result.returncode, 0)
-                self.assertIn(f"{key} deve ser uma lista de strings", result.stderr)
-                entitlements = plistlib.loads(path.read_bytes())
-                if bundle == self.app:
-                    correct = {
-                        "com.apple.security.application-groups": [APP_GROUP],
-                        "com.apple.developer.icloud-services": ["CloudKit", "CloudDocuments"],
-                        "com.apple.developer.icloud-container-identifiers": ["iCloud.com.joaocosta.Mural"],
-                        "com.apple.developer.ubiquity-container-identifiers": ["iCloud.com.joaocosta.Mural"],
-                    }
-                else:
-                    correct = {"com.apple.security.application-groups": [APP_GROUP]}
-                entitlements[key] = correct[key]
-                write_plist(path, entitlements)
+        for bundle in (self.app, self.helper):
+            path = bundle / "Contents/Resources/test-entitlements.plist"
+            entitlements = plistlib.loads(path.read_bytes())
+            for key, value in cases:
+                with self.subTest(bundle=bundle.name, key=key, value=value):
+                    write_plist(path, {**entitlements, key: value})
+                    result = self.run_verifier()
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn(f"{bundle.name}: entitlement proibido em distribuição: {key}", result.stderr)
+            write_plist(path, entitlements)
 
-    def set_icloud_environment(self, value):
-        # None apaga a chave, como numa exportação que não a grava.
-        path = self.app_resources / "test-entitlements.plist"
-        entitlements = plistlib.loads(path.read_bytes())
-        if value is None:
-            entitlements.pop("com.apple.developer.icloud-container-environment", None)
-        else:
-            entitlements["com.apple.developer.icloud-container-environment"] = value
-        write_plist(path, entitlements)
+    def test_rejects_cloud_info_keys_regardless_of_value(self):
+        cases = (("CKSharingSupported", True), ("CKSharingSupported", False), ("CKSharingSupported", "YES"),
+                 ("NSUbiquitousContainers", {"iCloud.com.joaocosta.Mural": {}}),
+                 ("NSUbiquitousContainers", {}), ("NSUbiquitousContainers", "malformado"))
+        for bundle in (self.app, self.helper):
+            path = bundle / "Contents/Info.plist"
+            info = plistlib.loads(path.read_bytes())
+            for key, value in cases:
+                with self.subTest(bundle=bundle.name, key=key, value=value):
+                    write_plist(path, {**info, key: value})
+                    result = self.run_verifier()
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn(f"{bundle.name}: chave proibida no Info.plist de distribuição: {key}", result.stderr)
+            write_plist(path, info)
 
-    def test_accepts_production_icloud_environment_without_warning(self):
-        self.set_icloud_environment("Production")
-        result = self.run_verifier()
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertNotIn("AVISO", result.stderr)
-
-    def test_rejects_development_icloud_environment(self):
-        self.set_icloud_environment("Development")
-        result = self.run_verifier()
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("ambiente Development", result.stderr)
-
-    def test_warns_but_passes_when_icloud_environment_is_missing(self):
-        # Nenhuma exportação real confirmou que a chave sempre vem: a ausência avisa, não reprova.
-        self.set_icloud_environment(None)
-        result = self.run_verifier()
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("AVISO", result.stderr)
-        self.assertIn("icloud-container-environment", result.stderr)
-        self.assertNotIn("ERRO", result.stderr)
-
-    def test_warns_but_passes_when_icloud_environment_is_unexpected(self):
-        # Valor que não é Production nem Development: avisa, não reprova.
-        self.set_icloud_environment("Staging")
-        result = self.run_verifier()
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("AVISO", result.stderr)
-        self.assertIn('vale "Staging"', result.stderr)
-        self.assertNotIn("ERRO", result.stderr)
+    def test_rejects_unreadable_and_non_dictionary_metadata(self):
+        # Substitui uma chave de texto por um inteiro do mesmo tamanho no plist binário.
+        binary = plistlib.dumps({"x": True}, fmt=plistlib.FMT_BINARY)
+        non_string_key = binary.replace(b"\x51x", b"\x10\x01")
+        self.assertEqual(plistlib.loads(non_string_key), {1: True})
+        cases = ((b'<?xml version="1.0"?><plist><dict>', "ausente ou ilegível"),
+                 (plistlib.dumps([]), "deve ser um dicionário"),
+                 (non_string_key, "deve ser um dicionário com chaves de texto"))
+        for bundle in (self.app, self.helper):
+            for relative, name in (("Contents/Info.plist", "Info.plist"),
+                                   ("Contents/Resources/test-entitlements.plist", "entitlements")):
+                path = bundle / relative
+                original = path.read_bytes()
+                for data, error in cases:
+                    with self.subTest(bundle=bundle.name, name=name, error=error):
+                        path.write_bytes(data)
+                        result = self.run_verifier()
+                        self.assertNotEqual(result.returncode, 0)
+                        self.assertIn(f"{bundle.name}: {name} {error}", result.stderr)
+                        self.assertNotIn("Traceback", result.stderr)
+                path.write_bytes(original)
 
     def test_requires_weatherkit_and_manifest_reasons_for_both_executables(self):
         app_entitlements_path = self.app_resources / "test-entitlements.plist"

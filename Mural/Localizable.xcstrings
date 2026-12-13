@@ -97,29 +97,6 @@
       },
       "shouldTranslate" : false
     },
-    "%@ %lld" : {
-      "comment" : "Texto de um nó novo que repete um nome: a forma e um número, como Retângulo 2",
-      "localizations" : {
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ %2$lld"
-          }
-        }
-      },
-      "shouldTranslate" : false
-    },
-    "%@ → %@" : {
-      "localizations" : {
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ → %2$@"
-          }
-        }
-      },
-      "shouldTranslate" : false
-    },
     "%@ de %@" : {
       "localizations" : {
         "de" : {
@@ -2307,7 +2284,7 @@
       }
     },
     "%lld faixas" : {
-      "comment" : "Quantas faixas tem o álbum; o valor é a quantidade",
+      "comment" : "Quantas faixas tem o álbum; o valor é a quantidade\nQuantidade de faixas da playlist exportada.",
       "localizations" : {
         "de" : {
           "variations" : {
@@ -10257,6 +10234,34 @@
         }
       }
     },
+    "Anexo indisponível" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Anhang nicht verfügbar"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Attachment Unavailable"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Adjunto no disponible"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Pièce jointe indisponible"
+          }
+        }
+      }
+    },
     "Ao clicar no ícone" : {
       "localizations" : {
         "de" : {
@@ -11931,6 +11936,7 @@
       }
     },
     "Arraste o painel pelo fundo para mudá-lo de lugar; ele abre ali da próxima vez." : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -11954,6 +11960,34 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Faites glisser le panneau par son arrière-plan pour le déplacer ; il s’ouvrira à cet endroit la prochaine fois."
+          }
+        }
+      }
+    },
+    "Arraste pelo fundo para mover o painel. A posição lembrada tem prioridade. A opção de centralizar usa a tela do ponteiro." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ziehe den Hintergrund, um das Panel zu verschieben. Eine gespeicherte Position hat Vorrang. Beim Zentrieren wird der Bildschirm mit dem Zeiger verwendet."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Drag the background to move the panel. A saved position takes priority. Centering uses the display where the pointer is."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Arrastra el fondo para mover el panel. La posición guardada tiene prioridad. Si está centrado, el panel aparece en la pantalla donde está el puntero."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Faites glisser l’arrière-plan pour déplacer le panneau. Une position mémorisée est prioritaire. Le centrage utilise l’écran où se trouve le pointeur."
           }
         }
       }
@@ -12039,6 +12073,34 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Les morceaux n’ont pas pu être chargés."
+          }
+        }
+      }
+    },
+    "As imagens originais podem conter dados de localização." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Originalbilder können Standortdaten enthalten."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Original images may contain location data."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Las imágenes originales pueden incluir datos de ubicación."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Les images originales peuvent contenir des données de localisation."
           }
         }
       }
@@ -13353,6 +13415,34 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Rechercher dans les tableaux"
+          }
+        }
+      }
+    },
+    "Buscar notas" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Notizen suchen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Search notes"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Buscar notas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Rechercher des notes"
           }
         }
       }
@@ -14807,6 +14897,34 @@
         }
       }
     },
+    "Centralizar o painel ao usar o atalho" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Panel bei Verwendung des Kurzbefehls zentrieren"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Center the panel when using the shortcut"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Centrar el panel al usar el atajo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Centrer le panneau lors de l’utilisation du raccourci"
+          }
+        }
+      }
+    },
     "Céu" : {
       "comment" : "Nome de um tema de cor do mural",
       "localizations" : {
@@ -15753,6 +15871,35 @@
         }
       }
     },
+    "Compartilhar cópias" : {
+      "comment" : "Título de uma página da ajuda",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Kopien teilen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Sharing copies"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Compartir copias"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Partager des copies"
+          }
+        }
+      }
+    },
     "Compartilhar ou exportar" : {
       "localizations" : {
         "de" : {
@@ -16093,6 +16240,34 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Contacts"
+          }
+        }
+      }
+    },
+    "Contatos incluem só o nome. Lembretes incluem só o título e o estado de conclusão." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Kontakte enthalten nur den Namen. Erinnerungen enthalten nur den Titel und den Erledigungsstatus."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Contacts include only the name. Reminders include only the title and completion status."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Los contactos solo incluyen el nombre. Los recordatorios solo incluyen el título y el estado de finalización."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Seul le nom des contacts est inclus. Les rappels incluent uniquement le titre et l’état d’achèvement."
           }
         }
       }
@@ -18243,6 +18418,7 @@
       }
     },
     "Desligar %@ de %@" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -19872,6 +20048,34 @@
         }
       }
     },
+    "Envio de cópias" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Kopien senden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Sending copies"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Envío de copias"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Envoi de copies"
+          }
+        }
+      }
+    },
     "Escolha a ferramenta na aba Desenhar da barra lateral ou pelas teclas. Depois, mantenha o botão do mouse (ou do trackpad) pressionado e arraste no mural; clicar na ferramenta não desenha nada sozinho. Solte para terminar, Esc sai da ferramenta e ⌘Z desfaz." : {
       "comment" : "Instrução completa sobre desenhar no mural",
       "localizations" : {
@@ -20040,6 +20244,35 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Choisissez un outil ci-dessous ou appuyez sur P, M, H ou E."
+          }
+        }
+      }
+    },
+    "Escolha uma ferramenta abaixo." : {
+      "comment" : "Painel Desenhar com atalhos de letras desligados",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Wähle unten ein Werkzeug."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Choose a tool below."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Elige una herramienta a continuación."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Choisissez un outil ci-dessous."
           }
         }
       }
@@ -20385,6 +20618,34 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Épaisseur %@"
+          }
+        }
+      }
+    },
+    "Esquecer a posição do painel" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Panelposition vergessen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Forget Panel Position"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Olvidar la posición del panel"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Oublier la position du panneau"
           }
         }
       }
@@ -21597,6 +21858,90 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Exporter en Markdown"
+          }
+        }
+      }
+    },
+    "Exportar Nota como PDF…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Notiz als PDF exportieren…"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Export Note as PDF…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Exportar nota como PDF…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Exporter la note au format PDF…"
+          }
+        }
+      }
+    },
+    "Exportar Seleção…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Auswahl exportieren…"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Export Selection…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Exportar selección…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Exporter la sélection…"
+          }
+        }
+      }
+    },
+    "Exportar…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Exportieren…"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Export…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Exportar…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Exporter…"
           }
         }
       }
@@ -22856,6 +23201,34 @@
         }
       }
     },
+    "Grade magnética" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Magnetisches Raster"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Magnetic grid"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Cuadrícula magnética"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Grille magnétique"
+          }
+        }
+      }
+    },
     "Grafite" : {
       "comment" : "Nome de um tema de cor do mural",
       "localizations" : {
@@ -23143,35 +23516,6 @@
         }
       }
     },
-    "Guarde murais no iCloud para vê-los em outros Macs e convide pessoas pelo botão Compartilhar. Para enviar uma imagem ou uma cópia, use \"Compartilhar ou exportar\"." : {
-      "comment" : "Instrução completa sobre iCloud e compartilhamento",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Sichere Boards in iCloud, um sie auf anderen Macs zu sehen, und lade Personen über die Taste „Teilen“ ein. Um ein Bild oder eine Kopie zu senden, verwende „Teilen oder exportieren“."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Keep boards in iCloud to view them on other Macs, and invite people using the Share button. To send an image or a copy, use \"Share or Export\"."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Guarda tableros en iCloud para verlos en otros Mac e invita a personas con el botón Compartir. Para enviar una imagen o una copia, usa “Compartir o exportar”."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Conservez des tableaux sur iCloud pour les consulter sur d’autres Mac et invitez des personnes à l’aide du bouton Partager. Pour envoyer une image ou une copie, utilisez « Partager ou exporter »."
-          }
-        }
-      }
-    },
     "Guia de interface da Apple" : {
       "comment" : "Título do cartão de link de exemplo na tela de boas-vindas",
       "localizations" : {
@@ -23288,6 +23632,34 @@
         }
       }
     },
+    "Há um anexo indisponível em “%@”. Verifique a nota e tente novamente." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ein Anhang in „%@“ ist nicht verfügbar. Überprüfe die Notiz und versuche es erneut."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "An attachment in “%@” is unavailable. Check the note and try again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Hay un archivo adjunto no disponible en «%@». Revisa la nota e inténtalo de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Une pièce jointe de « %@ » est indisponible. Vérifiez la note et réessayez."
+          }
+        }
+      }
+    },
     "Hoje" : {
       "comment" : "Prazo de um lembrete: hoje, sem hora",
       "localizations" : {
@@ -23400,35 +23772,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "iCloud d’un autre environnement"
-          }
-        }
-      }
-    },
-    "iCloud e compartilhar" : {
-      "comment" : "Título de uma página da ajuda",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "iCloud und Teilen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "iCloud and Sharing"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "iCloud y compartir"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "iCloud et partage"
           }
         }
       }
@@ -25204,6 +25547,34 @@
         }
       }
     },
+    "Letras como P e E ativam ferramentas no mural. Você também pode escolher pelo painel ou pelo menu Desenhar." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Buchstabentasten wie P und E aktivieren Werkzeuge auf der Pinnwand. Du kannst ein Werkzeug auch im Zeichenbereich oder im Menü „Zeichnen“ wählen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Letter keys such as P and E activate tools on the board. You can also choose a tool from the drawing panel or the Draw menu."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Las teclas de letras como P y E activan herramientas en el tablero. También puedes elegir una herramienta en el panel de dibujo o en el menú Dibujar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Les touches de lettres comme P et E activent des outils sur le tableau. Vous pouvez aussi choisir un outil dans le panneau de dessin ou le menu Dessiner."
+          }
+        }
+      }
+    },
     "Levar para a barra lateral" : {
       "comment" : "Ajuda do botão para levar a música à barra lateral",
       "localizations" : {
@@ -25698,6 +26069,34 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Effacer les dessins…"
+          }
+        }
+      }
+    },
+    "Limpar seleção" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Auswahl aufheben"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Clear Selection"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Borrar selección"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Effacer la sélection"
           }
         }
       }
@@ -27433,6 +27832,34 @@
         }
       }
     },
+    "Mostrar a grade e alinhar cartões ao arrastá-los" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Raster anzeigen und Karten beim Ziehen daran ausrichten"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Show the grid and snap cards to it as you drag"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mostrar la cuadrícula y ajustar las tarjetas al arrastrarlas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Afficher la grille et y aligner les cartes lors du déplacement"
+          }
+        }
+      }
+    },
     "Mostrar a janela do Buvard com a lista de todos os murais (⇧⌘\\)" : {
       "localizations" : {
         "de" : {
@@ -28933,30 +29360,30 @@
         }
       }
     },
-    "Murais no Mac, sincronização pelo iCloud e conteúdo de serviços online." : {
+    "Murais no Mac, envio de cópias e conteúdo online." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Boards auf dem Mac, iCloud-Synchronisierung und Inhalte von Online-Diensten."
+            "value" : "Boards auf dem Mac, Kopien und Online-Inhalte."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Boards on this Mac, iCloud sync, and content from online services."
+            "value" : "Boards on your Mac, sending copies, and online content."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Tableros en el Mac, sincronización con iCloud y contenido de servicios en línea."
+            "value" : "Tableros en el Mac, envío de copias y contenido en línea."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Tableaux sur le Mac, synchronisation iCloud et contenu de services en ligne."
+            "value" : "Tableaux sur le Mac, envoi de copies et contenu en ligne."
           }
         }
       }
@@ -32712,6 +33139,34 @@
         }
       }
     },
+    "Nenhuma nota de texto neste mural" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Keine Textnotizen auf diesem Board"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No Text Notes on This Board"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No hay notas de texto en este tablero"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Aucune note de texte sur ce tableau"
+          }
+        }
+      }
+    },
     "Nenhuma pasta" : {
       "localizations" : {
         "de" : {
@@ -34573,6 +35028,34 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Le raccourci, le bouton de la barre d’outils, le menu Fenêtre et l’icône du Dock ouvrent toujours le panneau ; seul le clic sur l’icône de la barre des menus suit le choix ci-dessus."
+          }
+        }
+      }
+    },
+    "O Buvard salva seus murais neste Mac, mesmo sem internet." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Buvard sichert deine Boards auf diesem Mac, auch offline."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Buvard saves your boards on this Mac, even when offline."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Buvard guarda tus tableros en este Mac, incluso sin conexión."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Buvard enregistre vos tableaux sur ce Mac, même hors ligne."
           }
         }
       }
@@ -37108,62 +37591,6 @@
         }
       }
     },
-    "Os murais são salvos neste computador e podem ter cópias no iCloud." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Boards werden auf diesem Computer gesichert und können Kopien in iCloud haben."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Boards are saved on this computer and can have copies in iCloud."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Los tableros se guardan en este equipo y pueden tener copias en iCloud."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Les tableaux sont enregistrés sur cet ordinateur et peuvent avoir des copies sur iCloud."
-          }
-        }
-      }
-    },
-    "Os murais sincronizados ou compartilhados usam sua conta do iCloud." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Synchronisierte oder geteilte Boards verwenden deinen iCloud-Account."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Synced or shared boards use your iCloud account."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Los tableros sincronizados o compartidos usan tu cuenta de iCloud."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Les tableaux synchronisés ou partagés utilisent votre compte iCloud."
-          }
-        }
-      }
-    },
     "Os rascunhos continuam disponíveis enquanto o Buvard estiver aberto." : {
       "comment" : "Texto de um alerta",
       "localizations" : {
@@ -39644,6 +40071,34 @@
         }
       }
     },
+    "Prévia" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Vorschau"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Preview"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Vista previa"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Aperçu"
+          }
+        }
+      }
+    },
     "prévia carregando" : {
       "comment" : "Fala do estado da prévia de vídeo no cartão",
       "localizations" : {
@@ -41707,7 +42162,7 @@
       }
     },
     "Retângulo" : {
-      "comment" : "Forma de um nó do diagrama\nForma que a tinta desenha",
+      "comment" : "Forma que a tinta desenha",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -41879,6 +42334,34 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "La touche Retour ajoute l’étiquette ; si le champ est vide, elle enregistre. Faites un clic droit sur une étiquette pour lui attribuer une couleur."
+          }
+        }
+      }
+    },
+    "Reunir em um único documento" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "In einem Dokument zusammenfassen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Combine into one document"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Combinar en un solo documento"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Réunir dans un seul document"
           }
         }
       }
@@ -42625,6 +43108,146 @@
         }
       }
     },
+    "Selecionadas: %lld de %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ausgewählt: %lld von %lld"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Selected: %lld of %lld"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Seleccionadas: %lld de %lld"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Sélection : %lld sur %lld"
+          }
+        }
+      }
+    },
+    "Selecionar ferramentas de desenho com uma tecla" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Zeichenwerkzeuge mit einer einzelnen Taste wählen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Select drawing tools with a single key"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Seleccionar herramientas de dibujo con una sola tecla"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Sélectionner les outils de dessin avec une seule touche"
+          }
+        }
+      }
+    },
+    "Selecionar Notas e Pré-visualizar…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Notizen auswählen und Vorschau anzeigen…"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Select and Preview Notes…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Seleccionar y previsualizar notas…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Sélectionner et prévisualiser les notes…"
+          }
+        }
+      }
+    },
+    "Selecionar tudo" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Alle auswählen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Select All"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Seleccionar todo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tout sélectionner"
+          }
+        }
+      }
+    },
+    "Selecione as notas para exportar" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Notizen zum Exportieren auswählen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Select notes to export"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Selecciona las notas que quieres exportar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Sélectionnez les notes à exporter"
+          }
+        }
+      }
+    },
     "Sem acesso ao %@" : {
       "comment" : "Aviso num cartão; o valor é o nome do app do sistema",
       "localizations" : {
@@ -43194,34 +43817,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Oui"
-          }
-        }
-      }
-    },
-    "Sincronização pelo iCloud" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "iCloud-Synchronisierung"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "iCloud Sync"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Sincronización con iCloud"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Synchronisation iCloud"
           }
         }
       }
@@ -45599,6 +46194,35 @@
         }
       }
     },
+    "Use Arquivo › Salvar uma Cópia… para criar um arquivo .mural. Abra a cópia em outro Mac com o Buvard. As alterações ficam em cada Mac." : {
+      "comment" : "Instrução completa sobre o envio de cópias",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Wähle „Ablage › Kopie sichern…“, um eine .mural-Datei zu erstellen. Öffne die Kopie mit Buvard auf einem anderen Mac. Änderungen bleiben auf dem jeweiligen Mac."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Choose File › Save a Copy… to create a .mural file. Open the copy in Buvard on another Mac. Changes stay on each Mac."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Elige Archivo › Guardar una copia… para crear un archivo .mural. Abre la copia en Buvard en otro Mac. Los cambios se guardan en cada Mac."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Choisissez Fichier › Enregistrer une copie… pour créer un fichier .mural. Ouvrez la copie dans Buvard sur un autre Mac. Les modifications restent sur chaque Mac."
+          }
+        }
+      }
+    },
     "Use o botão + ou ⌘N para criar um mural. Os que você já tem ficam na barra lateral, e cada um aberto vira uma aba." : {
       "comment" : "Instrução completa sobre criar e abrir murais",
       "localizations" : {
@@ -46005,6 +46629,34 @@
         }
       }
     },
+    "Você escolhe com quem compartilhar uma cópia do mural." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Du entscheidest, mit wem du eine Kopie des Boards teilst."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "You choose who to share a copy of your board with."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tú eliges con quién compartir una copia del tablero."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Vous choisissez avec qui partager une copie du tableau."
+          }
+        }
+      }
+    },
     "Você não tem mais acesso ao mural “%@”. Ele foi movido para o Lixo." : {
       "comment" : "Aviso de iCloud: quem compartilhou tirou o acesso; o valor é o nome do mural; «Lixo» é a Lixeira do macOS",
       "localizations" : {
@@ -46204,6 +46856,7 @@
       }
     },
     "Voltar o painel para junto do ícone" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -46313,678 +46966,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Zoom du tableau"
-          }
-        }
-      }
-    },
-    "Grade magnética" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Magnetisches Raster"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Magnetic grid"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Cuadrícula magnética"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Grille magnétique"
-          }
-        }
-      }
-    },
-    "Mostrar a grade e alinhar cartões ao arrastá-los" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Raster anzeigen und Karten beim Ziehen daran ausrichten"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Show the grid and snap cards to it as you drag"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Mostrar la cuadrícula y ajustar las tarjetas al arrastrarlas"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Afficher la grille et y aligner les cartes lors du déplacement"
-          }
-        }
-      }
-    },
-    "Selecionar ferramentas de desenho com uma tecla" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Zeichenwerkzeuge mit einer einzelnen Taste wählen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Select drawing tools with a single key"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Seleccionar herramientas de dibujo con una sola tecla"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Sélectionner les outils de dessin avec une seule touche"
-          }
-        }
-      }
-    },
-    "Letras como P e E ativam ferramentas no mural. Você também pode escolher pelo painel ou pelo menu Desenhar." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Buchstabentasten wie P und E aktivieren Werkzeuge auf der Pinnwand. Du kannst ein Werkzeug auch im Zeichenbereich oder im Menü „Zeichnen“ wählen."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Letter keys such as P and E activate tools on the board. You can also choose a tool from the drawing panel or the Draw menu."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Las teclas de letras como P y E activan herramientas en el tablero. También puedes elegir una herramienta en el panel de dibujo o en el menú Dibujar."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Les touches de lettres comme P et E activent des outils sur le tableau. Vous pouvez aussi choisir un outil dans le panneau de dessin ou le menu Dessiner."
-          }
-        }
-      }
-    },
-    "Escolha uma ferramenta abaixo." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Wähle unten ein Werkzeug."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Choose a tool below."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Elige una herramienta a continuación."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Choisissez un outil ci-dessous."
-          }
-        }
-      }
-    },
-    "Esquecer a posição do painel" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Panelposition vergessen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Forget Panel Position"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Olvidar la posición del panel"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Oublier la position du panneau"
-          }
-        }
-      }
-    },
-    "Centralizar o painel ao usar o atalho" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Panel bei Verwendung des Kurzbefehls zentrieren"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Center the panel when using the shortcut"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Centrar el panel al usar el atajo"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Centrer le panneau lors de l’utilisation du raccourci"
-          }
-        }
-      }
-    },
-    "Arraste pelo fundo para mover o painel. A posição lembrada tem prioridade. A opção de centralizar usa a tela do ponteiro." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Ziehe den Hintergrund, um das Panel zu verschieben. Eine gespeicherte Position hat Vorrang. Beim Zentrieren wird der Bildschirm mit dem Zeiger verwendet."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Drag the background to move the panel. A saved position takes priority. Centering uses the display where the pointer is."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Arrastra el fondo para mover el panel. La posición guardada tiene prioridad. Si está centrado, el panel aparece en la pantalla donde está el puntero."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Faites glisser l’arrière-plan pour déplacer le panneau. Une position mémorisée est prioritaire. Le centrage utilise l’écran où se trouve le pointeur."
-          }
-        }
-      }
-    },
-    "Há um anexo indisponível em “%@”. Verifique a nota e tente novamente." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Ein Anhang in „%@“ ist nicht verfügbar. Überprüfe die Notiz und versuche es erneut."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "An attachment in “%@” is unavailable. Check the note and try again."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Hay un archivo adjunto no disponible en «%@». Revisa la nota e inténtalo de nuevo."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Une pièce jointe de « %@ » est indisponible. Vérifiez la note et réessayez."
-          }
-        }
-      }
-    },
-    "Selecionar Notas e Pré-visualizar…" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Notizen auswählen und Vorschau anzeigen…"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Select and Preview Notes…"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Seleccionar y previsualizar notas…"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Sélectionner et prévisualiser les notes…"
-          }
-        }
-      }
-    },
-    "Exportar Seleção…" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Auswahl exportieren…"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Export Selection…"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Exportar selección…"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Exporter la sélection…"
-          }
-        }
-      }
-    },
-    "Exportar Nota como PDF…" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Notiz als PDF exportieren…"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Export Note as PDF…"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Exportar nota como PDF…"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Exporter la note au format PDF…"
-          }
-        }
-      }
-    },
-    "Reunir em um único documento" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "In einem Dokument zusammenfassen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Combine into one document"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Combinar en un solo documento"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Réunir dans un seul document"
-          }
-        }
-      }
-    },
-    "Exportar…" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Exportieren…"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Export…"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Exportar…"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Exporter…"
-          }
-        }
-      }
-    },
-    "Buscar notas" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Notizen suchen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Search notes"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Buscar notas"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Rechercher des notes"
-          }
-        }
-      }
-    },
-    "Selecionar tudo" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Alle auswählen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Select All"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Seleccionar todo"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Tout sélectionner"
-          }
-        }
-      }
-    },
-    "Limpar seleção" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Auswahl aufheben"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Clear Selection"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Borrar selección"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Effacer la sélection"
-          }
-        }
-      }
-    },
-    "Selecionadas: %lld de %lld" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Ausgewählt: %lld von %lld"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Selected: %lld of %lld"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Seleccionadas: %lld de %lld"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Sélection : %lld sur %lld"
-          }
-        }
-      }
-    },
-    "Anexo indisponível" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Anhang nicht verfügbar"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Attachment Unavailable"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Adjunto no disponible"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Pièce jointe indisponible"
-          }
-        }
-      }
-    },
-    "Prévia" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Vorschau"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Preview"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Vista previa"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Aperçu"
-          }
-        }
-      }
-    },
-    "Selecione as notas para exportar" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Notizen zum Exportieren auswählen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Select notes to export"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Selecciona las notas que quieres exportar"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Sélectionnez les notes à exporter"
-          }
-        }
-      }
-    },
-    "Nenhuma nota de texto neste mural" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Keine Textnotizen auf diesem Board"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "No Text Notes on This Board"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "No hay notas de texto en este tablero"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Aucune note de texte sur ce tableau"
-          }
-        }
-      }
-    },
-    "As imagens originais podem conter dados de localização." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Originalbilder können Standortdaten enthalten."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Original images may contain location data."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Las imágenes originales pueden incluir datos de ubicación."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Les images originales peuvent contenir des données de localisation."
-          }
-        }
-      }
-    },
-    "Contatos incluem só o nome. Lembretes incluem só o título e o estado de conclusão." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Kontakte enthalten nur den Namen. Erinnerungen enthalten nur den Titel und den Erledigungsstatus."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Contacts include only the name. Reminders include only the title and completion status."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Los contactos solo incluyen el nombre. Los recordatorios solo incluyen el título y el estado de finalización."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Seul le nom des contacts est inclus. Les rappels incluent uniquement le titre et l’état d’achèvement."
           }
         }
       }

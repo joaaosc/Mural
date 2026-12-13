@@ -18,7 +18,6 @@ Não mande o conteúdo dos seus murais se não quiser: ele não é necessário n
 
 - Mac com macOS 27 ou mais novo.
 - Disponível em português do Brasil, inglês, espanhol, alemão e francês.
-- iCloud, para sincronizar e compartilhar murais: uma conta do iCloud ligada no Mac, com o iCloud Drive.
 - Apple Music, para tocar músicas: uma assinatura do Apple Music.
 
 ## Perguntas frequentes
@@ -26,21 +25,18 @@ Não mande o conteúdo dos seus murais se não quiser: ele não é necessário n
 ### Onde ficam os meus murais?
 
 O original fica no seu Mac, na pasta do app (`~/Library/Containers/com.joaocosta.Mural`). Cada mural é um pacote com os cartões e as
-cópias dos arquivos que você colou. Os murais que você põe no iCloud ficam também na sua conta do iCloud.
+cópias dos arquivos que você colou.
 
-### Como funciona o iCloud?
+### Como levo um mural para outro Mac ou envio a alguém?
 
-Para iniciar a sincronização de um mural, use Compartilhar na barra da janela (ou Arquivo › Compartilhar…)
-e depois "Convidar pessoas…". O mural fica disponível nos seus outros Macs com a mesma Conta Apple. Quem recebe
-um convite pode ver o mural e acompanhar as mudanças. Use "Gerenciar pessoas…" para alterar quem tem acesso.
-"Tirar do iCloud…" encerra o compartilhamento e a sincronização pelo CloudKit. As cópias no iCloud Drive são
-controladas pelo ajuste abaixo.
+Use **Arquivo › Salvar uma Cópia…** para criar um arquivo `.mural`. Para enviar pelo menu do macOS, escolha
+**Enviar Cópia…** em **Compartilhar ou Exportar**, na barra da janela. Abra o arquivo no Buvard no Mac de destino
+para importá-lo. A cópia é independente. O Buvard não sincroniza alterações nem envia convites para
+acompanhar o original.
 
-### O que são as cópias no iCloud Drive?
-
-Com o ajuste "Guardar cópias no iCloud Drive" ligado (Buvard › Ajustes… › Geral), a pasta Buvard do seu iCloud Drive
-guarda uma cópia (`.mural`) de cada mural seu, mesmo sem compartilhamento. O ajuste vem ligado. Murais recebidos
-de outras pessoas não são copiados. Para apagar cópias existentes, desligue o ajuste e apague-as pelo Finder.
+Você pode salvar a cópia no iCloud Drive ou movê-la para lá pelo Finder. O Buvard não cria nem atualiza essas
+cópias automaticamente. Cópias de versões de teste anteriores continuam no iCloud Drive e podem ser gerenciadas
+pelo Finder.
 
 ### Por que a música não toca?
 

@@ -23,8 +23,8 @@ struct BoardWindowSessionFileReferenceTests {
         return session
     }
 
-    @Test("Arquivo presente continua; apagado vira não encontrado; sem mudança não grava de novo")
-    func refresh() async throws {
+    @Test("Sem marcador, preserva o caminho e o último estado sem gravar nova revisão")
+    func refreshSkipsUnbookmarkedPath() async throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent("MuralRefs-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: directory) }
@@ -32,21 +32,18 @@ struct BoardWindowSessionFileReferenceTests {
         try Data("oi".utf8).write(to: target)
         let session = try await makeSession(directory)
         let model = try #require(session.model)
-        // Sem marcador: a conferência cai no caminho guardado.
-        let info = FileReferenceInfo(displayName: "alvo.txt", byteCount: 2, typeIdentifier: "public.plain-text", path: target.path)
-        let id = try #require(model.addFileReferences([info]).first?.id)
-
-        await session.refreshFileReferences()
-        #expect(model.item(id: id)?.fileReference?.isMissing == false)
+        let present = FileReferenceInfo(
+            displayName: "alvo.txt", byteCount: 2, typeIdentifier: "public.plain-text", path: target.path, isMissing: true)
+        let removed = FileReferenceInfo(displayName: "antigo.txt", byteCount: 3, path: directory.appendingPathComponent("antigo.txt").path)
+        let added = model.addFileReferences([present, removed])
+        try #require(added.count == 2)
         let revision = model.boardRevision
 
         await session.refreshFileReferences()
-        #expect(model.boardRevision == revision)
 
-        try FileManager.default.removeItem(at: target)
-        await session.refreshFileReferences()
-        #expect(model.item(id: id)?.fileReference?.isMissing == true)
-        #expect(model.boardRevision > revision)
+        #expect(model.item(id: added[0].id)?.fileReference == present)
+        #expect(model.item(id: added[1].id)?.fileReference == removed)
+        #expect(model.boardRevision == revision)
     }
 
     /// Arquivo real em `URL.cachesDirectory` com marcador de verdade: o caminho guardado não é o que resolve.

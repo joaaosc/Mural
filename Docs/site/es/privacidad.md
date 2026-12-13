@@ -4,8 +4,6 @@ lang: es
 permalink: /es/privacidad/
 ---
 
-Vigente desde el 26 de noviembre de 2026.
-
 Esta política se aplica a la app Buvard para Mac y al Editor de Buvard, el editor de texto que viene incluido en ella.
 Los nombres de los menús que aparecen a continuación se muestran en español. João Pedro Costa es el responsable. Puedes escribirle a
 [joaopedrocosta1@acm.org](mailto:joaopedrocosta1@acm.org).
@@ -14,9 +12,9 @@ Los nombres de los menús que aparecen a continuación se muestran en español. 
 
 - **El desarrollador no recopila ningún dato tuyo.** Buvard no tiene servidor propio, cuenta, inicio de sesión,
   anuncios, telemetría ni servicios de análisis de terceros. El desarrollador no tiene acceso a tus tableros.
-- Tus tableros se quedan **en tu Mac** y, si usas iCloud, **en tu cuenta de iCloud**.
+- Tus tableros se quedan **en tu Mac**. Tú eliges dónde guardar o cómo enviar las copias que exportas.
 - Para algunas funciones, la app se comunica con **servicios de Apple** (Tiempo, Mapas, Apple Music, búsqueda de libros,
-  iCloud, App Store) y, cuando añades un enlace a un tablero, con **el sitio web del enlace y los destinos a los que
+  App Store) y, cuando añades un enlace a un tablero, con **el sitio web del enlace y los destinos a los que
   lleva**. A continuación se
   describe qué se envía en cada caso.
 
@@ -33,26 +31,16 @@ Los nombres de los menús que aparecen a continuación se muestran en español. 
 
   La app guarda en el disco las vistas previas de enlaces y las carátulas de álbumes. Las
   instantáneas de mapas y las previsiones meteorológicas se guardan en memoria, fuera del paquete del tablero.
-- **En tu iCloud (CloudKit)**
-
-  Cuando empiezas a compartir un tablero, se carga en la base de datos privada de tu cuenta
-  para que aparezca en tus otros Mac. Las personas que aceptan la invitación acceden a él mediante la base de datos
-  compartida.
-- **En tu iCloud Drive**
-
-  Con «Guardar copias en iCloud Drive» activado en Buvard › Ajustes… › General, la carpeta
-  Buvard contiene una copia `.mural` de cada uno de tus tableros, incluidos los que no compartiste. El ajuste está
-  activado por defecto y puedes desactivarlo. No se copian los tableros que recibiste de otras personas.
-- **Referencias a archivos o carpetas del Mac**
-
-  Solo se abren en el Mac original. El uso compartido de CloudKit puede
-  incluir la tarjeta, pero excluye la ruta y el permiso para acceder al archivo original.
+- **Copias exportadas**. Puedes guardar un archivo `.mural` donde elijas o enviarlo mediante el menú de compartir
+  de macOS. Si guardas la copia en iCloud Drive, Apple almacena el archivo en tu cuenta. Buvard no sube
+  tableros a CloudKit, no sincroniza los cambios entre ordenadores Mac ni guarda copias de forma automática en
+  iCloud Drive.
+- **Referencias a archivos o carpetas del Mac**. Solo se abren en el Mac original. La copia exportada omite la
+  ruta y el permiso de acceso al archivo original.
 - **Spotlight**
 
   Buvard permite buscar en Spotlight los nombres de tus tableros en este Mac. El índice excluye el
   contenido de las tarjetas y los tableros recibidos de otras personas.
-
-iCloud e iCloud Drive son servicios de Apple en tu cuenta. El desarrollador no tiene acceso a ellos.
 
 ## Servicios de Apple que usa la app
 
@@ -77,20 +65,6 @@ Estas solicitudes van directamente de tu Mac a Apple. El desarrollador no las re
 
   Cuando buscas un libro, el término que escribiste (hasta 120 caracteres) y el país de la región
   de tu Mac se envían a la búsqueda de Apple (`itunes.apple.com`), sin cookies ni datos de tu cuenta.
-- **iCloud y uso compartido (CloudKit)**
-
-  Las personas a las que invites, o quienes tengan el enlace si activas el
-  acceso mediante enlace, pueden ver el contenido del tablero y seguir sus cambios. Esto incluye notas, datos de
-  contactos y recordatorios añadidos al tablero, y direcciones de imágenes remotas. Las vistas previas de enlaces y
-  las carátulas de álbumes se quedan en el Mac. Las invitaciones nuevas permiten solo ver. Las invitaciones antiguas
-  pueden seguir mostrando permiso de edición en iCloud, aunque esta versión de Buvard abre todos los tableros recibidos
-  en modo de solo lectura.
-- **Ubicación en fotos y vídeos**
-
-  Antes de enviar fotos y vídeos mediante CloudKit, Buvard elimina la información de
-  ubicación que detecta en sus metadatos y conserva el original en tu Mac. Si la eliminación falla, la app muestra un
-  aviso y no sincroniza el archivo. La copia completa de iCloud Drive puede conservar la información de ubicación
-  original.
 - **Verificación de la compra (StoreKit)**
 
   Al abrirse, la app pregunta a la App Store si se compró esta copia. Un
@@ -99,6 +73,13 @@ Estas solicitudes van directamente de tu Mac a Apple. El desarrollador no las re
 
 Si activaste en Ajustes del Sistema el envío de análisis a desarrolladores, Apple puede mostrar al desarrollador
 informes de fallos y cifras de uso agregadas que no te identifican. Es una opción tuya y la gestiona Apple, no la app.
+
+## Exportación y envío de copias
+
+Un archivo `.mural` puede contener el texto de las tarjetas, notas, información de contactos y recordatorios,
+archivos adjuntos e imágenes de las vistas previas de enlaces. Al guardar una copia, puedes elegir si quieres
+incluir la ubicación de las fotos y los vídeos. Buvard prepara las copias que envías con el menú de compartir de
+macOS sin esos metadatos de ubicación y conserva el original en tu Mac.
 
 ## Sitios web de terceros y páginas abiertas en la app
 
@@ -119,8 +100,8 @@ informes de fallos y cifras de uso agregadas que no te identifican. Es una opci�
   mientras la página está abierta y no se guardan en tu Mac.
 - Lo que el sitio haga con estos datos depende de su propia política de privacidad.
 
-**Los tableros importados de un archivo o recibidos por invitación** no descargan de internet vistas previas,
-carátulas, previsiones meteorológicas ni mapas hasta que lo permitas para ese tablero.
+**Los tableros importados de un archivo** no descargan de internet vistas previas, carátulas, previsiones
+meteorológicas ni mapas hasta que lo permitas para ese tablero.
 
 ## Permisos que solicita la app
 
@@ -150,25 +131,11 @@ seguridad.
 ## Cómo eliminar tus datos
 
 - Para eliminar **un tablero**, elige Archivo › Eliminar tablero… o haz clic con el botón derecho en el tablero. Se envía a la Papelera de tu
-  Mac. Vacía la Papelera para eliminarlo definitivamente. Un tablero eliminado también se quita de iCloud (CloudKit). Si
-  «Guardar copias en iCloud Drive» está activado e iCloud Drive está disponible, su copia en la carpeta Buvard de
-  iCloud Drive también se mueve a la Papelera; si el ajuste está desactivado (o sin acceso a iCloud Drive), cualquier
-  copia anterior sigue allí —incluidos los metadatos originales de ubicación— y debes eliminarla desde el Finder.
-- **Dejar de compartir**
-
-  En el panel Compartir, usa «Gestionar personas…» para quitar a las personas invitadas o
-  desactivar el enlace público. «Quitar de iCloud…» detiene la sincronización y elimina el acceso de CloudKit al tablero
-  para todos. Conserva el original en este Mac y las copias que haya en iCloud Drive. Quien recibió el tablero puede
-  usar «Salir del tablero compartido…».
-- **Copias de iCloud Drive**
-
-  Desactiva «Guardar copias en iCloud Drive» en Buvard › Ajustes… › General y elimina la
-  carpeta Buvard de iCloud Drive con el Finder (desactivar el ajuste no elimina las copias que ya existen).
-- **Todo lo que la app guardó en iCloud**
-
-  En Ajustes del Sistema, selecciona tu nombre (Cuenta de Apple) › iCloud ›
-  Gestionar almacenamiento, elige Buvard y elimina sus datos. Los nombres pueden variar un poco según la versión de
-  macOS.
+  Mac. Vacía la Papelera para eliminarlo definitivamente.
+- **Copias exportadas**. Elimina con el Finder las copias guardadas en tu Mac o en iCloud Drive. Eliminar un
+  tablero de Buvard no elimina los archivos exportados, las copias enviadas ni las copias en iCloud Drive o los
+  datos en CloudKit de versiones de prueba anteriores. Las copias antiguas pueden contener metadatos de ubicación
+  de los archivos originales.
 - **Todo lo del Mac**
 
   Elimina la app y las carpetas `~/Library/Containers/com.joaocosta.Mural`,

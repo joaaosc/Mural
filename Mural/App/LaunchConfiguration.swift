@@ -230,35 +230,35 @@ enum LaunchConfiguration {
         return ITunesBookSearch()
     }
 
-    /// De onde vem o iCloud: nos testes de interface, o iCloud falso, em memória; com o entitlement de CloudKit, o de verdade; no
-    /// resto, nenhum. Sem o entitlement o app nem cria `CKContainer` (criá-lo encerra o app). O app aberto só para hospedar os
-    /// testes unitários (`XCTestConfigurationFilePath`) fica sem sincronização: com o entitlement, ele tocaria a conta iCloud real
-    /// de quem roda os testes. Os testes do controlador o criam por conta própria, com o iCloud falso. O perfil manual
-    /// (`-manualTesting`, também com `-performanceFixture`) fica sem: as medições não incluem o iCloud, e o mural de teste não vai para
-    /// a conta.
+    /// A distribuição mantém a biblioteca local mesmo se a assinatura ganhar acesso ao iCloud.
     static func cloudSync(
         arguments: [String] = ProcessInfo.processInfo.arguments,
         environment: [String: String] = ProcessInfo.processInfo.environment,
         hasCloudKitEntitlement: Bool = CloudAvailability.hasCloudKitEntitlement
     ) -> CloudSyncMode {
+        #if DEBUG
         if arguments.contains("-uiTesting") || arguments.contains("-uiTestingKeep") { return .inMemory }
         guard !arguments.contains("-manualTesting") else { return .off }
         guard environment["XCTestConfigurationFilePath"] == nil else { return .off }
         return hasCloudKitEntitlement ? .cloudKit : .off
+        #else
+        return .off
+        #endif
     }
 
-    /// Se o app guarda as cópias dos murais na pasta Buvard do iCloud Drive: só com o entitlement do iCloud Drive e fora dos testes de
-    /// interface, do perfil manual e de desempenho e do app que hospeda os testes unitários, que não devem tocar o iCloud Drive de
-    /// quem os roda. Os testes do controlador o criam por conta própria, com uma pasta temporária.
     static func mirrorsToICloudDrive(
         arguments: [String] = ProcessInfo.processInfo.arguments,
         environment: [String: String] = ProcessInfo.processInfo.environment,
         hasCloudDocumentsEntitlement: Bool = CloudAvailability.hasCloudDocumentsEntitlement
     ) -> Bool {
+        #if DEBUG
         let testArguments = ["-uiTesting", "-uiTestingKeep", "-manualTesting", "-performanceFixture"]
         guard !arguments.contains(where: testArguments.contains) else { return false }
         guard environment["XCTestConfigurationFilePath"] == nil else { return false }
         return hasCloudDocumentsEntitlement
+        #else
+        return false
+        #endif
     }
 
     /// Se o detalhe de um link carrega a página de verdade: nos testes de interface, não; ele mostra uma página

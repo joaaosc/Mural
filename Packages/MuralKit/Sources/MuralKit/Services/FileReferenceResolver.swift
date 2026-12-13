@@ -26,12 +26,38 @@ public enum FileReferenceResolver {
             refreshed.isMissing = false
             return .found(refreshed: refreshed, bookmarkIsStale: false)
         }
-        guard case (let url, let isStale)? = resolvedURL(bookmark) else { return .missing }
+        guard let (url, isStale) = try? resolvedURL(bookmark) else { return .missing }
         let accessing = url.startAccessingSecurityScopedResource()
         defer { if accessing { url.stopAccessingSecurityScopedResource() } }
         guard FileManager.default.fileExists(atPath: url.path) else { return .missing }
 
         let values = try? url.resourceValues(forKeys: [.isDirectoryKey, .fileSizeKey, .contentTypeKey])
+        return refreshed(info, at: url, isStale: isStale, values: values)
+    }
+
+    /// Na conferência automática, `nil` mantém o estado guardado quando o alvo não pôde ser verificado.
+    public static func resolveBookmarked(_ info: FileReferenceInfo) -> Resolution? {
+        guard let bookmark = info.bookmark else { return nil }
+        do {
+            let (url, isStale) = try resolvedURL(bookmark)
+            guard url.startAccessingSecurityScopedResource() else { return nil }
+            defer { url.stopAccessingSecurityScopedResource() }
+
+            let values = try url.resourceValues(forKeys: [.isDirectoryKey, .fileSizeKey, .contentTypeKey])
+            return refreshed(info, at: url, isStale: isStale, values: values)
+        } catch CocoaError.fileReadNoSuchFile, CocoaError.fileNoSuchFile {
+            return .missing
+        } catch CocoaError.fileReadCorruptFile {
+            // O macOS também devolve 259 após exclusão. Confira o próprio marcador, sem consultar o caminho.
+            return NSURL.resourceValues(forKeys: [.nameKey], fromBookmarkData: bookmark) == nil ? nil : .missing
+        } catch {
+            return nil
+        }
+    }
+
+    private static func refreshed(
+        _ info: FileReferenceInfo, at url: URL, isStale: Bool, values: URLResourceValues?
+    ) -> Resolution {
         var refreshed = info
         refreshed.displayName = FileManager.default.displayName(atPath: url.path)
         refreshed.isDirectory = values?.isDirectory == true
@@ -54,7 +80,7 @@ public enum FileReferenceResolver {
         to info: FileReferenceInfo, onRefresh: (FileReferenceInfo) -> Void = { _ in }, _ body: (URL) throws -> T
     ) rethrows -> T? {
         guard let bookmark = info.bookmark else { return nil }
-        guard case (let url, let isStale)? = resolvedURL(bookmark) else { return nil }
+        guard let (url, isStale) = try? resolvedURL(bookmark) else { return nil }
         let accessing = url.startAccessingSecurityScopedResource()
         defer { if accessing { url.stopAccessingSecurityScopedResource() } }
         guard FileManager.default.fileExists(atPath: url.path) else { return nil }
@@ -68,13 +94,10 @@ public enum FileReferenceResolver {
         return try body(url)
     }
 
-    /// O endereço do marcador e se ele está velho; `nil` quando o alvo sumiu ou o marcador é ilegível.
-    private static func resolvedURL(_ bookmark: Data) -> (URL, Bool)? {
+    private static func resolvedURL(_ bookmark: Data) throws -> (URL, Bool) {
         var isStale = false
-        guard
-            let url = try? URL(
-                resolvingBookmarkData: bookmark, options: resolutionOptions, relativeTo: nil, bookmarkDataIsStale: &isStale)
-        else { return nil }
+        let url = try URL(
+            resolvingBookmarkData: bookmark, options: resolutionOptions, relativeTo: nil, bookmarkDataIsStale: &isStale)
         return (url, isStale)
     }
 }

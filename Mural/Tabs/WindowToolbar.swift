@@ -208,12 +208,12 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation, NS
     }
 
     func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
-        Self.defaultIdentifiers
+        tabs.cloudSync()?.isEnabled == true ? Self.defaultIdentifiers : Self.defaultIdentifiers.filter { $0 != .iCloudShare }
     }
 
     func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
         var allowed: [NSToolbarItem.Identifier] = []
-        for identifier in Self.defaultIdentifiers + Self.optionalIdentifiers where !allowed.contains(identifier) {
+        for identifier in toolbarDefaultItemIdentifiers(toolbar) + Self.optionalIdentifiers where !allowed.contains(identifier) {
             allowed.append(identifier)
         }
         return allowed + [.flexibleSpace]

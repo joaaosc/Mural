@@ -4,8 +4,6 @@ lang: fr
 permalink: /fr/confidentialite/
 ---
 
-En vigueur depuis le 26 novembre 2026.
-
 Cette politique s’applique à Buvard pour Mac et à l’Éditeur Buvard, l’éditeur de texte fourni avec l’app.
 João Pedro Costa en est responsable. Vous pouvez lui écrire à [joaopedrocosta1@acm.org](mailto:joaopedrocosta1@acm.org).
 
@@ -13,9 +11,9 @@ João Pedro Costa en est responsable. Vous pouvez lui écrire à [joaopedrocosta
 
 - **Le développeur ne collecte aucune donnée vous concernant.** Buvard fonctionne sans serveur propre, compte
   Buvard, connexion, publicité, télémétrie ni service d’analyse tiers. Le développeur n’a pas accès à vos tableaux.
-- Vos tableaux restent **sur votre Mac** et, si vous utilisez iCloud, **dans votre compte iCloud**.
+- Vos tableaux restent **sur votre Mac**. Vous choisissez où enregistrer les copies exportées ou comment les envoyer.
 - Certaines fonctions communiquent avec des **services Apple** (Météo, Plans, Apple Music, recherche de livres,
-  iCloud, App Store). Lorsque vous ajoutez un lien à un tableau, Buvard peut aussi contacter **le site du lien
+  App Store). Lorsque vous ajoutez un lien à un tableau, Buvard peut aussi contacter **le site du lien
   et les destinations vers lesquelles il renvoie**. Les données transmises dans chaque cas sont décrites ci-dessous.
 
 ## Où vos données sont conservées
@@ -28,19 +26,14 @@ João Pedro Costa en est responsable. Vous pouvez lui écrire à [joaopedrocosta
   dossier depuis plus d’un jour.
 - **Conservation sur votre Mac**. Les fichiers d’aperçu de liens et les pochettes d’albums sont conservés sur
   disque. Les images de Plans et les prévisions météo restent en mémoire, en dehors du paquet du tableau.
-- **Dans votre compte iCloud (CloudKit)**. Quand vous commencez à partager un tableau, il est envoyé à la base
-  de données privée de votre compte pour apparaître sur vos autres Mac. Les personnes qui acceptent l’invitation
-  y accèdent via la base de données partagée.
-- **Dans iCloud Drive**. Lorsque « Conserver des copies dans iCloud Drive » est activé dans Buvard › Réglages… ›
-  Général, le dossier Buvard contient une copie `.mural` de chacun de vos tableaux, y compris ceux que vous ne
-  partagez pas. Le réglage est activé par défaut et peut être désactivé. Les tableaux reçus d’autres personnes
-  sont exclus de ces copies.
-- **Références aux fichiers et dossiers du Mac**. Elles s’ouvrent uniquement sur le Mac d’origine. Le partage via
-  CloudKit peut inclure la carte. Le chemin et l’autorisation d’accès au fichier d’origine restent sur le Mac.
+- **Copies exportées**. Vous pouvez enregistrer un fichier `.mural` à l’emplacement de votre choix ou l’envoyer
+  grâce au menu de partage de macOS. Si vous conservez la copie dans iCloud Drive, Apple stocke ce fichier dans
+  votre compte. Buvard n’envoie pas de tableaux dans CloudKit, ne synchronise pas les modifications entre Mac
+  et n’enregistre aucune copie automatiquement dans iCloud Drive.
+- **Références aux fichiers et dossiers du Mac**. Elles s’ouvrent uniquement sur le Mac d’origine. La copie
+  exportée ne contient ni le chemin ni l’autorisation d’accès au fichier d’origine.
 - **Spotlight**. Buvard rend les noms de vos tableaux accessibles à la recherche Spotlight sur ce Mac. L’index
   exclut le contenu des cartes et les tableaux reçus d’autres personnes.
-
-iCloud et iCloud Drive sont des services Apple associés à votre compte. Le développeur n’y a pas accès.
 
 ## Services Apple utilisés par l’app
 
@@ -60,16 +53,6 @@ par la [politique de confidentialité d’Apple](https://www.apple.com/fr/legal/
   de tableaux. L’Éditeur Buvard utilise le réseau uniquement pour les recherches dans le catalogue Apple Music.
 - **Recherche de livres**. Le terme que vous saisissez (jusqu’à 120 caractères) et le pays de la région définie
   sur votre Mac sont envoyés au service de recherche d’Apple (`itunes.apple.com`), sans cookies ni données de compte.
-- **iCloud et partage (CloudKit)**. Les personnes invitées et, si l’accès par lien est activé, les personnes qui
-  disposent du lien peuvent consulter le tableau et suivre les modifications. Cela inclut les notes, les
-  informations de contacts et de rappels ajoutées au tableau, ainsi que les adresses d’images distantes. Les
-  fichiers d’aperçu des liens et les pochettes restent sur le Mac. Les nouvelles invitations donnent un accès
-  en lecture seule. Des invitations anciennes peuvent encore afficher une autorisation de modification dans
-  iCloud, mais cette version de Buvard ouvre tous les tableaux reçus en lecture seule.
-- **Localisation des photos et vidéos**. Avant l’envoi par CloudKit, Buvard retire les données de localisation
-  qu’il détecte dans les métadonnées et conserve l’original sur votre Mac. Si le retrait échoue, l’app affiche
-  un avertissement et exclut le fichier de la synchronisation. La copie complète dans iCloud Drive peut
-  conserver les données de localisation d’origine.
 - **Vérification de l’achat (StoreKit)**. Au lancement, l’app demande à l’App Store si cette copie a été
   achetée. Un bouton dans les réglages relance la vérification en cas de problème. Votre mot de passe peut
   vous être demandé. Le résultat sert uniquement à afficher un avis. Vos tableaux restent accessibles.
@@ -77,6 +60,13 @@ par la [politique de confidentialité d’Apple](https://www.apple.com/fr/legal/
 Si vous avez activé le partage des données d’analyse avec les développeurs dans Réglages Système, Apple peut
 transmettre au développeur des rapports de plantage et des statistiques d’utilisation agrégées qui ne vous
 identifient pas. Ce choix vous appartient. Le partage est effectué par Apple.
+
+## Exportation et envoi de copies
+
+Un fichier `.mural` peut contenir le texte des cartes, des notes, des informations sur les contacts et les
+rappels, des pièces jointes et des images d’aperçu de liens. Lorsque vous enregistrez une copie, vous pouvez
+choisir d’inclure ou non la localisation des photos et des vidéos. Buvard prépare les copies envoyées via le menu
+de partage de macOS sans ces métadonnées de localisation et conserve l’original sur votre Mac.
 
 ## Sites tiers et pages ouvertes dans l’app
 
@@ -93,7 +83,7 @@ identifient pas. Ce choix vous appartient. Le partage est effectué par Apple.
   page est ouverte. Ils ne sont pas enregistrés sur votre Mac.
 - L’utilisation de ces données dépend de la politique de confidentialité du site.
 
-Les **tableaux importés depuis un fichier ou reçus sur invitation** ne récupèrent sur Internet ni aperçu,
+Les **tableaux importés depuis un fichier** ne récupèrent sur Internet ni aperçu,
 ni pochette, ni prévision météo, ni image de Plans tant que vous ne l’autorisez pas pour ce tableau.
 
 ## Autorisations demandées par l’app
@@ -121,21 +111,11 @@ dans Réglages Système › Confidentialité et sécurité.
 ## Comment supprimer vos données
 
 - **Un tableau**. Choisissez Fichier › Supprimer le tableau… ou faites un clic droit sur le tableau. Il est
-  placé dans la Corbeille du Mac. Videz-la pour le supprimer définitivement. Le tableau supprimé est aussi
-  retiré d’iCloud (CloudKit). Lorsque « Conserver des copies dans iCloud Drive » est activé et qu’iCloud Drive est
-  disponible, sa copie dans le dossier Buvard d’iCloud Drive est aussi placée dans la Corbeille ; si ce réglage est
-  désactivé (ou qu’iCloud Drive est indisponible), une copie déjà présente reste en place — y compris ses éventuelles
-  métadonnées de localisation d’origine — et doit être supprimée dans le Finder.
-- **Mettre fin au partage**. Dans le panneau Partager, utilisez « Gérer les personnes… » pour retirer des
-  personnes invitées ou désactiver le lien public. « Retirer d’iCloud… » arrête la synchronisation et retire
-  l’accès au tableau via CloudKit pour tout le monde. L’original reste sur ce Mac, et les copies déjà présentes
-  dans iCloud Drive sont conservées. Si vous avez reçu le tableau, utilisez « Quitter le tableau partagé… ».
-- **Les copies dans iCloud Drive**. Désactivez « Conserver des copies dans iCloud Drive » dans Buvard ›
-  Réglages… › Général, puis supprimez le dossier Buvard d’iCloud Drive dans le Finder. Désactiver le réglage
-  laisse les copies existantes en place.
-- **Toutes les données conservées par l’app dans iCloud**. Dans Réglages Système, choisissez votre nom (compte
-  Apple) › iCloud › Gérer le stockage, sélectionnez Buvard et supprimez ses données. Les intitulés peuvent
-  varier légèrement suivant la version de macOS.
+  placé dans la Corbeille du Mac. Videz-la pour le supprimer définitivement.
+- **Copies exportées**. Supprimez dans le Finder les copies enregistrées sur votre Mac ou dans iCloud Drive. La
+  suppression d’un tableau dans Buvard ne supprime ni les fichiers exportés, ni les copies envoyées, ni les
+  copies dans iCloud Drive ou les données dans CloudKit des anciennes versions de test. Les anciennes copies
+  peuvent contenir les métadonnées de localisation des fichiers d’origine.
 - **Toutes les données sur votre Mac**. Supprimez l’app et les dossiers
   `~/Library/Containers/com.joaocosta.Mural`, `~/Library/Containers/com.joaocosta.Mural.Editor` et
   `~/Library/Group Containers/33FPG9442W.com.joaocosta.Mural`. Ces dossiers restent sur le Mac si vous

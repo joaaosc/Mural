@@ -4,8 +4,6 @@ lang: en
 permalink: /en/privacy/
 ---
 
-Effective November 26, 2026.
-
 This policy covers the Buvard app for Mac and Buvard Editor, the text editor that ships inside it.
 Responsible: João Pedro Costa. Contact: [joaopedrocosta1@acm.org](mailto:joaopedrocosta1@acm.org).
 
@@ -14,8 +12,8 @@ Responsible: João Pedro Costa. Contact: [joaopedrocosta1@acm.org](mailto:joaope
 - **The developer collects no data about you.** Buvard has no server of its own, no account, no login, no ads, no
   telemetry and no third-party analytics. There is nowhere on the developer's side for your data to go, and the
   developer cannot see your boards.
-- Your boards stay **on your Mac** and, if you use iCloud, **in your iCloud account**.
-- Some features talk to **Apple services** (Weather, Maps, Apple Music, book search, iCloud, App Store) and, when you
+- Your boards stay **on your Mac**. You choose where to save or how to send the copies you export.
+- Some features talk to **Apple services** (Weather, Maps, Apple Music, book search, App Store) and, when you
   put a link on a board, to **the link’s website and the destinations it points to**. What is sent in each case is described below.
 
 ## Where your data is kept
@@ -27,17 +25,13 @@ Responsible: João Pedro Costa. Contact: [joaopedrocosta1@acm.org](mailto:joaope
   editor to a board; the app clears leftovers older than one day when it starts.
 - **Retention on your Mac**. The app keeps link preview and album artwork files on disk. Map snapshots and
   weather forecasts are kept in memory, outside the board package.
-- **In your iCloud (CloudKit)**. When you start sharing a board, it is uploaded to your account’s private
-  database so it appears on your other Macs. People who accept the invitation access it through the shared database.
-- **In your iCloud Drive**. With "Keep copies in iCloud Drive" turned on in Buvard › Settings… › General,
-  the Buvard folder holds a `.mural` copy of each of your boards, including boards you haven’t shared. The setting
-  is on by default and can be turned off. Copies exclude boards you received from other people.
-- **References to Mac files or folders** only open on the original Mac. CloudKit sharing may include the card,
-  but leaves out the path and permission to access the original file.
+- **Exported copies**. You can save a `.mural` file wherever you choose or send it using the macOS share menu. If
+  you keep the copy in iCloud Drive, Apple stores the file in your account. Buvard does not upload boards to
+  CloudKit, sync changes across Macs or save copies to iCloud Drive automatically.
+- **References to Mac files or folders** only open on the original Mac. The exported copy omits the path and
+  permission to access the original file.
 - **Spotlight**. Buvard makes the names of your boards available to Spotlight search on this Mac. The index
   excludes card content and boards you received from other people.
-
-iCloud and iCloud Drive are Apple services in your account; the developer has no access to them.
 
 ## Apple services the app uses
 
@@ -56,20 +50,18 @@ These requests go straight from your Mac to Apple. The developer does not receiv
   Buvard Editor uses the network only to search the Apple Music catalog.
 - **Book search**: when you search for a book, the term you typed (up to 120 characters) and the country of your
   Mac's region go to Apple's search (`itunes.apple.com`), with no cookies and no account data.
-- **iCloud and sharing (CloudKit)**. People you invite, or people with the link when link access is on, can
-  see the contents of the board and follow changes. This includes notes, contact and reminder details added to
-  the board, and remote image addresses. Link preview and album artwork files stay on the Mac. New invitations
-  grant view-only access. Older invitations may still show editing permission in iCloud, although this version of
-  Buvard opens all received boards in view-only mode.
-- **Location in photos and videos**. Before sending photos and videos through CloudKit, Buvard removes location
-  information it detects in their metadata, keeping the original on your Mac. If removal fails, the app shows
-  a warning and skips syncing the file. The full iCloud Drive copy may retain the original location information.
 - **Purchase check (StoreKit)**: at launch the app asks the App Store whether this copy was purchased; a button in
   Settings repeats the check when there is a problem, and it may ask for your password. The result is used only to
   show a notice: the app never blocks or hides your boards because of it.
 
 If you turned on sharing analytics with app developers in System Settings, Apple may show the developer crash reports
 and aggregated usage numbers that do not identify you. This is your choice and is done by Apple, not by the app.
+
+## Exporting and sending copies
+
+A `.mural` file may contain card text, notes, contact and reminder information, attachments, and link preview
+images. When saving a copy, you can choose whether to include the location of photos and videos. Buvard prepares
+copies sent through the macOS share menu without that location metadata and keeps the original on your Mac.
 
 ## Third-party websites: link previews and pages opened in the app
 
@@ -85,8 +77,8 @@ and aggregated usage numbers that do not identify you. This is your choice and i
   saved on your Mac.
 - What the website does with this data depends on its own privacy policy.
 
-**Boards received from elsewhere** (imported from a file or received by invitation) do not fetch
-previews, covers, weather or maps from the internet until you allow it for that board.
+**Boards imported from a file** do not fetch previews, covers, weather or maps from the internet until you
+allow it for that board.
 
 ## Permissions the app asks for
 
@@ -109,18 +101,11 @@ macOS asks only when you use the feature. You can change each one later in Syste
 
 ## How to delete your data
 
-- **One board**: File › Delete Board… (or right-click the board). It goes to your Mac's Trash; empty the Trash to
-  delete it for good. A deleted board is also removed from iCloud (CloudKit). If "Keep copies in iCloud Drive" is
-  turned on and iCloud Drive is available, its copy in the Buvard folder of iCloud Drive is moved to the Trash as well;
-  if the setting is turned off (or iCloud Drive is unavailable), any existing copy stays there — including any original
-  location metadata — and must be deleted in the Finder.
-- **Stop sharing**. In the Share panel, use "Manage People…" to remove invitees or turn off the public
-  link. "Remove from iCloud…" stops syncing and removes CloudKit access to the board for everyone, keeping the
-  original on this Mac and any copies in iCloud Drive. A recipient can use "Leave Shared Board…".
-- **iCloud Drive copies**: turn off "Keep copies in iCloud Drive" in Buvard › Settings… › General and delete the
-  Buvard folder in iCloud Drive with the Finder (turning the setting off does not delete existing copies).
-- **Everything the app stored in iCloud**: in System Settings, your name (Apple Account) › iCloud › Manage storage,
-  choose Buvard and delete its data. Names may vary slightly between macOS versions.
+- **One board**. Choose File › Delete Board… or right-click the board. It goes to your Mac’s Trash. Empty the Trash
+  to delete it for good.
+- **Exported copies**. Delete copies saved on your Mac or in iCloud Drive in Finder. Deleting a board in Buvard
+  does not delete exported files, copies you’ve sent, or iCloud Drive copies or CloudKit data from earlier test
+  builds. Older copies may contain location metadata from the original files.
 - **Everything on your Mac**: delete the app and the folders `~/Library/Containers/com.joaocosta.Mural`,
   `~/Library/Containers/com.joaocosta.Mural.Editor` and `~/Library/Group Containers/33FPG9442W.com.joaocosta.Mural`.
   Removing only the app does not delete these folders.

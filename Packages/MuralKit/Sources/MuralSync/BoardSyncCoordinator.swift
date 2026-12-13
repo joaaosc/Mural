@@ -194,6 +194,8 @@ public actor BoardSyncCoordinator {
     private(set) var failedInLastBatch = Set<BoardID>()
     /// A recusa do iCloud na última tentativa de envio de cada mural; some quando um envio dele passa sem recusa.
     private var sendIssues: [BoardID: SyncIssue] = [:]
+    /// Um lote aceito não resolve a falta de espaço de outro registro ainda pendente.
+    private var quotaRefusals: [BoardID: Set<CloudRecordID>] = [:]
     /// Os cartões cujo registro estourou o limite, com o valor (forma compartilhada) que estourou.
     private var oversizedCards: [BoardID: [UUID: BoardItem]] = [:]
     /// Os arquivos de mídia com localização que não sai, pelo nome, com o título do cartão para o aviso. Só em memória: ao reabrir,
@@ -587,6 +589,7 @@ public actor BoardSyncCoordinator {
         boards.formUnion(fullFetchBoards)
         boards.formUnion(awaitingFirstFetchBoards)
         boards.formUnion(sendIssues.keys)
+        boards.formUnion(quotaRefusals.keys)
         boards.formUnion(oversizedCards.keys)
         boards.formUnion(unsendableMedia.keys)
         boards.formUnion(unreadableRecords.keys)
@@ -684,6 +687,10 @@ public actor BoardSyncCoordinator {
         guard canSend(state, for: id), let snapshot = await host.localBoard(id) else { return [] }
         var pending = SyncCore.pendingChanges(
             state: state, local: snapshot.board, name: snapshot.name, itemsDirectory: snapshot.itemsDirectory)
+        if let refused = quotaRefusals[id] {
+            let remaining = refused.intersection(pending.map(\.recordID))
+            quotaRefusals[id] = remaining.isEmpty ? nil : remaining
+        }
         if var unsendable = unsendableMedia[id] {
             // O arquivo que nenhum cartão cita mais deixa de ser aviso.
             let cited = Set(snapshot.board.items.flatMap(\.assetFileNames))
@@ -759,13 +766,13 @@ public actor BoardSyncCoordinator {
         for failure in batch.failures {
             switch failure {
             case .permission: refusals.append(.readOnly)
-            case .quotaExceeded: refusals.append(.quotaExceeded)
+            case .quotaExceeded(let record): quotaRefusals[id, default: []].insert(record)
             case .other(_, let message): refusals.append(.other(message))
             // O cartão grande demais já é aviso por `oversizedCards`, que fica até o conteúdo mudar.
             case .conflict, .unknownItem, .tooLarge, .zoneMissing, .zoneErasedByUser: break
             }
         }
-        if let issue = refusals.first(where: { $0 == .readOnly }) ?? refusals.first(where: { $0 == .quotaExceeded }) ?? refusals.first {
+        if let issue = refusals.first(where: { $0 == .readOnly }) ?? refusals.first {
             sendIssues[id] = issue
         } else if !batch.saved.isEmpty || !batch.deleted.isEmpty {
             sendIssues[id] = nil
@@ -787,6 +794,7 @@ public actor BoardSyncCoordinator {
         awaitingFirstFetchBoards.remove(id)
         suspendedBoards.remove(id)
         sendIssues[id] = nil
+        quotaRefusals[id] = nil
         oversizedCards[id] = nil
         unsendableMedia[id] = nil
         unreadableRecords[id] = nil
@@ -796,6 +804,8 @@ public actor BoardSyncCoordinator {
         if newerAppBoards.contains(id) { return .needsNewerApp }
         if fullFetchBoards.contains(id) { return .localSaveFailed }
         if awaitingFirstFetchBoards.contains(id) { return .awaitingFirstFetch }
+        if sendIssues[id] == .readOnly { return .readOnly }
+        if quotaRefusals[id] != nil { return .quotaExceeded }
         if let issue = sendIssues[id] { return issue }
         if let itemID = oversizedCards[id]?.keys.min(by: { $0.uuidString < $1.uuidString }) { return .recordTooLarge(itemID) }
         if let title = unsendableMedia[id]?.min(by: { $0.key < $1.key })?.value {
