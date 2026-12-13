@@ -77,6 +77,19 @@ struct LibraryOrganizationStoreTests {
         #expect(try Data(contentsOf: url) == broken)
     }
 
+    @Test("Uma sessão já aberta preserva favoritos e pastas de uma versão futura")
+    func futureVersionAfterLoad() async throws {
+        let directory = try root()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = LibraryOrganizationStore(rootDirectory: directory)
+        _ = await store.load()
+        let url = directory.appendingPathComponent(LibraryOrganizationStore.fileName)
+        let future = Data(#"{"schemaVersion":99,"novidade":[1,2]}"#.utf8)
+        try future.write(to: url)
+        await #expect(throws: BoardLibraryError.futureSchema(99)) { try await store.save(sample()) }
+        #expect(try Data(contentsOf: url) == future)
+    }
+
     @Test("Versão futura: vazio, somente leitura, e save não altera o arquivo")
     func futureVersion() async throws {
         let directory = try root()

@@ -15,8 +15,6 @@ public actor LibraryOrganizationStore {
         fileURL = rootDirectory.appendingPathComponent(Self.fileName, isDirectory: false)
     }
 
-    private struct Header: Decodable { var schemaVersion: Int }
-
     /// Arquivo ausente vale como vazio. Ilegível: vazio, e o arquivo quebrado vai para `Organization.corrupt-<uuid>.json`
     /// ao lado, para diagnóstico (se não puder ser movido, vazio e somente leitura). Versão maior que a suportada, ou arquivo
     /// que existe mas não abre (permissão, disco, arquivo só na nuvem): vazio e somente leitura.
@@ -33,7 +31,7 @@ public actor LibraryOrganizationStore {
             return .empty
         }
         let decoder = JSONDecoder()
-        if let header = try? decoder.decode(Header.self, from: data) {
+        if let header = try? decoder.decode(SchemaHeader.self, from: data) {
             if header.schemaVersion > LibraryOrganization.currentSchemaVersion {
                 isReadOnly = true
                 return .empty
@@ -85,6 +83,15 @@ public actor LibraryOrganizationStore {
     /// modo somente leitura.
     public func save(_ organization: LibraryOrganization) throws {
         guard !isReadOnly else { return }
+        guard organization.schemaVersion <= LibraryOrganization.currentSchemaVersion else {
+            throw BoardLibraryError.futureSchema(organization.schemaVersion)
+        }
+        if FileManager.default.fileExists(atPath: fileURL.path) {
+            let header = try JSONDecoder().decode(SchemaHeader.self, from: Data(contentsOf: fileURL))
+            guard header.schemaVersion <= LibraryOrganization.currentSchemaVersion else {
+                throw BoardLibraryError.futureSchema(header.schemaVersion)
+            }
+        }
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         let data = try encoder.encode(organization)
