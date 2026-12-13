@@ -403,4 +403,93 @@ struct NoteMarkdownFileTests {
         #expect(folder.lastPathComponent == "-Notas")
         #expect(try Data(contentsOf: folder.appendingPathComponent("Café 2.md")) == Data("Um".utf8))
     }
+
+    @Test("a prévia e o documento reunido mantêm a ordem, o Markdown e os bytes originais da foto")
+    func combinedMarkdownOnDisk() async throws {
+        let directory = try makeDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let (model, note) = try makeFixture(in: directory, withPhoto: true)
+        let bytes = try #require(
+            Data(base64Encoded: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="))
+        try bytes.write(to: #require(model.noteImageURL(named: photo)))
+        let first = await NoteMarkdownFile.output(for: note, model: model, music: FakeMusic(arguments: []), includingImages: true)
+        var second = note
+        second.title = "Café e chá 🍵"
+        second.text = "Última linha\n\n![Segunda](\(photo))"
+        let last = await NoteMarkdownFile.output(for: second, model: model, music: FakeMusic(arguments: []), includingImages: true)
+        let merged = NoteMarkdownFile.combined([first, last])
+        #expect(merged.images.count == 1)
+        let folder = try NoteMarkdownFile.write(merged, name: "Seleção")
+        defer { try? FileManager.default.removeItem(at: folder.deletingLastPathComponent()) }
+        let saved = try String(contentsOf: folder.appendingPathComponent("Seleção.md"), encoding: .utf8)
+        #expect(saved == first.text + "\n---\n\n" + last.text)
+        #expect(saved.contains("Café e chá 🍵"))
+        #expect(saved.contains("Faixa Inventada — Artista"))
+        #expect(saved.components(separatedBy: "imagens/\(photo)").count == 3)
+        #expect(try Data(contentsOf: folder.appendingPathComponent("imagens/\(photo)")) == bytes)
+    }
+
+    @Test("uma referência interna sem conteúdo impede salvar tanto a nota quanto o lote")
+    func unresolvedCard() async throws {
+        let directory = try makeDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let (model, _) = try makeFixture(in: directory, withPhoto: false)
+        for text in [NoteImageMarkup.pendingLine(token: UUID()), NoteImageMarkup.cardLine(id: cardID, title: "Órfão")] {
+            let item = BoardItem(kind: .text, title: "Pendente", text: text)
+            let output = await NoteMarkdownFile.output(for: item, model: model, music: FakeMusic(arguments: []), includingImages: true)
+            #expect(output.hasUnresolvedAttachments)
+            #expect(throws: MarkdownAttachmentError.self) { try NoteMarkdownFile.write(output, name: item.title) }
+            #expect(throws: MarkdownAttachmentError.self) {
+                try NoteMarkdownFile.writeFolder([(item.title, output)], name: "Notas", in: directory)
+            }
+        }
+    }
+
+    @Test("o seletor vê o mural inteiro e o rascunho sem publicar nem alterar a seleção")
+    func exportSelectionIsIndependent() async throws {
+        let directory = try makeDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let (session, ids) = try await makeSessionWithTwoNotes(in: directory)
+        let model = try #require(session.model)
+        let folder = model.createFolder(named: "Pasta")
+        let nested = try #require(model.importText("Na pasta", as: .text, into: folder.id))
+        _ = try #require(model.importText("Post-it", as: .sticky))
+        let draft = model.createNote()
+        session.setNoteDraft(NoteDraft(title: "Novo", text: "Digitando"), for: draft.id)
+        session.select([ids[0]])
+        let choices = session.markdownCandidates
+        #expect(Set(choices.map(\.id)) == Set(ids + [nested.id, draft.id]))
+        #expect(choices.first { $0.id == draft.id }?.text == "Digitando")
+        #expect(session.noteExportTargetIDs == [ids[0]])
+        #expect(session.noteDrafts[draft.id]?.text == "Digitando")
+        await session.handleWindowWillClose()
+    }
+
+    @Test("a exportação respeita bloqueio, permissão e revogação de música por mural")
+    func exportRespectsConsent() async throws {
+        let directory = try makeDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let (session, _) = try await makeSessionWithTwoNotes(in: directory)
+        let model = try #require(session.model)
+        let consent = RemoteContentConsent(directory: directory)
+        session.exportConsent = consent
+        let fake = FakeMusic(arguments: [])
+        let address = "https://music.apple.com/br/song/faixa-inventada/2"
+        let item = BoardItem(kind: .text, title: "Ouvir", text: address)
+        #expect(RemoteContentConsent.containsWebContent(Board(items: [item])))
+        consent.block(session.boardID)
+        let blocked = await session.markdownOutput(for: item, model: model, music: fake)
+        #expect(blocked.text.contains(address))
+        #expect(fake.lookupCalls.isEmpty)
+        consent.allow(session.boardID)
+        let allowed = await session.markdownOutput(for: item, model: model, music: fake)
+        #expect(allowed.text.contains("Artista"))
+        #expect(allowed.text.contains(address))
+        #expect(fake.lookupCalls.count == 1)
+        consent.block(session.boardID)
+        let revoked = await session.markdownOutput(for: item, model: model, music: fake)
+        #expect(revoked == blocked)
+        #expect(fake.lookupCalls.count == 1)
+        await session.handleWindowWillClose()
+    }
 }

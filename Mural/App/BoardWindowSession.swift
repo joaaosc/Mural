@@ -183,6 +183,8 @@ final class BoardWindowSession {
     /// Frase de progresso da exportação ou do envio de imagem e de cópia ("Preparando imagem…"); `nil` sem nada em andamento.
     /// Mostrada numa faixa discreta no topo da janela; também bloqueia uma segunda exportação ou envio.
     var exportProgress: String?
+    var isMarkdownExportPresented = false
+    @ObservationIgnored weak var exportConsent: RemoteContentConsent?
     /// Andamento da importação de Fotos ou de Arquivos em curso ("Importando 3 de 10 fotos…"); `nil` sem nenhuma. A faixa do topo
     /// o mostra com Cancelar (`cancelImport`).
     private(set) var importProgress: String?

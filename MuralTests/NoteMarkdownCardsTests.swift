@@ -113,6 +113,68 @@ struct NoteMarkdownCardsTests {
         #expect(NoteMarkdownCards.line(for: .music(music), title: "Outro") == "> **Música** · Outro")
     }
 
+    @Test("Markdown de faixa inclui todos os campos musicais, data completa e URL segura sem rastreio")
+    func fullSongLine() throws {
+        let url = try #require(URL(string: "https://music.apple.com/br/album/disco/1?i=2&utm_source=x"))
+        let music = MusicSnapshot(
+            kind: .song, catalogID: "2", libraryID: "interno", url: url, title: "[A]", subtitle: "B & C",
+            albumTitle: "Disco | 1", artworkFile: "capa-local.jpg", releaseDate: "2026-07-09", duration: 3601)
+        let result = NoteMarkdownCards.line(for: .music(music), title: music.title)
+        #expect(
+            result
+                == "> **Música** · [\\[A\\]](https://music.apple.com/br/album/disco/1?i=2) — B \\& C · Disco \\| 1 · 2026-07-09 · 1:00:01")
+        #expect(parts(.music(music)).text.hasSuffix(" · 2026 · 1:00:01"))
+    }
+
+    @Test("playlist particular conserva curador e contagem disponíveis sem vazar identificador local")
+    func privatePlaylist() {
+        let music = MusicSnapshot(kind: .playlist, libraryID: "interno", title: "Seleção", subtitle: "Curador", trackCount: 2)
+        #expect(NoteMarkdownCards.line(for: .music(music), title: music.title) == "> **Playlist** · Seleção — Curador · 2 faixas")
+    }
+
+    @Test("lembrete no Markdown limita-se ao título e ao estado, inclusive em linha")
+    func minimalReminder() throws {
+        let date = Date(timeIntervalSince1970: 1_800_000_000)
+        let address = try #require(URL(string: "https://example.com/a(1)?utm_source=x"))
+        let reminder = ReminderSnapshot(
+            identifier: "interno", title: "# Rever", notes: "Páginas [1]\ne *2*", isCompleted: true, completionDate: date,
+            priority: 1, listTitle: "A|B", url: address, isMissing: true)
+        let result = NoteMarkdownCards.line(for: .reminder(reminder), title: reminder.title)
+        #expect(result == "- [x] \\# Rever")
+        let inline = NoteMarkdownCards.inlineText(for: .reminder(reminder), title: reminder.title)
+        #expect(inline == "☑ " + result.dropFirst("- [x] ".count))
+        #expect(parts(.reminder(reminder)).text == "\\# Rever — lista A\\|B")
+    }
+
+    @Test("URL de arquivo de lembrete não entra no Markdown")
+    func privateReminderURL() {
+        let reminder = ReminderSnapshot(identifier: "interno", title: "Tarefa", url: URL(filePath: "/pasta/privada"))
+        #expect(NoteMarkdownCards.inlineText(for: .reminder(reminder), title: reminder.title) == "☐ Tarefa")
+    }
+
+    @Test("descrição de link entra como texto, sem abrir imagem nem interpretar marcação")
+    func summaryAsPlainText() throws {
+        let url = try #require(URL(string: "https://example.com"))
+        let info = LinkInfo(
+            url: url, pageTitle: "Guia", siteName: "Exemplo", summary: "Veja [aqui]\n*hoje*",
+            remoteImageURL: url.appending(path: "preview.png"), iconFile: "ícone.png")
+        #expect(
+            NoteMarkdownCards.line(for: .link(info), title: "Guia")
+                == "> **Link** · [Guia](https://example.com) — Exemplo · Veja \\[aqui\\] \\*hoje\\*")
+        #expect(parts(.link(info)).text == "**Link** · [Guia](https://example.com) — Exemplo")
+    }
+
+    @Test("contato no Markdown usa só o nome, sem telefone, e-mail, organização ou rótulo")
+    func contactUntrustedAddresses() {
+        let contact = ContactSnapshot(
+            givenName: "Ana", organization: "Empresa", phones: [.init(label: "*Casa*", value: "555"), .init(value: "999")],
+            emails: [.init(label: "Pessoal", value: "ana@example.com?bcc=outro@example.com"), .init(value: "trabalho@example.com")])
+        let result = NoteMarkdownCards.line(for: .contact(contact), title: "Ana")
+        #expect(result == "> **Contato** · Ana")
+        #expect(NoteMarkdownCards.inlineText(for: .contact(contact), title: "Ana") == "**Contato** · Ana")
+        #expect(!parts(.contact(contact)).text.contains("mailto:"))
+    }
+
     @Test("detailLine segue igual depois de extrair o valor")
     func detailLineUnchanged() {
         #expect(MusicSnapshot(kind: .album, title: "A", trackCount: 1).detailLine == "Álbum · 1 faixa")
@@ -164,6 +226,42 @@ struct NoteMarkdownCardsTests {
         let fake = FakeMusic(arguments: [])
         let result = await NoteMarkdownCards.completedMusic(in: note(with: full), using: fake)
         #expect(result.isEmpty)
+        #expect(fake.lookupCalls.isEmpty)
+    }
+
+    @Test("o catálogo preenche só as lacunas do cartão")
+    func preservesStoredMetadata() async {
+        let poor = MusicSnapshot(
+            kind: .song, catalogID: "2", title: "Minha edição", subtitle: " ", albumTitle: "Ao vivo", releaseDate: "1990-12-01",
+            duration: 195)
+        let result = await NoteMarkdownCards.completedMusic(in: note(with: poor), using: FakeMusic(arguments: []))
+        #expect(result[poor]?.subtitle == "Artista")
+        #expect(result[poor]?.releaseDate == "1990-12-01")
+        #expect(result[poor]?.albumTitle == "Ao vivo")
+        #expect(result[poor]?.duration == 195)
+    }
+
+    @Test("bloquear a rede impede a primeira consulta ou interrompe o restante da sequência")
+    func consentIsCheckedForEveryLookup() async {
+        let fake = FakeMusic(arguments: [])
+        let item = BoardItem(kind: .text, title: "", text: "https://music.apple.com/br/song/2\n\nhttps://music.apple.com/br/song/3")
+        let denied = await NoteMarkdownCards.completedMusic(in: item, using: fake, isAllowed: { false })
+        #expect(denied.isEmpty)
+        #expect(fake.lookupCalls.isEmpty)
+        _ = await NoteMarkdownCards.completedMusic(in: item, using: fake, isAllowed: { fake.lookupCalls.isEmpty })
+        #expect(fake.lookupCalls.map(\.catalogID) == ["2"])
+        #expect(fake.requestAccessCount == 0)
+    }
+
+    @Test("cancelamento antes da primeira consulta não toca no catálogo")
+    func cancelledBeforeStart() async {
+        let fake = FakeMusic(arguments: [])
+        let item = note(with: MusicSnapshot(kind: .song, catalogID: "2", title: "Faixa"))
+        let task = Task { @MainActor in
+            await NoteMarkdownCards.completedMusic(in: item, using: fake)
+        }
+        task.cancel()
+        #expect(await task.value.isEmpty)
         #expect(fake.lookupCalls.isEmpty)
     }
 

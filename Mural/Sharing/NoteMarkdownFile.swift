@@ -39,29 +39,46 @@ enum NoteMarkdownFile {
     @MainActor
     static func output(
         for item: BoardItem, model: BoardModel, music: any MusicProviding, includingImages: Bool,
-        imagesFolderName: String = NoteMarkdownFile.imagesFolderName
+        imagesFolderName: String = NoteMarkdownFile.imagesFolderName, isAllowed: @escaping @MainActor () -> Bool = { true }
     ) async -> NoteMarkdownOutput {
         let folderName = BoardName.sanitized(imagesFolderName, fallback: NoteMarkdownFile.imagesFolderName)
-        let completed = await NoteMarkdownCards.completedMusic(in: item, using: music)
-        var embedded: Set<MusicSnapshot> = []
-        for attachment in item.embeddedCards {
-            if case .music(let snapshot)? = attachment.card { embedded.insert(snapshot) }
+        let completed = await NoteMarkdownCards.completedMusic(in: item, using: music, isAllowed: isAllowed)
+        func resolved(_ card: EmbeddedCard) -> EmbeddedCard {
+            guard case .music(let snapshot) = card, let full = completed[snapshot] else { return card }
+            return .music(full)
         }
+        let allowedImages = Set(item.assetFileNames)
+        var missingImage = false
         var images: [URL] = []
         let text = NoteMarkdownExport.markdown(
             for: item,
-            cardLine: { card, title in
-                guard case .music(let snapshot) = card else { return NoteMarkdownCards.line(for: card, title: title) }
-                if let full = completed[snapshot] { return NoteMarkdownCards.line(for: .music(full), title: title) }
-                // Endereço sozinho no parágrafo que o catálogo não respondeu: o parágrafo fica como está.
-                return embedded.contains(snapshot) ? NoteMarkdownCards.line(for: card, title: title) : nil
-            },
+            cardLine: { NoteMarkdownCards.line(for: resolved($0), title: $1) },
             imagePath: { name in
-                guard includingImages, let url = model.noteImageURL(named: name) else { return nil }
+                guard includingImages else { return nil }
+                guard allowedImages.contains(name), let url = model.noteImageURL(named: name) else {
+                    missingImage = true
+                    return nil
+                }
                 if !images.contains(url) { images.append(url) }
                 return "\(folderName)/\(name)"
-            })
-        return NoteMarkdownOutput(text: text, images: images, imagesFolderName: folderName)
+            },
+            musicLine: { snapshot in
+                guard let full = completed[snapshot] else { return nil }
+                return NoteMarkdownCards.line(for: .music(full), title: full.title)
+            },
+            inlineCardText: { NoteMarkdownCards.inlineText(for: resolved($0), title: $1) })
+        return NoteMarkdownOutput(
+            text: text, images: images, hasUnresolvedAttachments: missingImage || NoteMarkdownExport.hasUnresolvedAttachments(in: item),
+            imagesFolderName: folderName)
+    }
+
+    static func combined(_ outputs: [NoteMarkdownOutput]) -> NoteMarkdownOutput {
+        var seen: Set<URL> = []
+        return NoteMarkdownOutput(
+            text: outputs.map(\.text).joined(separator: "\n---\n\n"),
+            images: outputs.flatMap(\.images).filter { seen.insert($0).inserted },
+            hasUnresolvedAttachments: outputs.contains(where: \.hasUnresolvedAttachments),
+            imagesFolderName: outputs.first?.imagesFolderName ?? imagesFolderName)
     }
 
     /// Grava o resultado numa pasta nova da pasta temporária: `Nome.md`, ou, com imagens, a pasta `Nome/` com `Nome.md` e

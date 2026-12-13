@@ -92,6 +92,17 @@ extension BoardWindowSession {
 
     // MARK: Exportar nota
 
+    private func allowsMusicLookup() -> Bool {
+        !isClosed && exportConsent?.isBlocked(boardID) == false
+    }
+
+    func markdownOutput(for item: BoardItem, model: BoardModel, music: any MusicProviding, includingImages: Bool = true)
+        async -> NoteMarkdownOutput
+    {
+        await NoteMarkdownFile.output(
+            for: item, model: model, music: music, includingImages: includingImages, isAllowed: allowsMusicLookup)
+    }
+
     /// Cartão de texto, não vazio, que a exportação de nota aceita, sem outra exportação em curso.
     func canExportNote(_ itemID: UUID) -> Bool {
         // Nota nova em edição: vale o que está digitado no rascunho, não o item ainda vazio no mural.
@@ -114,22 +125,53 @@ extension BoardWindowSession {
         return targets.count == 1 ? targets.first : nil
     }
 
-    /// Exporta as notas como Markdown: uma segue o caminho de `exportNote`; duas ou mais viram uma pasta `<mural> – notas/` com um
-    /// `.md` por nota e uma `imagens/` só, e abre o painel de salvar.
+    var markdownCandidates: [BoardItem] {
+        guard let model else { return [] }
+        return model.board.items.filter { $0.kind == .text && canExportNote($0.id) }.compactMap { itemWithDraft($0.id) }
+            .sorted { ($0.position.y, $0.position.x, $0.id.uuidString) < ($1.position.y, $1.position.x, $1.id.uuidString) }
+    }
+
+    var markdownBatchName: String {
+        BoardName.sanitized(
+            String(
+                localized: "\(title) – notas",
+                comment: "Nome sugerido da pasta ao exportar várias notas de um mural em Markdown. O valor é o nome do mural"))
+    }
+
     func exportNotes(_ itemIDs: [UUID], music: any MusicProviding = MusicCenter.shared) {
-        if itemIDs.count == 1, let itemID = itemIDs.first { return exportNote(itemID, music: music) }
-        guard itemIDs.count > 1, itemIDs.allSatisfy(canExportNote), let model else { return }
+        guard !itemIDs.isEmpty, itemIDs.allSatisfy(canExportNote), let model else { return }
+        let items = itemIDs.compactMap(itemWithDraft)
+        guard items.count == itemIDs.count else { return }
+        saveMarkdown {
+            var files: [MarkdownFile] = []
+            for item in items {
+                let output = await self.markdownOutput(for: item, model: model, music: music)
+                files.append((Self.exportName(for: item), output))
+            }
+            return files
+        }
+    }
+
+    typealias MarkdownFile = (name: String, output: NoteMarkdownOutput)
+
+    func saveMarkdown(_ prepare: @escaping @MainActor () async -> [MarkdownFile]) {
+        guard canExportImage, let model else { return }
         exportProgress = String(localized: "Preparando Markdown…", comment: "Texto de progresso ao exportar notas em Markdown")
-        Task { @MainActor [weak self] in
-            guard let self else { return }
+        Task { @MainActor in
             defer { exportProgress = nil }
-            let items = itemIDs.compactMap(noteForExport)
-            let name = BoardName.sanitized(
-                String(
-                    localized: "\(title) – notas",
-                    comment: "Nome sugerido da pasta ao exportar várias notas de um mural em Markdown. O valor é o nome do mural"))
+            let files = await prepare()
+            guard !isClosed, let first = files.first else { return }
+            let name = files.count == 1 ? first.name : markdownBatchName
             do {
-                let folder = try await notesFolder(for: items, name: name, model: model, music: music)
+                let url: URL
+                let type: UTType
+                if files.count == 1 {
+                    url = try await Self.writeNote(first.output, name: name)
+                    type = first.output.images.isEmpty ? .markdown : .folder
+                } else {
+                    url = try await Self.writeNotes(files, name: name)
+                    type = .folder
+                }
                 let failure = SessionNotice(
                     title: String(
                         localized: "Notas não salvas", comment: "Título do alerta quando o painel de salvar notas termina com erro"),
@@ -137,8 +179,8 @@ extension BoardWindowSession {
                         localized: "Não foi possível salvar as notas.",
                         comment: "Mensagem do alerta quando o painel de salvar notas termina com erro"))
                 // A janela fechou durante o preparo, ou outro painel abriu: a pasta pronta não tem para quem ser mostrada.
-                if isClosed || !fileExport.present(folder, contentType: .folder, name: name, failure: failure) {
-                    await TemporaryExports.removeInBackground([folder.deletingLastPathComponent()])
+                if isClosed || !fileExport.present(url, contentType: type, name: name, failure: failure) {
+                    await TemporaryExports.removeInBackground([url.deletingLastPathComponent()])
                 }
             } catch {
                 model.lastError =
@@ -151,20 +193,8 @@ extension BoardWindowSession {
         }
     }
 
-    /// Monta a pasta das notas em `temp/MuralExport-<uuid>`, um `.md` por nota, na ordem de `items`.
-    func notesFolder(for items: [BoardItem], name: String, model: BoardModel, music: any MusicProviding) async throws -> URL {
-        let imagesFolderName = NoteMarkdownFile.imagesFolderName
-        var notes: [(name: String, output: NoteMarkdownOutput)] = []
-        for item in items {
-            let output = await NoteMarkdownFile.output(
-                for: item, model: model, music: music, includingImages: true, imagesFolderName: imagesFolderName)
-            notes.append((Self.exportName(for: item), output))
-        }
-        return try await Self.writeNotes(notes, name: name)
-    }
-
     @concurrent
-    private nonisolated static func writeNotes(_ notes: [(name: String, output: NoteMarkdownOutput)], name: String) async throws -> URL {
+    private nonisolated static func writeNotes(_ notes: [MarkdownFile], name: String) async throws -> URL {
         try Task.checkCancellation()
         return try NoteMarkdownFile.writeFolder(notes, name: name)
     }
@@ -216,11 +246,11 @@ extension BoardWindowSession {
     ) async throws -> (URL, UTType) {
         switch format {
         case .markdown:
-            let output = await NoteMarkdownFile.output(for: item, model: model, music: music, includingImages: true)
+            let output = await markdownOutput(for: item, model: model, music: music)
             let url = try await Self.writeNote(output, name: name)
             return (url, output.images.isEmpty ? .markdown : .folder)
         case .pdf:
-            let completed = await NoteMarkdownCards.completedMusic(in: item, using: music)
+            let completed = await NoteMarkdownCards.completedMusic(in: item, using: music, isAllowed: allowsMusicLookup)
             let container = FileManager.default.temporaryDirectory
                 .appendingPathComponent("MuralExport-\(UUID().uuidString)", isDirectory: true)
             try FileManager.default.createDirectory(at: container, withIntermediateDirectories: true)
@@ -243,7 +273,13 @@ extension BoardWindowSession {
             guard let self else { return }
             defer { exportProgress = nil }
             guard let item = noteForExport(itemID) else { return }
-            let output = await NoteMarkdownFile.output(for: item, model: model, music: music, includingImages: false)
+            let changeCount = NSPasteboard.general.changeCount
+            let output = await markdownOutput(for: item, model: model, music: music, includingImages: false)
+            guard !isClosed, changeCount == NSPasteboard.general.changeCount else { return }
+            guard !output.hasUnresolvedAttachments else {
+                model.lastError = MarkdownAttachmentError(name: Self.exportName(for: item)).errorDescription
+                return
+            }
             NSPasteboard.general.clearContents()
             NSPasteboard.general.setString(output.text, forType: .string)
         }
@@ -263,6 +299,7 @@ extension BoardWindowSession {
             item.title = draft.title
             item.text = draft.text
         }
+        if let caption = captionDrafts[itemID] { item.caption = caption }
         return item
     }
 

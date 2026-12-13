@@ -534,6 +534,7 @@ private struct LoadedRootView: View {
     }
 
     private func setupPreviewCoordinators() {
+        session.exportConsent = consent
         let files = linkPreviewFiles
         if linkPreviewCoordinator == nil {
             linkPreviewCoordinator = LinkPreviewCoordinator(
