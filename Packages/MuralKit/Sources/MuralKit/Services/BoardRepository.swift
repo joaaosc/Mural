@@ -1,5 +1,10 @@
 import Foundation
 
+/// A versão precisa ser legível mesmo quando o restante do documento já mudou de estrutura.
+struct SchemaHeader: Decodable {
+    let schemaVersion: Int
+}
+
 /// Repositório isolado por mural. Todas as operações passam pelo mesmo actor e
 /// nenhum caminho global ou "mural atual" participa da leitura ou gravação.
 ///
@@ -29,11 +34,38 @@ public actor BoardRepository {
             packageName ?? "\(id.rawValue.uuidString).mural", isDirectory: true)
     }
 
+    /// Uma sessão já aberta pode ter ficado para trás em relação aos arquivos no disco.
+    public static func checkCompatibility(at package: URL) throws {
+        let decoder = JSONDecoder()
+        func read(_ name: String) throws -> Data? {
+            do {
+                return try Data(contentsOf: package.appendingPathComponent(name))
+            } catch CocoaError.fileReadNoSuchFile {
+                return nil
+            }
+        }
+        if let data = try read("board.json") {
+            try Board.checkFormat(in: data)
+        }
+        if let data = try read("manifest.json"), let header = try? decoder.decode(SchemaHeader.self, from: data),
+            header.schemaVersion > BoardManifest.currentSchemaVersion
+        {
+            throw BoardRepositoryError.futureManifestSchema(header.schemaVersion)
+        }
+        if let data = try read("view-state.json") {
+            let header = try decoder.decode(SchemaHeader.self, from: data)
+            guard header.schemaVersion <= BoardWorkspaceState.currentSchemaVersion else {
+                throw BoardRepositoryError.futureWorkspaceSchema(header.schemaVersion)
+            }
+        }
+    }
+
     /// Materializes one coherent repository version without an actor suspension
     /// between reading JSON and copying its assets. Only the media and note attachments referenced by the
     /// board are copied: leftovers in `Items/` never reach (nor block) an export.
     func materializePackage(for id: BoardID, to destination: URL) throws {
         guard let loaded = try load(id) else { throw BoardRepositoryError.boardNotFound(id) }
+        _ = try loaded.editableSnapshot()
         let package = destination.standardizedFileURL
         guard !FileManager.default.fileExists(atPath: package.path) else {
             throw BoardRepositoryError.io("materialization destination exists")
@@ -128,17 +160,19 @@ public actor BoardRepository {
         }
 
         do {
-            let loaded = try decode(BoardWorkspaceState.self, from: Data(contentsOf: viewStateURL))
-            guard loaded.schemaVersion <= BoardWorkspaceState.currentSchemaVersion else {
+            let data = try Data(contentsOf: viewStateURL)
+            let header = try decode(SchemaHeader.self, from: data)
+            guard header.schemaVersion <= BoardWorkspaceState.currentSchemaVersion else {
                 return BoardRepositoryLoadResult(
                     snapshot: BoardRepositorySnapshot(
                         manifest: manifest,
                         board: board,
                         workspace: BoardWorkspaceState(contentRevision: manifest.contentRevision)
                     ),
-                    workspaceStatus: .futureSchema(version: loaded.schemaVersion)
+                    workspaceStatus: .futureSchema(version: header.schemaVersion)
                 )
             }
+            let loaded = try decode(BoardWorkspaceState.self, from: data)
             var validation = loaded.canonicalized(for: board)
             if validation.state.contentRevision != manifest.contentRevision {
                 var state = validation.state
@@ -229,6 +263,9 @@ public actor BoardRepository {
         let package = packageURL(for: id)
         let existingManifest = try existingManifest(at: package)
 
+        guard snapshot.board.formatVersion <= Board.currentFormatVersion else {
+            throw BoardRepositoryError.futureBoardFormat(snapshot.board.formatVersion)
+        }
         var manifest = snapshot.manifest
         guard manifest.schemaVersion <= BoardManifest.currentSchemaVersion else {
             throw BoardRepositoryError.futureManifestSchema(manifest.schemaVersion)
@@ -360,6 +397,7 @@ public actor BoardRepository {
                 at: package.appendingPathComponent("Items", isDirectory: true),
                 withIntermediateDirectories: true)
             try await inject(.beforeSwap)
+            try Self.checkCompatibility(at: package)
             for write in dataWrites {
                 try transaction.replace(write.url, with: write.data)
             }
@@ -456,6 +494,7 @@ public actor BoardRepository {
 
             try await inject(.beforeSwap)
             if fileManager.fileExists(atPath: package.path) {
+                try Self.checkCompatibility(at: package)
                 try fileManager.moveItem(at: package, to: backup)
                 movedToBackup = true
             }

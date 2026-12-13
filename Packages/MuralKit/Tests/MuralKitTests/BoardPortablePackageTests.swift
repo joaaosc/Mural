@@ -184,12 +184,16 @@ struct BoardPortablePackageTests {
         await assertError(service, package, .futureBoardSchema(Board.currentFormatVersion + 1))
     }
 
-    @Test("Schema futuro do workspace é erro na validação e fallback no import")
-    func futureWorkspaceSchemaIsRejectedByValidation() async throws {
+    @Test("Schema futuro do workspace é erro na validação e fallback no import", arguments: [false, true])
+    func futureWorkspaceSchemaIsRejectedByValidation(unknownLayout: Bool) async throws {
         let root = try root()
         defer { try? FileManager.default.removeItem(at: root) }
         let package = try package(
             at: root, board: Board(), workspace: BoardWorkspaceState(schemaVersion: BoardWorkspaceState.currentSchemaVersion + 1))
+        if unknownLayout {
+            let version = BoardWorkspaceState.currentSchemaVersion + 1
+            try Data("{\"schemaVersion\":\(version),\"canvas\":false}".utf8).write(to: package.appendingPathComponent("view-state.json"))
+        }
         let service = BoardPortablePackageService(availableCapacity: { _ in nil })
         await assertError(service, package, .futureWorkspaceSchema(BoardWorkspaceState.currentSchemaVersion + 1))
         let library = BoardLibrary(rootDirectory: root, packageAvailableCapacity: { _ in nil })

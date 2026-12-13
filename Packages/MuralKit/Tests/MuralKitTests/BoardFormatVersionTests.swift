@@ -302,8 +302,9 @@ struct BoardFormatVersionTests {
         let repository = BoardRepository(rootDirectory: root)
         let id = BoardID()
         var board = Board(items: items)
-        board.formatVersion = version
         try await repository.save(id: id, board: board, workspace: .default, manifest: BoardManifest(id: id, contentRevision: 1))
+        board.formatVersion = version
+        try JSONEncoder().encode(board).write(to: await repository.packageURL(for: id).appendingPathComponent("board.json"))
         return (repository, id, await repository.packageURL(for: id))
     }
 
@@ -321,6 +322,51 @@ struct BoardFormatVersionTests {
         #expect(try contents(of: package) == before)
     }
 
+    @Test("Uma revisão maior não substitui um arquivo futuro, mesmo com estrutura desconhecida")
+    func staleWriterCannotReplaceFutureFiles() async throws {
+        let root = try temporaryRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let (repository, id, package) = try await repositoryHolding(version: 1, in: root)
+        var snapshot = try #require(await repository.load(id)).snapshot
+        snapshot.manifest.contentRevision += 1
+        let workspace = package.appendingPathComponent("view-state.json")
+        let version = BoardWorkspaceState.currentSchemaVersion + 1
+        try Data("{\"schemaVersion\":\(version),\"canvas\":false}".utf8).write(to: workspace)
+        let original = try contents(of: package)
+        #expect(try await repository.load(id)?.workspaceStatus == .futureSchema(version: version))
+        await #expect(throws: BoardRepositoryError.futureWorkspaceSchema(version)) { try await repository.save(snapshot) }
+        #expect(try contents(of: package) == original)
+
+        let future = Board.currentFormatVersion + 1
+        try Data("{\"formatVersion\":\(future),\"items\":false}".utf8).write(to: package.appendingPathComponent("board.json"))
+        let before = try contents(of: package)
+        await #expect(throws: BoardRepositoryError.futureBoardFormat(future)) { try await repository.save(snapshot) }
+        #expect(try contents(of: package) == before)
+    }
+
+    @Test("Um formato futuro não pode ser publicado nem sobrepor o legado")
+    func futureWriteAndLegacyMigrationAreRefused() async throws {
+        let root = try temporaryRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let repository = BoardRepository(rootDirectory: root)
+        let id = BoardID()
+        var board = Board()
+        let future = Board.currentFormatVersion + 1
+        board.formatVersion = future
+        let error = BoardRepositoryError.futureBoardFormat(future)
+        await #expect(throws: error) { try await repository.save(id: id, board: board, workspace: .default) }
+        #expect(try contents(of: root).isEmpty)
+
+        let store = BoardStore(directory: root)
+        let data = try JSONEncoder().encode(board)
+        try data.write(to: store.fileURL)
+        let library = BoardLibrary(rootDirectory: root)
+        await #expect(throws: error) { try await library.bootstrap() }
+        #expect(throws: error) { try store.save(Board()) }
+        #expect(try Data(contentsOf: store.fileURL) == data)
+        #expect(try await library.lifecycleState()?.lifecycle == .intact)
+    }
+
     @Test("A exportação também recusa o mural de uma versão mais nova")
     func exportRefusesFutureBoard() async throws {
         let root = try temporaryRoot()
@@ -332,8 +378,7 @@ struct BoardFormatVersionTests {
         let future = Board.currentFormatVersion + 1
         var board = Board(items: items)
         board.formatVersion = future
-        try await repository.save(
-            id: id, board: board, workspace: .default, manifest: BoardManifest(id: id, name: "Do futuro", contentRevision: 1))
+        try JSONEncoder().encode(board).write(to: await repository.packageURL(for: id).appendingPathComponent("board.json"))
         let before = try contents(of: await repository.packageURL(for: id))
 
         await #expect(throws: BoardRepositoryError.futureBoardFormat(future)) { try await library.exportPackage(route) }

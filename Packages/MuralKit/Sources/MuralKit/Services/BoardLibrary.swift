@@ -90,10 +90,10 @@ public actor BoardLibrary {
             if FileManager.default.fileExists(atPath: existingDraftURL.path) {
                 try validateCompletePackage(existingDraftURL)
             }
-            if let existingDraft = try await draftRepository.load(state.stableWelcomeID) {
+            if try await draftRepository.load(state.stableWelcomeID) != nil {
                 // Recupera publicação completa que sobreviveu a uma queda antes
                 // do marcador de lifecycle.
-                _ = existingDraft
+                try await backUpLegacyDraftIfNeeded(state.stableWelcomeID)
                 state.lifecycle = .draft
                 try saveState(state)
                 return state
@@ -102,9 +102,12 @@ public actor BoardLibrary {
             let legacyItems = rootDirectory.appendingPathComponent("Items", isDirectory: true)
             do {
                 board = try BoardStore(directory: rootDirectory).load() ?? initialBoard()
+            } catch let error as BoardRepositoryError {
+                throw error
             } catch {
                 throw BoardLibraryError.io("legado ilegível: \(error)")
             }
+            guard board.unreadableDiagramCount == 0 else { throw BoardLibraryError.migrationRequiredButUnavailable }
             let manifest = BoardManifest(
                 id: state.stableWelcomeID,
                 name: String(
@@ -122,6 +125,7 @@ public actor BoardLibrary {
                 try await draftRepository.save(snapshot)
             }
             try await inject(.afterDraftPublish)
+            try await backUpLegacyDraftIfNeeded(state.stableWelcomeID)
             state.lifecycle = .draft
             try saveState(state)
         case .draft:
@@ -158,6 +162,24 @@ public actor BoardLibrary {
             break
         }
         return state
+    }
+
+    /// Os originais com datas ISO ficam intactos. Antes de liberar a edição, guarda também uma cópia importável.
+    private func backUpLegacyDraftIfNeeded(_ id: BoardID) async throws {
+        let manager = FileManager.default
+        guard manager.fileExists(atPath: BoardStore(directory: rootDirectory).fileURL.path) else { return }
+        let backups = rootDirectory.appendingPathComponent("Backups", isDirectory: true)
+        try manager.createDirectory(at: backups, withIntermediateDirectories: true)
+        let name = "Legacy-\(id.rawValue.uuidString).mural"
+        let destination = backups.appendingPathComponent(name, isDirectory: true)
+        if manager.fileExists(atPath: destination.path) {
+            // Uma interrupção pode deixar a cópia pronta antes de gravar o estado da biblioteca.
+            try await portablePackageService.validate(destination)
+            let manifest = try decodeManifest(from: destination.appendingPathComponent("manifest.json"))
+            guard manifest.id == id else { throw BoardLibraryError.invalidPackage(destination) }
+        } else {
+            _ = try await assemblePackage(from: (draftRepository, id), in: backups, named: name)
+        }
     }
 
     public func lifecycleState() throws -> LibraryState? {
@@ -310,13 +332,13 @@ public actor BoardLibrary {
                 throw BoardLibraryError.unavailableRoute(route)
             }
             try validateCompletePackage(await draftRepository.packageURL(for: id))
-            guard let snapshot = try await draftRepository.load(id)?.snapshot,
+            guard let snapshot = try await draftRepository.load(id)?.editableSnapshot(),
                 snapshot.manifest.id == id
             else { throw BoardLibraryError.unavailableRoute(route) }
             return snapshot
         case .saved(let id):
             try validateCompletePackage(await savedRepository.packageURL(for: id))
-            guard let snapshot = try await savedRepository.load(id)?.snapshot,
+            guard let snapshot = try await savedRepository.load(id)?.editableSnapshot(),
                 snapshot.manifest.id == id
             else { throw BoardLibraryError.unavailableRoute(route) }
             return snapshot
@@ -365,7 +387,7 @@ public actor BoardLibrary {
         defer { isChangingWelcomeDraft = false }
         var state = try await bootstrap()
         guard state.lifecycle == .draft,
-            let draft = try await draftRepository.load(state.stableWelcomeID)?.snapshot
+            let draft = try await draftRepository.load(state.stableWelcomeID)?.editableSnapshot()
         else { throw BoardLibraryError.unavailableRoute(.welcomeDraft(state.stableWelcomeID)) }
 
         let promotedID = state.promotedBoardID ?? BoardID()
@@ -679,6 +701,9 @@ public actor BoardLibrary {
     }
 
     private func saveState(_ state: LibraryState) throws {
+        if let existing = try loadState(), existing.schemaVersion > LibraryState.currentSchemaVersion {
+            throw BoardLibraryError.futureSchema(existing.schemaVersion)
+        }
         do {
             let encoder = JSONEncoder()
             encoder.outputFormatting = [.prettyPrinted, .sortedKeys]

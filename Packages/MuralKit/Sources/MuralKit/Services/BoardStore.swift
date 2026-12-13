@@ -23,6 +23,7 @@ public struct BoardStore: Sendable {
     public func load() throws -> Board? {
         guard FileManager.default.fileExists(atPath: fileURL.path) else { return nil }
         let data = try Data(contentsOf: fileURL)
+        if let future = Board.futureFormatVersion(in: data) { throw BoardRepositoryError.futureBoardFormat(future) }
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
         do {
@@ -43,6 +44,14 @@ public struct BoardStore: Sendable {
     }
 
     public func save(_ board: Board) throws {
+        guard board.formatVersion <= Board.currentFormatVersion else {
+            throw BoardRepositoryError.futureBoardFormat(board.formatVersion)
+        }
+        do {
+            try Board.checkFormat(in: Data(contentsOf: fileURL))
+        } catch CocoaError.fileReadNoSuchFile {
+            // Primeira gravação.
+        }
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601

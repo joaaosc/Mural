@@ -189,11 +189,18 @@ public struct Board: Codable, Equatable, Sendable {
     /// primeiro e, com resposta, recusa o mural sem tentar o resto. Se a versão não puder ser lida, devolve `nil` e a
     /// decodificação completa que vem a seguir é quem reporta o arquivo ilegível.
     static func futureFormatVersion(in data: Data) -> Int? {
+        guard let version = try? formatVersion(in: data), version > currentFormatVersion else { return nil }
+        return version
+    }
+
+    private static func formatVersion(in data: Data) throws -> Int {
         struct Probe: Decodable { let formatVersion: Int }
-        guard let probe = try? JSONDecoder().decode(Probe.self, from: data), probe.formatVersion > currentFormatVersion else {
-            return nil
-        }
-        return probe.formatVersion
+        return try JSONDecoder().decode(Probe.self, from: data).formatVersion
+    }
+
+    static func checkFormat(in data: Data) throws {
+        let version = try formatVersion(in: data)
+        guard version <= currentFormatVersion else { throw BoardRepositoryError.futureBoardFormat(version) }
     }
 
     /// Cartão de contato avulso, ou contato embutido numa nota.

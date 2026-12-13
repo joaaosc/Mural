@@ -5,6 +5,13 @@ public struct BoardRepositoryLoadResult: Equatable, Sendable {
     public let workspaceStatus: BoardWorkspaceLoadStatus
     public let workspaceIssues: [WorkspaceValidationIssue]
 
+    func editableSnapshot() throws -> BoardRepositorySnapshot {
+        if case .futureSchema(let version) = workspaceStatus {
+            throw BoardRepositoryError.futureWorkspaceSchema(version)
+        }
+        return snapshot
+    }
+
     public init(
         snapshot: BoardRepositorySnapshot,
         workspaceStatus: BoardWorkspaceLoadStatus,

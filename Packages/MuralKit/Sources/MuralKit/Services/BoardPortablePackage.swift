@@ -239,6 +239,18 @@ public actor BoardPortablePackageService {
         }
         try ensureRegularFile(workspaceURL)
         let rawWorkspaceData = try boundedData(at: workspaceURL, limit: limits.boardBytes)
+        if let header = try? decode(SchemaHeader.self, from: rawWorkspaceData),
+            header.schemaVersion > BoardWorkspaceState.currentSchemaVersion
+        {
+            if !allowFutureWorkspace {
+                throw BoardPortablePackageError.futureWorkspaceSchema(header.schemaVersion)
+            }
+            let state = BoardWorkspaceState(contentRevision: manifest.contentRevision).canonicalized(for: board)
+            return BoardPortablePackageReadResult(
+                snapshot: BoardRepositorySnapshot(manifest: manifest, board: board, workspace: state.state),
+                workspaceStatus: .futureSchema(version: header.schemaVersion), workspaceIssues: state.issues,
+                workspaceDiagnostic: rawWorkspaceData, previewNames: previewNames)
+        }
         let workspace: BoardWorkspaceState
         do {
             workspace = try decode(BoardWorkspaceState.self, from: rawWorkspaceData)
@@ -247,16 +259,6 @@ public actor BoardPortablePackageService {
             return BoardPortablePackageReadResult(
                 snapshot: BoardRepositorySnapshot(manifest: manifest, board: board, workspace: state.state),
                 workspaceStatus: .quarantined(filename: workspaceURL.lastPathComponent), workspaceIssues: state.issues,
-                workspaceDiagnostic: rawWorkspaceData, previewNames: previewNames)
-        }
-        guard workspace.schemaVersion <= BoardWorkspaceState.currentSchemaVersion else {
-            if !allowFutureWorkspace {
-                throw BoardPortablePackageError.futureWorkspaceSchema(workspace.schemaVersion)
-            }
-            let state = BoardWorkspaceState(contentRevision: manifest.contentRevision).canonicalized(for: board)
-            return BoardPortablePackageReadResult(
-                snapshot: BoardRepositorySnapshot(manifest: manifest, board: board, workspace: state.state),
-                workspaceStatus: .futureSchema(version: workspace.schemaVersion), workspaceIssues: state.issues,
                 workspaceDiagnostic: rawWorkspaceData, previewNames: previewNames)
         }
         var canonical = workspace.canonicalized(for: board)

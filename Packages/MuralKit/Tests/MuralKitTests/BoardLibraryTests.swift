@@ -228,6 +228,47 @@ struct BoardLibraryTests {
                 atPath: (await library.draftsDirectory).appendingPathComponent("Welcome.mural/Items/asset.bin").path))
     }
 
+    @Test("Migração interrompida retoma com uma única cópia importável, incluindo a mídia")
+    func legacyBackupSurvivesRetry() async throws {
+        let directory = try root()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = BoardStore(directory: directory)
+        let board = Board(items: [BoardItem(kind: .image, title: "Foto", fileName: "foto.png")])
+        try store.save(board)
+        let original = try Data(contentsOf: store.fileURL)
+        let media = Data([1, 2, 3])
+        try FileManager.default.createDirectory(at: store.itemsDirectory, withIntermediateDirectories: true)
+        let image = store.itemsDirectory.appendingPathComponent("foto.png")
+        try media.write(to: image)
+
+        let backups = directory.appendingPathComponent("Backups", isDirectory: true)
+        try Data([0]).write(to: backups)
+        let first = BoardLibrary(rootDirectory: directory)
+        await #expect(throws: (any Error).self) { try await first.bootstrap() }
+        #expect(try await first.lifecycleState()?.lifecycle == .intact)
+        #expect(try Data(contentsOf: store.fileURL) == original)
+        #expect(try Data(contentsOf: image) == media)
+
+        try FileManager.default.removeItem(at: backups)
+        let library = BoardLibrary(rootDirectory: directory)
+        let state = try await library.bootstrap()
+        #expect(state.lifecycle == .draft)
+        _ = try await library.bootstrap()
+        let names = try FileManager.default.contentsOfDirectory(atPath: backups.path)
+        #expect(names == ["Legacy-\(state.stableWelcomeID.rawValue.uuidString).mural"])
+        let backup = backups.appendingPathComponent(try #require(names.first))
+        let before = try contents(of: backup)
+        try await library.discardWelcomeDraft()
+        let route = try await library.importPackage(from: backup)
+        let restored = try #require(await library.open(route))
+        #expect(restored.board == (try store.load()))
+        let repository = try await library.repository(for: route)
+        let package = await repository.packageURL(for: restored.manifest.id)
+        #expect(try Data(contentsOf: package.appendingPathComponent("Items/foto.png")) == media)
+        #expect(try contents(of: backup) == before)
+        #expect(try Data(contentsOf: store.fileURL) == original)
+    }
+
     @Test("Falha de migração depois da publicação é recuperável e idempotente")
     func migrationFailureRecoversDraft() async throws {
         let directory = try root()
