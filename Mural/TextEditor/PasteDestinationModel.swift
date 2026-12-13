@@ -3,12 +3,10 @@ import MuralEditorKit
 import MuralKit
 import Observation
 
-/// O estado da janela "Colar no mural": os murais da galeria, qual está escolhido, os jeitos de colar o texto do editor (com o
-/// sugerido marcado e os que não valem desligados) e o resultado do colar.
+/// O estado da janela "Colar no mural": o destino, o título opcional da nota e o resultado da entrega.
 ///
 /// Sem SwiftUI, para ser testado sem desenhar nada. A lista de murais é da biblioteca; as capas, de `BoardCoverService`; a
-/// entrega, de `BoardDelivery`; os jeitos de colar, de `PasteKindDetector`. Colar nunca limpa o documento: o editor continua
-/// aberto com o texto.
+/// entrega, de `BoardDelivery`. Colar mantém o editor aberto com o texto.
 ///
 /// O documento é o do editor do Buvard ou o que chegou do Editor do Buvard (`receive(_:onPasted:onFinished:)`): quem mandou é avisado
 /// com o nome do mural a cada colar e, quando o texto recebido sai da galeria (a galeria fechou, outro texto chegou ou o editor
@@ -24,10 +22,6 @@ final class PasteDestinationModel {
     private(set) var isLoaded = false
     /// Por que a biblioteca não pôde ser lida; `nil` enquanto não houve falha.
     private(set) var loadError: String?
-    /// Os jeitos de colar o texto agora.
-    private(set) var suggestion = PasteKindSuggestion(suggested: .text, options: [])
-    /// O jeito escolhido; começa no sugerido.
-    private(set) var selectedKind: PasteKind = .text
     private(set) var status: PasteStatus = .idle
     /// Um aviso do colar que deu certo (uma imagem perdida); `nil` sem aviso.
     private(set) var warning: String?
@@ -85,20 +79,13 @@ final class PasteDestinationModel {
             .map { BoardID(rawValue: $0) }
     }
 
-    /// Há um mural, o jeito escolhido vale e nenhum colar está em andamento ou feito (um Return a mais não cola duas vezes).
+    /// Há um destino e texto para enviar. Um Return a mais não cola duas vezes.
     var canPaste: Bool {
-        guard selectedEntry != nil, suggestion.unavailable[selectedKind] == nil, suggestion.options.contains(selectedKind) else {
-            return false
-        }
+        guard selectedEntry != nil, !document.isEmpty else { return false }
         switch status {
         case .idle, .failed: return true
         case .pasting, .pasted: return false
         }
-    }
-
-    /// Os jeitos que se pode escolher: os oferecidos que valem.
-    var selectableKinds: [PasteKind] {
-        suggestion.options.filter { suggestion.unavailable[$0] == nil }
     }
 
     // MARK: Documento
@@ -117,7 +104,6 @@ final class PasteDestinationModel {
         status = .idle
         warning = nil
         titleDraft = nil
-        refreshKinds(resettingSelection: true)
     }
 
     /// Volta ao documento do editor do próprio Mural ("Colar no Mural…" da janela do editor), sem aviso de colar a ninguém; o texto
@@ -128,17 +114,19 @@ final class PasteDestinationModel {
         self.document = document
         generation += 1
         status = .idle
+        warning = nil
+        titleDraft = nil
     }
 
     /// A janela da galeria fechou. O texto recebido do Editor do Buvard sai com ela: abrir a galeria de novo (menu Janela) mostra o
     /// texto do editor daqui, e as cópias das imagens recebidas podem ser apagadas.
     func galleryDidClose() {
+        titleDraft = nil
         guard received != nil else { return }
         finishReceived()
         document = editorDocument
         generation += 1
         status = .idle
-        titleDraft = nil
     }
 
     /// Avisa quem mandou o texto recebido que ele saiu da galeria, depois do colar em andamento terminar (fechar a galeria não o
@@ -155,12 +143,10 @@ final class PasteDestinationModel {
 
     // MARK: Carregar
 
-    /// Lê os murais, escolhe o último destino (ou o mais recente) e recalcula os jeitos de colar a partir do texto de agora. Chamado
-    /// a cada abertura da janela: zera o resultado do colar anterior.
+    /// Lê os murais, escolhe o último destino (ou o mais recente) e zera o resultado anterior.
     func load() async {
         status = .idle
         warning = nil
-        refreshKinds(resettingSelection: true)
         let listing: BoardLibraryListing
         do {
             listing = try await library.listReport()
@@ -176,16 +162,6 @@ final class PasteDestinationModel {
         selection = BoardPicker.initialIndex(in: entries, lastDestination: lastDestination, activeBoard: nil) ?? 0
         isLoaded = true
         requestCovers()
-    }
-
-    /// Recalcula os jeitos de colar a partir do texto de agora (o editor pode ter mudado com a galeria aberta). Mantém o jeito
-    /// escolhido se ele ainda vale; senão, vai para o sugerido. Com `resettingSelection` (ao abrir a janela), começa sempre no
-    /// sugerido.
-    func refreshKinds(resettingSelection: Bool = false) {
-        suggestion = PasteKindDetector.detect(text: document.text, hasEmbeds: document.hasEmbeds, hasImages: document.hasImages)
-        if resettingSelection || !selectableKinds.contains(selectedKind) {
-            selectedKind = suggestion.options.contains(suggestion.suggested) ? suggestion.suggested : (suggestion.options.first ?? .text)
-        }
     }
 
     // MARK: Murais
@@ -224,62 +200,12 @@ final class PasteDestinationModel {
         select(match)
     }
 
-    // MARK: Jeitos de colar
-
-    /// Escolhe o jeito, se ele vale.
-    func selectKind(_ kind: PasteKind) {
-        guard selectableKinds.contains(kind) else { return }
-        selectedKind = kind
-    }
-
-    /// Anda `offset` jeitos que valem, parando nas pontas.
-    func moveKind(by offset: Int) {
-        let kinds = selectableKinds
-        guard let index = kinds.firstIndex(of: selectedKind) else {
-            if let first = kinds.first { selectedKind = first }
-            return
-        }
-        selectedKind = kinds[min(max(index + offset, 0), kinds.count - 1)]
-    }
-
     // MARK: Colar
 
-    /// O conteúdo a entregar e o tipo de cartão do texto, para o jeito dado.
-    ///
-    /// - Links: um cartão de link por endereço do texto.
-    /// - Post-it e lista: o texto no tipo escolhido.
-    /// - Nota sem cartões, imagens nem título: o texto como nota. Com algum deles, a nota inteira (`PastedNote`), que os leva.
-    ///
-    /// O título só vale para a Nota; vazio, o cartão fica com o título tirado do texto.
-    static func content(
-        for kind: PasteKind, text: String, embeds: [UUID: EmbeddedCard], images: [UUID: NoteImagePaste.Source], title: String? = nil
-    ) -> (content: ClipboardContent, textKind: ItemKind?) {
-        switch kind {
-        case .links:
-            return (.pasted(.links(WebLink.urls(inText: text).map { LinkDraft(url: $0) })), nil)
-        case .sticky, .checklist:
-            return (.pasted(.text(text)), kind.itemKind)
-        case .text:
-            let name = title?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-            let hasParts = !NoteImageMarkup.references(in: text).cardIDs.isEmpty || !images.isEmpty
-            if hasParts || !name.isEmpty {
-                return (.note(PastedNote(text: text, embeds: embeds, images: images, title: name.isEmpty ? nil : name)), nil)
-            }
-            return (.pasted(.text(text)), .text)
-        }
-    }
-
-    /// Pede o colar: a Nota antes pergunta o título (`titleDraft`, que começa com o tirado do texto); os outros jeitos colam
-    /// direto, e a entrega roda numa tarefa do modelo, que continua mesmo se a galeria fechar. Não faz nada se já há um colar em
-    /// andamento ou feito.
+    /// Abre a edição opcional do título, preenchida com uma sugestão tirada do texto.
     func requestPaste() {
-        refreshKinds()
-        guard canPaste else { return }
-        if selectedKind == .text {
-            titleDraft = ContentClassifier.title(forText: document.deliverableText)
-        } else {
-            startPaste(title: nil, kind: selectedKind)
-        }
+        guard canPaste, titleDraft == nil else { return }
+        titleDraft = ContentClassifier.title(forText: document.deliverableText)
     }
 
     /// O campo do título mudou. Só vale com a pergunta aberta: ao fechar a folha, o campo entrega o texto mais uma vez, e isso a
@@ -293,11 +219,8 @@ final class PasteDestinationModel {
     func confirmTitle() {
         guard let title = titleDraft else { return }
         titleDraft = nil
-        refreshKinds()
-        guard selectableKinds.contains(.text) else { return }
-        selectedKind = .text
-        guard canPaste else { return }
-        startPaste(title: title, kind: .text)
+        guard canPaste, let entry = selectedEntry else { return }
+        startPaste(title: title, into: entry)
     }
 
     /// A folha do título foi cancelada: volta à galeria sem colar.
@@ -305,49 +228,38 @@ final class PasteDestinationModel {
         titleDraft = nil
     }
 
-    private func startPaste(title: String?, kind: PasteKind) {
+    @discardableResult
+    private func startPaste(title: String?, into entry: BoardLibraryEntry) -> Task<Bool, Never> {
         status = .pasting
         warning = nil
-        let request = makeRequest(title: title, kind: kind)
-        pasteTask = Task { await perform(request) }
+        let name = title?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let note = PastedNote(
+            text: document.deliverableText, embeds: document.embeds, images: document.images, title: name.isEmpty ? nil : name)
+        let request = PasteRequest(entry: entry, note: note, sender: received, generation: generation)
+        let task = Task { await perform(request) }
+        pasteTask = task
+        return task
     }
 
-    /// Entrega o texto do editor no mural escolhido, do jeito escolhido, e lembra o mural. O documento não é limpo.
+    /// Entrega a nota no mural escolhido e lembra o destino. O documento permanece no editor.
     /// - Returns: `true` se o cartão entrou no mural.
     func paste(title: String? = nil) async -> Bool {
-        refreshKinds()
-        guard canPaste else { return false }
-        status = .pasting
-        warning = nil
-        return await perform(makeRequest(title: title, kind: selectedKind))
+        guard canPaste, let entry = selectedEntry else { return false }
+        return await startPaste(title: title, into: entry).value
     }
 
     /// Um colar pedido: o que entregar, onde, quem mandou o texto e a galeria de então, tirados no instante do pedido. Outro texto
     /// pode chegar enquanto a entrega roda, e ela não pode colar o texto novo nem mexer na galeria dele.
     private struct PasteRequest {
-        let entry: BoardLibraryEntry?
-        let content: ClipboardContent
-        let textKind: ItemKind?
+        let entry: BoardLibraryEntry
+        let note: PastedNote
         let sender: ReceivedDocument?
         let generation: Int
     }
 
-    private func makeRequest(title: String?, kind: PasteKind) -> PasteRequest {
-        // O tipo foi congelado quando o pedido começou, inclusive enquanto a folha do título estava aberta.
-        let built = Self.content(
-            for: kind, text: document.deliverableText, embeds: document.embeds, images: document.images, title: title)
-        return PasteRequest(
-            entry: selectedEntry, content: built.content, textKind: built.textKind, sender: received, generation: generation)
-    }
-
     private func perform(_ request: PasteRequest) async -> Bool {
-        guard let entry = request.entry else {
-            if generation == request.generation {
-                status = .failed(String(localized: "Não há um mural para receber o texto."))
-            }
-            return false
-        }
-        switch await delivery.deliver(request.content, textKind: request.textKind, to: entry) {
+        let entry = request.entry
+        switch await delivery.deliver(.note(request.note), textKind: nil, to: entry) {
         case .delivered:
             preferences.set(entry.manifest.id.rawValue.uuidString, forKey: Self.lastDestinationKey)
             covers.request([entry], from: .pasteGallery)

@@ -138,11 +138,12 @@ final class WindowToolbarUITests: XCTestCase {
     @MainActor
     func testToolbarKeepsTheGroupedOrder() throws {
         let order = [
-            "murals-sidebar-button", "toolbar-undo", "toolbar-redo", "toolbar-theme", "toolbar-text-editor", "toolbar-favorite",
+            "murals-sidebar-button", "toolbar-undo", "toolbar-redo", "toolbar-theme", "toolbar-favorite",
             "toolbar-info", "toolbar-home", "toolbar-panel", "sidebar-new-folder", "new-board-button",
         ]
         let wide = launch(width: 1240)
         let full = state(of: wide)
+        XCTAssertNil(full.buttons["toolbar-text-editor"])
         var previous = -CGFloat.infinity
         for key in order {
             let frame = try XCTUnwrap(full.buttons[key], "\(key) está na barra a 1240 pt")

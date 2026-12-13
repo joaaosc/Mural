@@ -49,17 +49,18 @@ final class PasteDestinationUITests: XCTestCase {
         XCTAssertTrue(gallery.waitForExistence(timeout: 10), "a galeria deveria abrir")
         XCTAssertTrue(app.descendants(matching: .any)["paste-destination-window"].firstMatch.waitForExistence(timeout: 5))
 
-        // O texto curto sugere o post-it, já escolhido.
-        let sticky = app.descendants(matching: .any)["paste-destination-kind-sticky"].firstMatch
-        XCTAssertTrue(sticky.waitForExistence(timeout: 5))
-        let isSelected = NSPredicate { _, _ in sticky.isSelected }
-        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: isSelected, object: nil)], timeout: 5), .completed)
+        XCTAssertTrue(gallery.buttons["paste-destination-paste"].waitForExistence(timeout: 5))
+        XCTAssertFalse(gallery.descendants(matching: .any)["paste-destination-kinds"].firstMatch.exists)
 
         let attachment = XCTAttachment(screenshot: gallery.screenshot())
         attachment.name = "galeria-claro"
         attachment.lifetime = .keepAlways
         add(attachment)
 
+        app.typeKey(.return, modifierFlags: [])
+        let title = gallery.textFields["paste-title-field"].firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        XCTAssertEqual(title.value as? String, "Comprar pão")
         app.typeKey(.return, modifierFlags: [])
         let status = app.descendants(matching: .any)["paste-destination-status"].firstMatch
         XCTAssertTrue(status.waitForExistence(timeout: 10), "o resultado do colar aparece")
@@ -92,14 +93,8 @@ final class PasteDestinationUITests: XCTestCase {
         let gallery = app.windows["Colar no Mural"].firstMatch
         XCTAssertTrue(gallery.waitForExistence(timeout: 10), "a galeria deveria abrir")
 
-        // ↓ vai do post-it sugerido à Nota.
-        let textKind = app.descendants(matching: .any)["paste-destination-kind-text"].firstMatch
-        XCTAssertTrue(textKind.waitForExistence(timeout: 5))
-        app.typeKey(.downArrow, modifierFlags: [])
-        let isSelected = NSPredicate { _, _ in textKind.isSelected }
-        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: isSelected, object: nil)], timeout: 5), .completed)
-
-        // Return pergunta o título, sem colar.
+        XCTAssertTrue(gallery.buttons["paste-destination-paste"].waitForExistence(timeout: 5))
+        // Return abre o título da nota antes de colar.
         app.typeKey(.return, modifierFlags: [])
         let title = app.descendants(matching: .any)["paste-title-field"].firstMatch
         XCTAssertTrue(title.waitForExistence(timeout: 5), "colar como Nota deveria pedir o título")
@@ -125,6 +120,8 @@ final class PasteDestinationUITests: XCTestCase {
         title.typeText("Mercado\n")
         let status = app.descendants(matching: .any)["paste-destination-status"].firstMatch
         XCTAssertTrue(status.waitForExistence(timeout: 10), "o resultado do colar aparece")
+        let pasted = NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", "Colado em", "Colado em")
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: pasted, object: status)], timeout: 10), .completed)
         XCTAssertTrue(gallery.waitForNonExistence(timeout: 10), "a galeria fecha depois de colar")
 
         openEditorFromMenu(in: app)

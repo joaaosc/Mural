@@ -2,7 +2,7 @@ import CoreGraphics
 import MuralKit
 import SwiftUI
 
-/// O lado esquerdo da galeria, como a vista Galeria do Finder: a prévia grande do mural escolhido e, embaixo, a tira de miniaturas.
+/// Como na galeria do Finder, a prévia grande do mural escolhido e, embaixo, a tira de miniaturas.
 struct GalleryPane: View {
     let entries: [BoardLibraryEntry]
     let selection: Int

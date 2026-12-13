@@ -460,8 +460,9 @@ final class LibraryOrganizationUITests: XCTestCase {
             }
         }
         // Com o mural na frente a casa toma o lugar de grade e lista.
-        assertVisible(["new-board-button", "sidebar-new-folder", "toolbar-home", "toolbar-text-editor", "toolbar-favorite"])
+        assertVisible(["new-board-button", "sidebar-new-folder", "toolbar-home", "toolbar-favorite"])
         XCTAssertTrue(app.buttons.matching(identifier: "board-tab").firstMatch.isHittable, "a faixa de abas à mostra")
+        XCTAssertFalse(app.buttons["toolbar-text-editor"].exists)
         capture(app, "toolbar-1240")
 
         app.descendants(matching: .any)["toolbar-home"].firstMatch.click()

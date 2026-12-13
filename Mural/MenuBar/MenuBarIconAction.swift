@@ -8,7 +8,7 @@ nonisolated enum MenuBarIconAction: String, CaseIterable, Identifiable, Sendable
 
     /// Chave da preferência (`@AppStorage`); o valor gravado é o `rawValue`, que não muda de nome.
     static let storageKey = "menuBarIconAction"
-    static let `default` = MenuBarIconAction.coverflow
+    static let `default` = MenuBarIconAction.editor
 
     var id: String { rawValue }
 

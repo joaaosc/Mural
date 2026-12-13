@@ -149,20 +149,20 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation, NS
     // MARK: Conjunto
 
     /// A configuração que a pessoa grava (ordem e itens) vale mais do que o padrão: mudar `defaultIdentifiers` exige um número novo.
-    static let toolbarIdentifier = "mural.window.5"
+    static let toolbarIdentifier = "mural.window.6"
 
     /// O conjunto padrão, em seis grupos: lista | histórico | visão e mural | abas | informação e compartilhar | navegação e
     /// criar. O `.space` separa as cápsulas; o duplo entre a lista e o histórico dá um vão visível entre o botão da lista e a
     /// cápsula de desfazer. Mudar a ordem exige trocar o identificador da barra (a configuração gravada vence o padrão).
     static let defaultIdentifiers: [NSToolbarItem.Identifier] = [
-        .sidebarEdge, .sidebar, .space, .space, .undo, .redo, .space, .zoom, .minimap, .theme, .textEditor, .favorite, .space,
+        .sidebarEdge, .sidebar, .space, .space, .undo, .redo, .space, .zoom, .minimap, .theme, .favorite, .space,
         .tabs, .space,
         .info, .export, .help, .iCloudShare, .space, .home, .galleryGrid, .galleryList, .panel, .newBoardFolder, .newBoard,
     ]
 
     /// Os que ficam na paleta de personalização, fora do padrão.
     static let optionalIdentifiers: [NSToolbarItem.Identifier] = [
-        .fit, .newNote, .newSticky, .appearance, .magneticGrid,
+        .fit, .newNote, .newSticky, .textEditor, .appearance, .magneticGrid,
     ]
 
     /// O comando da barra de menus que faz o mesmo que cada botão da barra (padrão e paleta); a borda da lista não é botão. Todo

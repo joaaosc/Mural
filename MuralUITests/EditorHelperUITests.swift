@@ -256,14 +256,15 @@ final class EditorHelperUITests: XCTestCase {
         let waiting = window.descendants(matching: .any)["editor-paste-status"].firstMatch
         XCTAssertTrue(waiting.waitForExistence(timeout: 5), "o auxiliar diz que espera a escolha do mural")
 
-        // O texto curto sugere o post-it, já escolhido; Return cola no mural do centro.
-        let sticky = mural.descendants(matching: .any)["paste-destination-kind-sticky"].firstMatch
-        XCTAssertTrue(sticky.waitForExistence(timeout: 5))
-        let isSelected = NSPredicate { _, _ in sticky.isSelected }
-        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: isSelected, object: nil)], timeout: 5), .completed)
+        XCTAssertTrue(gallery.buttons["paste-destination-paste"].waitForExistence(timeout: 5))
+        XCTAssertFalse(gallery.descendants(matching: .any)["paste-destination-kinds"].firstMatch.exists)
         attachScreen("Galeria do Buvard com o texto do auxiliar")
         mural.activate()
         mural.typeKey(.return, modifierFlags: [])
+        let title = mural.textFields["paste-title-field"].firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        XCTAssertEqual(title.value as? String, "Comprar pão")
+        mural.buttons["paste-title-confirm"].firstMatch.click()
 
         let galleryStatus = mural.descendants(matching: .any)["paste-destination-status"].firstMatch
         XCTAssertTrue(galleryStatus.waitForExistence(timeout: 10), "o resultado do colar aparece no Mural")

@@ -1,11 +1,10 @@
 import MuralKit
 import SwiftUI
 
-/// A janela "Colar no mural": à esquerda a galeria de murais (prévia grande e tira de miniaturas), à direita o "Colar como" com os
-/// jeitos de colar o texto do editor.
+/// A galeria de murais para colar o documento do editor como nota.
 ///
-/// O teclado é de um contêiner só: ←/→ (e Home/End) trocam de mural, ↑/↓ trocam o jeito de colar, letras procuram o mural pelo nome,
-/// Return cola e Esc fecha. A Nota pede o título antes (`PasteTitleSheet`). Depois de colar, a janela mostra "Colado em …"
+/// ←/→ e Home/End trocam de mural, letras procuram pelo nome, Return abre o título opcional da nota e Esc fecha.
+/// Depois de colar, a janela mostra "Colado em …"
 /// por um segundo e fecha; o editor continua aberto com o texto. Fechar nunca pergunta nada; com o texto do Editor do Buvard, fechar
 /// sem colar avisa o auxiliar (`PasteDestinationModel.galleryDidClose()`).
 struct PasteDestinationView: View {
@@ -21,7 +20,7 @@ struct PasteDestinationView: View {
     @FocusState private var hasFocus: Bool
 
     var body: some View {
-        HStack(spacing: 0) {
+        VStack(spacing: 0) {
             if let error = model.loadError {
                 ContentUnavailableView(
                     "Não foi possível ler os murais", systemImage: "exclamationmark.triangle", description: Text(error))
@@ -42,10 +41,15 @@ struct PasteDestinationView: View {
                 GalleryPane(
                     entries: model.entries, selection: model.selection, covers: model.covers.images, select: { model.select($0) })
                 Divider()
-                PasteDestinationSidebar(model: model, requestPaste: { model.requestPaste() }, close: close)
+                PasteDestinationFooter(
+                    canPaste: model.canPaste, status: model.status, warning: model.warning,
+                    requestPaste: model.requestPaste, close: close)
             }
         }
-        .frame(width: PasteDestinationWindow.size.width, height: PasteDestinationWindow.size.height)
+        .frame(
+            minWidth: 480, idealWidth: PasteDestinationWindow.size.width, maxWidth: .infinity,
+            minHeight: 360, idealHeight: PasteDestinationWindow.size.height, maxHeight: .infinity
+        )
         .focusable()
         .focused($hasFocus)
         .defaultFocus($hasFocus, true)
@@ -55,8 +59,6 @@ struct PasteDestinationView: View {
         .onDisappear { model.galleryDidClose() }
         .onKeyPress(.leftArrow, phases: [.down, .repeat]) { _ in step(-1) }
         .onKeyPress(.rightArrow, phases: [.down, .repeat]) { _ in step(1) }
-        .onKeyPress(.upArrow, phases: [.down, .repeat]) { _ in stepKind(-1) }
-        .onKeyPress(.downArrow, phases: [.down, .repeat]) { _ in stepKind(1) }
         .onKeyPress(.home) {
             model.selectFirst()
             return .handled
@@ -103,10 +105,6 @@ struct PasteDestinationView: View {
         return .handled
     }
 
-    private func stepKind(_ offset: Int) -> KeyPress.Result {
-        model.moveKind(by: offset)
-        return .handled
-    }
 }
 
 #if DEBUG
@@ -117,22 +115,14 @@ private struct PasteDestinationSample: View {
     }
 
     var body: some View {
-        HStack(spacing: 0) {
+        VStack(spacing: 0) {
             GalleryPane(entries: Self.entries, selection: 1, covers: [:], select: { _ in })
             Divider()
-            PasteKindList(
-                suggestion: PasteKindSuggestion(
-                    suggested: .text, options: [.sticky, .text, .checklist],
-                    unavailable: [
-                        .sticky: "Nota adesiva não guarda imagens nem cartões",
-                        .checklist: "Lista não guarda imagens nem cartões",
-                    ]),
-                selectedKind: .text, boardName: "Obra", choose: { _ in }
-            )
-            .padding(16)
-            .frame(width: PasteDestinationSidebar.width)
+            PasteDestinationFooter(canPaste: true, status: .idle, warning: nil, requestPaste: {}, close: {})
         }
-        .frame(width: PasteDestinationWindow.size.width, height: PasteDestinationWindow.size.height)
+        .frame(
+            minWidth: 480, idealWidth: PasteDestinationWindow.size.width, maxWidth: .infinity,
+            minHeight: 360, idealHeight: PasteDestinationWindow.size.height, maxHeight: .infinity)
     }
 }
 

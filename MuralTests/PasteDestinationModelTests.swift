@@ -124,32 +124,23 @@ struct PasteDestinationModelTests {
         await workspace.finish()
     }
 
-    @Test("Os jeitos de colar vêm do texto; com cartão embutido, post-it e lista ficam desligados e a escolha é a nota")
-    func kindsAndVetoes() async throws {
+    @Test("Sem texto, não há envio nem edição de título")
+    func emptyDocumentCannotBePasted() async throws {
         let workspace = try await DestinationWorkspace(boards: ["Casa"])
-        workspace.document.text = "Ligar para o marceneiro"
+        workspace.document.text = "  \n"
         let model = workspace.makeModel()
         await model.load()
-        #expect(model.suggestion.suggested == .sticky && model.selectedKind == .sticky)
 
-        model.moveKind(by: 1)
-        #expect(model.selectedKind == .text)
-        model.moveKind(by: 9)
-        #expect(model.selectedKind == .text, "para na última que vale")
-
-        workspace.document.text = "- ovos\n- leite"
-        workspace.document.insertCards([.contact(ContactSnapshot(givenName: "Ana"))])
-        await model.load()
-        #expect(model.selectedKind == .text)
-        #expect(model.suggestion.unavailable[.sticky] != nil && model.suggestion.unavailable[.checklist] != nil)
-        model.selectKind(.sticky)
-        #expect(model.selectedKind == .text, "um jeito desligado não se escolhe")
-        #expect(model.selectableKinds == [.text])
+        #expect(!model.canPaste)
+        model.requestPaste()
+        #expect(model.titleDraft == nil)
+        #expect(await model.paste() == false)
+        #expect(try await workspace.board("Casa").items.isEmpty)
         await workspace.finish()
     }
 
-    @Test("Colar texto curto vira post-it, lembra o mural e não limpa o editor")
-    func pastesASticky() async throws {
+    @Test("Colar texto curto cria uma nota, lembra o mural e mantém o editor")
+    func pastesAShortNote() async throws {
         let workspace = try await DestinationWorkspace(boards: ["Casa"])
         workspace.document.text = "Comprar pão"
         let model = workspace.makeModel()
@@ -160,24 +151,28 @@ struct PasteDestinationModelTests {
         #expect(model.status == .pasted("Colado em Casa"))
         #expect(model.lastDestination == workspace.ids["Casa"])
         #expect(workspace.document.text == "Comprar pão", "o editor continua com o texto")
-        let sticky = try #require(try await workspace.board("Casa").items.first { $0.kind == .sticky })
-        #expect(sticky.text == "Comprar pão")
+        let items = try await workspace.board("Casa").items
+        #expect(items.map(\.kind) == [.text])
+        #expect(items.first?.text == "Comprar pão")
         await workspace.finish()
     }
 
-    @Test("Colar endereços cria um cartão de link por endereço")
-    func pastesLinks() async throws {
+    @Test(
+        "Endereços e listas Markdown permanecem no corpo de uma única nota",
+        arguments: [
+            "https://example.com/a\nhttps://example.org/b", "- [ ] ovos\n- [x] leite",
+        ])
+    func pastesMarkdownInOneNote(text: String) async throws {
         let workspace = try await DestinationWorkspace(boards: ["Casa"])
-        workspace.document.text = "https://example.com/a\nhttps://example.org/b"
+        workspace.document.text = text
         let model = workspace.makeModel()
         await model.load()
-        #expect(model.selectedKind == .links(count: 2))
 
         #expect(await model.paste())
 
-        let links = try await workspace.board("Casa").items.filter { $0.kind == .link }
-        #expect(links.count == 2)
-        #expect(Set(links.compactMap { $0.link?.url.host }) == ["example.com", "example.org"])
+        let items = try await workspace.board("Casa").items
+        #expect(items.map(\.kind) == [.text])
+        #expect(items.first?.text == text)
         await workspace.finish()
     }
 
@@ -190,7 +185,6 @@ struct PasteDestinationModelTests {
         document.insertImages([.data(png(), fileExtension: "png")])
         let model = workspace.makeModel()
         await model.load()
-        #expect(model.selectedKind == .text)
 
         #expect(await model.paste())
 
@@ -242,8 +236,7 @@ struct PasteDestinationModelTests {
         #expect(await model.paste() == false)
         model.requestPaste()
 
-        let cards = try await workspace.board("Casa").items.filter { $0.kind == .sticky }
-        #expect(cards.count == 1)
+        #expect(try await workspace.board("Casa").items.map(\.kind) == [.text])
         await workspace.finish()
     }
 
@@ -255,28 +248,28 @@ struct PasteDestinationModelTests {
         await model.load()
 
         model.requestPaste()
+        model.confirmTitle()
         #expect(model.status == .pasting)
         model.requestPaste()
         for _ in 0..<200 where model.status == .pasting { try await Task.sleep(for: .milliseconds(25)) }
 
         #expect(model.status == .pasted("Colado em Casa"))
-        #expect(try await workspace.board("Casa").items.filter { $0.kind == .sticky }.count == 1)
+        #expect(try await workspace.board("Casa").items.map(\.kind) == [.text])
         await workspace.finish()
     }
 
     @Test("O editor ganha um cartão com a galeria aberta: colar entrega a nota, nunca o texto com a linha do cartão")
-    func staleKindsAreRefreshed() async throws {
+    func sendsContentAddedWhileGalleryIsOpen() async throws {
         let workspace = try await DestinationWorkspace(boards: ["Casa"])
         workspace.document.text = "Comprar pão"
         let model = workspace.makeModel()
         await model.load()
-        #expect(model.selectedKind == .sticky)
 
         workspace.document.insertCards([.contact(ContactSnapshot(givenName: "Ana"))])
 
         #expect(await model.paste())
         let board = try await workspace.board("Casa")
-        #expect(board.items.allSatisfy { $0.kind != .sticky })
+        #expect(board.items.map(\.kind) == [.text])
         let note = try #require(board.items.first { $0.kind == .text })
         #expect(note.attachments?.contains { $0.isCard } == true)
         await workspace.finish()
@@ -333,7 +326,6 @@ struct PasteDestinationModelTests {
         workspace.document.text = "Visita à obra: medir a parede\n\nTrazer a trena e o nível."
         let model = workspace.makeModel()
         await model.load()
-        model.selectKind(.text)
 
         model.requestPaste()
         #expect(model.titleDraft == "Visita à obra: medir a parede")
@@ -350,19 +342,16 @@ struct PasteDestinationModelTests {
         await workspace.finish()
     }
 
-    @Test("O tipo escolhido sobrevive à mudança do texto enquanto a pergunta do título está aberta")
-    func titleConfirmationKeepsItsRequestedKind() async throws {
+    @Test("Confirmar envia o texto atualizado e o título escolhido como uma única nota")
+    func titleConfirmationSendsTheUpdatedNote() async throws {
         let workspace = try await DestinationWorkspace(boards: ["Obra"])
         workspace.document.text = "Texto inicial"
         let model = workspace.makeModel()
         await model.load()
-        model.selectKind(.text)
         model.requestPaste()
         model.editTitle("Título confirmado")
 
         workspace.document.text = "https://example.com"
-        model.refreshKinds()
-        model.selectKind(.links(count: 1))
         model.confirmTitle()
 
         try await waitUntilPasted(model)
@@ -370,6 +359,7 @@ struct PasteDestinationModelTests {
         #expect(items.count == 1)
         #expect(items.first?.kind == .text)
         #expect(items.first?.title == "Título confirmado")
+        #expect(items.first?.text == "https://example.com")
         await workspace.finish()
     }
 
@@ -379,7 +369,6 @@ struct PasteDestinationModelTests {
         workspace.document.text = "Texto do card"
         let model = workspace.makeModel()
         await model.load()
-        model.selectKind(.text)
         model.requestPaste()
         model.cancelTitle()
         #expect(model.titleDraft == nil && model.status == .idle && model.canPaste)
@@ -395,7 +384,6 @@ struct PasteDestinationModelTests {
         workspace.document.text = "Texto do card"
         let model = workspace.makeModel()
         await model.load()
-        model.selectKind(.text)
         model.requestPaste()
         model.cancelTitle()
         model.editTitle("Texto do card")
@@ -415,7 +403,6 @@ struct PasteDestinationModelTests {
         workspace.document.text = "Primeira linha\n\nSegunda linha."
         let model = workspace.makeModel()
         await model.load()
-        model.selectKind(.text)
         model.requestPaste()
         model.editTitle("   ")
         model.confirmTitle()
@@ -439,28 +426,6 @@ struct PasteDestinationModelTests {
         let item = try #require(try await workspace.board("Obra").items.first)
         #expect(item.title == "Equipe" && item.attachments?.count == 1)
         await workspace.finish()
-    }
-
-    @Test("Post-it, lista e links colam sem pedir título")
-    func otherKindsDoNotAsk() async throws {
-        let workspace = try await DestinationWorkspace(boards: ["Obra"])
-        workspace.document.text = "Curto"
-        let model = workspace.makeModel()
-        await model.load()
-        #expect(model.selectedKind == .sticky)
-        model.requestPaste()
-        #expect(model.titleDraft == nil)
-        try await waitUntilPasted(model)
-        await workspace.finish()
-    }
-
-    @Test("Os textos dos jeitos de colar")
-    func wording() {
-        #expect(PasteKindWording.title(of: .sticky) == "Nota adesiva")
-        #expect(PasteKindWording.title(of: .links(count: 1)) == "Link")
-        #expect(PasteKindWording.title(of: .links(count: 3)) == "3 links")
-        #expect(PasteKindWording.summary(unavailable: nil, board: "Obra") == "em Obra")
-        #expect(PasteKindWording.summary(unavailable: "Motivo", board: "Obra") == "Motivo")
     }
 
     // MARK: Texto do Editor do Buvard
@@ -523,7 +488,8 @@ struct PasteDestinationModelTests {
         #expect(await model.paste())
         #expect(box.receipt(for: id)?.boardName == "Casa", "o recibo diz onde o texto foi colado")
         let board = try await workspace.board("Casa")
-        #expect(board.items.contains { $0.kind == .sticky && $0.text == "Comprar pão" }, "o cartão está no mural")
+        #expect(board.items.map(\.kind) == [.text])
+        #expect(board.items.first?.text == "Comprar pão", "o texto do auxiliar está no mural")
 
         // "Colar no Mural…" do editor daqui volta ao documento dele; o texto recebido sai sem aviso de cancelamento (foi colado).
         model.useEditorDocument(workspace.document)
@@ -685,7 +651,6 @@ struct PasteDestinationModelTests {
         // O auxiliar apagou a caixa de saída (depois de um recibo, por exemplo): o colar continua com a imagem.
         box.remove(id)
         await model.load()
-        #expect(model.selectedKind == .text)
         #expect(await model.paste())
         let note = try #require(try await workspace.board("Casa").items.first { $0.kind == .text })
         #expect(NoteImageMarkup.referencedFileNames(in: note.text ?? "").count == 1)
@@ -705,8 +670,8 @@ struct PasteDestinationModelTests {
         var pastedInto: [String] = []
         var finished: [Bool] = []
         model.receive(first, onPasted: { pastedInto.append($0) }, onFinished: { finished.append($0) })
-        #expect(model.selectedKind == .sticky)
         model.requestPaste()
+        model.confirmTitle()
         #expect(model.status == .pasting)
 
         let second = TextEditorDocument()

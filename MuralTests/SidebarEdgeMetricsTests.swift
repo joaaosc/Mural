@@ -46,13 +46,13 @@ struct SidebarEdgeMetricsTests {
         #expect(WindowToolbar.defaultIdentifiers.contains(.panel))
     }
 
-    @Test("O editor de texto fica entre o tema e o favorito, a casa antes da grade, e nenhum dos dois está na paleta")
+    @Test("O editor é opcional, o favorito segue o tema e a casa vem antes da grade")
     func editorAndHomePlacement() {
         let ids = WindowToolbar.defaultIdentifiers
-        #expect(ids.firstIndex(of: .textEditor) == ids.firstIndex(of: .theme)! + 1)
-        #expect(ids.firstIndex(of: .favorite) == ids.firstIndex(of: .textEditor)! + 1)
+        #expect(!ids.contains(.textEditor))
+        #expect(ids.firstIndex(of: .favorite) == ids.firstIndex(of: .theme)! + 1)
         #expect(ids.firstIndex(of: .galleryGrid) == ids.firstIndex(of: .home)! + 1)
-        #expect(!WindowToolbar.optionalIdentifiers.contains(.textEditor))
+        #expect(WindowToolbar.optionalIdentifiers.contains(.textEditor))
     }
 
     @Test("A ordem padrão tem seis grupos por função e mantém todos os itens")
@@ -62,7 +62,7 @@ struct SidebarEdgeMetricsTests {
             groups == [
                 [.sidebarEdge, .sidebar],
                 [.undo, .redo],
-                [.zoom, .minimap, .theme, .textEditor, .favorite],
+                [.zoom, .minimap, .theme, .favorite],
                 [.tabs],
                 [.info, .export, .help, .iCloudShare],
                 [.home, .galleryGrid, .galleryList, .panel, .newBoardFolder, .newBoard],
@@ -74,7 +74,7 @@ struct SidebarEdgeMetricsTests {
         let ids = WindowToolbar.defaultIdentifiers
         #expect(ids.firstIndex(of: .minimap) == ids.firstIndex(of: .zoom)! + 1)
         #expect(!WindowToolbar.optionalIdentifiers.contains(.minimap))
-        #expect(WindowToolbar.toolbarIdentifier == "mural.window.5")
+        #expect(WindowToolbar.toolbarIdentifier == "mural.window.6")
     }
 
     @Test("Todo botão da barra, do padrão e da paleta, tem um comando equivalente na barra de menus")

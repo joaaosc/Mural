@@ -92,8 +92,6 @@ struct MuralApp: App {
         TextEditorSession.shared.onPasteRequested = {
             // A galeria pode estar com o texto que veio do Editor do Buvard: volta ao do editor daqui.
             destination.useEditorDocument(TextEditorSession.shared.document)
-            // Com a galeria já aberta, os jeitos de colar seguem o texto de agora; fechada, `load()` os recalcula ao abrir.
-            destination.refreshKinds()
             PasteDestinationOpener.shared.open()
         }
         // O texto do Editor do Buvard (`mural://paste?draft=<id>`) também vai para a galeria. Os rascunhos com mais de um dia saem.
@@ -263,11 +261,12 @@ struct MuralApp: App {
         // e impediria a abertura da janela dos murais no lançamento.
         .restorationBehavior(.disabled)
 
-        // A galeria de murais do "Colar no mural…": tamanho fixo, nunca volta sozinha e fecha sem perguntar.
+        // A galeria de murais do "Colar no mural…": nunca volta sozinha e fecha sem perguntar.
         Window("Colar no Mural", id: PasteDestinationWindow.sceneID) {
             PasteDestinationView(model: pasteDestination, onNewBoard: { tabs.requestNewBoard() })
         }
-        .windowResizability(.contentSize)
+        .defaultSize(width: PasteDestinationWindow.size.width, height: PasteDestinationWindow.size.height)
+        .windowResizability(.contentMinSize)
         .defaultAppStorage(AppearancePreferences.appDefaults)
         .restorationBehavior(.disabled)
 
