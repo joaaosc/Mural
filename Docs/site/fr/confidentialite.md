@@ -9,8 +9,8 @@ João Pedro Costa en est responsable. Vous pouvez lui écrire à [joaopedrocosta
 
 ## En bref
 
-- **Le développeur ne collecte aucune donnée vous concernant.** Buvard fonctionne sans serveur propre, compte
-  Buvard, connexion, publicité, télémétrie ni service d’analyse tiers. Le développeur n’a pas accès à vos tableaux.
+- Buvard ne transmet pas vos tableaux au développeur. L’app fonctionne sans serveur propre, compte Buvard,
+  publicité, télémétrie ni analyse par des tiers.
 - Vos tableaux restent **sur votre Mac**. Vous choisissez où enregistrer les copies exportées ou comment les envoyer.
 - Certaines fonctions communiquent avec des **services Apple** (Météo, Plans, Apple Music, recherche de livres,
   App Store). Lorsque vous ajoutez un lien à un tableau, Buvard peut aussi contacter **le site du lien
@@ -21,9 +21,12 @@ João Pedro Costa en est responsable. Vous pouvez lui écrire à [joaopedrocosta
 - **Sur votre Mac**. Les tableaux, les cartes, les copies des fichiers collés ou importés, les aperçus de liens,
   les pochettes d’albums et les réglages se trouvent dans le dossier de l’app, dans l’espace protégé que macOS lui
   réserve (`~/Library/Containers/com.joaocosta.Mural`). L’Éditeur Buvard a son propre dossier
-  (`~/Library/Containers/com.joaocosta.Mural.Editor`). Les deux apps partagent un dossier uniquement pour
-  transférer un texte de l’éditeur vers un tableau. Au lancement, l’app supprime les éléments restés dans ce
-  dossier depuis plus d’un jour.
+  (`~/Library/Containers/com.joaocosta.Mural.Editor`). Les apps partagent les préférences d’apparence, un signal temporaire de lancement et les brouillons
+  envoyés aux tableaux. Au lancement, elles suppriment les envois en attente depuis plus d’un jour.
+  L’éditeur séparé conserve un brouillon local pour la prochaine ouverture.
+- L’exportation en Markdown enregistre le texte à l’emplacement choisi et les copies des images dans un
+  sous-dossier. Les images peuvent contenir la position et d’autres métadonnées. Vérifiez-les avant de les
+  partager.
 - **Conservation sur votre Mac**. Les fichiers d’aperçu de liens et les pochettes d’albums sont conservés sur
   disque. Les images de Plans et les prévisions météo restent en mémoire, en dehors du paquet du tableau.
 - **Copies exportées**. Vous pouvez enregistrer un fichier `.mural` à l’emplacement de votre choix ou l’envoyer
@@ -121,7 +124,10 @@ dans Réglages Système › Confidentialité et sécurité.
   `~/Library/Group Containers/33FPG9442W.com.joaocosta.Mural`. Ces dossiers restent sur le Mac si vous
   supprimez uniquement l’app.
 
-Le développeur ne conserve aucune donnée vous concernant. Aucune suppression n’est donc à lui demander.
+Si vous écrivez à l’assistance, le développeur reçoit votre adresse e-mail et le contenu que vous choisissez
+de partager pour traiter votre demande. Évitez les données personnelles superflues. Pour demander l’accès à
+ces messages, leur rectification ou leur suppression, utilisez les coordonnées ci-dessous. Supprimez
+séparément les copies exportées et vérifiez vos sauvegardes.
 
 ## Enfants
 

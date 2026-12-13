@@ -9,9 +9,8 @@ Für diese Erklärung ist João Pedro Costa verantwortlich. Kontakt per E-Mail a
 
 ## Kurz zusammengefasst
 
-- **Der Entwickler erhebt keine Daten über dich.** Buvard hat keinen eigenen Server, kein Konto, keine Anmeldung,
-  keine Werbung, keine Telemetrie und keine Analyse durch Dritte. Auf Seiten des Entwicklers gibt es keinen Ort,
-  an den deine Daten gelangen könnten. Der Entwickler kann deine Boards nicht sehen.
+- Buvard sendet deine Boards nicht an den Entwickler. Die App funktioniert ohne eigenen Server, Buvard-Konto,
+  Werbung, Telemetrie oder Analyse durch Dritte.
 - Deine Boards bleiben **auf deinem Mac**. Du entscheidest, wo du exportierte Kopien speicherst oder wie du sie sendest.
 - Einige Funktionen kommunizieren mit **Apple-Diensten** (Wetter, Karten, Apple Music, Büchersuche, App Store). Wenn du einen Link auf ein Board setzt, kommuniziert die App außerdem mit **der Website des Links
   und den Zielen, auf die er verweist**. Welche Daten dabei jeweils übermittelt werden, steht weiter unten.
@@ -23,9 +22,12 @@ Für diese Erklärung ist João Pedro Costa verantwortlich. Kontakt per E-Mail a
   Boards, Karten, Kopien eingefügter oder importierter Dateien, Link-Vorschauen, Albumcover
   und Einstellungen liegen im App-Ordner innerhalb des geschützten Bereichs (Sandbox), den macOS dafür
   reserviert (`~/Library/Containers/com.joaocosta.Mural`). Der Buvard-Editor hat einen eigenen Ordner
-  (`~/Library/Containers/com.joaocosta.Mural.Editor`). Beide Apps verwenden einen gemeinsamen Ordner, um Text
-  vom Editor auf ein Board zu übertragen. Beim Start löscht die App dort verbliebene Daten, die älter als einen
-  Tag sind.
+  (`~/Library/Containers/com.joaocosta.Mural.Editor`). Die Apps teilen sich Darstellungseinstellungen, ein vorübergehendes Startsignal und an Boards gesendete
+  Entwürfe. Beim Start entfernen sie ausstehende Übertragungen, die älter als ein Tag sind. Der separate
+  Editor speichert den Entwurf lokal für den nächsten Start.
+- Beim Markdown-Export werden der Text am gewählten Ort und Kopien der Bilder in einem Unterordner
+  gespeichert. Bilder können Standortdaten und andere Metadaten enthalten. Prüfe die Dateien vor dem
+  Teilen.
 - **Aufbewahrung auf deinem Mac**. Die App speichert Dateien für Link-Vorschauen und Albumcover auf dem
   Laufwerk. Kartenausschnitte und Wettervorhersagen werden im Arbeitsspeicher außerhalb des Board-Pakets
   aufbewahrt.
@@ -142,8 +144,10 @@ Systemeinstellungen › Datenschutz & Sicherheit ändern.
   `~/Library/Group Containers/33FPG9442W.com.joaocosta.Mural`. Wenn du nur die App entfernst, bleiben diese
   Ordner erhalten.
 
-Da der Entwickler keine Daten über dich speichert, gibt es auf seiner Seite nichts, dessen Löschung du
-beantragen könntest.
+Wenn du dem Support schreibst, erhält der Entwickler deine E-Mail-Adresse und die von dir mitgeteilten
+Inhalte, um deine Anfrage zu bearbeiten. Vermeide unnötige persönliche Angaben. Über die unten genannte
+Kontaktadresse kannst du Auskunft, Berichtigung oder Löschung dieser Nachrichten verlangen. Lösche
+exportierte Kopien separat und überprüfe deine Backups.
 
 ## Kinder
 

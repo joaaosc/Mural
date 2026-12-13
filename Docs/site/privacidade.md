@@ -9,9 +9,8 @@ Responsável: João Pedro Costa. Contato: [joaopedrocosta1@acm.org](mailto:joaop
 
 ## Em resumo
 
-- **O desenvolvedor não coleta nenhum dado seu.** O Buvard não tem servidor próprio, conta, login, anúncios,
-  telemetria nem ferramenta de análise de terceiros. Não há para onde os seus dados irem do lado do desenvolvedor,
-  e ele não consegue ver os seus murais.
+- O Buvard não envia seus murais ao desenvolvedor. Ele funciona sem servidor próprio, conta do Buvard,
+  publicidade, telemetria ou análise de terceiros.
 - Seus murais ficam **no seu Mac**. Você escolhe onde salvar ou como enviar as cópias que exportar.
 - Para algumas funções o app conversa com **serviços da Apple** (Tempo, Mapas, Apple Music, busca de livros,
   App Store) e, quando você põe um link no mural, com **o site do link e os destinos que ele indica**. O que vai em cada caso está
@@ -22,8 +21,12 @@ Responsável: João Pedro Costa. Contato: [joaopedrocosta1@acm.org](mailto:joaop
 - **No Mac**: murais, cartões, cópias dos arquivos que você cola ou importa, prévias de links, capas de música e
   preferências ficam na pasta do app, dentro da área protegida (sandbox) que o macOS reserva para ele
   (`~/Library/Containers/com.joaocosta.Mural`). O Editor do Buvard tem a pasta dele
-  (`~/Library/Containers/com.joaocosta.Mural.Editor`). Os dois dividem uma pasta só para levar um texto do editor
-  ao mural; o app limpa pendências de mais de um dia ao abrir.
+  (`~/Library/Containers/com.joaocosta.Mural.Editor`). Os apps compartilham preferências de aparência, um sinal temporário de abertura e os rascunhos enviados ao
+  mural. Ao iniciar, removem envios pendentes com mais de um dia. O Editor separado guarda o rascunho
+  local para a próxima abertura.
+- A exportação em Markdown grava o texto no destino escolhido e, se houver imagens, inclui cópias em uma
+  subpasta. As imagens podem conter localização e outros metadados. Confira o conteúdo antes de
+  compartilhar.
 - **Retenção no Mac**. O app guarda os arquivos das prévias de links e das capas de música em disco. Recortes de
   mapas e previsões do tempo ficam em memória, fora do pacote do mural.
 - **Cópias exportadas**. Você pode salvar um arquivo `.mural` no local de sua escolha ou enviá-lo pelo menu de
@@ -116,7 +119,10 @@ Segurança.
   `~/Library/Containers/com.joaocosta.Mural.Editor` e `~/Library/Group Containers/33FPG9442W.com.joaocosta.Mural`.
   Remover só o app não apaga essas pastas.
 
-Como o desenvolvedor não guarda nenhum dado seu, não há nada a pedir para ser apagado do lado dele.
+Se enviar um e-mail ao suporte, o desenvolvedor recebe seu endereço e o conteúdo que você decidir
+compartilhar para atender ao pedido. Evite enviar dados pessoais desnecessários. Para solicitar acesso,
+correção ou exclusão dessas mensagens, use o contato abaixo. Apague separadamente as cópias que exportou e
+confira seus backups.
 
 ## Crianças
 

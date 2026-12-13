@@ -40,7 +40,7 @@ Suas referências num só mural
 Cole, arraste ou importe imagens, vídeos, PDFs, notas e links e organize tudo em murais, com pastas, cores e filtros. Compra única, sem conta no Buvard e sem assinatura.
 ```
 
-### Descrição (limite 4 000) — 2530 caracteres
+### Descrição (limite 4 000) — 2573 caracteres
 
 ```text
 O Buvard reúne num mural o que você junta para um projeto, um estudo ou uma viagem: imagens, vídeos, PDFs, notas, notas adesivas, listas, links e músicas. Cole com ⌘V, arraste para a janela ou importe arquivos: cada coisa vira um cartão e fica salva no seu Mac.
@@ -54,7 +54,7 @@ NOTAS E NOTAS ADESIVAS
 • Notas em Markdown, com títulos, listas, tarefas que se marcam com um clique e imagens coladas no texto.
 • Notas adesivas em cinco cores, com tamanho ajustável.
 • Parágrafos longos podem ficar dobrados, mostrando só a primeira frase até você clicar.
-• Um editor de texto à parte, aberto pela barra de menus, para escrever com calma e depois colar no mural.
+• Escreva no Editor do Buvard com uma prévia ao lado. Envie o texto como Nota para um mural ou exporte em Markdown, com as imagens numa pasta quando houver anexos de imagem.
 
 LINKS, MÚSICA E APPS DO MAC
 • Cole um endereço para criar um cartão de link. Quando disponível, a prévia mostra imagem, título e resumo. Abra a página no app.
@@ -68,10 +68,10 @@ ORGANIZAÇÃO
 • Marque vários cartões com ⌘-clique ou Shift + arrastar e pinte ou apague todos de uma vez.
 • Temas de cor para o fundo e o papel dos cartões, incluindo um tema personalizável, no claro e no escuro.
 • Abas para os murais e uma barra lateral com todos eles.
-• Encontre seus murais pelo nome no Spotlight. Use “Abrir Mural” e “Novo Mural” no app Atalhos.
+• Use “Abrir Mural” e “Novo Mural” no app Atalhos.
 
 BARRA DE MENUS
-• Um painel com a vitrine dos seus murais, aberto pelo ícone da barra de menus ou por um atalho de teclado que você pode mudar.
+• O ícone da barra de menus abre o Editor por padrão. Você pode mudar o clique para abrir o painel de murais, que também tem um atalho configurável.
 
 CÓPIAS DE MURAIS
 • Salve uma cópia do mural em formato .mural ou envie uma cópia pelo menu de compartilhamento do macOS.
@@ -116,7 +116,7 @@ Your references on one board
 Paste, drag or import images, videos, PDFs, notes and links. Organize them on boards with folders, colors and filters. Buy once, with no Buvard account or subscription.
 ```
 
-### Description (limit 4 000) — 2469 caracteres
+### Description (limit 4 000) — 2505 caracteres
 
 ```text
 Buvard gathers on a board what you collect for a project, a study or a trip: images, videos, PDFs, notes, sticky notes, lists, links and music. Paste with Command-V, drag onto the window or import files: each item becomes a card and is saved on your Mac.
@@ -130,7 +130,7 @@ NOTES AND STICKY NOTES
 • Markdown notes with headings, lists, tasks you check with one click and images pasted into the text.
 • Sticky notes in five colors, with adjustable size.
 • Long paragraphs can stay folded, showing only the first sentence until you click.
-• A separate text editor, opened from the menu bar, for writing at your own pace and then pasting onto a board.
+• Write in Buvard Editor with a side-by-side preview. Add the text to a board as a note or export it as Markdown, with images in a folder when included.
 
 LINKS, MUSIC AND MAC APPS
 • Paste an address to create a link card. When available, the preview shows an image, title and summary. Open the page inside the app.
@@ -144,10 +144,10 @@ ORGANIZATION
 • Select several cards with Command-click or Shift-drag and color or delete them all at once.
 • Color themes for the background and card paper, including a customizable theme, in light and dark mode.
 • Tabs for boards and a sidebar listing all of them.
-• Find your boards by name in Spotlight. Use “Open Board” and “New Board” in the Shortcuts app.
+• Use “Open Board” and “New Board” in the Shortcuts app.
 
 MENU BAR
-• A panel showing your boards, opened from the menu bar icon or with a keyboard shortcut you can change.
+• The menu bar icon opens the editor by default. You can set it to open the boards panel, which also has a configurable keyboard shortcut.
 
 BOARD COPIES
 • Save a copy of a board as a .mural file or send one through the macOS share menu.
@@ -192,7 +192,7 @@ Tus referencias en un tablero
 Pega, arrastra o importa imágenes, vídeos, PDF, notas y enlaces. Ordénalos en tableros con carpetas, colores y filtros. Compra única, sin cuenta de Buvard ni suscripción.
 ```
 
-### Descripción (límite 4 000) — 2914 caracteres
+### Descripción (límite 4 000) — 2969 caracteres
 
 ```text
 Reúne en un tablero las imágenes, los vídeos, los PDF, las notas, las notas adhesivas, las listas de tareas, los enlaces y la música que guardas para un proyecto, tus estudios o un viaje. Pega con ⌘V, arrastra contenido a la ventana o importa archivos. Cada elemento se convierte en una tarjeta y se guarda en tu Mac.
@@ -206,7 +206,7 @@ NOTAS Y NOTAS ADHESIVAS
 • Escribe notas en Markdown con títulos, listas, tareas que puedes marcar con un clic e imágenes pegadas en el texto.
 • Elige entre cinco colores para tus notas adhesivas y ajusta su tamaño.
 • Pliega los párrafos largos para ver solo la primera frase hasta que hagas clic.
-• Abre el Editor de Buvard desde la barra de menús para escribir con calma y pegar después el texto en un tablero.
+• Escribe en el Editor de Buvard con una vista previa al lado. Añade el texto a un tablero como nota o expórtalo en Markdown, con las imágenes en una carpeta cuando las haya.
 
 ENLACES, MÚSICA Y APPS DEL MAC
 • Pega una dirección para crear una tarjeta de enlace. Si hay una vista previa disponible, puede mostrar una imagen, el título y un resumen. Abre la página dentro de la app.
@@ -220,10 +220,10 @@ ORGANIZACIÓN
 • Selecciona varias tarjetas con ⌘-clic o Mayúsculas y arrastrar. Cambia su color o elimínalas de una vez.
 • Personaliza el fondo y el papel de las tarjetas con temas de color, incluido un tema configurable, en modo claro y oscuro.
 • Abre tableros en pestañas y accede a todos desde la barra lateral.
-• Encuentra tus tableros por nombre en Spotlight. En Atajos, usa «Abrir tablero» y «Nuevo tablero».
+• En Atajos, usa «Abrir tablero» y «Nuevo tablero».
 
 BARRA DE MENÚS
-• Consulta tus tableros en un panel que se abre con el icono de la barra de menús o con un atajo de teclado configurable.
+• El icono de la barra de menús abre el editor por omisión. Puedes configurarlo para abrir el panel de tableros, que también tiene un atajo de teclado configurable.
 
 COPIAS DE TABLEROS
 • Guarda una copia del tablero como archivo .mural o envíala desde el menú Compartir de macOS.
@@ -268,7 +268,7 @@ Deine Sammlung auf einem Board
 Füge Bilder, Videos, PDFs, Notizen und Links ein oder importiere sie. Ordne sie auf Boards mit Ordnern, Farben und Filtern. Einmal kaufen, ohne Buvard-Konto oder Abo.
 ```
 
-### Beschreibung (Limit 4 000) — 2968 Zeichen
+### Beschreibung (Limit 4 000) — 3065 Zeichen
 
 ```text
 Sammle Bilder, Videos, PDFs, Notizen, Haftnotizen, Checklisten, Links und Musik für dein Projekt, dein Studium oder deine Reise auf einem Board. Füge Inhalte mit ⌘V ein, ziehe sie ins Fenster oder importiere Dateien. Jeder Inhalt wird zu einer Karte und bleibt auf deinem Mac gespeichert.
@@ -282,7 +282,7 @@ NOTIZEN UND HAFTNOTIZEN
 • Schreibe Markdown-Notizen mit Überschriften, Listen, Aufgaben zum Abhaken und eingefügten Bildern.
 • Wähle aus fünf Farben für deine Haftnotizen und passe ihre Größe an.
 • Klappe lange Absätze ein. Bis zum nächsten Klick bleibt nur der erste Satz sichtbar.
-• Öffne den Buvard-Editor über die Menüleiste, um in Ruhe zu schreiben und den Text später in ein Board einzufügen.
+• Schreibe im Buvard-Editor mit einer Vorschau daneben. Füge den Text als Notiz auf einem Board ein oder exportiere ihn als Markdown, zusammen mit den Bildern in einem Ordner, falls vorhanden.
 
 LINKS, MUSIK UND MAC-APPS
 • Füge eine Adresse ein, um eine Linkkarte zu erstellen. Wenn eine Vorschau verfügbar ist, kann sie ein Bild, den Titel und eine Zusammenfassung anzeigen. Öffne die Seite direkt in Buvard.
@@ -296,10 +296,10 @@ ORGANISATION
 • Markiere mehrere Karten per ⌘-Klick oder durch Ziehen mit gedrückter Umschalttaste, um sie gemeinsam einzufärben oder zu löschen.
 • Gestalte den Hintergrund und das Kartenpapier mit Farbschemata für die helle und die dunkle Darstellung. Darunter ist ein anpassbares Farbschema.
 • Öffne Boards in Tabs und greife über die Seitenleiste auf alle Boards zu.
-• Finde deine Boards nach Namen in Spotlight. Verwende „Board öffnen“ und „Neues Board“ in der App „Kurzbefehle“.
+• Verwende „Board öffnen“ und „Neues Board“ in der App „Kurzbefehle“.
 
 MENÜLEISTE
-• Öffne die Übersicht deiner Boards über das Menüleistensymbol oder mit einer Tastenkombination, die du ändern kannst.
+• Das Menüleistensymbol öffnet standardmäßig den Editor. Du kannst das Symbol so einstellen, dass es die Board-Übersicht öffnet. Dafür gibt es auch eine anpassbare Tastenkombination.
 
 BOARD-KOPIEN
 • Speichere eine Kopie des Boards als .mural-Datei oder sende sie über das Teilen-Menü von macOS.
@@ -344,7 +344,7 @@ Vos références sur un tableau
 Collez ou importez des images, vidéos, PDF, notes et liens. Organisez vos tableaux avec dossiers, couleurs et filtres. Achat unique, sans compte Buvard ni abonnement.
 ```
 
-### Description (limite 4 000) — 3211 caractères
+### Description (limite 4 000) — 3285 caractères
 
 ```text
 Rassemblez vos images, vidéos, PDF, notes, notes adhésives, listes de tâches, liens et musique sur un tableau pour un projet, des études ou un voyage. Collez avec ⌘V, faites glisser du contenu dans la fenêtre ou importez des fichiers. Chaque élément devient une carte enregistrée sur votre Mac.
@@ -358,7 +358,7 @@ NOTES ET NOTES ADHÉSIVES
 • Rédigez des notes en Markdown avec des titres, des listes, des tâches à cocher d’un clic et des images collées dans le texte.
 • Choisissez parmi cinq couleurs pour vos notes adhésives et ajustez leur taille.
 • Repliez les longs paragraphes pour n’afficher que leur première phrase jusqu’à ce que vous cliquiez dessus.
-• Ouvrez l’Éditeur Buvard depuis la barre des menus pour écrire à votre rythme, puis coller le texte dans un tableau.
+• Écrivez dans l’Éditeur Buvard avec un aperçu côte à côte. Ajoutez le texte à un tableau sous forme de note ou exportez-le en Markdown, avec les images dans un dossier s’il y en a.
 
 LIENS, MUSIQUE ET APPS DU MAC
 • Collez une adresse pour créer une carte de lien. Lorsqu’un aperçu est disponible, il peut afficher une image, le titre et un résumé. Ouvrez la page dans l’app.
@@ -372,10 +372,10 @@ ORGANISATION
 • Sélectionnez plusieurs cartes avec ⌘-clic ou en faisant glisser le pointeur tout en maintenant Maj enfoncée. Changez leur couleur ou supprimez-les en une seule fois.
 • Choisissez un thème de couleurs pour le fond et le papier des cartes. Un thème personnalisable est disponible en mode clair et en mode sombre.
 • Ouvrez des tableaux dans des onglets et retrouvez-les tous dans la barre latérale.
-• Recherchez vos tableaux par nom dans Spotlight. Utilisez « Ouvrir un tableau » et « Nouveau tableau » dans l’app Raccourcis.
+• Utilisez « Ouvrir un tableau » et « Nouveau tableau » dans l’app Raccourcis.
 
 BARRE DES MENUS
-• Affichez vos tableaux dans un panneau depuis l’icône de la barre des menus ou avec un raccourci clavier modifiable.
+• L’icône de la barre des menus ouvre l’éditeur par défaut. Vous pouvez lui attribuer l’ouverture du panneau des tableaux, qui dispose aussi d’un raccourci clavier modifiable.
 
 COPIES DE TABLEAUX
 • Enregistrez une copie du tableau au format .mural ou envoyez-la avec le menu de partage de macOS.

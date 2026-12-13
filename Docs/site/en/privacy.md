@@ -9,9 +9,8 @@ Responsible: João Pedro Costa. Contact: [joaopedrocosta1@acm.org](mailto:joaope
 
 ## In short
 
-- **The developer collects no data about you.** Buvard has no server of its own, no account, no login, no ads, no
-  telemetry and no third-party analytics. There is nowhere on the developer's side for your data to go, and the
-  developer cannot see your boards.
+- Buvard does not send your boards to the developer. It has no server of its own, Buvard account, advertising,
+  telemetry or third-party analytics.
 - Your boards stay **on your Mac**. You choose where to save or how to send the copies you export.
 - Some features talk to **Apple services** (Weather, Maps, Apple Music, book search, App Store) and, when you
   put a link on a board, to **the link’s website and the destinations it points to**. What is sent in each case is described below.
@@ -21,8 +20,10 @@ Responsible: João Pedro Costa. Contact: [joaopedrocosta1@acm.org](mailto:joaope
 - **On your Mac**: boards, cards, copies of the files you paste or import, link previews, album covers and
   preferences are kept in the app's folder inside the protected area (sandbox) that macOS reserves for it
   (`~/Library/Containers/com.joaocosta.Mural`). Buvard Editor has its own folder
-  (`~/Library/Containers/com.joaocosta.Mural.Editor`). The two apps share one folder only to carry a text from the
-  editor to a board; the app clears leftovers older than one day when it starts.
+  (`~/Library/Containers/com.joaocosta.Mural.Editor`). The apps share appearance preferences, a temporary launch signal and drafts sent to boards. At launch they
+  remove pending transfers older than a day. The separate editor keeps a local draft for the next launch.
+- Markdown export writes text to the location you select and includes copies of any images in a subfolder.
+  Images may contain location and other metadata. Review them before sharing.
 - **Retention on your Mac**. The app keeps link preview and album artwork files on disk. Map snapshots and
   weather forecasts are kept in memory, outside the board package.
 - **Exported copies**. You can save a `.mural` file wherever you choose or send it using the macOS share menu. If
@@ -110,7 +111,9 @@ macOS asks only when you use the feature. You can change each one later in Syste
   `~/Library/Containers/com.joaocosta.Mural.Editor` and `~/Library/Group Containers/33FPG9442W.com.joaocosta.Mural`.
   Removing only the app does not delete these folders.
 
-Since the developer keeps no data about you, there is nothing to request to be deleted on the developer's side.
+If you email support, the developer receives your address and the content you choose to share to handle your
+request. Avoid sending unnecessary personal information. Use the contact below to request access to,
+correction of or deletion of these messages. Delete exported copies separately and check your backups.
 
 ## Children
 

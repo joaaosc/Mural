@@ -168,12 +168,13 @@ Controles flutuantes usam o material Liquid Glass padrão do sistema.
 
 ## Barra de menus
 
-- **Ícone do Buvard na barra de menus**, enquanto o app está aberto (mesmo sem janela): abre um painel
-  de vidro com a **vitrine dos murais**, em 3D como o Cover Flow, com reflexo. Cada capa mostra o mural
+- **Ícone do Buvard na barra de menus**, abre o Editor por padrão, mesmo sem a janela principal.
+  Em Ajustes › Painel, escolha abrir a vitrine com um clique. A preferência já salva continua valendo.
+- **Painel de murais** com a **vitrine dos murais**, em 3D como o Cover Flow, com reflexo. Cada capa mostra o mural
   inteiro, desenhada com os próprios cartões; as laterais ficam escurecidas, mais a cada passo para longe
   do centro, e a do centro, sem véu, é a escolhida. O centro começa no último mural usado pelo painel;
   senão, no da aba ativa; senão, no editado por último. ← → ou dois dedos trocam de mural, digitar
-  letras procura pelo nome e Return abre o mural do centro. Visualizar › Abrir Painel de Murais abre o mesmo painel no meio da tela.
+  letras procura pelo nome e Return abre o mural do centro. Janela › Abrir Painel de Murais abre o mesmo painel no meio da tela.
 - **⌃⌥⌘M de qualquer app** abre e fecha o painel (outra combinação, ou nenhuma, em Ajustes ▸ Painel). Com dois
   Buvard abertos, só o que mostra o ícone responde ao atalho.
 - **Arrastar o painel** pelo fundo o muda de lugar, e ele reabre ali; nos Ajustes dá para desligar
@@ -194,6 +195,13 @@ Controles flutuantes usam o material Liquid Glass padrão do sistema.
   "Permitir nos Ajustes do Sistema…" leva aos Itens de Início de Sessão.
 
 ## Editor de texto
+
+- **Prévia ao lado** mostra o Markdown formatado durante a escrita. Ajustar a página muda a posição e a largura
+  da coluna só na tela. A largura de imagem limita a cópia estática exportada, sem ampliar o original.
+- **Exportar como Markdown…** salva um arquivo de texto ou, com imagens, uma pasta com o arquivo e a subpasta
+  `images/`. Imagens originais podem conservar metadados. Depois do sucesso é possível escolher um mural.
+  O Editor envia um único cartão de texto. Post-its e listas continuam na criação do mural.
+- Para manter o auxiliar no Dock, abra o Editor separado e escolha Opções › Manter no Dock no menu do ícone.
 
 - **Editor do Buvard**: o editor de texto abre como um app próprio, com ícone no Dock, ⌘-Tab e menus (Arquivo › Novo e
   Colar no Mural… ⌘↩, Editar com as formatações e Inserir, Formatar com negrito e itálico). Vai dentro do pacote do Buvard
@@ -217,7 +225,7 @@ Controles flutuantes usam o material Liquid Glass padrão do sistema.
 - **Texto guardado e encerramento**: o editor separado guarda o texto sozinho, com os cartões embutidos e as imagens, na pasta
   `Application Support/EditorAutosave` do contêiner dele (um segundo depois da última mudança, ao fechar a janela e ao sair) e o
   restaura ao abrir. Fechar a janela e sair (⌘Q) não perguntam nada: gravam e saem. Quando o Buvard sai (⌘Q ou Sair do Buvard na
-  barra de menus), o editor grava o texto e sai junto (regra 2.4.5(iii) da revisão da App Store), sem perder nada; assim, há dois
+  barra de menus), o editor grava o texto e sai junto (regra 2.4.5(iii) da revisão da App Store), se o disco permitir a gravação. Há dois
   ícones no Dock só enquanto a pessoa escreve (sem janela, o Buvard já sai do Dock). Arquivo › Novo continua perguntando, porque
   apaga o texto guardado; texto vazio não deixa rascunho. Uma gravação que falha (imagens além dos tetos do rascunho, por
   exemplo) mantém o rascunho anterior. O editor do próprio Buvard (Ajustes desligados) não guarda o texto e continua perguntando
@@ -248,7 +256,7 @@ Controles flutuantes usam o material Liquid Glass padrão do sistema.
 | `Packages/MuralKit` | Domínio sem interface: modelos, importação, gravação, paleta, estado observável, junção de edições, leitura da área de transferência (`MuralKit`) e sincronização desativada na distribuição (`MuralSync`). |
 | `Packages/MuralEditorKit` | O editor de texto compartilhado pelo Buvard e pelo Editor do Buvard: documento, campo de texto, barra, menus, rascunho (`TextEditorDraft`), caixa de saída do grupo (`EditorOutbox`) e o que cada app fornece (`EditorServices`). |
 | `Editor/` | O Editor do Buvard, app auxiliar que vai em `Buvard.app/Contents/Helpers`. |
-| `Mural/` | App: telas organizadas por área (`Tabs`, `Board`, `Collection`, `Detail`, `Cards`, `Chrome`, `Navigation`, `Input`, `Media`, `Style`, `MenuBar` com o painel da barra de menus, `Covers` com as capas da vitrine e `Cloud` com a integração desativada do iCloud). |
+| `Mural/` | App: telas organizadas por área (`Tabs`, `Board`, `Collection`, `Detail`, `Cards`, `Chrome`, `Navigation`, `Input`, `Media`, `Style`, `MenuBar` com o painel da barra de menus, `Covers` com as capas da vitrine e `Cloud` com a integração do iCloud compilada apenas em Debug). |
 | `MuralTests/` | Testes do app com Swift Testing. |
 | `MuralUITests/` | Testes de interface que abrem o app com um mural de teste isolado. |
 | `Config/Project.xcconfig` | Configurações de build comuns a todos os alvos. |

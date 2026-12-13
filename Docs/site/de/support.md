@@ -67,11 +67,14 @@ Entwurfs unvollständig blieb. „In Board einfügen…“ (Befehl-Eingabe) übe
 Editor lieber in einem Buvard-Fenster verwenden möchtest, deaktiviere „Texteditor als separate App öffnen“ unter
 Buvard › Einstellungen… › Allgemein.
 
+Das Menüleistensymbol öffnet standardmäßig den Editor. In den Einstellungen für den Board-Bereich kannst du
+die Boards wählen. Solange Buvard läuft, öffnet das voreingestellte Kürzel ⌃⌥⌘M den Bereich. Die seitliche
+Vorschau zeigt formatiertes Markdown. Nach dem Export kannst du auch eine Textkarte auf einem Board speichern.
+
 ### Ich habe das Fenster geschlossen und Buvard ist aus dem Dock verschwunden. Wurde die App beendet?
 
-Nein. Wenn kein Fenster geöffnet ist, bleibt Buvard nur mit seinem Menüsymbol aktiv. Klicke darauf, um den
-Board-Bereich zu öffnen, oder öffne die App im Finder, damit das Fenster wieder erscheint. Zum Beenden verwende
-„Buvard beenden“ im Bereich oder Befehl-Q, während die App im Vordergrund ist.
+Nein. Das Symbol bleibt in der Menüleiste. Öffne Buvard im Finder, um das Fenster wieder anzuzeigen. Wähle im
+Bereich „Buvard beenden“ oder drücke ⌘Q, wenn Buvard im Vordergrund ist.
 
 ## Datenschutz
 

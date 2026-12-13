@@ -66,11 +66,14 @@ texto a un tablero. El Editor guarda borradores para la próxima vez que lo abra
 la ventana si el borrador no se guardó por completo. Si prefieres usar el editor en una ventana de Buvard, desactiva
 «Abrir el editor de texto como app independiente» en Buvard › Ajustes… › General.
 
+Por omisión, el icono de la barra de menús abre el editor. Puedes elegir los tableros en Ajustes › Panel. El
+atajo predeterminado ⌃⌥⌘M abre el panel mientras Buvard está en ejecución. La vista previa lateral muestra el
+Markdown con formato. Después de exportar, también puedes guardar una tarjeta de texto en el tablero.
+
 ### Cerré la ventana y Buvard desapareció del Dock. ¿Se cerró?
 
-No. Cuando no hay ninguna ventana abierta, Buvard se queda solo con su icono en la barra de menús. Haz clic en él para
-abrir el panel de tableros o abre la app desde el Finder para volver a mostrar la ventana. Para salir, usa Salir de
-Buvard en el panel o pulsa ⌘Q con la app en primer plano.
+No. El icono permanece en la barra de menús. Abre Buvard desde el Finder para recuperar la ventana. Para
+salir, usa Salir de Buvard en el panel o pulsa ⌘Q con Buvard en primer plano.
 
 ## Privacidad
 

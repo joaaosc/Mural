@@ -10,8 +10,8 @@ Los nombres de los menús que aparecen a continuación se muestran en español. 
 
 ## En resumen
 
-- **El desarrollador no recopila ningún dato tuyo.** Buvard no tiene servidor propio, cuenta, inicio de sesión,
-  anuncios, telemetría ni servicios de análisis de terceros. El desarrollador no tiene acceso a tus tableros.
+- Buvard no envía tus tableros al desarrollador. Funciona sin servidor propio, cuenta de Buvard, publicidad,
+  telemetría ni análisis de terceros.
 - Tus tableros se quedan **en tu Mac**. Tú eliges dónde guardar o cómo enviar las copias que exportas.
 - Para algunas funciones, la app se comunica con **servicios de Apple** (Tiempo, Mapas, Apple Music, búsqueda de libros,
   App Store) y, cuando añades un enlace a un tablero, con **el sitio web del enlace y los destinos a los que
@@ -25,8 +25,11 @@ Los nombres de los menús que aparecen a continuación se muestran en español. 
   Los tableros, las tarjetas, las copias de los archivos que pegas o importas, las vistas previas de
   enlaces, las carátulas de álbumes y las preferencias se guardan en la carpeta de la app, dentro del área protegida
   (sandbox) que macOS reserva para ella (`~/Library/Containers/com.joaocosta.Mural`). El Editor de Buvard tiene su propia
-  carpeta (`~/Library/Containers/com.joaocosta.Mural.Editor`). Las dos apps comparten una carpeta solo para llevar un
-  texto del editor a un tablero. Al iniciarse, la app elimina los restos que tienen más de un día.
+  carpeta (`~/Library/Containers/com.joaocosta.Mural.Editor`). Las apps comparten preferencias de aspecto, una señal temporal de inicio y los borradores enviados al
+  tablero. Al iniciarse, eliminan los envíos pendientes de más de un día. El editor independiente guarda
+  el borrador local para la próxima apertura.
+- La exportación en Markdown guarda el texto en el destino elegido y las copias de las imágenes en una
+  subcarpeta. Las imágenes pueden incluir la ubicación y otros metadatos. Revísalas antes de compartirlas.
 - **Retención en tu Mac**
 
   La app guarda en el disco las vistas previas de enlaces y las carátulas de álbumes. Las
@@ -142,7 +145,10 @@ seguridad.
   `~/Library/Containers/com.joaocosta.Mural.Editor` y `~/Library/Group Containers/33FPG9442W.com.joaocosta.Mural`.
   Eliminar solo la app no elimina estas carpetas.
 
-Como el desarrollador no guarda ningún dato tuyo, no hay nada que pedirle que elimine.
+Si escribes al soporte, el desarrollador recibe tu dirección de correo y el contenido que decidas compartir
+para atender tu solicitud. Evita enviar datos personales innecesarios. Usa el contacto indicado abajo para
+solicitar acceso, rectificación o eliminación de esos mensajes. Elimina por separado las copias exportadas y
+revisa tus copias de seguridad.
 
 ## Menores
 

@@ -65,11 +65,14 @@ janela se o salvamento ficar incompleto. "Colar no Mural…" (⌘↩) leva o tex
 Se preferir o editor numa janela do próprio Buvard, desligue "Abrir o editor de texto como app separado" em Buvard ›
 Ajustes… › Geral.
 
+O clique abre o Editor por padrão. Em Ajustes › Painel você pode escolher os murais. ⌃⌥⌘M abre o painel
+enquanto o Buvard está em execução, salvo se o atalho foi alterado. A prévia ao lado mostra o Markdown
+formatado. Depois de exportar, você pode salvar também um cartão de texto no mural.
+
 ### Fechei a janela e o Buvard sumiu do Dock. Ele fechou?
 
-Não. Sem janela aberta, o Buvard fica só com o ícone na barra de menus. Clique nele para abrir o painel dos murais,
-ou abra o app pelo Finder para trazer a janela de volta. Para sair, use Sair do Buvard no painel ou ⌘Q com o app na
-frente.
+Não. O ícone continua na barra de menus. Reabra a janela pelo Finder. Para encerrar, use Sair do Buvard no
+painel ou ⌘Q com o Buvard em primeiro plano.
 
 ## Privacidade
 

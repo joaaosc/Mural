@@ -60,9 +60,15 @@ prochaine ouverture et peut vous demander confirmation à la fermeture de la fen
 incomplet. « Coller dans le tableau… » (⌘↩) envoie le texte vers un tableau. Pour utiliser l’éditeur dans une
 fenêtre de Buvard, désactivez « Ouvrir l’éditeur de texte comme app distincte » dans Buvard › Réglages… › Général.
 
+Par défaut, un clic sur l’icône de la barre des menus ouvre l’éditeur. Vous pouvez choisir les tableaux dans
+les réglages du panneau. Le raccourci par défaut ⌃⌥⌘M ouvre le panneau lorsque Buvard est en cours
+d’exécution. L’aperçu latéral affiche le Markdown mis en forme. Après l’exportation, vous pouvez aussi
+enregistrer une fiche de texte sur un tableau.
+
 ### J’ai fermé la fenêtre et Buvard a disparu du Dock. A-t-il quitté ?
 
-Non. Lorsqu’aucune fenêtre n’est ouverte, Buvard ne reste que dans la barre des menus. Cliquez sur son icône pour ouvrir le panneau des tableaux, ou ouvrez l’app depuis le Finder pour afficher de nouveau la fenêtre. Pour quitter, utilisez Quitter Buvard dans le panneau ou ⌘Q lorsque l’app est au premier plan.
+Non. L’icône reste dans la barre des menus. Ouvrez Buvard dans le Finder pour retrouver la fenêtre. Pour
+quitter, choisissez Quitter Buvard dans le panneau ou appuyez sur ⌘Q lorsque Buvard est au premier plan.
 
 ## Confidentialité
 

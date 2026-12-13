@@ -63,10 +63,14 @@ if the draft was not saved in full. "Paste to Board…" (Command-Return) sends t
 If you prefer the editor in a Buvard window, turn off "Open the text editor as a separate app" in Buvard ›
 Settings… › General.
 
+By default, clicking the menu bar icon opens the editor. To open the boards instead, choose Settings › Panel.
+The default shortcut ⌃⌥⌘M opens the panel while Buvard is running. The side preview shows formatted Markdown.
+After exporting, you can also save a text card to a board.
+
 ### I closed the window and Buvard left the Dock. Did it quit?
 
-No. With no window open, Buvard keeps only its menu bar icon. Click it to open the boards panel, or open the app from
-the Finder to bring the window back. To quit, use Quit Buvard in the panel or Command-Q with the app in front.
+No. The menu bar icon stays visible. Open Buvard in Finder to restore the window. Choose Quit Buvard in the
+panel or press Command-Q with Buvard in front to quit.
 
 ## Privacy
 
