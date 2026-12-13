@@ -497,6 +497,26 @@ struct BoardSyncCoordinatorTests {
         #expect(await setup.coordinator.issues().isEmpty)
     }
 
+    @Test("Aceitar outro cartão não apaga a falta de espaço do cartão ainda pendente")
+    func quotaSurvivesPartialSuccess() async throws {
+        let first = makeNote("Primeiro")
+        let second = makeNote("Segundo", x: 300)
+        let setup = try await syncedSetup(board: Board(items: [first, second]))
+        defer { cleanUp(setup) }
+        await edit(setup) {
+            $0.items[0].title = "Alterado"
+            $0.items[1].title = "Também alterado"
+        }
+        let refused = setup.recordID(first)
+        let other = setup.recordID(second)
+        _ = try await setup.coordinator.handleSent(saved: [], deleted: [], failures: [.quotaExceeded(refused)])
+        let pending = try await accept([.save(other)], in: setup, tag: "v2")
+        #expect(pending == [.save(refused)])
+        #expect(await setup.coordinator.issues()[setup.boardID] == .quotaExceeded)
+        #expect(try await accept(pending, in: setup, tag: "v3").isEmpty)
+        #expect(await setup.coordinator.issues().isEmpty)
+    }
+
     @Test("Recusa por permissão vira aviso e para o envio, sem perder a mudança, até a permissão nova chegar por startTracking")
     func permissionRefusalStopsSendingUntilThePermissionIsKnown() async throws {
         let note = makeNote()
