@@ -283,6 +283,96 @@ struct NoteMarkdownExportTests {
         #expect(result.hasPrefix("> a "))
     }
 
+    @Test("cartão e foto em linha são convertidos sem quebrar a estrutura nem o texto vizinho")
+    func inlineReferences() {
+        let image = "![A|B](<\(photo)> \"30%\")"
+        let body =
+            "# Ouça \(cardLine)\n\nA \(image) e \(cardLine) aqui.\n\n- \(cardLine)\n\n> \(cardLine)\n\n| A | B |\n|---|---|\n| \(cardLine) | 2 |"
+        let item = note(body, cards: [card("Música [1]")])
+        var images: [String] = []
+        let result = NoteMarkdownExport.markdown(
+            for: item,
+            cardLine: { _, _ in
+                Issue.record("Cartão em linha virou bloco")
+                return nil
+            },
+            imagePath: {
+                images.append($0)
+                return "imagens/\($0)"
+            },
+            inlineCardText: { _, title in "**\(NoteMarkdownExport.escaped(title))** · Artista" })
+        let expected = body.replacingOccurrences(of: cardLine, with: "**Música \\[1\\]** · Artista")
+            .replacingOccurrences(of: image, with: "![A\\|B](imagens/\(photo))")
+        #expect(result == expected + "\n")
+        #expect(images == [photo])
+        #expect(!NoteMarkdownExport.hasUnresolvedAttachments(in: item))
+        #expect(NoteMarkdownExport.musicSnapshots(in: item).map(\.title) == ["Música [1]"])
+    }
+
+    @Test("cartões ausentes e colagens provisórias são detectados em linha e em bloco")
+    func unresolvedReferences() {
+        let pending = NoteImageMarkup.pendingLine(token: cardID)
+        for body in [cardLine, pending, "Antes \(pending)", "- \(cardLine)", "# \(pending)", "![x](mural-card:inválido)"] {
+            #expect(NoteMarkdownExport.hasUnresolvedAttachments(in: note(body)), "\(body)")
+        }
+        let extra = note("\(cardLine)\n\n\(pending)", cards: [card()])
+        #expect(NoteMarkdownExport.hasUnresolvedAttachments(in: extra))
+        #expect(!NoteMarkdownExport.hasUnresolvedAttachments(in: note("![Foto](\(photo))")))
+        #expect(!NoteMarkdownExport.hasUnresolvedAttachments(in: note("![x](https://example.com/a.png)")))
+    }
+
+    @Test("exemplos de sintaxe em código e escapes são preservados sem resolver anexos")
+    func literalReferences() {
+        let pending = NoteImageMarkup.pendingLine(token: cardID)
+        for literal in [
+            "`\(cardLine)` e ``\(pending)``", "- `\(pending)`", "> ```\n> \(pending)\n> ```",
+            "~~~\n\(pending)\n\(cardLine)\n~~~", "    \(pending)", "\\\(cardLine)", "- \\![a](\(photo))",
+        ] {
+            let item = note(literal)
+            #expect(!NoteMarkdownExport.hasUnresolvedAttachments(in: item), "\(literal)")
+            #expect(export(item) == literal + "\n", "\(literal)")
+            #expect(NoteMarkdownExport.musicSnapshots(in: note(literal, cards: [card()])).isEmpty)
+        }
+        let mixed = note("`\(cardLine)` e também \(cardLine).", cards: [card()])
+        #expect(export(mixed) == "`\(cardLine)` e também Faixa.\n")
+    }
+
+    @Test("texto alternativo e título real sobrevivem com imagens e sem elas")
+    func imageCaptionAndDestination() {
+        let image = "![# *Foto* & Cia](\(photo) \"Pôr do sol\")"
+        let item = note(image)
+        #expect(
+            export(item, path: { "imágenes #1 (100%)?/\($0)" })
+                == "![# \\*Foto\\* \\& Cia](imágenes%20%231%20%28100%25%29%3F/\(photo) \"Pôr do sol\")\n")
+        #expect(export(item, path: { _ in nil }) == "\\# \\*Foto\\* \\& Cia — Pôr do sol\n")
+        #expect(export(note("![](\(photo))"), path: { _ in nil }) == NoteImageMarkup.defaultAlt + "\n")
+    }
+
+    @Test("cartão de música e endereço avulso idêntico podem ter representações distintas")
+    func musicAndURLAreIndependent() throws {
+        let address = try #require(URL(string: "https://music.apple.com/br/album/disco/1?i=2"))
+        let song = try #require(AppleMusicLink.snapshot(from: address))
+        let item = note("\(cardLine)\n\n\(address.absoluteString)", cards: [.music(song)])
+        #expect(NoteMarkdownExport.musicSnapshots(in: item) == [song])
+        let result = NoteMarkdownExport.markdown(
+            for: item, cardLine: { _, _ in "> Faixa" }, imagePath: { _ in nil }, musicLine: { _ in nil })
+        #expect(result == "> Faixa\n\n\(address.absoluteString)\n")
+    }
+
+    @Test("legenda e etiquetas escapadas entram uma vez em cada tipo de texto")
+    func labelsAndCaption() {
+        let tags = ["A|B", "x&y"]
+        let caption = "Ler *agora*"
+        let content = "**Etiquetas** · A\\|B · x\\&y\n\n**Legenda** · Ler \\*agora\\*\n\n"
+        let note = BoardItem(kind: .text, title: "Título #", text: "Corpo", caption: caption, tags: tags)
+        let sticky = BoardItem(kind: .sticky, title: "", text: "Corpo", caption: caption, tags: tags)
+        let document = ChecklistDocument(title: "Lista", intro: "Corpo", sections: [])
+        let list = BoardItem(kind: .checklist, title: "Lista", caption: caption, checklist: document, tags: tags)
+        #expect(export(note) == "# Título \\#\n\n" + content + "Corpo\n")
+        #expect(export(sticky) == content + "Corpo\n")
+        #expect(export(list) == "# Lista\n\n" + content + "Corpo\n")
+    }
+
     @Test("imagem de fora dentro de citação fica como está")
     func externalImageInsideQuote() {
         let text = "> ![x](https://example.com/a.png \"50%\")\n"

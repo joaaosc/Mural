@@ -30,8 +30,8 @@
         }
       }
     },
-    "%lld diagramas deste mural não puderam ser lidos (arquivo de uma versão mais nova ou alterado fora do Buvard). Para não perdê-los, nada é gravado. Em Diagramas, na barra lateral, dá para removê-los e voltar a editar." : {
-      "comment" : "Aviso ao abrir um mural com diagramas que não puderam ser lidos. O valor é a quantidade (plural). «mural» é o quadro de cartões do app. «Diagramas» é o nome de uma seção da barra lateral: use o mesmo texto dela.",
+    "%lld diagramas deste mural não puderam ser lidos (arquivo de uma versão mais nova ou alterado fora do Buvard). Para não perdê-los, nada é gravado. Em Informações do Mural, dá para removê-los e voltar a editar." : {
+      "comment" : "Aviso ao abrir um mural com diagramas que não puderam ser lidos. O valor é a quantidade (plural). «mural» é o quadro de cartões do app. «Informações do Mural» é o nome do painel do menu Arquivo.",
       "localizations" : {
         "de" : {
           "variations" : {
@@ -39,13 +39,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "needs_review",
-                  "value" : "%lld Diagramm auf diesem Board konnte nicht gelesen werden (Datei aus einer neueren Version oder außerhalb von Buvard geändert). Um es nicht zu verlieren, wird nichts gesichert. Unter „Diagramme“ in der Seitenleiste kannst du es entfernen, um das Board wieder zu bearbeiten."
+                  "value" : "%lld Diagramm auf diesem Board konnte nicht gelesen werden (Datei aus einer neueren Version oder außerhalb von Buvard geändert). Um es nicht zu verlieren, wird nichts gesichert. Unter „Board-Informationen“ kannst du es entfernen, um das Board wieder zu bearbeiten."
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "needs_review",
-                  "value" : "%lld Diagramme auf diesem Board konnten nicht gelesen werden (Datei aus einer neueren Version oder außerhalb von Buvard geändert). Um sie nicht zu verlieren, wird nichts gesichert. Unter „Diagramme“ in der Seitenleiste kannst du sie entfernen, um das Board wieder zu bearbeiten."
+                  "value" : "%lld Diagramme auf diesem Board konnten nicht gelesen werden (Datei aus einer neueren Version oder außerhalb von Buvard geändert). Um sie nicht zu verlieren, wird nichts gesichert. Unter „Board-Informationen“ kannst du sie entfernen, um das Board wieder zu bearbeiten."
                 }
               }
             }
@@ -57,13 +57,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "needs_review",
-                  "value" : "%lld diagram in this board couldn’t be read (file from a newer version or modified outside Buvard). To avoid losing it, changes won’t be saved. Under Diagrams in the sidebar, you can remove it and resume editing."
+                  "value" : "%lld diagram in this board couldn’t be read (file from a newer version or modified outside Buvard). To avoid losing it, changes won’t be saved. In Board Info, you can remove it and resume editing."
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "needs_review",
-                  "value" : "%lld diagrams in this board couldn’t be read (files from a newer version or modified outside Buvard). To avoid losing them, changes won’t be saved. Under Diagrams in the sidebar, you can remove them and resume editing."
+                  "value" : "%lld diagrams in this board couldn’t be read (files from a newer version or modified outside Buvard). To avoid losing them, changes won’t be saved. In Board Info, you can remove them and resume editing."
                 }
               }
             }
@@ -75,13 +75,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "needs_review",
-                  "value" : "No se pudo leer %lld diagrama de este tablero (archivo de una versión más reciente o modificado fuera de Buvard). Para no perderlo, no se guarda ningún cambio. En Diagramas, en la barra lateral, puedes eliminarlo y volver a editar."
+                  "value" : "No se pudo leer %lld diagrama de este tablero (archivo de una versión más reciente o modificado fuera de Buvard). Para no perderlo, no se guarda ningún cambio. En Información del tablero, puedes eliminarlo y volver a editar."
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "needs_review",
-                  "value" : "No se pudieron leer %lld diagramas de este tablero (archivos de una versión más reciente o modificados fuera de Buvard). Para no perderlos, no se guarda ningún cambio. En Diagramas, en la barra lateral, puedes eliminarlos y volver a editar."
+                  "value" : "No se pudieron leer %lld diagramas de este tablero (archivos de una versión más reciente o modificados fuera de Buvard). Para no perderlos, no se guarda ningún cambio. En Información del tablero, puedes eliminarlos y volver a editar."
                 }
               }
             }
@@ -93,13 +93,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "needs_review",
-                  "value" : "%lld diagramme de ce tableau n’a pas pu être lu (fichier d’une version plus récente ou modifié hors de Buvard). Pour ne pas le perdre, aucune modification n’est enregistrée. Vous pouvez le supprimer depuis Diagrammes dans la barre latérale pour reprendre l’édition."
+                  "value" : "%lld diagramme de ce tableau n’a pas pu être lu (fichier d’une version plus récente ou modifié hors de Buvard). Pour ne pas le perdre, aucune modification n’est enregistrée. Vous pouvez le supprimer depuis Informations sur le tableau pour reprendre l’édition."
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "needs_review",
-                  "value" : "%lld diagrammes de ce tableau n’ont pas pu être lus (fichiers d’une version plus récente ou modifiés hors de Buvard). Pour ne pas les perdre, aucune modification n’est enregistrée. Vous pouvez les supprimer depuis Diagrammes dans la barre latérale pour reprendre l’édition."
+                  "value" : "%lld diagrammes de ce tableau n’ont pas pu être lus (fichiers d’une version plus récente ou modifiés hors de Buvard). Pour ne pas les perdre, aucune modification n’est enregistrée. Vous pouvez les supprimer depuis Informations sur le tableau pour reprendre l’édition."
                 }
               }
             }
@@ -111,19 +111,19 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld diagrama deste mural não pôde ser lido (arquivo de uma versão mais nova ou alterado fora do Buvard). Para não perdê-lo, nada é gravado. Em Diagramas, na barra lateral, dá para removê-lo e voltar a editar."
+                  "value" : "%lld diagrama deste mural não pôde ser lido (arquivo de uma versão mais nova ou alterado fora do Buvard). Para não perdê-lo, nada é gravado. Em Informações do Mural, dá para removê-lo e voltar a editar."
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld diagramas deste mural não puderam ser lidos (arquivo de uma versão mais nova ou alterado fora do Buvard). Para não perdê-los, nada é gravado. Em Diagramas, na barra lateral, dá para removê-los e voltar a editar."
+                  "value" : "%lld diagramas deste mural não puderam ser lidos (arquivo de uma versão mais nova ou alterado fora do Buvard). Para não perdê-los, nada é gravado. Em Informações do Mural, dá para removê-los e voltar a editar."
                 }
               },
               "zero" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld diagramas deste mural não puderam ser lidos (arquivo de uma versão mais nova ou alterado fora do Buvard). Para não perdê-los, nada é gravado. Em Diagramas, na barra lateral, dá para removê-los e voltar a editar."
+                  "value" : "%lld diagramas deste mural não puderam ser lidos (arquivo de uma versão mais nova ou alterado fora do Buvard). Para não perdê-los, nada é gravado. Em Informações do Mural, dá para removê-los e voltar a editar."
                 }
               }
             }
@@ -5556,6 +5556,62 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Vous n’avez pas l’autorisation d’accéder à ce tableau sur iCloud."
+          }
+        }
+      }
+    },
+    "Etiquetas" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tags"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tags"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Etiquetas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Étiquettes"
+          }
+        }
+      }
+    },
+    "Legenda" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Beschriftung"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Caption"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Descripción"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Légende"
           }
         }
       }

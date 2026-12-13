@@ -1,9 +1,7 @@
 import Foundation
 import StretchText
 
-/// Texto de uma nota como Markdown puro, sem nada interno do Buvard. A regra: o texto da nota, com as quebras de linha explícitas
-/// (dois espaços no fim da linha), e só mudam as linhas internas (cartão embutido `mural-card:`, imagem da nota com `"NN%"`,
-/// marcador provisório `mural-colando:`).
+/// Converte as referências internas em Markdown comum e preserva as quebras explícitas do texto da nota.
 /// Puro: não toca em arquivos, na rede nem em AppKit; o app decide o texto de cada cartão e o caminho de cada imagem.
 public enum NoteMarkdownExport {
     /// O texto exportado do cartão `item` (nota, post-it ou lista); vazio para os outros tipos. Termina com quebra de linha.
@@ -12,18 +10,23 @@ public enum NoteMarkdownExport {
     ///     "use só o título". O título vem sem escape: quem monta a linha escapa.
     ///   - imagePath: recebe o nome do anexo (`<UUID>.png`) e devolve o caminho a escrever (`imagens/<UUID>.png`), ou `nil` quando o
     ///     arquivo não vai junto (sobra o texto alternativo).
+    ///   - musicLine: resolve um endereço avulso do Apple Music. Se devolver `nil`, a URL original fica intacta.
+    ///   - inlineCardText: texto do cartão dentro de outro bloco, sem marcador de lista ou de citação.
     public static func markdown(
-        for item: BoardItem, cardLine: (EmbeddedCard, String) -> String?, imagePath: (String) -> String?
+        for item: BoardItem, cardLine: (EmbeddedCard, String) -> String?, imagePath: (String) -> String?,
+        musicLine: ((MusicSnapshot) -> String?)? = nil, inlineCardText: ((EmbeddedCard, String) -> String?)? = nil
     ) -> String {
         let result: String
         switch item.kind {
         case .text:
-            let body = rewritten(item.text ?? "", in: item, cardLine: cardLine, imagePath: imagePath)
-            result = heading(for: item, body: item.text ?? "") + body
+            let body = rewritten(
+                item.text ?? "", in: item, cardLine: cardLine, imagePath: imagePath,
+                musicLine: musicLine, inlineCardText: inlineCardText)
+            result = heading(for: item, body: item.text ?? "") + metadata(for: item) + body
         case .sticky:
-            result = item.text ?? ""
+            result = metadata(for: item) + (item.text ?? "")
         case .checklist:
-            result = checklist(item.checklistDocument)
+            result = checklist(item.checklistDocument, metadata: metadata(for: item))
         case .image, .video, .audio, .pdf, .book, .folder, .link, .reminder, .music, .contact, .fileReference, .appLink:
             return ""
         }
@@ -37,18 +40,35 @@ public enum NoteMarkdownExport {
     public static func musicSnapshots(in item: BoardItem) -> [MusicSnapshot] {
         guard item.kind == .text else { return [] }
         var found: [MusicSnapshot] = []
+        var seen: Set<MusicSnapshot> = []
         for segment in TextSegmenter.segment(item.text ?? "").segments {
-            var candidate: MusicSnapshot?
-            if segment.kind == .image, let image = MarkdownImage.parse(segment.text),
-                let id = NoteImageMarkup.cardID(inSource: image.source), case .music(let music)? = item.embeddedCard(id: id)
-            {
-                candidate = music
-            } else if segment.kind == .paragraph {
-                candidate = musicLink(inParagraph: segment.text)
+            if segment.kind == .paragraph, let music = musicLink(inParagraph: segment.text), seen.insert(music).inserted {
+                found.append(music)
             }
-            if let candidate, !found.contains(candidate) { found.append(candidate) }
+            for (_, image) in references(in: segment) {
+                guard let id = NoteImageMarkup.cardID(inSource: image.source),
+                    case .music(let music)? = item.embeddedCard(id: id), seen.insert(music).inserted
+                else { continue }
+                found.append(music)
+            }
         }
         return found
+    }
+
+    /// Uma colagem em andamento ou um cartão sem dados impede a exportação completa. O arquivo da foto é conferido no app.
+    public static func hasUnresolvedAttachments(in item: BoardItem) -> Bool {
+        guard item.kind == .text else { return false }
+        for segment in TextSegmenter.segment(item.text ?? "").segments {
+            for (_, image) in references(in: segment) {
+                if NoteImageMarkup.isPendingSource(image.source) { return true }
+                if NoteImageMarkup.isCardSource(image.source),
+                    NoteImageMarkup.cardID(inSource: image.source).flatMap({ item.embeddedCard(id: $0) }) == nil
+                {
+                    return true
+                }
+            }
+        }
+        return false
     }
 
     /// Texto livre como texto simples de Markdown: espaços e quebras viram um espaço só e ganham `\` os sinais
@@ -209,18 +229,39 @@ public enum NoteMarkdownExport {
         guard !title.isEmpty, !hasDerivedTitle(item) else { return "" }
         let firstLine = body.split(whereSeparator: \.isNewline).first { !$0.allSatisfy(\.isWhitespace) }
         if firstLine?.drop(while: { $0 == "#" || $0.isWhitespace }).trimmingCharacters(in: .whitespaces) == title { return "" }
-        let line = "# \(escaped(title))\n"
+        let line = "# \(headingText(title))\n"
         return body.allSatisfy(\.isWhitespace) ? line : line + "\n"
+    }
+
+    private static func headingText(_ title: String) -> String {
+        // Uma sequência de # no fim de um título pode virar o fechamento do próprio título.
+        let text = escaped(title)
+        return text.hasSuffix("#") ? text.dropLast() + "\\#" : text
+    }
+
+    private static func metadata(for item: BoardItem) -> String {
+        var result = ""
+        let tags = item.tags.map(escaped).filter { !$0.isEmpty }
+        if !tags.isEmpty {
+            let label = String(localized: "Etiquetas", bundle: #bundle, comment: "Etiquetas do cartão exportado em Markdown.")
+            result += "**\(label)** · \(tags.joined(separator: " · "))\n\n"
+        }
+        if let caption = item.caption, !isBlank(caption) {
+            let label = String(localized: "Legenda", bundle: #bundle, comment: "Legenda do cartão exportado em Markdown.")
+            result += "**\(label)** · \(escaped(caption))\n\n"
+        }
+        return result
     }
 
     // MARK: Lista de tarefas
 
-    private static func checklist(_ document: ChecklistDocument) -> String {
+    private static func checklist(_ document: ChecklistDocument, metadata: String) -> String {
         var blocks: [String] = []
-        if !isBlank(document.title) { blocks.append("# \(escaped(document.title))") }
+        if !isBlank(document.title) { blocks.append("# \(headingText(document.title))") }
+        if !metadata.isEmpty { blocks.append(metadata.trimmingCharacters(in: .newlines)) }
         if !isBlank(document.intro) { blocks.append(document.intro.trimmingCharacters(in: .newlines)) }
         for section in document.sections {
-            if !isBlank(section.title) { blocks.append("## \(escaped(section.title))") }
+            if !isBlank(section.title) { blocks.append("## \(headingText(section.title))") }
             let tasks = section.entries.map { "- [\($0.isDone ? "x" : " ")] \(escaped($0.text))" }
             if !tasks.isEmpty { blocks.append(tasks.joined(separator: "\n")) }
         }
@@ -230,7 +271,8 @@ public enum NoteMarkdownExport {
     // MARK: Corpo da nota
 
     private static func rewritten(
-        _ text: String, in item: BoardItem, cardLine: (EmbeddedCard, String) -> String?, imagePath: (String) -> String?
+        _ text: String, in item: BoardItem, cardLine: (EmbeddedCard, String) -> String?, imagePath: (String) -> String?,
+        musicLine: ((MusicSnapshot) -> String?)?, inlineCardText: ((EmbeddedCard, String) -> String?)?
     ) -> String {
         var result = ""
         // Depois de tirar uma linha, as quebras que a seguiam saem junto, para não sobrar linha em branco a mais.
@@ -253,13 +295,16 @@ public enum NoteMarkdownExport {
                             of: [replacement], after: Substring(result), before: remainder(of: text, from: segment.utf8Range.upperBound))
                     }
                 }
-            case .paragraph:
-                if let music = musicLink(inParagraph: piece), let line = cardLine(.music(music), music.title) {
-                    piece = NoteImageMarkup.insertion(
-                        of: [line], after: Substring(result), before: remainder(of: text, from: segment.utf8Range.upperBound))
+            case .paragraph, .listItem, .blockQuote, .table, .heading:
+                if segment.kind == .paragraph, let music = musicLink(inParagraph: piece) {
+                    let line = if let musicLine { musicLine(music) } else { cardLine(.music(music), music.title) }
+                    if let line {
+                        piece = NoteImageMarkup.insertion(
+                            of: [line], after: Substring(result), before: remainder(of: text, from: segment.utf8Range.upperBound))
+                    }
+                } else {
+                    piece = replacingInternalReferences(in: segment, item: item, inlineCardText: inlineCardText, imagePath: imagePath)
                 }
-            case .listItem, .blockQuote, .table:
-                piece = replacingInternalReferences(in: piece, item: item, imagePath: imagePath)
             case .blank:
                 switch dropBlank {
                 case .none: break
@@ -268,7 +313,7 @@ public enum NoteMarkdownExport {
                 case .oneBreak: if let first = piece.first, first.isNewline { piece.removeFirst() }
                 }
                 dropBlank = .none
-            case .heading, .codeBlock, .thematicBreak:
+            case .codeBlock, .thematicBreak:
                 break
             }
             if segment.kind != .image, segment.kind != .blank { dropBlank = .none }
@@ -304,22 +349,34 @@ public enum NoteMarkdownExport {
             guard let id, let card = item.embeddedCard(id: id) else {
                 return .block(escapingLeadingMarker(of: image.alt.isEmpty ? NoteImageMarkup.cardFallbackTitle : escaped(image.alt)))
             }
-            let title = card.title.isEmpty ? image.alt : card.title
+            let title = isBlank(card.title) ? (isBlank(image.alt) ? NoteImageMarkup.cardFallbackTitle : image.alt) : card.title
             return .block(cardLine(card, title) ?? escapingLeadingMarker(of: escaped(title)))
         }
         if NoteImageMarkup.isAttachmentName(image.source) {
+            let alt = escaped(image.alt)
+            let title = NoteImageMarkup.sizeFraction(fromTitle: image.title) == nil ? image.title : nil
             if let path = imagePath(image.source) {
-                return .inline("![\(image.alt)](\(destination(path)))")
+                let suffix = title.map { " \"\($0)\"" } ?? ""
+                return .inline("![\(alt)](\(destination(path))\(suffix))")
             }
-            return .inline(image.alt)
+            let caption = title.map(escaped).flatMap { $0.isEmpty || $0 == alt ? nil : $0 }
+            let fallback = alt.isEmpty ? NoteImageMarkup.defaultAlt : alt
+            return .inline(escapingLeadingMarker(of: fallback) + (caption.map { " — \($0)" } ?? ""))
         }
         return .unchanged
     }
 
-    /// Endereço de arquivo local como destino: só o que fecharia o link (espaço e parênteses) é escapado.
+    /// O caminho é um nome de arquivo real. `%`, `?` e `#` literais não indicam um escape, uma consulta ou um fragmento.
     private static func destination(_ path: String) -> String {
-        path.replacingOccurrences(of: " ", with: "%20").replacingOccurrences(of: "(", with: "%28")
-            .replacingOccurrences(of: ")", with: "%29")
+        var result = ""
+        for scalar in path.unicodeScalars {
+            if scalar.value < 0x21 || "%?#()<>\\|&\"".unicodeScalars.contains(scalar) {
+                result += String(format: "%%%02X", scalar.value)
+            } else {
+                result.unicodeScalars.append(scalar)
+            }
+        }
+        return result
     }
 
     /// `replacement` no lugar do miolo de `line`, mantendo o recuo e os espaços do fim.
@@ -354,25 +411,54 @@ public enum NoteMarkdownExport {
         return text
     }
 
-    // shortcut: dentro de lista, citação ou tabela a referência de cartão vira só o título (a página de leitura também mostra só ele);
-    // o anexo ganha o caminho de `imagens/` e o marcador provisório sai. Imagem de fora fica como está.
-    private static func replacingInternalReferences(
-        in text: String, item: BoardItem, imagePath: (String) -> String?
-    ) -> String {
-        guard text.contains("![") else { return text }
-        return text.replacing(/!\[([^\]\n]*)\]\(([^)\s]*)(?: "[^"\n]*")?\)/) { match in
-            let alt = String(match.output.1)
-            let source = String(match.output.2)
-            if NoteImageMarkup.isPendingSource(source) { return "" }
-            if NoteImageMarkup.isCardSource(source) {
-                let card = NoteImageMarkup.cardID(inSource: source).flatMap { item.embeddedCard(id: $0) }
-                return escaped(card?.title ?? alt)
-            }
-            if NoteImageMarkup.isAttachmentName(source) {
-                return imagePath(source).map { "![\(alt)](\(destination($0)))" } ?? alt
-            }
-            return String(match.output.0)
+    /// A validação, a consulta de músicas e a conversão reconhecem as mesmas referências fora de código.
+    private static func references(in segment: Segment) -> [(Range<String.Index>, MarkdownImage)] {
+        let text = segment.text
+        guard segment.kind != .codeBlock, text.contains("![") else { return [] }
+        if segment.kind == .image, let image = MarkdownImage.parse(text) {
+            return [(text.startIndex..<text.endIndex, image)]
         }
+        // Consome também escapes e delimitadores para não interpretar exemplos literais como anexos.
+        let tokens = text.matches(of: /\\[\\!`]|`+|~{3,}|!\[[^\]\r\n]*\]\([ \t]*(?:<[^>\r\n]+>|[^()\s]+)(?:[ \t]+"[^"\r\n]*")?[ \t]*\)/)
+        var result: [(Range<String.Index>, MarkdownImage)] = []
+        var code: Substring?
+        for (index, token) in tokens.enumerated() {
+            let value = token.output
+            if let delimiter = code {
+                if value == delimiter { code = nil }
+                continue
+            }
+            if value.first == "`" || value.first == "~" {
+                let nestedFence = (segment.kind == .blockQuote || segment.kind == .listItem) && value.count >= 3
+                if nestedFence || (value.first == "`" && tokens[(index + 1)...].contains(where: { $0.output == value })) {
+                    code = value
+                }
+                continue
+            }
+            guard value.first == "!", let image = MarkdownImage.parse(value) else { continue }
+            result.append((token.range, image))
+        }
+        return result
+    }
+
+    private static func replacingInternalReferences(
+        in segment: Segment, item: BoardItem, inlineCardText: ((EmbeddedCard, String) -> String?)?,
+        imagePath: (String) -> String?
+    ) -> String {
+        let text = segment.text
+        var cursor = text.startIndex
+        var result = ""
+        for (range, image) in references(in: segment) {
+            let line = imageLine(image, in: item, cardLine: { inlineCardText?($0, $1) }, imagePath: imagePath)
+            result += text[cursor..<range.lowerBound]
+            switch line {
+            case .unchanged: result += text[range]
+            case .removed: break
+            case .inline(let replacement), .block(let replacement): result += replacement
+            }
+            cursor = range.upperBound
+        }
+        return cursor == text.startIndex ? text : result + text[cursor...]
     }
 
     private static func isBlank(_ text: String) -> Bool {
