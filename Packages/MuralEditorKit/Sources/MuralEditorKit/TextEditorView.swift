@@ -1,6 +1,7 @@
 import MuralKit
 import StretchTextUI
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// O conteúdo da janela do editor de texto: o campo de texto, a contagem de palavras e caracteres no canto, a barra de ferramentas e
 /// o que se abre para inserir conteúdo (`TextEditorInsertionPresenter`). O texto começa no alto da janela e rola por baixo da barra,
@@ -23,6 +24,24 @@ public struct TextEditorView: View {
     @State private var insertion: TextEditorInsertion?
     /// O texto como é escrito ou formatado; qualquer mudança no texto volta a "Markdown".
     @State private var mode = MarkdownEditorMode.markdown
+    @State private var page = EditorPageLayout()
+    @State private var sidePreview = false
+    @State private var exportFile: EditorMarkdownFile?
+    @State private var exporting = false
+    @State private var notice: ExportNotice?
+
+    private enum ExportNotice: Identifiable {
+        case confirmImages, saved, failed
+        var id: Self { self }
+
+        var title: String {
+            switch self {
+            case .confirmImages: String(localized: "Imagens no Markdown", bundle: #bundle)
+            case .saved: String(localized: "Salvar também no mural?", bundle: #bundle)
+            case .failed: String(localized: "Não foi possível exportar", bundle: #bundle)
+            }
+        }
+    }
     @AppStorage(EditorFontDesign.storageKey, store: EditorFontPreferences.store) private var fontDesign = EditorFontDesign.system
     @AppStorage(EditorFontSize.storageKey, store: EditorFontPreferences.store) private var fontSize = EditorFontSize.regular
 
@@ -50,10 +69,22 @@ public struct TextEditorView: View {
             }
             // Na barra não cabe: a janela de 1000 pt já manda o Inserir ao "»" com mais um controle ali.
             .overlay(alignment: .bottomLeading) {
-                MarkdownModePicker(mode: $mode, identifier: "text-editor-mode")
-                    .padding(4)
-                    .glassEffect(.regular, in: .capsule)
-                    .padding(10)
+                HStack(spacing: 6) {
+                    MarkdownModePicker(mode: $mode, identifier: "text-editor-mode")
+                    Toggle(isOn: $sidePreview) {
+                        Label(String(localized: "Prévia ao lado", bundle: #bundle), systemImage: "rectangle.split.2x1")
+                            .labelStyle(.iconOnly)
+                    }
+                    .toggleStyle(.button)
+                    .help(String(localized: "Prévia ao lado", bundle: #bundle))
+                    .accessibilityIdentifier("editor-side-preview")
+                    .onChange(of: sidePreview) { if sidePreview { mode = .markdown } }
+                    EditorPageControls(page: $page)
+                }
+                .controlSize(.small)
+                .padding(4)
+                .glassEffect(.regular, in: .capsule)
+                .padding(10)
             }
             .toolbar {
                 TextEditorToolbar(
@@ -61,6 +92,44 @@ public struct TextEditorView: View {
                     fontSize: $fontSize)
             }
             .navigationTitle(title)
+            .onChange(of: mode) { if mode == .formatted { sidePreview = false } }
+            .fileExporter(
+                isPresented: $exporting, document: exportFile,
+                contentType: exportFile?.export.contents.images.isEmpty == false ? .folder : .markdown,
+                defaultFilename: exportFile?.export.name
+            ) { result in
+                exportFile = nil
+                switch result {
+                case .success: notice = .saved
+                case .failure: notice = .failed
+                }
+            } onCancellation: {
+                exportFile = nil
+            }
+            .alert(notice?.title ?? "", item: $notice) { value in
+                switch value {
+                case .confirmImages:
+                    Button(String(localized: "Continuar", bundle: #bundle)) { beginExport() }
+                    Button(String(localized: "Cancelar", bundle: #bundle), role: .cancel) {}
+                case .saved:
+                    Button(String(localized: "Escolher mural…", bundle: #bundle)) { session.onPasteRequested?() }
+                    Button(String(localized: "Concluir", bundle: #bundle), role: .cancel) {}
+                case .failed:
+                    Button(String(localized: "OK", bundle: #bundle), role: .cancel) {}
+                }
+            } message: { value in
+                switch value {
+                case .confirmImages:
+                    Text(
+                        "As imagens podem conter localização e outros metadados. A exportação cria uma pasta com o texto e as imagens.",
+                        bundle: #bundle)
+                    Text("A largura reduz apenas as cópias exportadas. Imagens animadas mantêm o tamanho original.", bundle: #bundle)
+                case .saved:
+                    Text("O arquivo Markdown foi salvo. Você pode criar um cartão de texto com o mesmo conteúdo.", bundle: #bundle)
+                case .failed:
+                    Text("Não foi possível exportar o texto. Confira os anexos e o espaço disponível.", bundle: #bundle)
+                }
+            }
             .toolbar(removing: .title)
             .modifier(TextEditorInsertionPresenter(document: document, services: services, request: $insertion))
             .dismissalConfirmationDialog(closeQuestion?.title ?? "", shouldPresent: closeQuestion != nil) {
@@ -82,25 +151,30 @@ public struct TextEditorView: View {
             .accessibilityIdentifier(TextEditorWindow.accessibilityIdentifier)
     }
 
-    /// O campo de texto e, por cima dele no modo "Formatado", a prévia. O campo fica montado por baixo (desfazer e seleção
-    /// sobrevivem), mudo para o mouse, o teclado e a leitura de tela (`TextEditorBody.isPreviewing`).
+    private func beginExport() {
+        let contents = TextEditorDraft.Contents(session.document)
+        exportFile = EditorMarkdownFile(EditorMarkdownExport(contents: contents, maxPixelWidth: page.maxPixelWidth))
+        exporting = true
+    }
+
+    /// A mesma instância do campo mantém seleção e desfazer entre os três modos.
     private func editor(_ document: TextEditorDocument) -> some View {
         let fonts = EditorFonts(design: fontDesign, size: fontSize)
-        return ZStack {
-            TextEditorBody(document: document, fonts: fonts, isPreviewing: mode == .formatted)
-                .opacity(mode == .formatted ? 0 : 1)
-                .allowsHitTesting(mode == .markdown)
-                .ignoresSafeArea(.container, edges: .top)
-            if mode == .formatted {
-                ScrollView {
-                    MarkdownPreview(text: document.text)
-                        .stretchMarkdownStyle(.editorPreview(fonts))
-                        .textSelection(.enabled)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(16)
-                        .padding(.bottom, TextEditorWordCount.reservedHeight)
+        return HStack(spacing: 0) {
+            ZStack {
+                TextEditorBody(document: document, fonts: fonts, isPreviewing: mode == .formatted)
+                    .frame(maxWidth: CGFloat(page.columnWidth))
+                    .frame(maxWidth: .infinity, alignment: page.alignment)
+                    .opacity(mode == .formatted ? 0 : 1)
+                    .allowsHitTesting(mode == .markdown)
+                    .ignoresSafeArea(.container, edges: .top)
+                if mode == .formatted {
+                    EditorExportPreview(document: document, fonts: fonts, page: page)
                 }
-                .accessibilityIdentifier("text-editor-preview")
+            }
+            if sidePreview {
+                Divider()
+                EditorExportPreview(document: document, fonts: fonts, page: page)
             }
         }
     }
@@ -110,6 +184,9 @@ public struct TextEditorView: View {
         return TextEditorActions(
             applyFormat: { document.applyFormat($0) },
             insert: { insertion = $0 },
+            exportMarkdown: {
+                if document.hasImages { notice = .confirmImages } else { beginExport() }
+            },
             requestPaste: { session.onPasteRequested?() },
             canPaste: session.canRequestPaste,
             canEdit: mode == .markdown,

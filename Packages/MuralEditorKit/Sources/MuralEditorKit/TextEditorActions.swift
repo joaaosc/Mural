@@ -6,6 +6,7 @@ import SwiftUI
 public struct TextEditorActions {
     public let applyFormat: (PasteTextFormat) -> Void
     public let insert: (TextEditorInsertion) -> Void
+    public let exportMarkdown: () -> Void
     public let requestPaste: () -> Void
     /// Há texto para colar no mural.
     public let canPaste: Bool

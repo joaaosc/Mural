@@ -100,6 +100,13 @@ public final class TextEditorDocument {
         return .image(decodedImage(for: token, from: source), alt: image.alt)
     }
 
+    func previewImage(path: String) -> NSImage? {
+        guard path.hasPrefix("images/"), let id = UUID(uuidString: String(path.dropFirst(7).prefix(36))),
+            let source = images[id], path == "images/\(id.uuidString).png"
+        else { return nil }
+        return decodedImage(for: id, from: source)
+    }
+
     private func decodedImage(for token: UUID, from source: NoteImagePaste.Source) -> NSImage? {
         if let cached = decodedImages[token] { return cached }
         guard let image = Self.image(from: source) else { return nil }

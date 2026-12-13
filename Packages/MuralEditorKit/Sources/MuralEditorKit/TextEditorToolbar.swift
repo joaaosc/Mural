@@ -100,6 +100,16 @@ struct TextEditorToolbar: ToolbarContent {
         .visibilityPriority(.low)
         ToolbarItem(placement: .primaryAction) {
             Button(
+                String(localized: "Exportar como Markdown…", bundle: #bundle),
+                systemImage: "square.and.arrow.up", action: actions.exportMarkdown
+            )
+            .help(String(localized: "Exportar como Markdown…", bundle: #bundle))
+            .disabled(!actions.canPaste)
+            .accessibilityIdentifier("editor-export-markdown")
+        }
+        .visibilityPriority(.high)
+        ToolbarItem(placement: .primaryAction) {
+            Button(
                 String(
                     localized: "Colar no Mural…", bundle: #bundle,
                     comment:

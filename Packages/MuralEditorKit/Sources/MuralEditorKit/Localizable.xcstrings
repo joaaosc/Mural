@@ -429,6 +429,90 @@
         }
       }
     },
+    "À direita" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Rechts"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Right"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "A la derecha"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "À droite"
+          }
+        }
+      }
+    },
+    "À esquerda" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Links"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Left"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "A la izquierda"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "À gauche"
+          }
+        }
+      }
+    },
+    "A largura reduz apenas as cópias exportadas. Imagens animadas mantêm o tamanho original." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Die gewählte Breite verkleinert nur die exportierten Kopien. Animierte Bilder behalten ihre Originalgröße."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "The selected width reduces only exported copies. Animated images keep their original size."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El ancho elegido solo reduce las copias exportadas. Las imágenes animadas conservan el tamaño original."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "La largeur choisie réduit uniquement les copies exportées. Les images animées conservent leur taille d’origine."
+          }
+        }
+      }
+    },
     "A pasta compartilhada com o Buvard não está disponível." : {
       "comment" : "Erro do Editor do Buvard: a pasta em que o texto é entregue ao Buvard não pôde ser aberta.",
       "localizations" : {
@@ -458,6 +542,92 @@
         }
       }
     },
+    "A posição e a largura da coluna afetam apenas a visualização." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Spaltenposition und Spaltenbreite wirken sich nur auf die Darstellung aus."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Column position and width affect only how the text is displayed."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "La posición y el ancho de la columna solo afectan a la visualización."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "La position et la largeur de la colonne modifient uniquement l’affichage."
+          }
+        }
+      }
+    },
+    "Abra o app Música e aceite os termos de privacidade do Apple Music." : {
+      "comment" : "Orientação quando a conta ainda precisa aceitar os termos de privacidade do Apple Music.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Öffne die Musik-App und akzeptiere die Datenschutzbedingungen von Apple Music."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Open the Music app and accept the Apple Music privacy terms."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Abre la app Música y acepta las condiciones de privacidad de Apple Music."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ouvrez l’app Musique et acceptez les conditions de confidentialité d’Apple Music."
+          }
+        }
+      }
+    },
+    "Abra o app Música e inicie sessão para procurar no Apple Music." : {
+      "comment" : "Orientação quando falta entrar na conta Apple Music. Traduza Música com o nome oficial do app.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Öffne die Musik-App und melde dich an, um in Apple Music zu suchen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Open the Music app and sign in to search Apple Music."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Abre la app Música e inicia sesión para buscar en Apple Music."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ouvrez l’app Musique et connectez-vous pour effectuer une recherche sur Apple Music."
+          }
+        }
+      }
+    },
     "Abrir Ajustes do Sistema" : {
       "comment" : "Botão que abre os Ajustes do Sistema do macOS. Use o nome oficial do app no seu idioma.",
       "localizations" : {
@@ -483,6 +653,34 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Ouvrir Réglages Système"
+          }
+        }
+      }
+    },
+    "Ajustar a página" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Seite anpassen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Adjust Page"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ajustar la página"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ajuster la page"
           }
         }
       }
@@ -570,6 +768,34 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "La taille totale des images dépasse %lld Mo."
+          }
+        }
+      }
+    },
+    "As imagens podem conter localização e outros metadados. A exportação cria uma pasta com o texto e as imagens." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Die Bilder können Standortdaten und andere Metadaten enthalten. Beim Export wird ein Ordner mit dem Text und den Bildern erstellt."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Images may contain location and other metadata. Exporting creates a folder with the text and images."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Las imágenes pueden contener datos de ubicación y otros metadatos. Al exportar se crea una carpeta con el texto y las imágenes."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Les images peuvent contenir des données de localisation et d’autres métadonnées. L’exportation crée un dossier contenant le texte et les images."
           }
         }
       }
@@ -773,6 +999,34 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Cellule"
+          }
+        }
+      }
+    },
+    "Centralizada" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Zentriert"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Centered"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Centrada"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Centrée"
           }
         }
       }
@@ -1009,6 +1263,34 @@
         }
       }
     },
+    "Concluir" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Fertig"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Done"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Listo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Terminer"
+          }
+        }
+      }
+    },
     "Confira a conexão e tente de novo." : {
       "comment" : "Dica quando a busca de músicas falhou.",
       "localizations" : {
@@ -1092,6 +1374,34 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Contact…"
+          }
+        }
+      }
+    },
+    "Continuar" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Fortfahren"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Continue"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Continuar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Continuer"
           }
         }
       }
@@ -1415,6 +1725,34 @@
         }
       }
     },
+    "Escolher mural…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Board auswählen …"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Choose Board…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Elegir tablero…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Choisir un tableau…"
+          }
+        }
+      }
+    },
     "Escura" : {
       "comment" : "Opção de aparência do app: sempre escura (concorda com 'aparência').",
       "localizations" : {
@@ -1527,6 +1865,34 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Affichage du texte"
+          }
+        }
+      }
+    },
+    "Exportar como Markdown…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Als Markdown exportieren …"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Export as Markdown…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Exportar como Markdown…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Exporter au format Markdown…"
           }
         }
       }
@@ -1951,6 +2317,34 @@
         }
       }
     },
+    "Imagens no Markdown" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Bilder in Markdown"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Images in Markdown"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Imágenes en Markdown"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Images dans Markdown"
+          }
+        }
+      }
+    },
     "Inserir" : {
       "comment" : "Botão que confirma a inserção do link.\nBotão que insere no texto a música escolhida.\nMenu da barra do editor que insere tabela, fotos, músicas e outros itens no texto.\nSubmenu do menu Editar que insere fotos, músicas, lembretes, links e contatos no texto.",
       "localizations" : {
@@ -2121,6 +2515,62 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Italique"
+          }
+        }
+      }
+    },
+    "Largura da coluna" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Spaltenbreite"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Column Width"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ancho de la columna"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Largeur de la colonne"
+          }
+        }
+      }
+    },
+    "Largura das imagens" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Bildbreite"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Image Width"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ancho de las imágenes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Largeur des images"
           }
         }
       }
@@ -2705,6 +3155,62 @@
         }
       }
     },
+    "Não foi possível exportar" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Export fehlgeschlagen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Couldn’t Export"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se ha podido exportar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Impossible d’exporter"
+          }
+        }
+      }
+    },
+    "Não foi possível exportar o texto. Confira os anexos e o espaço disponível." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Der Text konnte nicht exportiert werden. Prüfe die Anhänge und den verfügbaren Speicherplatz."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Couldn’t export the text. Check the attachments and available storage."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se ha podido exportar el texto. Revisa los archivos adjuntos y el espacio disponible."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Impossible d’exporter le texte. Vérifiez les pièces jointes et l’espace disponible."
+          }
+        }
+      }
+    },
     "Não foi possível inserir" : {
       "comment" : "Título do aviso quando arquivos ou fotos não puderam ser inseridos no texto.",
       "localizations" : {
@@ -2821,6 +3327,34 @@
         }
       }
     },
+    "Nota" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Notiz"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Note"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nota"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Note"
+          }
+        }
+      }
+    },
     "O acesso ao Apple Music está desligado. Ative o %@ em Ajustes do Sistema › Privacidade e Segurança › Mídia e Apple Music." : {
       "comment" : "Folha de busca de música com a permissão negada. O valor é o nome do app. O caminho depois de 'Ative' é o do macOS: use os nomes oficiais do macOS no seu idioma (Ajustes do Sistema, Privacidade e Segurança, Mídia e Apple Music).",
       "localizations" : {
@@ -2875,6 +3409,63 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Apple Music n’est pas disponible pour la région de ce compte."
+          }
+        }
+      }
+    },
+    "O Apple Music não autorizou a busca neste app. Tente novamente mais tarde." : {
+      "comment" : "Falha na autorização do aplicativo pelo serviço Apple Music.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Apple Music hat die Suche in dieser App nicht autorisiert. Versuche es später erneut."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Apple Music didn’t authorize search in this app. Try again later."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Apple Music no ha autorizado la búsqueda en esta app. Inténtalo de nuevo más tarde."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Apple Music n’a pas autorisé la recherche dans cette app. Réessayez plus tard."
+          }
+        }
+      }
+    },
+    "O arquivo Markdown foi salvo. Você pode criar um cartão de texto com o mesmo conteúdo." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Die Markdown-Datei wurde gesichert. Du kannst eine Textkarte mit demselben Inhalt erstellen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "The Markdown file was saved. You can create a text card with the same content."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Se ha guardado el archivo Markdown. Puedes crear una tarjeta de texto con el mismo contenido."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le fichier Markdown a été enregistré. Vous pouvez créer une carte de texte avec le même contenu."
           }
         }
       }
@@ -3071,6 +3662,34 @@
         }
       }
     },
+    "Original" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Original"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Original"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Original"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Original"
+          }
+        }
+      }
+    },
     "Padrão" : {
       "comment" : "Tamanho da letra do editor: o padrão do macOS.",
       "localizations" : {
@@ -3187,6 +3806,90 @@
         }
       }
     },
+    "Posição da coluna" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Spaltenposition"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Column Position"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Posición de la columna"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Position de la colonne"
+          }
+        }
+      }
+    },
+    "Prévia ao lado" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Vorschau daneben"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Side-by-Side Preview"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Vista previa al lado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Aperçu côte à côte"
+          }
+        }
+      }
+    },
+    "Prévia indisponível. Confira os anexos do texto." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Vorschau nicht verfügbar. Prüfe die Anhänge des Textes."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Preview unavailable. Check the text attachments."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Vista previa no disponible. Revisa los archivos adjuntos del texto."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Aperçu indisponible. Vérifiez les pièces jointes du texte."
+          }
+        }
+      }
+    },
     "Procurando…" : {
       "comment" : "Indicador de que a busca de músicas está em andamento.",
       "localizations" : {
@@ -3270,6 +3973,34 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Parcourir dans le Finder…"
+          }
+        }
+      }
+    },
+    "Salvar também no mural?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Auch im Board sichern?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Also Save to a Board?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "¿Guardar también en un tablero?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Enregistrer aussi dans un tableau ?"
           }
         }
       }
@@ -3415,6 +4146,35 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Taille"
+          }
+        }
+      }
+    },
+    "Tentar novamente" : {
+      "comment" : "Refaz a busca no catálogo do Apple Music.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Erneut versuchen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Try Again"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Intentar de nuevo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Réessayer"
           }
         }
       }

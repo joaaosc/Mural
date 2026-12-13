@@ -16,6 +16,12 @@ public struct TextEditorMenuCommands: Commands {
     }
 
     public var body: some Commands {
+        CommandGroup(after: .saveItem) {
+            if let actions {
+                Button(String(localized: "Exportar como Markdown…", bundle: #bundle), action: actions.exportMarkdown)
+                    .disabled(!actions.canPaste)
+            }
+        }
         CommandGroup(after: .textEditing) {
             Section {
                 ForEach(TextEditorWording.formats) { format in
