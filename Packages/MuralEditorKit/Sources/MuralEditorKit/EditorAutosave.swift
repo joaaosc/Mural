@@ -1,3 +1,4 @@
+import Darwin
 import Foundation
 import OSLog
 import Observation
@@ -21,7 +22,7 @@ import Observation
 ///   de fora, não a gravação inteira. Se a gravação falha (disco cheio), o rascunho anterior fica como estava.
 /// - Documento vazio apaga o rascunho.
 /// - `restore(into:)` lê o rascunho (leitura estrita, com os tetos de `TextEditorDraft`; arquivo estragado vira "sem rascunho", ou
-///   só o texto quando o draft.json se lê; a pasta ruim vai para `Unreadable/`) e
+///   só o texto quando o draft.json se lê; cada pasta ruim fica em `Unreadable/` ou `Unreadable-<uuid>/`) e
 ///   segura as gravações até acabar: um documento ainda vazio, antes de o texto voltar, apagaria o rascunho que ia voltar.
 ///   Um `scheduleSave` durante a restauração é adiado (e conta como digitação: o texto guardado não volta por cima dela); um
 ///   `saveNow` só espera a restauração acabar, sem marcar nada, e então grava o documento já com o texto de volta.
@@ -52,7 +53,7 @@ public final class EditorAutosave {
     @ObservationIgnored private var restoreTask: Task<TextEditorDraft.Contents?, Never>?
     @ObservationIgnored private var pendingDocument: TextEditorDocument?
     @ObservationIgnored private(set) var isRestoring = false
-    /// O `Draft` ilegível não saiu do lugar: um documento vazio não pode apagá-lo até uma gravação com texto o trocar.
+    /// O `Draft` ilegível ainda precisa ser colocado de lado antes de uma gravação.
     @ObservationIgnored private var protectsDraft = false
     /// Quantas gravações acabaram. Para os testes.
     @ObservationIgnored private(set) var writeCount = 0
@@ -107,11 +108,17 @@ public final class EditorAutosave {
 
     private func write(_ snapshot: Snapshot) async {
         if case .empty = snapshot, protectsDraft { return }
-        if case .contents = snapshot { protectsDraft = false }
         let previous = lastWrite
         let store = store
         let task = Task {
             await previous?.value
+            if self.protectsDraft {
+                guard await store.setAsideBadDraft() else {
+                    self.lastSave = .notSaved
+                    return
+                }
+                self.protectsDraft = false
+            }
             self.lastSave = await store.save(snapshot)
         }
         lastWrite = task
@@ -203,7 +210,7 @@ public final class EditorAutosave {
                         try FileManager.default.removeItem(at: draftFolder)
                     }
                 } catch {
-                    Self.logger.error("Rascunho antigo não apagado: \(String(describing: error), privacy: .public)")
+                    Self.logger.error("Rascunho antigo não apagado: \(String(describing: error), privacy: .private)")
                     return .notSaved
                 }
                 // Documento vazio não tem o que perder.
@@ -223,7 +230,7 @@ public final class EditorAutosave {
                     return .saved
                 } catch {
                     try? FileManager.default.removeItem(at: writing)
-                    Self.logger.error("Rascunho não gravado: \(String(describing: error), privacy: .public)")
+                    Self.logger.error("Rascunho não gravado: \(String(describing: error), privacy: .private)")
                     return .notSaved
                 }
             }
@@ -242,46 +249,43 @@ public final class EditorAutosave {
             do {
                 return Loaded(contents: try await TextEditorDraft.load(from: draftFolder, copyingImagesTo: restoredFolder))
             } catch {
-                Self.logger.error("Rascunho guardado não pôde ser lido: \(String(describing: error), privacy: .public)")
+                Self.logger.error("Rascunho guardado não pôde ser lido: \(String(describing: error), privacy: .private)")
                 // "Não consegui ler" não é "vazio": volta o que se lê (texto, cartões e cada imagem boa, copiadas antes de a pasta sair
                 // do lugar) e a pasta fica de lado, onde a limpeza e o documento vazio não chegam.
                 let recovered = try? TextEditorDraft.read(from: draftFolder)
                     .contents(in: draftFolder, copyingImagesTo: restoredFolder, skippingUnreadableImages: true)
-                return Loaded(contents: recovered, badDraftRemains: !setAsideBadDraft())
+                return Loaded(contents: recovered, badDraftRemains: !(await setAsideBadDraft()))
             }
         }
 
-        /// Move `Draft` para `Unreadable`; a cópia anterior só é apagada depois de o mover dar certo.
-        private func setAsideBadDraft() -> Bool {
+        @concurrent
+        func setAsideBadDraft() async -> Bool {
             let manager = FileManager.default
-            let aside = root.appending(path: "Unreadable", directoryHint: .isDirectory)
-            let staging = root.appending(path: "Unreadable-novo", directoryHint: .isDirectory)
-            try? manager.removeItem(at: staging)
+            var aside = root.appending(path: "Unreadable", directoryHint: .isDirectory)
+            if manager.fileExists(atPath: aside.path(percentEncoded: false)) {
+                aside = root.appending(path: "Unreadable-\(UUID().uuidString)", directoryHint: .isDirectory)
+            }
             do {
-                try manager.moveItem(at: draftFolder, to: staging)
-                try? manager.removeItem(at: aside)
-                try manager.moveItem(at: staging, to: aside)
+                try manager.moveItem(at: draftFolder, to: aside)
                 return true
             } catch {
-                Self.logger.error("Rascunho ilegível não pôde ficar de lado: \(String(describing: error), privacy: .public)")
-                return !manager.fileExists(atPath: draftFolder.path(percentEncoded: false))
+                Self.logger.error("Rascunho ilegível não pôde ficar de lado: \(String(describing: error), privacy: .private)")
+                return false
             }
         }
 
-        /// Põe a pasta pronta no lugar do rascunho de uma vez só. Se o sistema não consegue trocar (volume sem suporte), apaga o
-        /// antigo e move a nova: perde a troca única, mas a pasta nova já estava inteira.
-        private func install(_ writing: URL) throws {
+        /// A troca atômica mantém o original no mesmo lugar se falhar.
+        func install(_ writing: URL) throws {
             let manager = FileManager.default
-            if manager.fileExists(atPath: draftFolder.path(percentEncoded: false)) {
-                do {
-                    _ = try manager.replaceItemAt(draftFolder, withItemAt: writing)
-                    return
-                } catch {
-                    Self.logger.notice("Troca do rascunho em uma etapa falhou: \(String(describing: error), privacy: .public)")
-                    try manager.removeItem(at: draftFolder)
-                }
+            let destination = draftFolder.path(percentEncoded: false)
+            guard manager.fileExists(atPath: destination) else {
+                try manager.moveItem(at: writing, to: draftFolder)
+                return
             }
-            try manager.moveItem(at: writing, to: draftFolder)
+            guard renamex_np(writing.path(percentEncoded: false), destination, UInt32(RENAME_SWAP)) == 0 else {
+                throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+            }
+            try? manager.removeItem(at: writing)
         }
 
         /// As gravações que um encerramento brusco deixou pela metade e as imagens copiadas na abertura anterior não servem a mais

@@ -271,6 +271,23 @@ struct EditorAutosaveTests {
         #expect(try entries(of: autosave.store.root) == ["Draft"], "sem pastas Writing-* sobrando")
     }
 
+    @Test("Falha na troca da pasta preserva o rascunho já gravado")
+    func failedInstallKeepsPreviousDraft() async throws {
+        let place = try place()
+        defer { try? FileManager.default.removeItem(at: place) }
+        let autosave = makeAutosave(in: place)
+        await autosave.saveNow(richDocument())
+        let files = try entries(of: autosave.store.draftFolder)
+        let missing = autosave.store.root.appending(path: "Writing-ausente", directoryHint: .isDirectory)
+
+        #expect(throws: POSIXError.self) { try autosave.store.install(missing) }
+
+        #expect(try entries(of: autosave.store.draftFolder) == files)
+        let restored = try #require(await makeAutosave(in: place).restore())
+        #expect(restored.text.contains("Visita à obra."))
+        #expect(restored.images.count == 2)
+    }
+
     @Test("Gravação que falha deixa o rascunho anterior como estava e não deixa pasta pela metade")
     func failedWriteKeepsPreviousDraft() async throws {
         let place = try place()
@@ -496,19 +513,45 @@ struct EditorAutosaveTests {
         #expect(contents.text.components(separatedBy: "mural-colando:").count - 1 == 1, "só a linha da imagem que voltou")
     }
 
-    @Test("Duas falhas de leitura seguidas: a pasta de lado é trocada pela mais nova, sem sobras")
-    func secondFailureReplacesAsideFolder() async throws {
+    @Test("Versões futuras ficam guardadas com os anexos e não impedem um novo rascunho")
+    func futureDraftsAreKeptIndividually() async throws {
         let place = try place()
         defer { try? FileManager.default.removeItem(at: place) }
-        for text in ["Primeiro", "Segundo"] {
-            let document = TextEditorDocument()
-            document.text = text
-            let autosave = makeAutosave(in: place)
-            await autosave.saveNow(document)
-            try Data("x".utf8).write(to: autosave.store.draftFolder.appending(path: TextEditorDraft.fileName))
-            _ = await makeAutosave(in: place).restore()
+        let autosave = makeAutosave(in: place)
+        let root = autosave.store.root
+        let legacyAside = root.appending(path: "Unreadable-novo", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: legacyAside, withIntermediateDirectories: true)
+        let attachment = "anexo.bin"
+        let legacyData = Data([1])
+        try legacyData.write(to: legacyAside.appending(path: attachment))
+        var expected: [Data: Data] = [:]
+        for offset in 1...2 {
+            var draft = TextEditorDraft(text: "Versão futura \(offset)")
+            draft.version += offset
+            let data = try JSONEncoder().encode(draft)
+            let bytes = Data([UInt8(offset + 1)])
+            expected[data] = bytes
+            let folder = autosave.store.draftFolder
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try data.write(to: folder.appending(path: TextEditorDraft.fileName))
+            try bytes.write(to: folder.appending(path: attachment))
+            #expect(await autosave.restore() == nil)
+            #expect(!exists(folder))
         }
-        let root = makeAutosave(in: place).store.root
-        #expect(try entries(of: root) == ["Unreadable"])
+
+        let backups = try entries(of: root).filter { $0 != legacyAside.lastPathComponent }
+        #expect(backups.count == expected.count)
+        for name in backups {
+            let url = root.appending(path: name, directoryHint: .isDirectory)
+            let json = try Data(contentsOf: url.appending(path: TextEditorDraft.fileName))
+            #expect(try Data(contentsOf: url.appending(path: attachment)) == expected.removeValue(forKey: json))
+        }
+        #expect(expected.isEmpty)
+        #expect(try Data(contentsOf: legacyAside.appending(path: attachment)) == legacyData)
+
+        let document = TextEditorDocument()
+        document.text = "Novo rascunho"
+        await autosave.saveNow(document)
+        #expect(await makeAutosave(in: place).restore()?.text == "Novo rascunho")
     }
 }
