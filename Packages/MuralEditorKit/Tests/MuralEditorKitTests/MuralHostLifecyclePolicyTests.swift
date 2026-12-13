@@ -4,6 +4,21 @@ import Testing
 @testable import MuralEditorKit
 
 struct MuralHostLifecyclePolicyTests {
+    @Test("A abertura pelo hospedeiro é de uso único e expira antes de outra sessão")
+    func hostLaunch() throws {
+        let marker = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: marker) }
+        let now = Date.now
+        #expect(!MuralHostLifecyclePolicy.consumeLaunch(at: marker))
+        try MuralHostLifecyclePolicy.recordLaunch(at: marker, now: now)
+        #expect(MuralHostLifecyclePolicy.consumeLaunch(at: marker, now: now.addingTimeInterval(1)))
+        #expect(!MuralHostLifecyclePolicy.consumeLaunch(at: marker))
+        for offset in [-1.0, 31] {
+            try MuralHostLifecyclePolicy.recordLaunch(at: marker, now: now)
+            #expect(!MuralHostLifecyclePolicy.consumeLaunch(at: marker, now: now.addingTimeInterval(offset)))
+        }
+    }
+
     @Test("Só a cópia do Buvard que contém o Editor mantém o auxiliar aberto")
     func matchesOnlyTheContainingMuralCopy() {
         let installed = URL(fileURLWithPath: "/Applications/Buvard.app", isDirectory: true)

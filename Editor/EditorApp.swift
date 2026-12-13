@@ -216,12 +216,7 @@ final class EditorAppDelegate: NSObject, NSApplicationDelegate {
     /// Novo: com texto, pergunta se descarta (o texto guardado também se vai, porque o documento vazio apaga o rascunho); vazio, não
     /// faz nada.
     static func startOver(_ session: TextEditorSession) {
-        guard !session.document.isEmpty else { return }
-        guard confirmDiscard() else { return }
-        session.document.clear()
-    }
-
-    private static func confirmDiscard() -> Bool {
+        guard !session.document.isEmpty, let window = NSApp.mainWindow, window.attachedSheet == nil else { return }
         let alert = NSAlert()
         alert.messageText = String(
             localized: "Descartar o texto?",
@@ -235,7 +230,9 @@ final class EditorAppDelegate: NSObject, NSApplicationDelegate {
         discard.keyEquivalent = ""
         alert.addButton(withTitle: String(localized: "Cancelar", comment: "Botão que desiste de apagar o texto atual.")).keyEquivalent =
             "\u{1b}"
-        return alert.runModal() == .alertFirstButtonReturn
+        alert.beginSheetModal(for: window) { response in
+            if response == .alertFirstButtonReturn { session.document.clear() }
+        }
     }
 }
 
@@ -257,7 +254,9 @@ final class MuralExitWatcher {
 
     func start(onExit: @escaping @MainActor () -> Void) {
         self.onExit = onExit
-        muralWasRunning = isMuralRunning()
+        let marker = muralURL.flatMap { MuralHostLifecyclePolicy.launchMarker(for: $0) }
+        let launchedByHost = marker.map { MuralHostLifecyclePolicy.consumeLaunch(at: $0) } ?? false
+        muralWasRunning = isMuralRunning() || launchedByHost
         Self.logger.notice("Acompanhando o Buvard (aberto agora: \(self.muralWasRunning))")
         // A notificação inicial cobre uma saída entre a consulta acima e a inscrição.
         observation = NSWorkspace.shared.observe(\.runningApplications, options: [.initial]) { [weak self] _, _ in

@@ -50,10 +50,21 @@ enum EditorHelperLauncher {
         let configuration = NSWorkspace.OpenConfiguration()
         configuration.activates = true
         configuration.createsNewApplicationInstance = false
+        let running = NSRunningApplication.runningApplications(withBundleIdentifier: "com.joaocosta.Mural.Editor")
+            .filter { !$0.isTerminated }.compactMap(\.bundleURL)
+        let marker =
+            MuralHostLifecyclePolicy.isHostRunning(helperURL, among: running)
+            ? nil : MuralHostLifecyclePolicy.launchMarker(for: Bundle.main.bundleURL)
+        if let marker {
+            do { try MuralHostLifecyclePolicy.recordLaunch(at: marker) } catch {
+                logger.error("Não foi possível registrar a abertura do Editor.")
+            }
+        }
         // Sem argumentos: o sistema ignora os que um app em sandbox passa a outro (`NSWorkspace.OpenConfiguration.arguments`), então
         // o auxiliar nunca sabe que está num teste de interface e usa o próprio contêiner de verdade.
         NSWorkspace.shared.openApplication(at: helperURL, configuration: configuration) { [logger] app, error in
             if let error {
+                if let marker { try? FileManager.default.removeItem(at: marker) }
                 let nsError = error as NSError
                 logger.error(
                     "Não abriu o auxiliar (\(nsError.domain, privacy: .public) \(nsError.code, privacy: .public)): \(error.localizedDescription, privacy: .private)"
