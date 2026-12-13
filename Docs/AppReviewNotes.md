@@ -21,7 +21,7 @@ Apple integrations:
 
 Privacy and purchase verification:
 - The app fetches link previews without cookies or cache and blocks local network addresses. The macOS fallback can follow redirects before validation. Results with a non-public final address are discarded. External boards need permission to fetch remote previews.
-- StoreKit checks AppTransaction at launch. On error, “Verify App Store Purchase…” in Settings… › General retries on request and leaves boards available.
+- Buvard checks AppTransaction at launch and keeps the original app version and purchase date in memory only. If verification returns an unverified or revoked purchase, “Verify App Store Purchase…” appears in Settings… › General. Boards remain available even when StoreKit is offline.
 - Data Not Collected. Policies: ENDEREÇO-A-DEFINIR/en/privacy/ (pt-BR: /privacidade/, es: /es/privacidad/, de: /de/datenschutz/, fr: /fr/confidentialite/).
 ```
 
@@ -43,6 +43,6 @@ Integrações com a Apple:
 
 Privacidade e compra:
 - Prévias de links sem cookies ou cache e bloqueio de rede local. A busca de reserva do macOS pode seguir redirecionamentos antes da validação e resultados não públicos são descartados. Murais externos pedem permissão para prévias remotas.
-- StoreKit confere AppTransaction ao abrir; em erro, “Verificar Compra na App Store…” (Ajustes… › Geral) tenta de novo mantendo os murais disponíveis.
+- O Buvard consulta AppTransaction ao abrir e mantém a versão original do app e a data da compra apenas em memória. Se a verificação indicar compra não validada ou revogada, “Verificar Compra na App Store…” aparece em Ajustes… › Geral. Os murais continuam disponíveis mesmo sem conexão.
 - Dados não coletados. Políticas: ENDEREÇO-A-DEFINIR/privacidade/ (en: /en/privacy/, es: /es/privacidad/, de: /de/datenschutz/, fr: /fr/confidentialite/).
 ```
