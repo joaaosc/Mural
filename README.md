@@ -19,10 +19,10 @@ Controles flutuantes usam o material Liquid Glass padrão do sistema.
   mesma linha dos botões da janela. Um mural fica em uma aba só; abri-lo de novo leva à aba dele.
   Trocar de aba não relê o disco, e o mural volta ao mesmo ponto.
 - **Barra lateral** (botão ao lado dos botões da janela, ⌃⌘S): todos os murais, cada um com a capa em
-  miniatura, quando foi atualizado e um selo quando está no iCloud ou foi compartilhado; clicar abre a aba.
+  miniatura e a data da última mudança. Clique para abrir a aba.
   Os murais abertos nesta janela vêm primeiro; com mais de cinco, os cinco mais recentes ganham a seção
   "Recentes" e o resto fica em ordem alfabética. O campo de busca no alto filtra pelo nome. **+** (no alto e
-  no rodapé) e ⌘N criam um mural novo numa aba; o rodapé mostra a contagem ("12 murais · 3 no iCloud").
+  no rodapé) e ⌘N criam um mural novo numa aba; o rodapé mostra a contagem de murais.
   Com ela aberta, as abas começam depois dela, num vidro só em volta delas; a barra lateral é mais
   encorpada que o mural, que deixa ver o fundo como vidro.
 - ⌘W fecha a aba; fechar a última fecha a janela, e o app continua aberto. Visualizar › Mostrar
@@ -223,29 +223,14 @@ Controles flutuantes usam o material Liquid Glass padrão do sistema.
   exemplo) mantém o rascunho anterior. O editor do próprio Buvard (Ajustes desligados) não guarda o texto e continua perguntando
   antes de descartar.
 
-## Murais compartilhados pelo iCloud
+## Murais locais e cópias
 
-- **Compartilhar** (botão da barra da janela, ou Arquivo › Compartilhar…): o popover mostra o estado da
-  sincronização e quem tem acesso. **Convidar pessoas…** abre o convite do iCloud: por link ou para pessoas
-  escolhidas, sempre só para ver. Quem recebe abre o link e o mural aparece no Mac, acompanhando as mudanças.
-- **Só o mural posto no iCloud sincroniza**; os outros continuam só no Mac. O mural da pessoa no iCloud
-  aparece em todos os Macs dela. Cada mural é uma zona do CloudKit, sincronizada pelo `CKSyncEngine`, sem
-  servidor próprio e dentro do sandbox. Parar de compartilhar só tira as pessoas; **Tirar do iCloud…** deixa o
-  mural só neste Mac; quem recebeu pode **Sair do mural compartilhado**.
-- **Cópias no iCloud Drive**: a pasta Buvard do iCloud Drive guarda uma cópia (`.mural`) de cada mural da
-  pessoa; os recebidos de outras pessoas não. Só o Mac onde o mural mudou regrava a cópia, e ela só sai da
-  pasta quando a pessoa exclui o mural. Abrir uma cópia pelo Finder abre o mural, se ele está no Mac. Dá para
-  desligar em Ajustes › Geral (as cópias que já existem ficam).
-- **Mudanças da mesma pessoa em dois Macs** se juntam campo a campo: texto por linha, lista por item; o que não
-  dá para juntar vira uma cópia de conflito, sem perder o que cada pessoa escreveu.
-- **Só leitura**: quem recebe o link só vê e recebe as mudanças do dono, mas nada do que faz muda o
-  mural compartilhado. Textos livres sincronizam com o mural; frases curtas geradas de notas, prévias de link e
-  capas de música continuam locais em cada Mac.
-- **Antes de cada TestFlight ou envio à loja com campo novo no iCloud**: num build de desenvolvimento,
-  Arquivo › Preparar o Esquema do iCloud…, e depois "Deploy Schema Changes" no CloudKit Console
-  (container `iCloud.com.joaocosta.Mural`). Sem isso, compartilhar falha em produção.
-- Os testes usam um iCloud em memória; o app aberto só para hospedar os testes não sincroniza. O
-  convite de verdade só se confere com duas contas do iCloud (notas para a revisão em `Docs/AppReviewNotes.md`).
+- O Buvard salva os murais neste Mac. Para transferir um mural, use **Arquivo › Salvar uma Cópia…**
+  e **Arquivo › Abrir Mural…** no outro Mac. As alterações nas duas cópias são independentes.
+- **Enviar Cópia…** abre o compartilhamento do macOS. Revise o conteúdo antes de enviar.
+  O arquivo pode incluir notas, anexos e endereços de sites.
+- Quem usou o TestFlight com sincronização deve conferir os murais e guardar cópias antes de atualizar.
+  Esta versão não busca alterações remotas, não revoga convites antigos e não remove cópias do iCloud Drive.
 
 ## Requisitos
 
@@ -255,20 +240,15 @@ Controles flutuantes usam o material Liquid Glass padrão do sistema.
 - Para tocar e listar faixas do Apple Music: o serviço MusicKit ligado no App ID do app
   (developer.apple.com › Certificates, Identifiers & Profiles › Identifiers › App Services ›
   MusicKit). Sem ele o build passa e o cartão aparece, mas tocar mostra um erro.
-- Para o iCloud: o App ID com iCloud (CloudKit e iCloud Documents, container `iCloud.com.joaocosta.Mural`),
-  e Push Notifications, e um perfil de provisionamento que inclua tudo (um build
-  com `-allowProvisioningUpdates` os registra). Sem o entitlement do CloudKit, a sincronização fica desligada;
-  sem o do iCloud Documents, não há cópias no iCloud Drive. A pasta Buvard só aparece no iCloud Drive depois
-  de o número da build subir (`CLOUD_BUILD_NUMBER`).
 
 ## Estrutura
 
 | Pasta | Conteúdo |
 | --- | --- |
-| `Packages/MuralKit` | Domínio sem interface: modelos, importação, gravação, paleta, estado observável, junção de edições, leitura da área de transferência (`MuralKit`) e sincronização com o iCloud (`MuralSync`). |
+| `Packages/MuralKit` | Domínio sem interface: modelos, importação, gravação, paleta, estado observável, junção de edições, leitura da área de transferência (`MuralKit`) e sincronização desativada na distribuição (`MuralSync`). |
 | `Packages/MuralEditorKit` | O editor de texto compartilhado pelo Buvard e pelo Editor do Buvard: documento, campo de texto, barra, menus, rascunho (`TextEditorDraft`), caixa de saída do grupo (`EditorOutbox`) e o que cada app fornece (`EditorServices`). |
 | `Editor/` | O Editor do Buvard, app auxiliar que vai em `Buvard.app/Contents/Helpers`. |
-| `Mural/` | App: telas organizadas por área (`Tabs`, `Board`, `Collection`, `Detail`, `Cards`, `Chrome`, `Navigation`, `Input`, `Media`, `Style`, `MenuBar` com o painel da barra de menus, `Covers` com as capas da vitrine e `Cloud` com a ligação ao iCloud). |
+| `Mural/` | App: telas organizadas por área (`Tabs`, `Board`, `Collection`, `Detail`, `Cards`, `Chrome`, `Navigation`, `Input`, `Media`, `Style`, `MenuBar` com o painel da barra de menus, `Covers` com as capas da vitrine e `Cloud` com a integração desativada do iCloud). |
 | `MuralTests/` | Testes do app com Swift Testing. |
 | `MuralUITests/` | Testes de interface que abrem o app com um mural de teste isolado. |
 | `Config/Project.xcconfig` | Configurações de build comuns a todos os alvos. |
@@ -276,8 +256,8 @@ Controles flutuantes usam o material Liquid Glass padrão do sistema.
 
 Os dados ficam em `~/Library/Containers/com.joaocosta.Mural/Data/Library/Application Support/Mural`:
 cada mural é um pacote em `Boards/<id>.mural/` (`manifest.json`, `board.json` e `Items/` com as cópias dos
-arquivos colados). Ao lado ficam `BoardCovers/` (capas da vitrine), `LinkPreviews/` (imagens das prévias),
-`Sync/` (o que este Mac sabe de cada mural no iCloud) e `Backups/` (cópia de um mural antes de ir ao iCloud).
+arquivos colados). Ao lado ficam `BoardCovers/` (capas da vitrine), `LinkPreviews/` (imagens das prévias)
+e as pastas de cópias de segurança. Instalações anteriores podem manter estado em `Sync/`.
 
 ## Comandos
 

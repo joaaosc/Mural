@@ -12,12 +12,12 @@ Editor declaram zero tipos de dados coletados e rastreamento desativado nos mani
 
 | Dados e fluxos | Tratamento no app |
 |---|---|
-| Conteúdo de murais | Fica no Mac e, quando aplicável, na conta iCloud da pessoa. O compartilhamento por CloudKit pode incluir notas, contatos e lembretes escolhidos, metadados de links e endereços de imagens remotas. O Buvard remove a localização detectada de fotos e vídeos enviados pelo CloudKit e deixa de enviar o arquivo se a limpeza falhar. A cópia completa no iCloud Drive pode preservar a localização original. |
+| Conteúdo de murais | Os murais ficam no Mac. A pessoa pode salvar um arquivo .mural ou enviar uma cópia pelo menu de compartilhamento do macOS. O arquivo pode conter notas, contatos, lembretes, endereços remotos, lugares escolhidos e metadados originais de fotos e vídeos, incluindo localização. |
 | Localização e buscas | O Tempo recebe as coordenadas do lugar escolhido. Mapas, busca de livros e Apple Music recebem os termos ou dados necessários para suas funções. O Buvard dispensa acesso à localização do Mac. |
 | Permissões | EventKit lê os eventos do Calendário e permite marcar lembretes como concluídos. O seletor de fotos entrega os itens escolhidos. Contatos colados e arquivos vCard são lidos localmente. O app Atalhos só fornece a lista de atalhos após autorização. |
 | Compra e uso | A App Store processa a compra. O app consulta o StoreKit e mantém os murais acessíveis se a verificação falhar. Relatórios de falha e uso disponibilizados pela Apple dependem do compartilhamento nos Ajustes do Sistema. |
-| Spotlight | O índice recebe o nome de cada mural próprio e um identificador interno. O conteúdo dos cartões e os murais recebidos ficam fora do índice. |
-| Prévias de links e navegação | Sites de destino podem receber o IP e o endereço solicitado. Na busca do Buvard, podem receber também até cinco idiomas preferidos e a identificação padrão do sistema. A sessão de prévia não usa cookies, credenciais armazenadas ou cache do sistema e bloqueia a rede local. A busca de reserva do macOS pode seguir um redirecionamento para a rede local e o Buvard descarta o resultado se o destino final não for público. A navegação usa dados de site não persistentes. Prévias remotas em murais importados ou recebidos exigem consentimento. |
+| Spotlight | O índice recebe nomes de murais e identificadores internos. O conteúdo dos cartões fica fora do índice. |
+| Prévias de links e navegação | Sites de destino podem receber o IP e o endereço solicitado. Na busca do Buvard, podem receber também até cinco idiomas preferidos e a identificação padrão do sistema. A sessão de prévia não usa cookies, credenciais armazenadas ou cache do sistema e bloqueia a rede local. A busca de reserva do macOS pode seguir um redirecionamento para a rede local e o Buvard descarta o resultado se o destino final não for público. A navegação usa dados de site não persistentes. Conteúdo remoto em murais importados exige consentimento. |
 
 A resposta proposta se baseia no que o desenvolvedor e seus parceiros recebem. Serviços da Apple processam
 suas próprias solicitações. Os sites acessados por links adicionados pelas pessoas recebem pedidos de prévia ou
@@ -41,12 +41,12 @@ editor declare zero collected data types and no tracking in their privacy manife
 
 | Data and flows | How the app handles it |
 |---|---|
-| Board content | Stays on the Mac and, where applicable, in the user’s iCloud account. CloudKit sharing can include selected notes, contacts and reminders, link metadata and remote image addresses. Buvard removes detected location metadata from photos and videos sent through CloudKit and skips the file if removal fails. The full iCloud Drive copy may retain the original location. |
+| Board content | Boards stay on the Mac. Users can save a .mural file or send a copy through the macOS share menu. The file can include notes, contacts, reminders, remote addresses, selected places, and original photo and video metadata such as location. |
 | Location and searches | Weather receives the selected place’s coordinates. Maps, book search and Apple Music receive the terms or data needed for their features. Buvard does not request the Mac’s location. |
 | Permissions | EventKit reads Calendar events and lets users complete reminders. The photo picker supplies selected items. Pasted contacts and vCard files are read locally. The Shortcuts app supplies its list after authorization. |
 | Purchase and use | The App Store handles the purchase. Buvard checks it with StoreKit and keeps boards accessible if verification fails. Crash and usage reports from Apple depend on sharing settings in System Settings. |
-| Spotlight | The index receives each owned board’s name and an internal identifier. It excludes card content and received boards. |
-| Link previews and browsing | Destination websites can receive the IP and requested address. Buvard’s requests can also include up to five preferred languages and the system’s default identification. The preview session uses no cookies, stored credentials or system cache and blocks the local network. The macOS fallback may follow a redirect to the local network, and Buvard discards the result if the final address is not public. Browsing uses non-persistent website data. Remote previews on imported or received boards require consent. |
+| Spotlight | The index receives board names and internal identifiers. It excludes card content. |
+| Link previews and browsing | Destination websites can receive the IP and requested address. Buvard’s requests can also include up to five preferred languages and the system’s default identification. The preview session uses no cookies, stored credentials or system cache and blocks the local network. The macOS fallback may follow a redirect to the local network, and Buvard discards the result if the final address is not public. Browsing uses non-persistent website data. Remote content on imported boards requires consent. |
 
 The proposed answer is based on what the developer and its partners receive. Apple services process their own
 requests. Sites reached from links people add receive preview or browsing requests. The developer does not receive

@@ -18,7 +18,6 @@ You don't need to send the contents of your boards: in most cases they are not n
 
 - A Mac with macOS 27 or later.
 - Available in English, Brazilian Portuguese, Spanish, German and French.
-- iCloud, to sync and share boards: an iCloud account signed in on the Mac, with iCloud Drive.
 - Apple Music, to play music: an Apple Music subscription.
 
 ## Frequently asked questions
@@ -26,21 +25,16 @@ You don't need to send the contents of your boards: in most cases they are not n
 ### Where are my boards kept?
 
 The original is kept on your Mac, in the app's folder (`~/Library/Containers/com.joaocosta.Mural`). Each board is a package with its cards
-and the copies of the files you pasted. Boards you put in iCloud are also kept in your iCloud account.
+and the copies of the files you pasted.
 
-### How does iCloud work?
+### How do I move a board to another Mac or send it to someone?
 
-To start syncing a board, use the Share button in the window toolbar (or File › Share…), then
-"Invite People…". The board becomes available on your other Macs with the same Apple Account. Invitees
-can view the board and follow changes. Use "Manage People…" to change who has access. "Remove from iCloud…"
-stops sharing and syncing through CloudKit. iCloud Drive copies are managed by the setting below.
+Use **File › Save a Copy…** to create a `.mural` file. To use the macOS share menu, choose **Send Copy…** from
+**Share or Export** in the window toolbar. Open the file in Buvard on the destination Mac to import it. The copy
+is independent. Buvard does not sync changes or send invitations to follow the original board.
 
-### What are the iCloud Drive copies?
-
-With the "Keep copies in iCloud Drive" setting on (Buvard › Settings… › General), the Buvard folder of your iCloud
-Drive keeps a copy (`.mural`) of each of your boards, including unshared boards. The setting is on by default.
-Boards received from other people are not copied. To remove existing copies, turn off the setting and delete
-them in Finder.
+You can save the copy to iCloud Drive or move it there in Finder. Buvard does not create or update those copies
+automatically. Copies from earlier test builds remain in iCloud Drive and can be managed in Finder.
 
 ### Why doesn't music play?
 

@@ -18,7 +18,6 @@ En la mayoría de los casos no hace falta que envíes el contenido de tus tabler
 
 - Un Mac con macOS 27 o posterior.
 - Los nombres de los menús que aparecen a continuación se muestran en español.
-- Para sincronizar y compartir tableros, inicia sesión en iCloud en el Mac y activa iCloud Drive.
 - Para reproducir música necesitas una suscripción a Apple Music.
 
 ## Preguntas frecuentes
@@ -26,23 +25,18 @@ En la mayoría de los casos no hace falta que envíes el contenido de tus tabler
 ### ¿Dónde están mis tableros?
 
 El original se guarda en tu Mac, en la carpeta de la app (`~/Library/Containers/com.joaocosta.Mural`). Cada tablero es
-un paquete con sus tarjetas y las copias de los archivos que pegaste. Los tableros que guardas en iCloud también están
-en tu cuenta de iCloud.
+un paquete con sus tarjetas y las copias de los archivos que pegaste.
 
-### ¿Cómo funciona iCloud?
+### ¿Cómo llevo un tablero a otro Mac o se lo envío a alguien?
 
-Para empezar a sincronizar un tablero, usa el botón Compartir de la barra de la ventana (o Archivo › Compartir…) y
-luego «Invitar a personas…». El tablero estará disponible en tus otros Mac con la misma Cuenta de Apple. Las personas
-invitadas pueden ver el tablero y seguir sus cambios. Usa «Gestionar personas…» para cambiar quién tiene acceso.
-«Quitar de iCloud…» detiene el uso compartido y la sincronización mediante CloudKit. Las copias que ya hay en iCloud
-Drive se conservan. Las copias de iCloud Drive se administran con el ajuste que se describe a continuación.
+Usa **Archivo › Guardar una copia…** para crear un archivo `.mural`. Para enviarlo mediante el menú de compartir
+de macOS, elige **Enviar copia…** en **Compartir o exportar**, en la barra de la ventana. Abre el archivo con
+Buvard en el Mac de destino para importarlo. La copia es independiente. Buvard no sincroniza los cambios ni
+envía invitaciones para seguir el tablero original.
 
-### ¿Qué son las copias de iCloud Drive?
-
-Con el ajuste «Guardar copias en iCloud Drive» activado (Buvard › Ajustes… › General), la carpeta Buvard de tu iCloud
-Drive guarda una copia (`.mural`) de cada uno de tus tableros, incluidos los que no compartiste. El ajuste está
-activado por defecto. Los tableros recibidos de otras personas no se copian. Para eliminar las copias existentes,
-desactiva el ajuste y elimínalas con el Finder.
+Puedes guardar la copia en iCloud Drive o moverla allí con el Finder. Buvard no crea ni actualiza esas copias de
+forma automática. Las copias de versiones de prueba anteriores siguen en iCloud Drive y puedes gestionarlas con
+el Finder.
 
 ### ¿Por qué no se reproduce la música?
 
