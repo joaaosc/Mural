@@ -6,7 +6,14 @@ set -u
 ROOT=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
 STAMP=$(date +%Y%m%d-%H%M%S)
 OUT=${1:-${MURAL_PERFORMANCE_AUDIT_DIR:-/tmp/mural-performance-audit-$STAMP}}
-mkdir -p "$OUT"
+mkdir -p "$OUT" || exit 1
+OUT=$(cd "$OUT" && pwd) || exit 1
+if ! mkdir /tmp/mural-tela.lock 2>/dev/null; then
+    echo "Outra rodada está usando a tela." >&2
+    exit 1
+fi
+trap 'rmdir /tmp/mural-tela.lock' EXIT
+trap 'exit 1' HUP INT TERM
 START_MARKER="$OUT/audit-start"
 touch "$START_MARKER"
 REPORT="$OUT/report.md"
@@ -84,31 +91,30 @@ run_logged domain-tests swift test --package-path Packages/MuralKit
 # Performance must be measured in Release without sanitizer overhead. Every lane gets its
 # own DerivedData so a stale shared module cache cannot turn a dependency issue into a false
 # source-code failure.
+run_logged initial-idle-check scripts/check-tests-idle.sh ui
+[ "$LAST_RUN_CODE" -eq 0 ] || exit 1
+test_conditions='SWIFT_ACTIVE_COMPILATION_CONDITIONS=$(inherited) MURAL_PROFILING MURAL_TEST_SUPPORT'
 run_logged focused-release-tests \
     mobilebuildmcp --style minimal macos test \
     --scheme Buvard --configuration Release \
     --derived-data-path "$OUT/DerivedData-Release-Tests" \
-    --extra-args ENABLE_TESTABILITY=YES \
+    --extra-args ENABLE_TESTABILITY=YES "$test_conditions" \
     '-only-testing:MuralTests/PerformanceBaselineTests' \
     '-only-testing:MuralTests/ThumbnailPerformanceTests'
 
 # UI automation can be unavailable in a headless/TCC-limited session. Its result remains
 # explicitly inconclusive while the build, log and generated XCTest metrics are preserved.
 run_logged ui-test-idle-check scripts/check-tests-idle.sh ui
+[ "$LAST_RUN_CODE" -eq 0 ] || exit 1
+UI_RESULT="$OUT/ui-performance-$STAMP.xcresult"
 run_logged ui-performance-tests \
-    env TEST_RUNNER_MURAL_PERF=1 mobilebuildmcp --style minimal macos test \
-    --scheme Buvard --configuration Release \
-    --derived-data-path "$OUT/DerivedData-UI-Performance" \
-    --extra-args ENABLE_TESTABILITY=YES \
+    env TEST_RUNNER_MURAL_PERF=1 xcodebuild test -project Buvard.xcodeproj \
+    -scheme Buvard -configuration Release -destination 'platform=macOS' -parallel-testing-enabled NO \
+    -derivedDataPath "$OUT/DerivedData-UI-Performance" -resultBundlePath "$UI_RESULT" \
+    ENABLE_TESTABILITY=YES "$test_conditions" \
     '-only-testing:MuralUITests/MuralUITests/testPerformanceFixtureScrollAndZoom'
 UI_TEST_CODE=$LAST_RUN_CODE
 
-# MobileBuildMCP reports the result bundle outside DerivedData. Preserve both the
-# machine-readable XCTest data and a compact table that can be compared between runs.
-UI_RESULT=$(grep -Eo '(~|/)[^[:space:]]+\.xcresult' "$OUT/ui-performance-tests.log" 2>/dev/null | tail -n 1 || true)
-case "$UI_RESULT" in
-    "~/"*) UI_RESULT="$HOME/${UI_RESULT#\~/}" ;;
-esac
 if [ -n "$UI_RESULT" ] && [ -d "$UI_RESULT" ]; then
     xcrun xcresulttool get test-results summary --path "$UI_RESULT" --compact \
         >"$OUT/ui-performance-summary.json" 2>"$OUT/ui-performance-summary-error.log"
@@ -116,7 +122,9 @@ if [ -n "$UI_RESULT" ] && [ -d "$UI_RESULT" ]; then
     xcrun xcresulttool get test-results metrics --path "$UI_RESULT" --compact \
         >"$OUT/ui-performance-metrics.json" 2>"$OUT/ui-performance-metrics-error.log"
     metrics_code=$?
-    if [ "$UI_TEST_CODE" -eq 0 ] && [ "$summary_code" -eq 0 ] && [ "$metrics_code" -eq 0 ]; then
+    if [ "$UI_TEST_CODE" -eq 0 ] && [ "$summary_code" -eq 0 ] && [ "$metrics_code" -eq 0 ] \
+        && jq -e '.passedTests == 1 and .failedTests == 0 and .skippedTests == 0' "$OUT/ui-performance-summary.json" >/dev/null \
+        && jq -e 'any(.[] | .testRuns[] | .metrics[]; (.measurements | length) > 0)' "$OUT/ui-performance-metrics.json" >/dev/null; then
         metrics_result=verified
     else
         metrics_result=inconclusive
@@ -169,9 +177,10 @@ run_logged thread-sanitizer \
 run_logged release-build \
     mobilebuildmcp --style minimal macos build \
     --scheme Buvard --configuration Release \
-    --derived-data-path "$OUT/DerivedData-Release-App"
+    --derived-data-path "$OUT/DerivedData-Release-App" \
+    --extra-args 'SWIFT_ACTIVE_COMPILATION_CONDITIONS=$(inherited) MURAL_PROFILING'
 APP="$OUT/DerivedData-Release-App/Build/Products/Release/Buvard.app"
-if [ -d "$APP" ]; then
+if [ "$LAST_RUN_CODE" -eq 0 ] && [ -d "$APP" ]; then
     record release-app verified
     printf 'Release app: [Buvard.app](%s) (verified)\n\n' "$APP" >> "$REPORT"
 else
@@ -180,10 +189,20 @@ else
 fi
 
 PID=""
-if [ -d "$APP" ]; then
-    open -n "$APP" --args -manualTesting -performanceFixture >"$OUT/launch.log" 2>&1
-    sleep 5
-    PID=$(pgrep -n -f "$APP/Contents/MacOS/Buvard" 2>/dev/null || true)
+if [ "$LAST_RUN_CODE" -eq 0 ] && [ -d "$APP" ]; then
+    run_logged profile-idle-check scripts/check-tests-idle.sh ui
+    [ "$LAST_RUN_CODE" -eq 0 ] || exit 1
+    receipt="$OUT/fixture-$STAMP.log"
+    : > "$receipt" || exit 1
+    open -n --stdout "$receipt" "$APP" --args -manualTesting -performanceFixture >"$OUT/launch.log" 2>&1 || exit 1
+    for second in $(seq 1 30); do
+        sleep 1
+        PID=$(sed -nE 's/^MuralPerformanceTests pid=([1-9][0-9]*) items=2000$/\1/p' "$receipt" | head -1)
+        if [ -n "$PID" ] && [ "$(ps -p "$PID" -o comm=)" = "$APP/Contents/MacOS/Buvard" ]; then
+            break
+        fi
+        PID=""
+    done
 fi
 
 cat >> "$REPORT" <<EOF
@@ -244,7 +263,9 @@ EOF
         cat "$OUT/time-profiler-cpu-summary.txt" >> "$REPORT"
     fi
     printf '\n' >> "$REPORT"
-    kill "$PID" 2>/dev/null || true
+    if [ "$(ps -p "$PID" -o comm=)" = "$APP/Contents/MacOS/Buvard" ]; then
+        kill "$PID" 2>/dev/null || true
+    fi
 else
     record runtime-profile inconclusive
     printf 'The Release fixture app did not yield a process PID; Time Profiler, Allocations, Leaks, heap, vmmap and runtime logs are inconclusive.\n\n' >> "$REPORT"
@@ -275,4 +296,5 @@ cat >> "$REPORT" <<EOF
 - Power Profiler is not part of this macOS audit: Apple's current Power Profiler workflow targets physical iPhone and iPad devices. macOS evidence comes from XCTest process metrics, Time Profiler, Energy gauge observations and distribution telemetry.
 EOF
 printf 'Report: %s\n' "$REPORT"
+if grep -q 'inconclusive' "$STATUS"; then exit 1; fi
 exit 0
