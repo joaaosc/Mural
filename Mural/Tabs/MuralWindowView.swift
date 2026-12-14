@@ -267,6 +267,14 @@ struct MuralWindowView: View {
                 }
             }
             consumeRequest()
+            #if MURAL_PROFILING && !MURAL_TEST_SUPPORT
+            if LaunchConfiguration.usesPerformanceFixture(), tabs.tabs.isEmpty,
+                let state = try? await tabs.registry.library.bootstrap(), state.lifecycle == .draft
+            {
+                tabs.open(.welcomeDraft(state.stableWelcomeID))
+                tabs.isSidebarVisible = false
+            }
+            #endif
         }
     }
 

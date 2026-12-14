@@ -124,7 +124,7 @@ if [ -n "$UI_RESULT" ] && [ -d "$UI_RESULT" ]; then
     metrics_code=$?
     if [ "$UI_TEST_CODE" -eq 0 ] && [ "$summary_code" -eq 0 ] && [ "$metrics_code" -eq 0 ] \
         && jq -e '.passedTests == 1 and .failedTests == 0 and .skippedTests == 0' "$OUT/ui-performance-summary.json" >/dev/null \
-        && jq -e 'any(.[] | .testRuns[] | .metrics[]; (.measurements | length) > 0)' "$OUT/ui-performance-metrics.json" >/dev/null; then
+        && jq -e '[.[] | .testRuns[] | .metrics[]] | length > 0 and all(.[]; (.measurements | length) == 5)' "$OUT/ui-performance-metrics.json" >/dev/null; then
         metrics_result=verified
     else
         metrics_result=inconclusive
@@ -134,7 +134,7 @@ if [ -n "$UI_RESULT" ] && [ -d "$UI_RESULT" ]; then
         "$summary_code" "$metrics_code" "$metrics_result" \
         "$OUT/ui-performance-summary.json" "$OUT/ui-performance-metrics.json" >> "$REPORT"
 
-    if [ "$metrics_code" -eq 0 ] && command -v jq >/dev/null 2>&1; then
+    if [ "$metrics_result" = verified ]; then
         {
             printf '#### UI performance measurements\n\n'
             printf 'Five Release iterations. Values are local to this Mac and this exact fixture.\n\n'
@@ -194,7 +194,7 @@ if [ "$LAST_RUN_CODE" -eq 0 ] && [ -d "$APP" ]; then
     [ "$LAST_RUN_CODE" -eq 0 ] || exit 1
     receipt="$OUT/fixture-$STAMP.log"
     : > "$receipt" || exit 1
-    open -n --stdout "$receipt" "$APP" --args -manualTesting -performanceFixture >"$OUT/launch.log" 2>&1 || exit 1
+    open -n --stdout "$receipt" "$APP" --args -ApplePersistenceIgnoreState YES -manualTesting -performanceFixture >"$OUT/launch.log" 2>&1 || exit 1
     for second in $(seq 1 30); do
         sleep 1
         PID=$(sed -nE 's/^MuralPerformanceTests pid=([1-9][0-9]*) items=2000$/\1/p' "$receipt" | head -1)

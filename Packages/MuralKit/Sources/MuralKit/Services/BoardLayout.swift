@@ -550,7 +550,7 @@ public enum BoardLayout {
         return nil
     }
 
-    #if DEBUG
+    #if DEBUG || (MURAL_TEST_SUPPORT && !MURAL_PROFILING)
     /// Quantos testes de colisão a busca de vaga fez, para um teste medir o trabalho dela. Vale só dentro de
     /// `$overlapChecks.withValue(...)`, na tarefa de quem mede: os testes que rodam em paralelo não somam nele.
     final class OverlapChecks: Sendable {
@@ -567,7 +567,7 @@ public enum BoardLayout {
         _ a: BoardPoint, _ sa: (width: Double, height: Double),
         _ b: BoardPoint, _ sb: (width: Double, height: Double), gap: Double
     ) -> Bool {
-        #if DEBUG
+        #if DEBUG || (MURAL_TEST_SUPPORT && !MURAL_PROFILING)
         overlapChecks?.increment()
         #endif
         return a.x < b.x + sb.width + gap && b.x < a.x + sa.width + gap && a.y < b.y + sb.height + gap && b.y < a.y + sa.height + gap

@@ -199,6 +199,13 @@ private struct LoadedRootView: View {
             onRemoveStrokes: session.removeStrokes,
             connectors: path.isEmpty ? ConnectorActions(session: session) : nil
         )
+        #if MURAL_PROFILING && !MURAL_TEST_SUPPORT
+        .onChange(of: session.restorationPhase == .ready && session.zoom.isInteractive, initial: true) { _, ready in
+            guard ready, LaunchConfiguration.usesPerformanceFixture() else { return }
+            let receipt = "MuralPerformanceTests pid=\(ProcessInfo.processInfo.processIdentifier) items=\(model.board.items.count)\n"
+            FileHandle.standardOutput.write(Data(receipt.utf8))
+        }
+        #endif
     }
 
     /// O mural, os níveis abertos e o que age sobre eles. Folhas e avisos ficam em

@@ -277,10 +277,6 @@ enum LaunchConfiguration {
             let board = PerformanceBoardFixture.make(
                 size: .items2000, mediaDensity: .percent50, strokes: performanceStrokes(arguments: arguments))
             try BoardStore(directory: root).save(board)
-            #if MURAL_PROFILING
-            let receipt = "MuralPerformanceTests pid=\(ProcessInfo.processInfo.processIdentifier) items=\(board.items.count)\n"
-            FileHandle.standardOutput.write(Data(receipt.utf8))
-            #endif
         } catch {
             preconditionFailure("Não foi possível preparar a fixture de performance: \(error)")
         }

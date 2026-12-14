@@ -1,4 +1,4 @@
-#if DEBUG || MURAL_PROFILING
+#if DEBUG || MURAL_PROFILING || MURAL_TEST_SUPPORT
 import Foundation
 
 /// Tamanhos padronizados do corpus estrutural usado nas medições de performance.
