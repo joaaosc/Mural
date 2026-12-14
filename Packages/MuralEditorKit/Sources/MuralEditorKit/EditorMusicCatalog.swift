@@ -25,7 +25,7 @@ public protocol EditorMusicCatalog: AnyObject {
     func requestAccess() async -> EditorMusicAccess
     /// Procura músicas, álbuns e playlists.
     func search(term: String) async throws -> [MusicSnapshot]
-    /// Abre os Ajustes do Sistema na privacidade de Mídia e Apple Music.
+    /// Abre os Ajustes do Sistema para a pessoa reativar Mídia e Apple Music.
     func openPrivacySettings()
 }
 

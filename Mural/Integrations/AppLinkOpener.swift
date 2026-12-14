@@ -1,8 +1,7 @@
 import AppKit
 import MuralKit
 
-/// Abre ou roda o link de um cartão de app. Tudo passa por `ExternalURLPolicy.allowsOpeningAppLink`: rodar um atalho (que pode
-/// fazer qualquer coisa) só vale num mural próprio.
+/// Abre o app ou o link de um cartão. Endereços abertos pelo sistema passam por `ExternalURLPolicy.allowsOpeningAppLink`.
 @MainActor
 enum AppLinkOpener {
     enum Outcome: Equatable {
@@ -14,22 +13,32 @@ enum AppLinkOpener {
     }
 
     /// O endereço que "Abrir" usa: o do cartão, mas um `run-shortcut` abre o atalho para ver, não o roda.
-    static func openURL(for snapshot: AppLinkSnapshot) -> URL {
-        // Tempo: `weather://?lat=…&lng=…` é o formato observado (a Apple não documenta parâmetros); se o app não o entender, `send`
-        // abre só o app. Cidade digitada, sem lugar resolvido, abre o link original.
-        if snapshot.app == .weather, let place = snapshot.place, place.hasValidCoordinates,
-            var components = URLComponents(string: "weather://")
-        {
-            components.queryItems = [
-                URLQueryItem(name: "lat", value: String(place.latitude)), URLQueryItem(name: "lng", value: String(place.longitude)),
-            ]
-            if let url = components.url { return url }
-        }
+    private static func openURL(for snapshot: AppLinkSnapshot) -> URL {
         guard snapshot.app == .shortcuts, var components = URLComponents(url: snapshot.url, resolvingAgainstBaseURL: false),
             components.scheme?.lowercased() == "shortcuts", components.host?.lowercased() == "run-shortcut"
         else { return snapshot.url }
         components.host = "open-shortcut"
         return components.url ?? snapshot.url
+    }
+
+    /// Os esquemas internos ainda identificam cartões gravados. A abertura é só pelo app.
+    private static func applicationOnly(for url: URL) -> AppleApp? {
+        switch url.scheme?.lowercased() {
+        case "ical": .calendar
+        case "weather": .weather
+        default: nil
+        }
+    }
+
+    static func openingTitle(for snapshot: AppLinkSnapshot) -> String {
+        let name = AppleAppCatalog.shared.displayName(for: AppleApp(snapshot.app))
+        if applicationOnly(for: snapshot.url) != nil {
+            return String(localized: "Abrir o app \(name)", comment: "Abre o app cujo nome aparece no botão.")
+        }
+        if snapshot.app == .weather {
+            return String(localized: "Abrir link", comment: "Abre o endereço web já associado ao cartão.")
+        }
+        return String(localized: "Abrir no \(name)", comment: "Legenda do cartão de um app da Apple. O valor é o nome do app, como Notas.")
     }
 
     /// O endereço que "Rodar" usa; `nil` se o cartão não é de um atalho `shortcuts://` (o link do iCloud não roda).
@@ -50,7 +59,12 @@ enum AppLinkOpener {
         _ snapshot: AppLinkSnapshot, ownBoard: Bool, opener: (URL) -> Bool = { NSWorkspace.shared.open($0) },
         launchApp: (AppleApp) -> Bool = { AppleAppCatalog.shared.open($0) }
     ) -> Outcome {
-        send(openURL(for: snapshot), snapshot: snapshot, ownBoard: ownBoard, opener: opener, launchApp: launchApp)
+        if let app = applicationOnly(for: snapshot.url) {
+            guard app == AppleApp(snapshot.app) else { return .refused }
+            if launchApp(app) { return .opened }
+            return missingApp(named: AppleAppCatalog.shared.displayName(for: app))
+        }
+        return send(openURL(for: snapshot), snapshot: snapshot, ownBoard: ownBoard, opener: opener, launchApp: launchApp)
     }
 
     static func run(
@@ -68,11 +82,13 @@ enum AppLinkOpener {
         if opener(url) { return .opened }
         let app = AppleApp(snapshot.app)
         let name = AppleAppCatalog.shared.displayName(for: app)
-        let launched = launchApp(app)
+        guard launchApp(app) else { return missingApp(named: name) }
         return .failed(
-            message: launched
-                ? String(localized: "O \(name) não abriu este link.", comment: "Erro ao abrir um link; o valor é o nome do app do sistema")
-                : String(localized: "O \(name) não está neste Mac.", comment: "Erro quando o app do sistema não está instalado")
-        )
+            message: String(
+                localized: "O \(name) não abriu este link.", comment: "Erro ao abrir um link; o valor é o nome do app do sistema"))
+    }
+
+    private static func missingApp(named name: String) -> Outcome {
+        .failed(message: String(localized: "O \(name) não está neste Mac.", comment: "Erro quando o app do sistema não está instalado"))
     }
 }

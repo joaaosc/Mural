@@ -29,6 +29,7 @@ struct ReminderDetailView: View {
                             app: String(
                                 localized: "Lembretes", comment: "Nome do app Lembretes da Apple: use o nome oficial no seu idioma"),
                             access: providers.reminders.access, pane: .reminders,
+                            deniedMessage: SystemAccessPrompt.remindersDeniedMessage,
                             request: { _ = await providers.reminders.requestAccess() })
                     } else if reminder.isDetached {
                         Label("Importado", systemImage: "tray.and.arrow.down")

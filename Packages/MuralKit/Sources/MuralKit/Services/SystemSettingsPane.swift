@@ -1,6 +1,6 @@
 import AppKit
 
-/// Os painéis de Privacidade dos Ajustes do Sistema que o Buvard e o Editor do Buvard sabem abrir.
+/// Os painéis de Privacidade indicados pelo Buvard e pelo Editor do Buvard.
 public enum SystemSettingsPane: Sendable {
     case reminders
     case calendars
@@ -8,19 +8,14 @@ public enum SystemSettingsPane: Sendable {
     /// Automação: a permissão de um app controlar outro por Apple Events (o Buvard lendo a lista do Atalhos).
     case automation
 
-    var url: URL? {
-        switch self {
-        case .reminders: URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Reminders")
-        case .calendars: URL(string: "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Privacy_Calendars")
-        case .media: URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Media")
-        case .automation: URL(string: "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Privacy_Automation")
-        }
-    }
+    static let appBundleIdentifier = "com.apple.systempreferences"
 
+    /// A interface informa o caminho do painel, que os Ajustes do Sistema não expõem por API pública.
     @MainActor
     public func open() {
-        guard let url else { return }
-        NSWorkspace.shared.open(url)
+        let workspace = NSWorkspace.shared
+        guard let url = workspace.urlForApplication(withBundleIdentifier: Self.appBundleIdentifier) else { return }
+        workspace.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
     }
 }
 

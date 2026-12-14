@@ -65,9 +65,8 @@ nonisolated enum CalendarEventMatching {
 }
 
 extension EventInfo {
-    /// O endereço do evento no Calendário (`ical://ekevent/<dia>/<id>`), usado como link do cartão. Formato observado em fontes
-    /// não oficiais (não documentado pela Apple): se o app não o entender, `AppLinkOpener` abre só o Calendário. O dia segue o
-    /// fuso do evento no dia inteiro e o do Mac nos demais; a barra do identificador é escapada.
+    /// Endereço guardado para manter a compatibilidade dos cartões. `AppLinkOpener` abre o app pelo identificador do pacote.
+    /// O dia segue o fuso do evento no dia inteiro e o do Mac nos demais. A barra do identificador é escapada.
     var calendarURL: URL? {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")

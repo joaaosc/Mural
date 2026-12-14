@@ -78,11 +78,7 @@ struct CalendarEventPickerSheet: View {
                 .accessibilityIdentifier("calendar-picker-allow")
             case .denied:
                 message(
-                    String(
-                        localized:
-                            "O acesso ao Calendário está desligado. Ative o Buvard em Ajustes do Sistema › Privacidade e Segurança › Calendários.",
-                        comment: "Orienta a reativar o acesso; use os nomes oficiais dos painéis do macOS no idioma da pessoa"
-                    ),
+                    SystemAccessPrompt.calendarsDeniedMessage,
                     button: String(localized: "Abrir Ajustes do Sistema…", comment: "Botão que abre os Ajustes do Sistema")
                 ) {
                     SystemSettingsPane.calendars.open()

@@ -73,18 +73,49 @@ struct AppLinkOpenerTests {
         #expect(launched == [.notes])
     }
 
-    @Test("Tempo: com lugar abre o app nas coordenadas; sem lugar, o link original")
-    func weatherURL() throws {
-        let located = AppLinkSnapshot(
-            app: .weather, url: try #require(URL(string: "weather://")), title: "Lisboa",
-            place: PlaceInfo(latitude: 38.72, longitude: -9.14, name: "Lisboa"))
-        let url = AppLinkOpener.openURL(for: located)
-        #expect(url.scheme == "weather")
-        #expect(URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.map(\.name) == ["lat", "lng"])
-        let typed = AppLinkSnapshot(app: .weather, url: try #require(URL(string: "weather://?city=Lisboa")), title: "Lisboa")
-        #expect(AppLinkOpener.openURL(for: typed) == typed.url)
-        let invalid = AppLinkSnapshot(
-            app: .weather, url: typed.url, title: "X", place: PlaceInfo(latitude: 999, longitude: 0))
-        #expect(AppLinkOpener.openURL(for: invalid) == typed.url)
+    @Test(
+        "Cartões antigos abrem o aplicativo sem enviar o esquema do cartão",
+        arguments: [
+            "weather://?lat=38.72&lng=-9.14", "weather://?city=Lisboa", "ical://ekevent/20261106/AB-12?method=show&options=more",
+        ])
+    func opensOnlyTheApp(_ link: String) throws {
+        let card = try snapshot(link)
+        var opened: [URL] = []
+        var launched: [AppleApp] = []
+        let outcome = AppLinkOpener.open(
+            card, ownBoard: false,
+            opener: {
+                opened.append($0)
+                return true
+            },
+            launchApp: {
+                launched.append($0)
+                return true
+            })
+        #expect(outcome == .opened)
+        #expect(opened.isEmpty)
+        #expect(launched == [AppleApp(card.app)])
+    }
+
+    @Test(
+        "Links web e de assinatura são abertos como foram recebidos",
+        arguments: [
+            "https://weather.apple.com/?lat=38.72&lng=-9.14&city=Lisboa", "webcal://example.com/events.ics",
+        ])
+    func opensOriginalLink(_ link: String) throws {
+        let card = try snapshot(link)
+        var opened: [URL] = []
+        let outcome = AppLinkOpener.open(
+            card, ownBoard: false,
+            opener: {
+                opened.append($0)
+                return true
+            },
+            launchApp: { _ in
+                Issue.record("deveria abrir o endereço do cartão")
+                return false
+            })
+        #expect(outcome == .opened)
+        #expect(opened == [card.url])
     }
 }

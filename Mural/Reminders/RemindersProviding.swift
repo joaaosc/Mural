@@ -61,9 +61,21 @@ extension EnvironmentValues {
 
 /// O que a página de um lembrete ou de um evento mostra quando não há acesso ao app: o caminho para religá-lo.
 struct SystemAccessPrompt: View {
+    static let remindersDeniedMessage = String(
+        localized:
+            "O acesso ao Lembretes está desligado. Ative o Buvard em Ajustes do Sistema › Privacidade e Segurança › Lembretes.",
+        comment: "Orienta a reativar o acesso; use os nomes oficiais dos painéis do macOS no idioma da pessoa"
+    )
+    static let calendarsDeniedMessage = String(
+        localized:
+            "O acesso ao Calendário está desligado. Ative o Buvard em Ajustes do Sistema › Privacidade e Segurança › Calendários.",
+        comment: "Orienta a reativar o acesso; use os nomes oficiais dos painéis do macOS no idioma da pessoa"
+    )
+
     let app: String
     let access: RemindersAccess
     let pane: SystemSettingsPane
+    let deniedMessage: String
     let request: () async -> Void
 
     var body: some View {
@@ -76,8 +88,10 @@ struct SystemAccessPrompt: View {
                 Button("Permitir acesso") { Task { await request() } }
             }
         case .denied:
-            HStack {
-                Label("Sem acesso ao \(app)", systemImage: "lock.fill").foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 8) {
+                Label(deniedMessage, systemImage: "lock.fill")
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.leading)
                 Button("Abrir Ajustes do Sistema…") { pane.open() }
             }
         case .restricted:

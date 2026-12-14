@@ -90,7 +90,7 @@ struct CardContextMenu: View {
     @ViewBuilder
     private var appLinkMenu: some View {
         if item.kind == .appLink, let snapshot = item.appLink {
-            Button("Abrir no \(AppleAppCatalog.shared.displayName(for: AppleApp(snapshot.app)))") {
+            Button(AppLinkOpener.openingTitle(for: snapshot)) {
                 reportAppLink(AppLinkOpener.open(snapshot, ownBoard: isOwnBoard))
             }
             if AppLinkOpener.canRun(snapshot, ownBoard: isOwnBoard) {

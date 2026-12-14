@@ -19,7 +19,6 @@ struct AppLinkDetailView: View {
     var body: some View {
         if let snapshot = item.appLink {
             let app = AppleApp(snapshot.app)
-            let name = AppleAppCatalog.shared.displayName(for: app)
             VStack(spacing: 14) {
                 AppLinkHeader(app: app)
                     .accessibilityHidden(true)
@@ -58,10 +57,11 @@ struct AppLinkDetailView: View {
                     // O cartão só mostra o último estado: o caminho para religar o acesso está aqui, como na página do lembrete.
                     SystemAccessPrompt(
                         app: AppleAppCatalog.shared.displayName(for: .calendar), access: providers.calendar.access, pane: .calendars,
+                        deniedMessage: SystemAccessPrompt.calendarsDeniedMessage,
                         request: { _ = await providers.calendar.requestAccess() })
                 }
                 HStack {
-                    Button("Abrir no \(name)") { report(AppLinkOpener.open(snapshot, ownBoard: isOwnBoard)) }
+                    Button(AppLinkOpener.openingTitle(for: snapshot)) { report(AppLinkOpener.open(snapshot, ownBoard: isOwnBoard)) }
                         .accessibilityIdentifier("app-link-open-in-app")
                     if AppLinkOpener.canRun(snapshot, ownBoard: isOwnBoard) {
                         Button("Rodar") { report(AppLinkOpener.run(snapshot, ownBoard: isOwnBoard)) }

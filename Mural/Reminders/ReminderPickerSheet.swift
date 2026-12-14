@@ -243,11 +243,7 @@ struct ReminderPickerSheet: View {
 
     private var denied: some View {
         message(
-            String(
-                localized:
-                    "O acesso ao Lembretes está desligado. Ative o Buvard em Ajustes do Sistema › Privacidade e Segurança › Lembretes.",
-                comment: "Orienta a reativar o acesso; use os nomes oficiais dos painéis do macOS no idioma da pessoa"
-            ),
+            SystemAccessPrompt.remindersDeniedMessage,
             button: String(localized: "Abrir Ajustes do Sistema…", comment: "Botão que abre os Ajustes do Sistema")
         ) {
             SystemSettingsPane.reminders.open()
