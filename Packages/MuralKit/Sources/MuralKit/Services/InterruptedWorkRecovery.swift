@@ -127,6 +127,9 @@ struct InterruptedWorkRecovery {
     }
 
     private func log(_ action: String, _ error: Error) {
-        Self.logger.error("Falha ao \(action, privacy: .public): \(String(describing: error), privacy: .public)")
+        let nsError = error as NSError
+        Self.logger.error(
+            "Falha ao \(action, privacy: .public) (\(nsError.domain, privacy: .public) \(nsError.code, privacy: .public)): \(String(describing: error), privacy: .private)"
+        )
     }
 }
