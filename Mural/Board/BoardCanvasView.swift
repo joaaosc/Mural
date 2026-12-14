@@ -98,6 +98,8 @@ struct BoardCanvasView: View {
     @State private var paperLight = PaperLightActivity()
     /// Volta sozinho a falso, inclusive quando o gesto é cancelado sem `onEnded`.
     @GestureState private var isDragging = false
+    /// Volta sozinho a falso se a pinça de zoom for cancelada pelo sistema sem `onEnded`.
+    @GestureState private var isPinchingGesture = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Os momentos curtos dos cartões (`CardMomentEffect`); ausente fora de um mural com sessão.
     @Environment(CardMoments.self) private var moments: CardMoments?
@@ -418,6 +420,7 @@ struct BoardCanvasView: View {
         }
         .gesture(
             MagnifyGesture()
+                .updating($isPinchingGesture) { _, state, _ in state = true }
                 .onChanged {
                     paperLight.isPinching = true
                     zoom.pinchChanged(magnification: $0.magnification, startLocation: $0.startLocation)
@@ -427,6 +430,13 @@ struct BoardCanvasView: View {
                     zoom.pinchEnded(magnification: $0.magnification)
                 }
         )
+        .task(id: isPinchingGesture) {
+            guard !isPinchingGesture else { return }
+            await Task.yield()
+            guard !Task.isCancelled, !isPinchingGesture else { return }
+            paperLight.isPinching = false
+            zoom.cancelPinchIfActive()
+        }
         // O menu Visualizar só age no mural quando ele está na frente.
         .focusedSceneValue(hero.presented.isEmpty ? zoom : nil)
         .onChange(of: hero.presented.isEmpty, initial: true) { _, isEmpty in

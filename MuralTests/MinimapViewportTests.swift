@@ -205,6 +205,25 @@ struct MinimapControllerTests {
         #expect(controller.minimapViewport.rect == CGRect(x: 200, y: 150, width: 400, height: 300))
     }
 
+    @Test("Cancelar a pinça ou receber uma escala inválida restaura o zoom e o minimapa")
+    @MainActor
+    func cancelledPinchRestoresViewport() {
+        let controller = makeController()
+        scroll(controller, to: CanvasZoom.origin)
+        let original = controller.minimapViewport.rect
+        for cancelled in [true, false] {
+            controller.pinchChanged(magnification: 2, startLocation: CGPoint(x: 400, y: 300))
+            #expect(controller.minimapViewport.rect != original)
+            if cancelled {
+                controller.cancelPinchIfActive()
+            } else {
+                controller.pinchEnded(magnification: .nan)
+            }
+            #expect(controller.liveScale == 1)
+            #expect(controller.minimapViewport.rect == original)
+        }
+    }
+
     /// O retângulo depois do quadro final do assentamento e depois do zoom real aplicado.
     @MainActor
     private func settledRects(magnification: CGFloat, content: CGRect? = nil) -> (live: CGRect, committed: CGRect) {

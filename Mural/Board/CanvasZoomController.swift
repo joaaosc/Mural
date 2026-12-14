@@ -211,6 +211,7 @@ final class CanvasZoomController {
     // MARK: Pinça
 
     func pinchChanged(magnification: CGFloat, startLocation: CGPoint) {
+        guard magnification.isFinite, magnification > 0 else { return }
         if !isPinching {
             if pendingTargetZoom != nil { _ = prepareToLeave() }
             isPinching = true
@@ -222,8 +223,20 @@ final class CanvasZoomController {
     }
 
     func pinchEnded(magnification: CGFloat) {
+        guard magnification.isFinite, magnification > 0 else {
+            cancelPinchIfActive()
+            return
+        }
         isPinching = false
         settle(to: zoom * magnification, centerContent: magnification < 1)
+    }
+
+    /// Encerra uma pinça cancelada pelo sistema sem `onEnded`, devolvendo a escala visual ao zoom confirmado.
+    func cancelPinchIfActive() {
+        guard isPinching else { return }
+        isPinching = false
+        liveScale = 1
+        publishMinimapViewport()
     }
 
     // MARK: Comandos

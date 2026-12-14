@@ -5,7 +5,9 @@ extension InkColor {
     /// A cor do painel de cores do sistema em sRGB e opaca (o traço guarda a opacidade da ferramenta, não a da cor). `nil` se
     /// a cor não tem como virar sRGB (um padrão, por exemplo).
     init?(nsColor: NSColor) {
-        guard let srgb = nsColor.usingColorSpace(.sRGB) else { return nil }
+        guard let srgb = nsColor.usingColorSpace(.sRGB),
+            srgb.redComponent.isFinite, srgb.greenComponent.isFinite, srgb.blueComponent.isFinite
+        else { return nil }
         func byte(_ component: CGFloat) -> UInt8 { UInt8((min(max(component, 0), 1) * 255).rounded()) }
         self.init(red: byte(srgb.redComponent), green: byte(srgb.greenComponent), blue: byte(srgb.blueComponent))
     }
