@@ -125,7 +125,7 @@ public actor CloudKitSyncEngine: CKSyncEngineDelegate {
             _ = await adopt(zones.map { CloudZoneID($0.zoneID) })
         } catch {
             Logger.sync.error(
-                "Varredura das zonas do banco \(self.scope.rawValue, privacy: .public) falhou: \(String(describing: error), privacy: .public)"
+                "Varredura das zonas do banco \(self.scope.rawValue, privacy: .public) falhou: \(String(describing: error), privacy: .private)"
             )
         }
     }
@@ -143,7 +143,7 @@ public actor CloudKitSyncEngine: CKSyncEngineDelegate {
                     Logger.sync.notice("Zona adotada: \(zone.name, privacy: .public) no banco \(self.scope.rawValue, privacy: .public)")
                 }
             } catch {
-                Logger.sync.error("Zona \(zone.name, privacy: .public) não adotada: \(String(describing: error), privacy: .public)")
+                Logger.sync.error("Zona \(zone.name, privacy: .public) não adotada: \(String(describing: error), privacy: .private)")
             }
         }
         return adoptedAny
@@ -169,7 +169,7 @@ public actor CloudKitSyncEngine: CKSyncEngineDelegate {
             do {
                 try await fetchNow()
             } catch {
-                Logger.sync.error("Busca depois da adoção falhou: \(String(describing: error), privacy: .public)")
+                Logger.sync.error("Busca depois da adoção falhou: \(String(describing: error), privacy: .private)")
             }
         } while fetchAfterAdoptionAgain && !Task.isCancelled
         if !Task.isCancelled { fetchAfterAdoptionTask = nil }
@@ -190,7 +190,7 @@ public actor CloudKitSyncEngine: CKSyncEngineDelegate {
                 try await sendNow()
             } catch {
                 if !Task.isCancelled {
-                    Logger.sync.error("Envio depois do lote falhou: \(String(describing: error), privacy: .public)")
+                    Logger.sync.error("Envio depois do lote falhou: \(String(describing: error), privacy: .private)")
                 }
             }
         } while sendAfterBatchAgain && !Task.isCancelled
@@ -356,7 +356,7 @@ public actor CloudKitSyncEngine: CKSyncEngineDelegate {
             try await store.saveEngineState(try JSONEncoder().encode(serialization), for: scope)
         } catch {
             Logger.sync.error(
-                "Estado do motor não gravado no banco \(self.scope.rawValue, privacy: .public): \(String(describing: error), privacy: .public)"
+                "Estado do motor não gravado no banco \(self.scope.rawValue, privacy: .public): \(String(describing: error), privacy: .private)"
             )
         }
     }
@@ -386,7 +386,7 @@ public actor CloudKitSyncEngine: CKSyncEngineDelegate {
         do {
             boardIDs = try await store.boardIDs()
         } catch {
-            Logger.sync.error("Murais não listados na troca de conta: \(String(describing: error), privacy: .public)")
+            Logger.sync.error("Murais não listados na troca de conta: \(String(describing: error), privacy: .private)")
             boardIDs = []
         }
         // O coordenador ignora o mural de outro banco, e um estado ilegível não impede os outros de saírem.
@@ -395,18 +395,18 @@ public actor CloudKitSyncEngine: CKSyncEngineDelegate {
             do {
                 try await coordinator.handleZoneDeleted(zone, reason: .accountChanged)
             } catch {
-                Logger.sync.error("Mural \(zone.name, privacy: .public) não removido: \(String(describing: error), privacy: .public)")
+                Logger.sync.error("Mural \(zone.name, privacy: .public) não removido: \(String(describing: error), privacy: .private)")
             }
         }
         do {
             try await store.saveEngineState(Data(), for: scope)
         } catch {
-            Logger.sync.error("Estado do motor não apagado: \(String(describing: error), privacy: .public)")
+            Logger.sync.error("Estado do motor não apagado: \(String(describing: error), privacy: .private)")
         }
         do {
             try await store.saveDeclinedZones([], for: scope)
         } catch {
-            Logger.sync.error("Zonas recusadas não apagadas: \(String(describing: error), privacy: .public)")
+            Logger.sync.error("Zonas recusadas não apagadas: \(String(describing: error), privacy: .private)")
         }
     }
 
@@ -422,7 +422,7 @@ public actor CloudKitSyncEngine: CKSyncEngineDelegate {
             do {
                 try await coordinator.handleZoneDeleted(zone, reason: reason)
             } catch {
-                Logger.sync.error("Zona \(zone.name, privacy: .public) não tratada: \(String(describing: error), privacy: .public)")
+                Logger.sync.error("Zona \(zone.name, privacy: .public) não tratada: \(String(describing: error), privacy: .private)")
             }
         }
     }
@@ -439,7 +439,7 @@ public actor CloudKitSyncEngine: CKSyncEngineDelegate {
                 let remaining = try await coordinator.handleFetched(saved: outcome.saved, deleted: outcome.deleted)
                 replacePending(in: outcome.zones, with: remaining, before: saveBuilds.unrequeued(before), engine: engine)
             } catch {
-                Logger.sync.error("Busca não tratada: \(String(describing: error), privacy: .public)")
+                Logger.sync.error("Busca não tratada: \(String(describing: error), privacy: .private)")
                 await keepPendingOfBoards(in: outcome.zones, engine: engine)
             }
         }
@@ -472,7 +472,7 @@ public actor CloudKitSyncEngine: CKSyncEngineDelegate {
             // Falha passageira: o motor tenta de novo; se ele a tirou da fila, ela volta.
             keepPending(outcome.retriedByEngine, engine: engine)
         } catch {
-            Logger.sync.error("Envio não tratado: \(String(describing: error), privacy: .public)")
+            Logger.sync.error("Envio não tratado: \(String(describing: error), privacy: .private)")
             keepPending(outcome.retriedByEngine, engine: engine)
             await keepPendingOfBoards(in: outcome.zones, engine: engine)
         }
@@ -485,7 +485,7 @@ public actor CloudKitSyncEngine: CKSyncEngineDelegate {
         do {
             zones = try await coordinator.zonesNeedingFullFetch()
         } catch {
-            Logger.sync.error("Zonas para busca completa não listadas: \(String(describing: error), privacy: .public)")
+            Logger.sync.error("Zonas para busca completa não listadas: \(String(describing: error), privacy: .private)")
             return
         }
         for zone in zones {
@@ -532,12 +532,12 @@ public actor CloudKitSyncEngine: CKSyncEngineDelegate {
                 let reason = CloudKitMapping.removalReason(forMissingZone: error.code, in: scope)
                 try await coordinator.handleZoneDeleted(zone, reason: reason)
             } catch {
-                Logger.sync.error("Zona \(zone.name, privacy: .public) não tratada: \(String(describing: error), privacy: .public)")
+                Logger.sync.error("Zona \(zone.name, privacy: .public) não tratada: \(String(describing: error), privacy: .private)")
             }
         } catch {
             // A marca continua: a próxima chamada de `fetchNow()` tenta de novo.
             Logger.sync.error(
-                "Busca completa da zona \(zone.name, privacy: .public) falhou: \(String(describing: error), privacy: .public)")
+                "Busca completa da zona \(zone.name, privacy: .public) falhou: \(String(describing: error), privacy: .private)")
         }
         return false
     }
@@ -631,7 +631,7 @@ public actor CloudKitSyncEngine: CKSyncEngineDelegate {
                 keepPending(try await coordinator.pendingChanges(for: id), engine: engine)
             } catch {
                 Logger.sync.error(
-                    "Pendências do mural \(zone.name, privacy: .public) não repostas: \(String(describing: error), privacy: .public)")
+                    "Pendências do mural \(zone.name, privacy: .public) não repostas: \(String(describing: error), privacy: .private)")
             }
         }
     }
@@ -653,7 +653,7 @@ public actor CloudKitSyncEngine: CKSyncEngineDelegate {
         } catch {
             // `recordTooLarge` já virou aviso do mural no coordenador.
             Logger.sync.error(
-                "Registro não montado: \(recordID.recordName, privacy: .public) (\(String(describing: error), privacy: .public))")
+                "Registro não montado: \(recordID.recordName, privacy: .public) (\(String(describing: error), privacy: .private))")
             guard CloudKitMapping.dropsPendingSave(after: error) else {
                 deferredSaves.insert(recordID)
                 return nil

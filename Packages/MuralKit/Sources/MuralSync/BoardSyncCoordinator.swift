@@ -515,7 +515,7 @@ public actor BoardSyncCoordinator {
                 state = try await loadState(for: id)
             } catch SyncMetadataStoreError.corrupted(let message) {
                 // O estado ilegível de um mural não tira os outros da busca completa; ele não é lido nem regravado.
-                Logger.sync.error("Estado do mural \(id.rawValue.uuidString, privacy: .public) ilegível: \(message, privacy: .public)")
+                Logger.sync.error("Estado do mural \(id.rawValue.uuidString, privacy: .public) ilegível: \(message, privacy: .private)")
                 continue
             }
             guard let state, state.needsFullFetch || state.isAwaitingFirstFetch else { continue }

@@ -220,7 +220,7 @@ enum CloudKitMapping {
                 outcome.saved.append(try CloudRecord(record))
             } catch {
                 Logger.sync.error(
-                    "Registro aceito sem conversão: \(record.recordID.recordName, privacy: .public) (\(String(describing: error), privacy: .public))"
+                    "Registro aceito sem conversão: \(record.recordID.recordName, privacy: .public) (\(String(describing: error), privacy: .private))"
                 )
             }
         }
@@ -322,7 +322,7 @@ enum CloudKitMapping {
                 return .conflict(serverRecord: try CloudRecord(serverRecord))
             } catch {
                 Logger.sync.error(
-                    "Conflito sem conversão: \(recordID.recordName, privacy: .public) (\(String(describing: error), privacy: .public))")
+                    "Conflito sem conversão: \(recordID.recordName, privacy: .public) (\(String(describing: error), privacy: .private))")
                 return .other(id, unreadableServerRecord)
             }
         case .unknownItem:
@@ -371,7 +371,7 @@ enum CloudKitMapping {
                 outcome.saved.append(try CloudRecord(record))
             } catch {
                 Logger.sync.error(
-                    "Registro ignorado: \(record.recordID.recordName, privacy: .public) (\(String(describing: error), privacy: .public))")
+                    "Registro ignorado: \(record.recordID.recordName, privacy: .public) (\(String(describing: error), privacy: .private))")
             }
         }
         let (removed, removedShares) = separatingShareDeletions(from: deletions)
