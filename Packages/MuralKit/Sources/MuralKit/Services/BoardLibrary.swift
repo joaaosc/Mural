@@ -372,10 +372,10 @@ public actor BoardLibrary {
         case .library:
             throw BoardLibraryError.unavailableRoute(route)
         case .welcomeDraft:
-            try await draftRepository.save(renamed)
+            try await draftRepository.saveExisting(renamed)
             return route
         case .saved:
-            try await savedRepository.save(renamed)
+            try await savedRepository.saveExisting(renamed)
             return route
         }
     }
@@ -451,12 +451,11 @@ public actor BoardLibrary {
             }
             try await discardWelcomeDraft()
         case .saved(let id):
-            let package = await savedRepository.packageURL(for: id)
-            guard FileManager.default.fileExists(atPath: package.path) else {
-                throw BoardLibraryError.unavailableRoute(route)
-            }
             do {
-                try discardPackage(package)
+                let removed = try await savedRepository.removePackage(for: id, using: discardPackage)
+                guard removed else { throw BoardLibraryError.unavailableRoute(route) }
+            } catch let error as BoardLibraryError {
+                throw error
             } catch {
                 throw BoardLibraryError.fileSystem(error as NSError)
             }
@@ -544,7 +543,8 @@ public actor BoardLibrary {
         from source: PackageSource, in root: URL, named name: String, sharing exporter: BoardShareExporter? = nil
     ) async throws -> URL {
         let destination = root.appendingPathComponent(name, isDirectory: true)
-        let staging = root.appendingPathComponent(".\(destination.lastPathComponent)-materializing", isDirectory: true)
+        let staging = root.appendingPathComponent(
+            ".\(destination.lastPathComponent)-materializing-\(UUID().uuidString)", isDirectory: true)
         defer { try? FileManager.default.removeItem(at: staging) }
         do {
             try await source.repository.materializePackage(for: source.id, to: staging)

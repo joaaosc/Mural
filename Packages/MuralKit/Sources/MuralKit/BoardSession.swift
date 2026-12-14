@@ -13,16 +13,22 @@ public actor BoardSession {
     public private(set) var isFlushInProgress = false
     public private(set) var isPromotionPending = false
     public private(set) var lastFlushErrorDescription: String?
+    private var requiresExistingPackage: Bool
     /// Depois de aposentada (janela fechada, rascunho promovido), a sessão recusa
     /// mutações e gravações: um autosave atrasado não pode reescrever o package.
     public private(set) var isRetired = false
 
     public init(snapshot: BoardRepositorySnapshot, repository: BoardRepository) {
+        self.init(snapshot: snapshot, repository: repository, requiresExistingPackage: false)
+    }
+
+    init(snapshot: BoardRepositorySnapshot, repository: BoardRepository, requiresExistingPackage: Bool) {
         self.id = snapshot.id
         self.repository = repository
         self.board = snapshot.board
         self.workspace = snapshot.workspace
         self.manifest = snapshot.manifest
+        self.requiresExistingPackage = requiresExistingPackage
     }
 
     /// Aplica uma mutação tipada. Revisões só avançam quando o valor realmente muda.
@@ -119,7 +125,13 @@ public actor BoardSession {
         let capturedGeneration = generation
         let snapshot = BoardRepositorySnapshot(manifest: manifest, board: board, workspace: workspace)
         do {
-            let saved = try await repository.save(snapshot)
+            let saved =
+                if requiresExistingPackage {
+                    try await repository.saveExisting(snapshot)
+                } else {
+                    try await repository.save(snapshot)
+                }
+            requiresExistingPackage = true
             // A gravação decide a data de atualização; guardá-la evita que a sessão a devolva velha na próxima.
             if saved.updatedAt > manifest.updatedAt { manifest.updatedAt = saved.updatedAt }
             if generation == capturedGeneration {

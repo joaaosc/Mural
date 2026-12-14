@@ -1,3 +1,4 @@
+import Darwin
 import Foundation
 import Testing
 
@@ -225,6 +226,48 @@ struct BoardPackageMirrorTests {
         }
 
         #expect(try contents(of: destination) == before)
+    }
+
+    @Test("Cabeçalho futuro protege a cópia mesmo sem os demais campos do manifesto")
+    func refusesNewerDestinationWithDifferentManifestShape() async throws {
+        let workspace = try makeWorkspace()
+        defer { workspace.remove() }
+        let (source, _) = try await exportBoard(named: "Original", in: workspace.library)
+        let destination = workspace.drive.appendingPathComponent("Original.mural", isDirectory: true)
+        _ = try BoardPackageMirror.sync(from: source, to: destination)
+        let future = try JSONSerialization.data(withJSONObject: ["schemaVersion": BoardManifest.currentSchemaVersion + 1])
+        try future.write(to: destination.appendingPathComponent("manifest.json"))
+        try changeBoard(in: source)
+        let before = try contents(of: destination)
+
+        #expect(throws: BoardPackageMirrorError.self) {
+            _ = try BoardPackageMirror.sync(from: source, to: destination)
+        }
+        #expect(try contents(of: destination) == before)
+    }
+
+    @Test("Recusa um FIFO no lugar de um documento sem esperar um escritor", arguments: ["manifest.json", "board.json", "view-state.json"])
+    func refusesNamedPipes(name: String) async throws {
+        let workspace = try makeWorkspace()
+        defer { workspace.remove() }
+        let (source, _) = try await exportBoard(named: "Original", in: workspace.library)
+        let destination = workspace.drive.appendingPathComponent("Original.mural", isDirectory: true)
+        _ = try BoardPackageMirror.sync(from: source, to: destination)
+        let document = destination.appendingPathComponent(name)
+        try FileManager.default.removeItem(at: document)
+        try #require(mkfifo(document.path, 0o600) == 0)
+
+        if name == "manifest.json" {
+            #expect {
+                _ = try BoardPackageMirror.manifest(ofPackageAt: destination)
+            } throws: { error in
+                guard case .unreadableManifest = error as? BoardPackageMirrorError else { return false }
+                return true
+            }
+        }
+        #expect(throws: BoardPackageMirrorError.self) {
+            _ = try BoardPackageMirror.sync(from: source, to: destination)
+        }
     }
 
     @Test("Destino que é um arquivo: recusado, e o arquivo fica")

@@ -41,7 +41,8 @@ public actor BoardSessionRegistry {
             guard let snapshot = try await library.open(route) else {
                 throw BoardLibraryError.unavailableRoute(route)
             }
-            return BoardSession(snapshot: snapshot, repository: try await library.repository(for: route))
+            return BoardSession(
+                snapshot: snapshot, repository: try await library.repository(for: route), requiresExistingPackage: true)
         }
         opening[id] = task
         openingGeneration[id] = generation

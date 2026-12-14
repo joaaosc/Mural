@@ -46,15 +46,23 @@ public enum BoardPackageMirror {
         }
     }
 
-    /// Lê só o `manifest.json` de um pacote (mesma decodificação da biblioteca, com a trava de esquema futuro).
+    /// Lê só o `manifest.json` de um pacote (mesma decodificação da biblioteca, com trava de link simbólico, teto de tamanho e
+    /// esquema futuro).
     public static func manifest(ofPackageAt package: URL) throws -> BoardManifest {
         do {
+            guard let data = try manifestData(at: package) else {
+                throw BoardPackageMirrorError.unreadableManifest("manifesto ausente")
+            }
             let decoder = JSONDecoder()
+            if let header = try? decoder.decode(SchemaHeader.self, from: data),
+                header.schemaVersion > BoardManifest.currentSchemaVersion
+            {
+                throw BoardPackageMirrorError.unreadableManifest("formato \(header.schemaVersion), mais novo que o desta versão")
+            }
             decoder.dateDecodingStrategy = .custom { decoder in
                 let container = try decoder.singleValueContainer()
                 return Date(timeIntervalSinceReferenceDate: try container.decode(Double.self))
             }
-            let data = try Data(contentsOf: package.appendingPathComponent(manifestName, isDirectory: false))
             let manifest = try decoder.decode(BoardManifest.self, from: data)
             guard manifest.schemaVersion <= BoardManifest.currentSchemaVersion else {
                 throw BoardPackageMirrorError.unreadableManifest("formato \(manifest.schemaVersion), mais novo que o desta versão")
@@ -86,7 +94,7 @@ public enum BoardPackageMirror {
             }
         }
         guard isDirectory.boolValue else { throw BoardPackageMirrorError.destinationNotAPackage(destination) }
-        if let existing = boardID(ofPackageAt: destination), existing != sourceManifest.id {
+        if let existing = try boardID(ofPackageAt: destination), existing != sourceManifest.id {
             throw BoardPackageMirrorError.destinationIsAnotherBoard(existing)
         }
         try BoardRepository.checkCompatibility(at: destination)
@@ -143,12 +151,16 @@ public enum BoardPackageMirror {
     }
 
     /// O id do manifesto de um pacote, mesmo de um formato mais novo que o desta versão: basta para saber de quem é a pasta.
-    private static func boardID(ofPackageAt package: URL) -> BoardID? {
+    private static func boardID(ofPackageAt package: URL) throws -> BoardID? {
         struct Identity: Decodable {
             var id: BoardID
         }
-        guard let data = try? Data(contentsOf: package.appendingPathComponent(manifestName, isDirectory: false)) else { return nil }
+        guard let data = try manifestData(at: package) else { return nil }
         return (try? JSONDecoder().decode(Identity.self, from: data))?.id
+    }
+
+    private static func manifestData(at package: URL) throws -> Data? {
+        try BoardRepository.readPackageDocument(manifestName, at: package, limit: Int(BoardPackageLimits.defaultManifestBytes))
     }
 
     /// Nomes dos arquivos comuns, não ocultos e de nome seguro de uma pasta de mídia; o resto não é da cópia.
@@ -168,9 +180,12 @@ public enum BoardPackageMirror {
 
     /// Grava `name` no destino só se faltar ou tiver bytes diferentes. `true` se gravou.
     private static func replaceIfChanged(_ name: String, from source: URL, to destination: URL) throws -> Bool {
-        let data = try Data(contentsOf: source.appendingPathComponent(name, isDirectory: false))
+        let limit = name == manifestName ? Int(BoardPackageLimits.defaultManifestBytes) : nil
+        guard let data = try BoardRepository.readPackageDocument(name, at: source, limit: limit) else {
+            throw BoardPackageMirrorError.sourceIncomplete(source)
+        }
         let target = destination.appendingPathComponent(name, isDirectory: false)
-        if let current = try? Data(contentsOf: target), current == data { return false }
+        if try BoardRepository.readPackageDocument(name, at: destination, limit: limit) == data { return false }
         try data.write(to: target, options: .atomic)
         return true
     }

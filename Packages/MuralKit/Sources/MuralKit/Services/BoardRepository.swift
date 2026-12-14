@@ -1,3 +1,4 @@
+import Darwin
 import Foundation
 
 /// A versão precisa ser legível mesmo quando o restante do documento já mudou de estrutura.
@@ -34,30 +35,62 @@ public actor BoardRepository {
             packageName ?? "\(id.rawValue.uuidString).mural", isDirectory: true)
     }
 
+    /// Remove o pacote dentro do mesmo ator que executa `save`, evitando que a exclusão e uma gravação tardia corram em paralelo.
+    func removePackage(for id: BoardID, using discard: @Sendable (URL) throws -> Void) throws -> Bool {
+        let package = packageURL(for: id)
+        guard FileManager.default.fileExists(atPath: package.path) else { return false }
+        try discard(package)
+        return true
+    }
+
     /// Uma sessão já aberta pode ter ficado para trás em relação aos arquivos no disco.
     public static func checkCompatibility(at package: URL) throws {
         let decoder = JSONDecoder()
-        func read(_ name: String) throws -> Data? {
-            do {
-                return try Data(contentsOf: package.appendingPathComponent(name))
-            } catch CocoaError.fileReadNoSuchFile {
-                return nil
-            }
-        }
-        if let data = try read("board.json") {
+        if let data = try readPackageDocument("board.json", at: package) {
             try Board.checkFormat(in: data)
         }
-        if let data = try read("manifest.json"), let header = try? decoder.decode(SchemaHeader.self, from: data),
+        if let data = try readPackageDocument("manifest.json", at: package, limit: Int(BoardPackageLimits.defaultManifestBytes)),
+            let header = try? decoder.decode(SchemaHeader.self, from: data),
             header.schemaVersion > BoardManifest.currentSchemaVersion
         {
             throw BoardRepositoryError.futureManifestSchema(header.schemaVersion)
         }
-        if let data = try read("view-state.json") {
-            let header = try decoder.decode(SchemaHeader.self, from: data)
-            guard header.schemaVersion <= BoardWorkspaceState.currentSchemaVersion else {
-                throw BoardRepositoryError.futureWorkspaceSchema(header.schemaVersion)
-            }
+        if let data = try readPackageDocument("view-state.json", at: package),
+            let header = try? decoder.decode(SchemaHeader.self, from: data),
+            header.schemaVersion > BoardWorkspaceState.currentSchemaVersion
+        {
+            throw BoardRepositoryError.futureWorkspaceSchema(header.schemaVersion)
         }
+    }
+
+    static func readPackageDocument(_ name: String, at package: URL, limit: Int? = nil) throws -> Data? {
+        let directory = open(package.path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW)
+        guard directory >= 0 else {
+            let code = errno
+            if code == ENOENT { return nil }
+            throw BoardRepositoryError.fileSystem(NSError(domain: NSPOSIXErrorDomain, code: Int(code)))
+        }
+        defer { _ = close(directory) }
+
+        // Evita seguir um link trocado na pasta e bloqueio ao abrir um FIFO antes de poder verificar o tipo.
+        let fd = openat(directory, name, O_RDONLY | O_NOFOLLOW | O_NONBLOCK)
+        guard fd >= 0 else {
+            let code = errno
+            if code == ENOENT { return nil }
+            throw BoardRepositoryError.fileSystem(NSError(domain: NSPOSIXErrorDomain, code: Int(code)))
+        }
+        let handle = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
+        var info = stat()
+        guard fstat(fd, &info) == 0, (info.st_mode & S_IFMT) == S_IFREG else {
+            throw BoardRepositoryError.io("\(name) não é arquivo regular")
+        }
+        guard let limit else { return try handle.readToEnd() ?? Data() }
+        guard info.st_size >= 0, Int64(info.st_size) <= Int64(limit) else {
+            throw BoardRepositoryError.io("\(name) acima do limite")
+        }
+        let data = try handle.read(upToCount: limit + 1) ?? Data()
+        guard data.count <= limit else { throw BoardRepositoryError.io("\(name) acima do limite") }
+        return data
     }
 
     /// Materializes one coherent repository version without an actor suspension
@@ -252,15 +285,24 @@ public actor BoardRepository {
     }
 
     @discardableResult
+    func saveExisting(_ snapshot: BoardRepositorySnapshot) async throws -> BoardManifest {
+        try await save(snapshot, copyingItemsFrom: nil, preservingWorkspaceDiagnostic: nil, requiresExistingPackage: true)
+    }
+
+    @discardableResult
     func save(
         _ snapshot: BoardRepositorySnapshot,
         copyingItemsFrom sourceItems: URL?,
-        preservingWorkspaceDiagnostic diagnostic: Data?
+        preservingWorkspaceDiagnostic diagnostic: Data?,
+        requiresExistingPackage: Bool = false
     ) async throws -> BoardManifest {
         let signpost = MuralSignposts.persistence.beginInterval("Salvar mural")
         defer { MuralSignposts.persistence.endInterval("Salvar mural", signpost) }
         let id = snapshot.manifest.id
         let package = packageURL(for: id)
+        let canUpdate = Self.isUpdatablePackage(package)
+        // Uma gravação disparada antes da exclusão não pode recriar o mural ao chegar depois dela.
+        guard !requiresExistingPackage || canUpdate else { throw BoardRepositoryError.boardNotFound(id) }
         let existingManifest = try existingManifest(at: package)
 
         guard snapshot.board.formatVersion <= Board.currentFormatVersion else {
@@ -307,7 +349,7 @@ public actor BoardRepository {
             manifest.updatedAt = Self.updatedAt(for: manifest, replacing: existingManifest, now: .now)
         }
 
-        if sourceItems == nil, Self.isUpdatablePackage(package) {
+        if sourceItems == nil, canUpdate {
             try await updateInPlace(
                 package: package,
                 manifest: manifest,

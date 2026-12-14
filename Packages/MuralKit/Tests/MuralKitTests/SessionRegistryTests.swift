@@ -79,6 +79,25 @@ struct SessionRegistryTests {
         #expect(await registry.ownerCount(for: try #require(route.id)) == 16)
     }
 
+    @Test("Gravação tardia de sessão aberta não recria o mural excluído")
+    func lateFlushDoesNotRecreateDeletedBoard() async throws {
+        let root = try root()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let library = BoardLibrary(rootDirectory: root, discardPackage: { try FileManager.default.removeItem(at: $0) })
+        let route = try await library.createNamedBoard("Original")
+        let id = try #require(route.id)
+        let session = try await BoardSessionRegistry(library: library).open(route)
+        try await session.rename(to: "Edição atrasada")
+        try await library.deleteBoard(route)
+
+        await #expect(throws: BoardRepositoryError.boardNotFound(id)) { _ = try await session.flush() }
+        #expect(await session.isDirty)
+        #expect(try await library.listSaved().isEmpty)
+
+        #expect(try await library.createBoard(id: id, name: "Reimportado", cloud: nil) == route)
+        #expect(try await library.open(route)?.manifest.name == "Reimportado")
+    }
+
     @Test("A sessão só é aposentada quando o último dono solta e ela está limpa")
     func registryOwnershipAndRetirement() async throws {
         let root = try root()
