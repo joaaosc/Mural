@@ -90,7 +90,7 @@ struct WindowToolbarShareItemTests {
         // Sem mural à frente a galeria está à mostra: grade e lista valem, o minimapa não.
         #expect(!bar.validateMenuItem(minimap))
         #expect(bar.validateMenuItem(grid))
-        let shown = UserDefaults.standard.object(forKey: MinimapPreference.storageKey) as? Bool ?? true
+        let shown = AppearancePreferences.appDefaults.object(forKey: MinimapPreference.storageKey) as? Bool ?? true
         #expect(minimap.state == (shown ? .on : .off))
         let id = try await env.seed(items: [])
         _ = try #require(env.tabs.open(.saved(id), title: "Aberto"))
