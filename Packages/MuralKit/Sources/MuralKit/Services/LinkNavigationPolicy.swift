@@ -48,7 +48,7 @@ public enum LinkNavigationPolicy {
         guard let url, let scheme = url.scheme?.lowercased() else { return .cancel }
 
         if scheme == "http" || scheme == "https" {
-            guard WebLink.isWeb(url) else { return .cancel }
+            guard WebLink.isCredentialFreeWebAddress(url) else { return .cancel }
             guard shouldDownload || opensNewWindow else { return .allow }
             return isUserInitiated ? .openExternally(url) : .cancel
         }
@@ -75,8 +75,9 @@ public enum LinkNavigationPolicy {
     ///   - url: endereço da resposta.
     ///   - isUserInitiated: a resposta é a da última navegação que a pessoa pediu (ver `isSamePage(_:_:)`).
     public static func decide(canShowMimeType: Bool, url: URL?, isUserInitiated: Bool) -> Decision {
+        if let url, WebLink.isWeb(url), !WebLink.isCredentialFreeWebAddress(url) { return .cancel }
         if canShowMimeType { return .allow }
-        guard isUserInitiated, let url, WebLink.isWeb(url) else { return .cancel }
+        guard isUserInitiated, let url, WebLink.isCredentialFreeWebAddress(url) else { return .cancel }
         return .openExternally(url)
     }
 

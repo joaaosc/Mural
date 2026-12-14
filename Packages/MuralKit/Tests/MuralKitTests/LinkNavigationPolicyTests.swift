@@ -190,6 +190,14 @@ struct LinkNavigationPolicyTests {
         }
     }
 
+    @Test("Uma resposta com credenciais não abre no navegador nem na página")
+    func responseWithCredentialsIsBlocked() throws {
+        let address = try #require(URL(string: "https://user@example.org/download"))
+        for displayable in [true, false] {
+            #expect(LinkNavigationPolicy.decide(canShowMimeType: displayable, url: address, isUserInitiated: true) == .cancel)
+        }
+    }
+
     @Test("Resposta que o WebKit não sabe mostrar vai para o navegador quando foi a pessoa que pediu a navegação")
     func unshowableResponseToAUserRequestOpensInBrowser() {
         #expect(LinkNavigationPolicy.decide(canShowMimeType: false, url: page, isUserInitiated: true) == .openExternally(page))

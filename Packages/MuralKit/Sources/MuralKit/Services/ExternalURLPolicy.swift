@@ -11,9 +11,9 @@ public enum ExternalURLPolicy {
 
     private static let appleMusicHosts: Set<String> = ["music.apple.com", "itunes.apple.com", "geo.music.apple.com"]
 
-    /// Indica se o endereço pode ser aberto: `http`/`https` com host, ou um dos `systemSchemes`.
+    /// Indica se o endereço pode ser aberto: `http`/`https` com host e sem credenciais, ou um dos `systemSchemes`.
     public static func allowsOpening(_ url: URL) -> Bool {
-        if WebLink.isWeb(url) { return true }
+        if WebLink.isCredentialFreeWebAddress(url) { return true }
         guard let scheme = url.scheme?.lowercased() else { return false }
         return systemSchemes.contains(scheme)
     }

@@ -61,11 +61,20 @@ struct BoardShareExporter {
         if var reminder = copy.reminder {
             reminder.identifier = ""
             reminder.externalIdentifier = nil
+            reminder.url = reminder.url.flatMap(Self.sanitizedOptionalURL)
             copy.reminder = reminder
         }
         // O evento do cartão de app também vai sem vínculo com o Calendário de quem exporta.
-        copy.appLink?.event?.identifier = ""
-        copy.appLink?.event?.externalIdentifier = nil
+        if var appLink = copy.appLink {
+            appLink.event?.identifier = ""
+            appLink.event?.externalIdentifier = nil
+            if let sanitized = Self.sanitizedOptionalURL(appLink.url) { appLink.url = sanitized }
+            copy.appLink = appLink
+        }
+        if var music = copy.music {
+            music.url = music.url.flatMap(Self.sanitizedOptionalURL)
+            copy.music = music
+        }
         if let shared = copy.link, let original = item.link {
             var link = try sharedLink(shared)
             link.previewImageFile = original.previewImageFile.flatMap { embedded.contains($0) ? $0 : nil }
@@ -83,10 +92,14 @@ struct BoardShareExporter {
                 case .reminder(var reminder)?:
                     reminder.identifier = ""
                     reminder.externalIdentifier = nil
+                    reminder.url = reminder.url.flatMap(Self.sanitizedOptionalURL)
                     attachment.card = .reminder(reminder)
                 case .link(let link)?:
                     attachment.card = .link(try sharedLink(link))
-                case .music?, .contact?, nil:
+                case .music(var music)?:
+                    music.url = music.url.flatMap(Self.sanitizedOptionalURL)
+                    attachment.card = .music(music)
+                case .contact?, nil:
                     break
                 }
                 return attachment
@@ -97,6 +110,10 @@ struct BoardShareExporter {
             copy.imageMetadata = metadata
         }
         return copy
+    }
+
+    private static func sanitizedOptionalURL(_ url: URL) -> URL? {
+        WebLink.isWeb(url) ? WebLink.removingCredentials(from: url) : url
     }
 
     private static func sharedLink(_ link: LinkInfo) throws -> LinkInfo {
@@ -150,11 +167,21 @@ struct BoardShareExporter {
     /// Regrava o vídeo sem a localização, sem recomprimir. Se não der, a exportação inteira para: a cópia não sai com a localização
     /// que a pessoa não quis mandar.
     private static func scrubVideo(at url: URL, title: String, sanitizeVideo: VideoSanitizer) async throws {
-        guard let type = UTType(filenameExtension: url.pathExtension) else { throw BoardLibraryError.videoLocationNotRemoved(title) }
+        let ext = url.pathExtension.lowercased()
+        let fileType: AVFileType
+        if ext == "m4b" {
+            // `UTType(filenameExtension: "m4b")` devolve `com.apple.protected-mpeg-4-audio-b`, recusado pelo passthrough;
+            // o contêiner de áudio MPEG-4 é o mesmo `.m4a`.
+            fileType = .m4a
+        } else if let type = UTType(filenameExtension: ext) {
+            fileType = AVFileType(rawValue: type.identifier)
+        } else {
+            throw BoardLibraryError.videoLocationNotRemoved(title)
+        }
         let temporary = url.deletingLastPathComponent().appendingPathComponent(".share-\(UUID().uuidString).\(url.pathExtension)")
         defer { try? FileManager.default.removeItem(at: temporary) }
         do {
-            try await sanitizeVideo(url, temporary, AVFileType(rawValue: type.identifier))
+            try await sanitizeVideo(url, temporary, fileType)
             guard Self.hasContent(temporary) else { throw BoardLibraryError.videoLocationNotRemoved(title) }
             // O filtro de compartilhamento pode deixar passar caixas de localização de alguns contêineres (MP4, M4V): confere relendo.
             guard try await !Self.hasLocationMetadata(temporary) else { throw BoardLibraryError.videoLocationNotRemoved(title) }

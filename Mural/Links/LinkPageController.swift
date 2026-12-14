@@ -86,7 +86,7 @@ final class LinkPageController {
             failure = Failure(message: String(localized: "O endereço deste cartão não é de uma página da web."), url: nil)
             return
         }
-        guard source != .web || WebLink.isWeb(url) else {
+        guard source != .web || WebLink.isCredentialFreeWebAddress(url) else {
             failure = Failure(message: String(localized: "O endereço deste cartão não é de uma página da web."), url: nil)
             return
         }
@@ -259,8 +259,8 @@ final class LinkPageController {
 
     /// O endereço da web que a pessoa está vendo (ou tentando ver); sem ele, o do cartão.
     var browserURL: URL? {
-        if let failed = failure?.url, WebLink.isWeb(failed) { return failed }
-        if failure == nil, let current = page?.url, WebLink.isWeb(current) { return current }
+        if let failed = failure?.url, WebLink.isCredentialFreeWebAddress(failed) { return failed }
+        if failure == nil, let current = page?.url, WebLink.isCredentialFreeWebAddress(current) { return current }
         return entryURL
     }
 

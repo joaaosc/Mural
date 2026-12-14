@@ -39,7 +39,7 @@ public enum NetworkAddressPolicy {
     private static func canonicalHost(of url: URL) -> String? {
         guard let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
             let scheme = components.scheme?.lowercased(), scheme == "http" || scheme == "https",
-            components.user == nil, components.password == nil,
+            components.percentEncodedUser == nil, components.percentEncodedPassword == nil,
             var host = url.host(percentEncoded: false), !host.isEmpty
         else { return nil }
         // Como o resolvedor (IDNA) vê o nome: letras e dígitos de largura total viram ASCII e o ponto ideográfico vira ponto,

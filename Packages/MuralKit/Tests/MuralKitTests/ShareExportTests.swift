@@ -749,4 +749,42 @@ struct ShareFormatTests {
         #expect(try cleaned("mailto:a@b.test?utm_source=x") == "mailto:a@b.test?utm_source=x")
         #expect(try cleaned("https://a.test/p") == "https://a.test/p")
     }
+
+    @Test("Exportação limpa credenciais de URLs secundárias e repositório tolera view-state corrompido")
+    func sharedItemRemovesCredentialsFromSecondaryURLsAndRepositoryToleratesCorruptWorkspace() throws {
+        let reminder = BoardItem(
+            kind: .reminder, title: "Lembrete",
+            reminder: ReminderSnapshot(
+                identifier: "id", title: "Lembrete", url: URL(string: "https://ana:segredo@example.test/r")))
+        let music = BoardItem(
+            kind: .music, title: "Música",
+            music: MusicSnapshot(kind: .song, url: URL(string: "https://ana:segredo@music.apple.com/br/song/1"), title: "Música"))
+        let appLink = BoardItem(
+            kind: .appLink, title: "Mapa",
+            appLink: AppLinkSnapshot(app: .maps, url: URL(string: "https://ana:segredo@maps.apple.com/?q=x")!, title: "Mapa"))
+
+        let sharedReminder = try BoardShareExporter.sharedItem(reminder, embedded: [], sizes: [:], now: .now)
+        let sharedMusic = try BoardShareExporter.sharedItem(music, embedded: [], sizes: [:], now: .now)
+        let sharedAppLink = try BoardShareExporter.sharedItem(appLink, embedded: [], sizes: [:], now: .now)
+
+        #expect(sharedReminder.reminder?.url?.absoluteString == "https://example.test/r")
+        #expect(sharedMusic.music?.url?.absoluteString == "https://music.apple.com/br/song/1")
+        #expect(sharedAppLink.appLink?.url.absoluteString == "https://maps.apple.com/?q=x")
+
+        // view-state.json corrompido não bloqueia `checkCompatibility` (permite sobrescrever na gravação).
+        let dir = try temporaryRoot()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        try Data("{corrompido".utf8).write(to: dir.appendingPathComponent("view-state.json"))
+        try BoardRepository.checkCompatibility(at: dir)
+
+        // Pacote com manifest.json como link simbólico é recusado antes da leitura.
+        let target = dir.appendingPathComponent("alvo.json")
+        try Data("{}".utf8).write(to: target)
+        let symlinkPkg = dir.appendingPathComponent("link.mural", isDirectory: true)
+        try FileManager.default.createDirectory(at: symlinkPkg, withIntermediateDirectories: true)
+        try FileManager.default.createSymbolicLink(at: symlinkPkg.appendingPathComponent("manifest.json"), withDestinationURL: target)
+        #expect(throws: BoardPackageMirrorError.self) {
+            _ = try BoardPackageMirror.manifest(ofPackageAt: symlinkPkg)
+        }
+    }
 }

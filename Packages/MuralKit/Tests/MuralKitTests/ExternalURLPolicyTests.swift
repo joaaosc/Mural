@@ -21,6 +21,7 @@ struct ExternalURLPolicyTests {
             "file:///etc/passwd", "smb://server/share", "shortcuts://run-shortcut?name=x",
             "x-apple.systempreferences:com.apple.preference.security", "javascript:alert(1)",
             "data:text/html,hi", "zoommtg://zoom.us/join?confno=1", "http:///sem-host", "https://",
+            "https://usuario:senha@example.com/segredo",
         ])
     func rejects(_ text: String) throws {
         #expect(!ExternalURLPolicy.allowsOpening(try #require(URL(string: text))))
