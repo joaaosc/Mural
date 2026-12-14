@@ -255,6 +255,8 @@ final class BoardWindowSession {
     /// A sequência do mural mais novo já entregue ao domínio. Uma gravação capturada antes dele e que só roda depois (uma junção do
     /// iCloud entrou na fila à frente dela) não o desfaz: o mural da junção parte do `model.board` vivo, que já a inclui.
     @ObservationIgnored private var deliveredBoardSequence: UInt64 = 0
+    @ObservationIgnored private var deliveredWorkspaceSequence: UInt64 = 0
+    @ObservationIgnored private var pendingWriteCount = 0
     @ObservationIgnored private var mutationSequence: UInt64 = 0
     @ObservationIgnored private var pendingAutosaveDebounce: Task<Void, Never>?
     @ObservationIgnored private var sessionPipeline: Task<Void, Never>?
@@ -375,9 +377,22 @@ final class BoardWindowSession {
         return id
     }
 
+    /// Há alterações ainda não confirmadas em disco (sujas no domínio, pendentes no debounce, em voo na fila ou em rascunho).
+    var hasUnsavedChanges: Bool {
+        if isDirty || pendingBoard != nil || pendingWorkspace != nil || pendingWriteCount > 0 || !noteDrafts.isEmpty
+            || ink.pendingShape != nil
+        {
+            return true
+        }
+        return captionDrafts.contains { id, text in
+            guard let item = model?.item(id: id) else { return false }
+            return text.trimmingCharacters(in: .whitespacesAndNewlines) != (item.caption ?? "")
+        }
+    }
+
     /// Capacidade para ações que alteram o conteúdo, derivada da permissão atual do domínio.
     var canEdit: Bool {
-        !isClosed && model?.isReadOnly == false
+        !isClosed && !windowCloseHandled && model?.isReadOnly == false
     }
 
     /// Por que colar ou soltar não faz nada neste mural, para avisar em vez de ignorar em silêncio. `nil` quando dá para editar
@@ -431,7 +446,12 @@ final class BoardWindowSession {
     /// O modelo só deixa ver: o mural espera o iCloud, esta pessoa só tem permissão de leitura nele, ou o rascunho está sendo
     /// copiado para o mural salvo.
     private var isViewOnly: Bool {
+        #if DEBUG
         isAwaitingCloud || (cloud?.isViewOnly ?? false) || isCopyingDraft
+        #else
+        // Sem sincronização em Release, todo mural na biblioteca é local e editável neste Mac.
+        isAwaitingCloud || isCopyingDraft
+        #endif
     }
 
     #if DEBUG
@@ -1726,6 +1746,8 @@ final class BoardWindowSession {
             finishEditing()
         }
         editingItemID = itemID
+        editingHeldFiles = Set(item.assetFileNames)
+        refreshHeldFiles()
     }
 
     /// Rascunho em andamento ou, sem ele, o conteúdo gravado do cartão.
@@ -1740,6 +1762,11 @@ final class BoardWindowSession {
         // Com o rascunho virando mural salvo, o texto novo ficaria só nesta janela, que fecha ao fim: recusa com aviso.
         guard !isPromoting else { return refuseEditDuringPromotion() }
         if noteDrafts[itemID] == nil, let item = model?.item(id: itemID) { noteDraftOrigins[itemID] = NoteDraft(item: item) }
+        if editingItemID == itemID, let item = model?.item(id: itemID), !item.assetFileNames.isEmpty {
+            let before = editingHeldFiles.count
+            editingHeldFiles.formUnion(item.assetFileNames)
+            if editingHeldFiles.count != before { refreshHeldFiles() }
+        }
         noteDrafts[itemID] = draft
         noteDraftSave?.cancel()
         noteDraftSave = Task { [weak self] in
@@ -1773,6 +1800,8 @@ final class BoardWindowSession {
         guard let itemID = editingItemID else { return true }
         guard commitNoteDraft(for: itemID) else {
             editingItemID = nil
+            editingHeldFiles = []
+            refreshHeldFiles()
             if noteDrafts[itemID] != nil { draftNeedingCopyItemIDs.insert(itemID) }
             let message =
                 model?.isReadOnly == true
@@ -1791,6 +1820,8 @@ final class BoardWindowSession {
             return false
         }
         editingItemID = nil
+        editingHeldFiles = []
+        refreshHeldFiles()
         draftNeedingCopyItemIDs.remove(itemID)
         noteDraftSave?.cancel()
         noteDraftSave = nil
@@ -1905,23 +1936,31 @@ final class BoardWindowSession {
     private func prepareSaveCopy(includeLocation: Bool) async {
         let capturedRoute = route
         let capturedBoardID = boardID
+        let capturedEpoch = presentationEpoch
         guard await flushAndPrepareToLeaveSuccessfully(),
             !isDirty,
             route == capturedRoute,
             boardID == capturedBoardID
         else {
-            error = String(
-                localized: "Não foi possível preparar o mural para exportação.", comment: "Erro ao exportar uma cópia do mural")
+            if !isClosed, !isPresentationSuspended, presentationEpoch == capturedEpoch {
+                error = String(
+                    localized: "Não foi possível preparar o mural para exportação.", comment: "Erro ao exportar uma cópia do mural")
+            }
             return
         }
+        guard !isClosed, !isPresentationSuspended, presentationEpoch == capturedEpoch else { return }
         let capturedGeneration = generation
         do {
             // Cópia privada: sem dados do Mac de origem e com as imagens das prévias (a cópia do iCloud Drive e o backup não passam por aqui).
             let packageURL = try await registry.library.exportPackage(
                 route, profile: .share(includeLocation: includeLocation),
                 previewsDirectory: LaunchConfiguration.linkPreviewsDirectory(for: capturedBoardID))
+            guard !isClosed, !isPresentationSuspended, presentationEpoch == capturedEpoch else {
+                try? await cleanupTransferOperation(packageURL)
+                return
+            }
             guard boardID == capturedBoardID, generation == capturedGeneration else {
-                try? await registry.library.cleanupTransfer(packageURL)
+                try? await cleanupTransferOperation(packageURL)
                 error = String(
                     localized: "A exportação foi cancelada porque o mural mudou.",
                     comment: "Erro ao exportar uma cópia: o mural mudou durante o preparo")
@@ -2518,6 +2557,8 @@ final class BoardWindowSession {
         selectedItemIDs.remove(itemID)
         if editingItemID == itemID {
             editingItemID = nil
+            editingHeldFiles = []
+            refreshHeldFiles()
             noteDraftSave?.cancel()
             noteDraftSave = nil
         }
@@ -2564,11 +2605,14 @@ final class BoardWindowSession {
 
     /// Põe a organização na pilha de desfazer da janela; desfazer registra o refazer, e assim por diante.
     func registerUndo(of arrangement: BoardArrangement, in undoManager: UndoManager, animation: Animation?) {
-        undoManager.registerUndo(withTarget: self) { [weak undoManager] session in
+        guard !isClosed, !windowCloseHandled else { return }
+        undoManager.registerUndo(withTarget: self) { [self, weak undoManager] _ in
+            guard !isClosed else { return }
+            revealForUndo?()
             var reverse: BoardArrangement?
-            withAnimation(animation) { reverse = session.revert(arrangement) }
+            withAnimation(animation) { reverse = revert(arrangement) }
             guard let reverse, let undoManager else { return }
-            session.registerUndo(of: reverse, in: undoManager, animation: animation)
+            registerUndo(of: reverse, in: undoManager, animation: animation)
         }
         undoManager.setActionName(String(localized: "Organizar Mural", comment: "Nome da ação no menu Editar (Desfazer Organizar Mural)"))
     }
@@ -2670,7 +2714,7 @@ final class BoardWindowSession {
     /// qualquer ação ("Desfazer Desenhar"), sem que nada precise interceptar o comando, e o refazer que ficava na pilha sai, como
     /// depois de qualquer ação nova. A forma em si só vai para o mural ao ser concluída (`commitShape`, sem outra entrada).
     func registerShapeCreation(_ id: UUID) {
-        guard let undoManager, !isClosed, model != nil else { return }
+        guard let undoManager, !isClosed, !windowCloseHandled, model != nil else { return }
         let token = ShapeCreationToken()
         shapeCreationTokens[id] = token
         // A entrada segura a sessão, como as outras; o fim do histórico a tira da pilha.
@@ -2711,7 +2755,7 @@ final class BoardWindowSession {
     /// A entrada segura a sessão (a closure a captura) até sair da pilha: o `UndoManager` não retém o alvo, e uma entrada de uma
     /// sessão já liberada chamaria um objeto que não existe. Ao fechar, `endUndoHistory()` tira as entradas dela da pilha.
     private func registerUndo(_ edit: BoardEdit, named name: String) {
-        guard let undoManager, !isClosed, model != nil else { return }
+        guard let undoManager, !isClosed, !windowCloseHandled, model != nil else { return }
         let hold = edit.changesPresence ? holdFiles(edit.fileNames) : nil
         undoManager.registerUndo(withTarget: self) { [self] _ in
             // A closure guarda a retenção: os arquivos ficam segurados enquanto esta entrada existir na pilha.
@@ -2722,6 +2766,9 @@ final class BoardWindowSession {
 
     /// Os arquivos de cada entrada desta sessão que ainda está na pilha de desfazer ou de refazer, pela retenção da entrada.
     @ObservationIgnored private var undoFileHolds: [ObjectIdentifier: Set<String>] = [:]
+    /// Os anexos da nota atualmente em edição: permanecem protegidos no disco até `finishEditing()`, para que um `⌘Z` dentro
+    /// do editor nunca restaure uma marcação cujo arquivo já foi apagado por uma exportação ou gravação intermediária.
+    @ObservationIgnored private var editingHeldFiles: Set<String> = []
 
     /// Segura os arquivos de uma entrada nova e devolve a retenção que a entrada guarda; `nil` sem arquivos.
     private func holdFiles(_ names: Set<String>) -> UndoFileHold? {
@@ -2738,9 +2785,13 @@ final class BoardWindowSession {
         refreshHeldFiles()
     }
 
-    /// O modelo segura a união dos arquivos das entradas vivas, e só ela.
+    /// O modelo segura a união dos arquivos das entradas vivas e dos anexos da nota em edição.
     private func refreshHeldFiles() {
-        model?.setHeldFiles(undoFileHolds.values.reduce(into: Set<String>()) { $0.formUnion($1) })
+        var held = undoFileHolds.values.reduce(into: editingHeldFiles) { $0.formUnion($1) }
+        if let editingItemID, let item = model?.item(id: editingItemID) {
+            held.formUnion(item.assetFileNames)
+        }
+        model?.setHeldFiles(held)
     }
 
     /// Desfaz (ou refaz) a alteração no mural desta sessão e registra o caminho de volta.
@@ -3109,6 +3160,8 @@ final class BoardWindowSession {
             return
         }
         guard !windowCloseHandled else { return }
+        // A forma já desenhada precisa entrar no modelo antes que o fechamento bloqueie novas edições.
+        ink.commitPendingShape()
         windowCloseHandled = true
         openSessions.retainDraftsDuringClose(self)
         let photoTask = photoImportTask
@@ -3131,6 +3184,10 @@ final class BoardWindowSession {
         photoImportTask?.cancel()
         photoImportTask = nil
         photoImportOperationID = nil
+        exportTask?.cancel()
+        exportTask = nil
+        isPreparingExport = false
+        // Depois de apresentar o painel, só o retorno do exportador libera a cópia que o writer ainda pode estar lendo.
         // Com o painel de salvar a imagem aberto, o PNG temporário não serve mais.
         fileExport.finish()
         openSessions.unregister(self)
@@ -3269,9 +3326,12 @@ final class BoardWindowSession {
         autosaveFailed = false
         let pending = takePendingWrite()
         let previous = sessionPipeline
+        pendingWriteCount += 1
         sessionPipeline = Task { [weak self] in
             await previous?.value
-            guard let self, !Task.isCancelled else { return }
+            guard let self else { return }
+            defer { self.pendingWriteCount -= 1 }
+            guard !Task.isCancelled else { return }
             await self.write(pending, on: domainSession, fromRemote: false)
         }
     }
@@ -3297,8 +3357,9 @@ final class BoardWindowSession {
                 deliveredBoardSequence = pending.boardSequence ?? deliveredBoardSequence
                 expectedGeneration = await domainSession.generation
             }
-            if let savedWorkspace = pending.workspace {
+            if let savedWorkspace = pending.workspace, (pending.workspaceSequence ?? 0) >= deliveredWorkspaceSequence {
                 try await domainSession.update(workspace: savedWorkspace, expectedGeneration: expectedGeneration)
+                deliveredWorkspaceSequence = pending.workspaceSequence ?? deliveredWorkspaceSequence
             }
             var flushed: Board?
             if await domainSession.isDirty {
@@ -3311,7 +3372,8 @@ final class BoardWindowSession {
                 adoptPersisted(persisted.manifest)
             }
             generation = await domainSession.generation
-            isDirty = await domainSession.isDirty
+            let domainDirty = await domainSession.isDirty
+            isDirty = domainDirty || pendingBoard != nil || pendingWorkspace != nil
             error = nil
             autosaveFailed = false
             if let flushed { onPersisted?(flushed, fromRemote) }

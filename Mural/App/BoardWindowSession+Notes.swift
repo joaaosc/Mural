@@ -28,7 +28,7 @@ extension BoardWindowSession {
             stored.append((token, await storeNoteImage(source, model)))
         }
         let attachments = stored.compactMap(\.attachment)
-        guard !isClosed, self.model === model else {
+        guard !isClosed, !isClosing, self.model === model else {
             for attachment in attachments { model.discardNoteImage(attachment) }
             return nil
         }
@@ -36,8 +36,16 @@ extension BoardWindowSession {
         var text = note.text
         for entry in stored {
             let line = entry.attachment.map { NoteImageMarkup.line(fileName: $0.fileName) } ?? ""
-            text = NoteImageMarkup.replacingPending(entry.token, with: line, in: text) ?? text
+            // Uma imagem duplicada no editor (⌘C + ⌘V) repete o mesmo token: substitui todas as ocorrências.
+            let marker = NoteImageMarkup.pendingLine(token: entry.token)
+            if line.isEmpty {
+                text = NoteImageMarkup.replacingPending(entry.token, with: line, in: text) ?? text
+            }
+            text = text.replacingOccurrences(of: marker, with: line)
         }
+        // Remove eventuais marcadores `mural-colando:` órfãos (colados sem imagem correspondente em `note.images`).
+        let cleanedLines = text.split(separator: "\n", omittingEmptySubsequences: false).filter { !NoteImageMarkup.isPendingLine($0) }
+        text = cleanedLines.joined(separator: "\n")
         guard let item = model.importText(text, as: .text, into: nil, at: anchor) else {
             for attachment in attachments { model.discardNoteImage(attachment) }
             model.lastError = String(localized: "O texto não pôde virar um cartão.", comment: "Erro ao colar uma nota")

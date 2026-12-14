@@ -25,16 +25,16 @@ extension BoardWindowSession {
     /// O desfazer da imagem troca só o texto da nota, e só se ele continua como a ação o deixou: uma edição feita depois
     /// vale mais que a entrada. O refazer nasce aqui mesmo, ao desfazer.
     private func registerNoteTextUndo(_ itemID: UUID, restoring target: String, replacing current: String) {
-        guard let undoManager, !isClosed else { return }
-        undoManager.registerUndo(withTarget: self) { session in
-            guard !session.isClosed else { return }
-            session.revealForUndo?()
+        guard let undoManager, !isClosed, !isClosing else { return }
+        undoManager.registerUndo(withTarget: self) { [self] _ in
+            guard !isClosed else { return }
+            revealForUndo?()
             // Pela sessão (referência fraca): o `undoManager` preso no fecho faria um ciclo enquanto a entrada vive.
-            let isRedoing = session.undoManager?.isRedoing == true
+            let isRedoing = self.undoManager?.isRedoing == true
             let actionName = Self.resizeActionName
             // Com a nota em edição ou com rascunho, o rascunho é a fonte do texto e gravaria por cima do desfazer.
-            guard session.editingItemID != itemID, session.noteDrafts[itemID] == nil else {
-                session.model?.lastError =
+            guard editingItemID != itemID, noteDrafts[itemID] == nil else {
+                model?.lastError =
                     isRedoing
                     ? String(
                         localized: "Nada para refazer em “\(actionName)”: a nota está em edição. Termine a edição primeiro.",
@@ -44,7 +44,7 @@ extension BoardWindowSession {
                         comment: "Aviso ao desfazer: o valor é o nome da ação do menu Editar")
                 return
             }
-            guard let model = session.model else { return }
+            guard let model else { return }
             guard model.replaceNoteText(itemID, from: current, to: target) else {
                 // Só o mural para ver já avisou pelo próprio `replaceNoteText`.
                 if !model.isReadOnly {
@@ -59,9 +59,9 @@ extension BoardWindowSession {
                 }
                 return
             }
-            session.carryOpenStretches(of: itemID, from: current, to: target)
-            session.registerNoteTextUndo(itemID, restoring: current, replacing: target)
-            session.captureBoardIfNeeded()
+            carryOpenStretches(of: itemID, from: current, to: target)
+            registerNoteTextUndo(itemID, restoring: current, replacing: target)
+            captureBoardIfNeeded()
         }
         undoManager.setActionName(Self.resizeActionName)
     }

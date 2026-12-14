@@ -53,6 +53,30 @@ struct AppTerminationTests {
         #expect(try #require(try await library.open(routeB)).board.items.contains { $0.title.contains("em B") })
     }
 
+    @Test("Uma aba com gravação pendente não deixa outra aba perder a legenda em edição")
+    func flushIncludesFocusedCaption() async throws {
+        let directory = try root()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let library = BoardLibrary(rootDirectory: directory)
+        let registry = BoardSessionRegistry(library: library)
+        let open = OpenBoardSessions()
+        let a = BoardWindowSession(route: try await library.createNamedBoard("A"), registry: registry, openSessions: open)
+        let b = BoardWindowSession(route: try await library.createNamedBoard("B"), registry: registry, openSessions: open)
+        await makeReady(a)
+        await makeReady(b)
+        let item = try #require(b.model?.importText("Texto"))
+        await b.flushAndPrepareToLeave()
+        #expect(!b.hasUnsavedChanges)
+        _ = a.model?.importText("Outra edição")
+        a.captureBoardIfNeeded()
+        b.setCaptionDraft(" Legenda ", for: item.id)
+        #expect(b.hasUnsavedChanges)
+        #expect(await open.flushAll(timeout: .seconds(10)).isEmpty)
+        #expect(!b.hasUnsavedChanges)
+        let saved = try #require(try await library.open(b.route))
+        #expect(saved.board.item(id: item.id)?.caption == "Legenda")
+    }
+
     @Test("Uma gravação que falha é relatada pelo título do mural")
     func flushAllReportsFailures() async throws {
         let directory = try root()

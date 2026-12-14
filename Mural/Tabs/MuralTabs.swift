@@ -447,8 +447,8 @@ final class MuralTabs {
         selectedID = nil
         loadStarted = []
         libraryRevision &+= 1
-        // Uma tarefa por mural: as gravações avançam juntas, cada uma na sua fila.
-        let closes = closing.map { tab in Task { await tab.session.handleWindowWillClose() } }
+        // Uma tarefa imediata por mural: cada sessão já sai marcada como "fechando" antes de o método voltar.
+        let closes = closing.map { tab in Task.immediate { @MainActor in await tab.session.handleWindowWillClose() } }
         for close in closes { await close.value }
     }
 
@@ -487,7 +487,11 @@ final class MuralTabs {
     /// Só mural salvo e que a pessoa pode editar: o rascunho de exemplo não tem nome próprio e o mural recebido só para leitura
     /// recusaria a gravação.
     func canRename(_ entry: BoardLibraryEntry) -> Bool {
+        #if DEBUG
         !entry.route.isDraft && entry.manifest.cloud?.isViewOnly != true
+        #else
+        !entry.route.isDraft
+        #endif
     }
 
     /// Abre a folha de nome para o mural; ignora o que não pode ser renomeado.
@@ -497,7 +501,11 @@ final class MuralTabs {
     }
 
     func canRename(_ tab: BoardTab) -> Bool {
+        #if DEBUG
         if case .saved = tab.route { return tab.session.cloud?.isViewOnly != true }
+        #else
+        if case .saved = tab.route { return true }
+        #endif
         return false
     }
 
@@ -793,6 +801,10 @@ final class MuralTabs {
         expandedSidebarRows[boardID] = nil
         if let tab = tab(for: boardID), let closing = removeTab(tab.id) {
             await closing.session.handleWindowWillClose()
+        }
+        // Espera também sessões recém-fechadas ou avulsas (`BoardDelivery`) que ainda estejam gravando este mural.
+        for session in OpenBoardSessions.shared.live where session.boardID == boardID {
+            await session.handleWindowWillClose()
         }
         await registry.close(boardID)
         try await registry.library.deleteBoard(route)

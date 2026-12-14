@@ -151,17 +151,25 @@ final class OpenBoardSessions {
     /// Grava todas as janelas abertas e devolve os títulos que não puderam ser salvos
     /// dentro do prazo (falha de gravação ou gravação ainda presa).
     func flushAll(timeout: Duration) async -> [String] {
-        let sessions = live
+        var sessions = live
         guard !sessions.isEmpty else { return [] }
         let flush = Task { @MainActor in
-            // Uma tarefa por janela: as gravações avançam juntas, cada uma na sua fila.
-            let flushes = sessions.map { session in
-                Task { @MainActor in await session.flushAndPrepareToLeave() }
+            // A primeira passagem inclui rascunhos ainda fora do modelo. Mantém as sessões que fecharem durante a espera.
+            var targets = sessions
+            for _ in 0..<3 {
+                let flushes = targets.map { session in
+                    Task { @MainActor in await session.flushAndPrepareToLeave() }
+                }
+                for flush in flushes { await flush.value }
+                let known = Set(sessions.map(ObjectIdentifier.init))
+                let opened = live.filter { !known.contains(ObjectIdentifier($0)) }
+                targets = sessions.filter { !$0.isClosed && !$0.autosaveFailed && $0.hasUnsavedChanges } + opened
+                sessions += opened
+                if targets.isEmpty { break }
             }
-            for flush in flushes { await flush.value }
         }
         let finished = await Self.wait(for: flush, timeout: timeout)
-        return sessions.filter { !finished || $0.isDirty || !$0.noteDrafts.isEmpty }.map(\.title)
+        return sessions.filter { !finished || $0.hasUnsavedChanges }.map(\.title)
     }
 
     /// A saída do app foi confirmada: acaba o histórico de desfazer de cada janela e espera, até o prazo, a limpeza dos arquivos
@@ -342,12 +350,13 @@ final class MuralAppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         // Um segundo ⌘Q entre a resposta "não sai" e a pergunta abriria outra pergunta depois desta.
         guard !quitQuestionPending else { return .terminateCancel }
+        // Enquanto `.terminateLater` está em curso, nunca limpa `confirmedQuit` nem abre `NSAlert.runModal()`.
+        guard !isTerminating else { return .terminateLater }
         let confirmed = confirmedQuit
         confirmedQuit = nil
         // A saída já confirmada vem de uma pergunta de agora há pouco, na mesma tentativa: não pergunta do editor de novo.
         if confirmed == nil, textEditor.shouldAskBeforeQuit, !confirmQuitWithEditorText() { return .terminateCancel }
         guard !openSessions.live.isEmpty || !openSessions.retainedDrafts.isEmpty else { return .terminateNow }
-        guard !isTerminating else { return .terminateLater }
         isTerminating = true
         Task { @MainActor in
             defer { isTerminating = false }

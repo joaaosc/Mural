@@ -68,7 +68,7 @@ struct MuralWindowView: View {
                 // Sem janela, nenhum mural está na frente: volta o tema padrão do app.
                 ThemeStore.shared.activate(boardTheme: nil)
                 tabs.detachWindow()
-                Task { await tabs.closeAll() }
+                Task.immediate { @MainActor in await tabs.closeAll() }
             }
             .frame(width: 0, height: 0)
             .accessibilityHidden(true)
@@ -164,7 +164,7 @@ struct MuralWindowView: View {
         ) { result in
             switch result {
             case .success(let urls):
-                if let source = urls.first { importPackage(from: source) }
+                if let source = urls.first { importPackage(from: source, allowOpenExisting: false) }
             case .failure(let error):
                 if !error.isFileImporterCancellation {
                     alert = WindowAlert(
@@ -363,9 +363,9 @@ struct MuralWindowView: View {
         }
     }
 
-    private func importPackage(from source: URL) {
+    private func importPackage(from source: URL, allowOpenExisting: Bool = true) {
         Task {
-            if await openExistingBoard(forPackageAt: source) { return }
+            if allowOpenExisting, await openExistingBoard(forPackageAt: source) { return }
             let library = tabs.registry.library
             do {
                 guard let remoteContent else { throw CocoaError(.fileWriteNoPermission) }

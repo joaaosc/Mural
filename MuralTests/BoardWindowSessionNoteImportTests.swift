@@ -147,6 +147,55 @@ struct BoardWindowSessionNoteImportTests {
         #expect(model.board.items.isEmpty)
         #expect(pngFiles(under: directory).isEmpty)
     }
+
+    @Test("Imagem duplicada no editor substitui todas as ocorrências e limpa marcadores órfãos")
+    func duplicatedAndOrphanPendingMarkersAreCleaned() async throws {
+        let directory = try makeDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let session = try await makeSession(directory)
+        let model = try #require(session.model)
+        let token = UUID()
+        let orphan = UUID()
+        let line = NoteImageMarkup.pendingLine(token: token)
+        let orphanLine = NoteImageMarkup.pendingLine(token: orphan)
+        let note = PastedNote(
+            text: "Topo\n\n\(line)\n\n\(line)\n\n\(orphanLine)\n\nFim",
+            images: [token: .data(png(), fileExtension: "png")],
+            title: "Nota")
+
+        let id = try #require(await session.importNote(note))
+        let item = try #require(model.item(id: id))
+        let text = item.text ?? ""
+        #expect(!text.contains("mural-colando:"))
+        let names = NoteImageMarkup.referencedFileNames(in: text)
+        try #require(names.count == 1)
+        let finalLine = NoteImageMarkup.line(fileName: names[0])
+        #expect(text.split(separator: "\n").filter { $0 == finalLine }.count == 2)
+        #expect(pngFiles(under: directory).count == 1)
+        #expect(session.hasUnsavedChanges)
+    }
+
+    @Test("Anexo de imagem removido durante a edição da nota continua em disco até sair da edição")
+    func editingNoteImageRemainsOnDiskAcrossIntermediateFlush() async throws {
+        let directory = try makeDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let session = try await makeSession(directory)
+        let id = try #require(await session.importNote(noteWithImage(UUID())))
+        await session.flushAndPrepareToLeave()
+        #expect(pngFiles(under: directory).count == 1)
+
+        session.beginEditing(id)
+        session.setNoteDraft(NoteDraft(title: "Nota", text: "Sem imagem agora"), for: id)
+        // Simula gravação intermediária (ex.: Salvar uma Cópia ou ⌘Q cancelado) antes de sair da edição.
+        session.commitNoteDrafts()
+        await session.flushAndPrepareToLeave()
+        #expect(pngFiles(under: directory).count == 1, "arquivo deve permanecer em disco para o ⌘Z do editor")
+
+        // Ao sair da edição sem restaurar a marcação e gravar, o arquivo sai normalmente.
+        session.finishEditing()
+        await session.flushAndPrepareToLeave()
+        #expect(pngFiles(under: directory).isEmpty)
+    }
 }
 
 /// Trava de teste: quem chama `pass()` espera até `open()`; `untilSomeoneWaits()` volta quando alguém está esperando.

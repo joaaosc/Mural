@@ -17,6 +17,7 @@ extension BoardWindowSession {
         guard canExportImage, let model else { return }
         // A forma nas alças sai na imagem: é concluída antes de o mural ser lido.
         ink.commitPendingShape()
+        let capturedEpoch = presentationEpoch
         let name = BoardName.sanitized(title)
         let files = LinkPreviewFiles(directory: LaunchConfiguration.linkPreviewsDirectory(for: boardID))
         let board = model.board
@@ -26,8 +27,11 @@ extension BoardWindowSession {
             let failure = await fileExport.begin(
                 board: board, model: model, linkPreviewFiles: files, colorScheme: colorScheme, name: name)
             exportProgress = nil
-            // A janela fechou durante o desenho: o PNG pronto não tem para quem ser mostrado.
-            if isClosed { fileExport.finish() }
+            // A janela fechou ou a aba saiu da frente durante o desenho: o PNG pronto não pode travar o painel desmontado.
+            if isClosed || isPresentationSuspended || presentationEpoch != capturedEpoch {
+                fileExport.finish()
+                return
+            }
             if let failure {
                 notice = SessionNotice(
                     title: String(localized: "Imagem não exportada", comment: "Título do alerta de falha ao exportar a imagem do mural"),
@@ -156,11 +160,12 @@ extension BoardWindowSession {
 
     func saveMarkdown(_ prepare: @escaping @MainActor () async -> [MarkdownFile]) {
         guard canExportImage, let model else { return }
+        let capturedEpoch = presentationEpoch
         exportProgress = String(localized: "Preparando Markdown…", comment: "Texto de progresso ao exportar notas em Markdown")
         Task { @MainActor in
             defer { exportProgress = nil }
             let files = await prepare()
-            guard !isClosed, let first = files.first else { return }
+            guard !isClosed, !isPresentationSuspended, presentationEpoch == capturedEpoch, let first = files.first else { return }
             let name = files.count == 1 ? first.name : markdownBatchName
             do {
                 let url: URL
@@ -178,8 +183,10 @@ extension BoardWindowSession {
                     message: String(
                         localized: "Não foi possível salvar as notas.",
                         comment: "Mensagem do alerta quando o painel de salvar notas termina com erro"))
-                // A janela fechou durante o preparo, ou outro painel abriu: a pasta pronta não tem para quem ser mostrada.
-                if isClosed || !fileExport.present(url, contentType: type, name: name, failure: failure) {
+                // A janela fechou ou trocou de aba durante o preparo, ou outro painel abriu: descarta a pasta temporária.
+                if isClosed || isPresentationSuspended || presentationEpoch != capturedEpoch
+                    || !fileExport.present(url, contentType: type, name: name, failure: failure)
+                {
                     await TemporaryExports.removeInBackground([url.deletingLastPathComponent()])
                 }
             } catch {
@@ -208,6 +215,7 @@ extension BoardWindowSession {
     /// Exporta a nota para um arquivo e abre o painel de salvar: `Nome.md` (ou a pasta `Nome/`, se a nota tem imagens) ou `Nome.pdf`.
     func exportNote(_ itemID: UUID, format: NoteExportFormat = .markdown, music: any MusicProviding = MusicCenter.shared) {
         guard canExportNote(itemID), let model else { return }
+        let capturedEpoch = presentationEpoch
         exportProgress =
             format == .pdf
             ? String(localized: "Preparando PDF…", comment: "Texto de progresso ao exportar uma nota em PDF")
@@ -225,8 +233,10 @@ extension BoardWindowSession {
                     message: String(
                         localized: "Não foi possível salvar a nota.",
                         comment: "Mensagem do alerta quando o painel de salvar uma nota termina com erro"))
-                // A janela fechou durante o preparo, ou outro painel abriu: o arquivo pronto não tem para quem ser mostrado.
-                if isClosed || !fileExport.present(url, contentType: type, name: name, failure: failure) {
+                // A janela fechou ou trocou de aba durante o preparo, ou outro painel abriu: descarta o arquivo temporário.
+                if isClosed || isPresentationSuspended || presentationEpoch != capturedEpoch
+                    || !fileExport.present(url, contentType: type, name: name, failure: failure)
+                {
                     await TemporaryExports.removeInBackground([url.deletingLastPathComponent()])
                 }
             } catch {

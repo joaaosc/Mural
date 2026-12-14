@@ -269,6 +269,28 @@ struct PortablePackageAdapterTests {
         try await library.cleanupTransfer(package)
     }
 
+    @Test("Fechar a janela preserva a cópia já entregue ao exportador até o término da escrita")
+    func closeKeepsStagingUntilWriterFinishes() async throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let library = BoardLibrary(rootDirectory: directory)
+        let route = try await library.createNamedBoard("Exportação")
+        let session = BoardWindowSession(route: route, registry: BoardSessionRegistry(library: library))
+        await session.load()
+        session.beginSaveCopy()
+        for _ in 0..<100 where session.exportTransfer == nil {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        let transfer = try #require(session.exportTransfer)
+        let document = try #require(session.exportDocument)
+        let snapshot = try await document.snapshot(contentType: .muralPackage)
+        await session.handleWindowWillClose()
+        #expect(session.exportTransfer?.operationID == transfer.operationID)
+        #expect(try FileWrapper(url: snapshot.stagingURL, options: .immediate).isDirectory)
+        await session.finishSaveCopy(nil, operationID: transfer.operationID)
+        #expect(!FileManager.default.fileExists(atPath: snapshot.stagingURL.path))
+    }
+
     @Test("begin durante cleanup não substitui o staging em finalização")
     func beginSaveCopyIsBlockedDuringCleanup() async throws {
         let directory = FileManager.default.temporaryDirectory
