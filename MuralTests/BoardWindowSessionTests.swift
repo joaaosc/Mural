@@ -992,7 +992,7 @@ struct BoardWindowSessionTests {
         #expect(model.board.items.isEmpty, "a importação está preparada, mas ainda não foi inserida")
         model.isReadOnly = true
         await gate.release()
-        await importTask.value
+        #expect(await importTask.value == false)
 
         #expect(model.board.items.isEmpty)
         await session.handleWindowWillClose()

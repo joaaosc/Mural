@@ -354,7 +354,7 @@ struct BoardWindowSessionPhotoImportTests {
 
         fixture.session.cancelImport()
         gate.isOpen = true
-        await pasting.value
+        #expect(await pasting.value == false)
 
         #expect(fixture.session.importProgress == nil)
         #expect(fixture.model.board.items.isEmpty)
@@ -380,7 +380,7 @@ struct BoardWindowSessionPhotoImportTests {
 
         fixture.session.invalidatePresentation()
         gate.isOpen = true
-        await pasting.value
+        #expect(await pasting.value == true)
 
         #expect(fixture.model.board.items.count == 1)
     }
@@ -426,7 +426,7 @@ struct BoardWindowSessionPhotoImportTests {
         #expect(gate.arrivals == 1, "o segundo colar não chegou a copiar")
 
         gate.isOpen = true
-        await first.value
+        #expect(await first.value == true)
         #expect(fixture.model.board.items.count == 1)
         await fixture.session.importPasted(.files([fixture.image]), into: nil, animation: nil)
         #expect(fixture.model.board.items.count == 2, "depois de terminar, colar de novo importa")

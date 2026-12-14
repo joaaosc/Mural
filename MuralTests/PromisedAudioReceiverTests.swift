@@ -36,7 +36,7 @@ struct PromisedAudioReceiverTests {
     @Test func ignoraProvedorSemAudio() async throws {
         let directory = try makeDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }
-        let provider = NSItemProvider(item: "texto" as NSString, typeIdentifier: UTType.plainText.identifier)
+        let provider = NSItemProvider(object: "texto" as NSString)
         let urls = try await PromisedAudioReceiver.stage([provider], in: directory)
         #expect(urls.isEmpty)
     }

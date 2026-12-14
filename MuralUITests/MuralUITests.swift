@@ -3387,6 +3387,7 @@ final class MuralUITests: XCTestCase {
     }
 
     /// Anexa só a janela (nunca a tela inteira) e a guarda mesmo quando o teste passa.
+    @MainActor
     private func attachMusicPage(of app: XCUIApplication, named name: String) {
         let shot = XCTAttachment(screenshot: app.windows.firstMatch.screenshot())
         shot.name = name
