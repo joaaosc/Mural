@@ -62,14 +62,14 @@ enum MuralPackageImport {
     static func importAsCopy(
         from source: URL,
         using library: BoardLibrary,
-        beforePublishing: (@Sendable (BoardID) async throws -> Void)? = nil
+        consent: RemoteContentConsent
     ) async throws -> BoardImportResult {
         try await SecurityScopedAccess.withAccess(to: [source]) {
             // As imagens de prévia do pacote vão para a pasta de prévias do mural novo.
             try await library.importPackageWithReport(
                 from: source,
                 previewsDirectory: LaunchConfiguration.linkPreviewsDirectoryProvider(),
-                beforePublishing: beforePublishing)
+                beforePublishing: { id in try await consent.blockStrictly(id) })
         }
     }
 }
