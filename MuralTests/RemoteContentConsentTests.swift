@@ -55,4 +55,28 @@ struct RemoteContentConsentTests {
         #expect(restored.isImported(id))
         #expect(restored.isBlocked(id))
     }
+
+    @Test("Se a revogação falhar no disco, bloqueia agora e deixa repetir a gravação")
+    func retryAfterWriteFailure() throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let id = BoardID()
+        let consent = RemoteContentConsent(directory: directory)
+        try consent.blockStrictly(id)
+        consent.allow(id)
+        try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: directory.path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: directory.path) }
+        consent.block(id)
+        #expect(consent.isBlocked(id))
+        #expect(consent.temporaryBlocks.contains(id))
+        #expect(consent.canBlock(id))
+        #expect(!RemoteContentConsent(directory: directory).isBlocked(id))
+
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: directory.path)
+        consent.block(id)
+        #expect(!consent.temporaryBlocks.contains(id))
+        #expect(!consent.canBlock(id))
+        #expect(RemoteContentConsent(directory: directory).isBlocked(id))
+    }
 }

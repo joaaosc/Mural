@@ -10,6 +10,7 @@ final class RemoteContentConsent {
     @ObservationIgnored private var store: RemoteContentConsentStore
     /// Sobe a cada mudança: o arquivo em si não notifica as telas, e quem leu `isBlocked` relê a view.
     private var revision = 0
+    private(set) var temporaryBlocks: Set<BoardID> = []
 
     init(directory: URL) {
         store = RemoteContentConsentStore(directory: directory)
@@ -17,17 +18,17 @@ final class RemoteContentConsent {
 
     func isBlocked(_ id: BoardID) -> Bool {
         _ = revision
-        return store.isBlocked(id)
+        return temporaryBlocks.contains(id) || store.isBlocked(id)
     }
 
     /// O mural veio de um arquivo, mesmo depois de a pessoa permitir as buscas: nunca roda atalho.
     func isImported(_ id: BoardID) -> Bool {
         _ = revision
-        return store.isImported(id)
+        return temporaryBlocks.contains(id) || store.isImported(id)
     }
 
     func canBlock(_ id: BoardID) -> Bool {
-        isImported(id) && !isBlocked(id)
+        temporaryBlocks.contains(id) || (isImported(id) && !isBlocked(id))
     }
 
     static func containsWebContent(_ board: Board) -> Bool {
@@ -42,25 +43,32 @@ final class RemoteContentConsent {
 
     /// Mural recém-importado de um arquivo ou recém-recebido por convite: sem permissão até a pessoa dar.
     func block(_ id: BoardID) {
-        store.block(id)
-        revision &+= 1
+        do {
+            try blockStrictly(id)
+        } catch {
+            // Se a revogação não chegou ao disco, mantém o bloqueio e permite tentar gravar de novo.
+            temporaryBlocks.insert(id)
+        }
     }
 
     /// Registra e persiste o bloqueio antes de publicar um mural importado; falha se o arquivo não puder ser gravado.
     func blockStrictly(_ id: BoardID) throws {
         try store.blockStrictly(id)
+        temporaryBlocks.remove(id)
         revision &+= 1
     }
 
     /// A pessoa permitiu as buscas deste mural.
     func allow(_ id: BoardID) {
         store.allow(id)
+        temporaryBlocks.remove(id)
         revision &+= 1
     }
 
     /// O mural foi apagado.
     func forget(_ id: BoardID) {
         store.forget(id)
+        temporaryBlocks.remove(id)
         revision &+= 1
     }
 }

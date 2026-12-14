@@ -35054,6 +35054,34 @@
         }
       }
     },
+    "O bloqueio só vale até fechar o Buvard. Tente bloquear de novo para salvar a alteração." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Sperre gilt nur bis zum Beenden von Buvard. Versuche erneut, den Inhalt zu blockieren, um die Änderung zu sichern."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The block only lasts until you quit Buvard. Try blocking again to save the change."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El bloqueo solo dura hasta que cierres Buvard. Vuelve a bloquear el contenido para guardar el cambio."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le blocage prend fin à la fermeture de Buvard. Réessayez de bloquer le contenu pour enregistrer la modification."
+          }
+        }
+      }
+    },
     "O cartão e a prévia guardada pelo Buvard serão removidos. A página original não é afetada." : {
       "comment" : "Aviso antes de apagar um cartão de link",
       "localizations" : {

@@ -64,6 +64,11 @@ struct BoardInfoView: View {
 
             if let consent, consent.canBlock(session.boardID) {
                 Divider()
+                if consent.temporaryBlocks.contains(session.boardID) {
+                    Text("O bloqueio só vale até fechar o Buvard. Tente bloquear de novo para salvar a alteração.")
+                        .font(.callout)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 Button("Bloquear conteúdo da web") { consent.block(session.boardID) }
             }
         }
