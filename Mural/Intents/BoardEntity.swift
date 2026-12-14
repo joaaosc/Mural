@@ -23,7 +23,12 @@ struct BoardEntityQuery: EntityStringQuery {
     }
 
     func entries() async throws -> [BoardLibraryEntry] {
-        try await library.listReport().entries.filter { $0.manifest.cloud?.database != .shared }
+        // A importação grava o consentimento antes de publicar o pacote; leia os murais primeiro.
+        let entries = try await library.listReport().entries
+        let consent = RemoteContentConsentStore(directory: await library.rootDirectory)
+        return entries.filter {
+            $0.manifest.cloud?.database != .shared && !consent.isImported($0.manifest.id)
+        }
     }
 
     func suggestedEntities() async throws -> [BoardEntity] {

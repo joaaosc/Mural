@@ -142,8 +142,11 @@ struct RemoteContentConsentStoreTests {
         // O formato do app já publicado: só a chave `blocked`.
         let old = try JSONEncoder().encode(["blocked": [other]])
         try old.write(to: directory.appendingPathComponent(RemoteContentConsentStore.fileName))
-        let legacy = RemoteContentConsentStore(directory: directory)
-        #expect(legacy.isBlocked(other) && !legacy.isImported(other))
+        var legacy = RemoteContentConsentStore(directory: directory)
+        #expect(legacy.isBlocked(other) && legacy.isImported(other))
+        legacy.allow(other)
+        let reopened = RemoteContentConsentStore(directory: directory)
+        #expect(!reopened.isBlocked(other) && reopened.isImported(other))
     }
 
     @Test("blockStrictly propaga erro de gravação e mantém o estado em memória intacto")

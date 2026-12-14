@@ -46,4 +46,19 @@ struct BoardEntityTests {
         #expect(try await query.entities(for: [received.rawValue]).isEmpty)
         #expect(try await query.entities(matching: "Recebido").isEmpty)
     }
+
+    @Test("Murais importados de arquivos ficam fora do Spotlight e das sugestões")
+    func excludesImportedBoards() async throws {
+        let env = try LocalBoardTestEnvironment()
+        defer { env.removeFiles() }
+        let own = try await env.seed(name: "Local próprio", items: [])
+        let imported = try await env.seed(name: "Importado", items: [])
+        var consent = RemoteContentConsentStore(directory: await env.library.rootDirectory)
+        try consent.blockStrictly(imported)
+        let query = BoardEntityQuery(library: env.library)
+
+        #expect(try await query.suggestedEntities().contains { $0.id == own.rawValue })
+        #expect(try await query.entities(for: [imported.rawValue]).isEmpty)
+        #expect(try await query.entities(matching: "Importado").isEmpty)
+    }
 }

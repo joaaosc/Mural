@@ -51,7 +51,8 @@ public struct RemoteContentConsentStore: Sendable {
         }
         if let stored = try? JSONDecoder().decode(Stored.self, from: data) {
             blocked = Set(stored.blocked)
-            imported = Set(stored.imported ?? [])
+            // A versão antiga só registrava os murais recebidos enquanto bloqueados.
+            imported = blocked.union(stored.imported ?? [])
             isRecovered = stored.recovered ?? false
             allowed = Set(stored.allowed ?? [])
             return
