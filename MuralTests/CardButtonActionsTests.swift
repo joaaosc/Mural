@@ -139,7 +139,7 @@ struct CardButtonActionsTests {
     /// O menu de uma nota solta num mural com uma pasta ("—" é separador): o de antes de o menu virar uma view própria, mais a
     /// dobra por nota depois de Exportar.
     private static let noteMenu = [
-        "Abrir", "Renomear…", "Adicionar legenda…", "Adicionar etiquetas…", "Salvar no Notas", "Exportar", "Dobrar Parágrafos",
+        "Abrir", "Renomear…", "Adicionar legenda…", "Adicionar etiquetas…", "Compartilhar…", "Exportar", "Dobrar Parágrafos",
         "Mover para a pasta", "—", "Cor", "—", "Apagar…",
     ]
 

@@ -10,7 +10,7 @@ final class CardContextMenuUITests: XCTestCase {
 
     /// Os itens de uma nota solta no mural, na ordem do menu (as cores e os separadores ficam de fora).
     private static let noteItems = [
-        "Abrir", "Renomear…", "Adicionar legenda…", "Adicionar etiquetas…", "Salvar no Notas", "Mover para a pasta", "Apagar…",
+        "Abrir", "Renomear…", "Adicionar legenda…", "Adicionar etiquetas…", "Compartilhar…", "Mover para a pasta", "Apagar…",
     ]
 
     @MainActor

@@ -116,7 +116,7 @@ struct ItemDetailView: View {
                     })
             }
         }
-        // Lembrete importado só mostra o último estado: não há o que marcar nem abrir no app Lembretes.
+        // As ações de Lembretes exigem um cartão associado a este Mac.
         if let session, item.kind == .reminder, let reminder = item.reminder, !reminder.isDetached {
             actions.append(
                 PillAction(
@@ -130,7 +130,8 @@ struct ItemDetailView: View {
             actions.append(
                 PillAction(
                     title: String(
-                        localized: "Abrir no Lembretes", comment: "Botão. Lembretes é o app da Apple: use o nome dele no seu idioma."),
+                        localized: "Abrir o app Lembretes",
+                        comment: "Botão que abre o app Lembretes da Apple, sem selecionar um lembrete."),
                     symbol: "arrow.up.forward.app"
                 ) {
                     session.openReminder(item.id)
@@ -143,7 +144,7 @@ struct ItemDetailView: View {
         if [.text, .sticky, .checklist].contains(item.kind) {
             actions.append(
                 PillAction(
-                    title: String(localized: "Salvar no Notas", comment: "Botão. Notas é o app da Apple: use o nome dele no seu idioma."),
+                    title: String(localized: "Compartilhar…"),
                     symbol: "square.and.arrow.up"
                 ) {
                     NotesSharing().share(item, model: model, from: nil)

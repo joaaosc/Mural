@@ -159,11 +159,11 @@ struct CardContextMenu: View {
         }
     }
 
-    /// Nota, post-it e lista: mandar o texto ao app Notas.
+    /// Nota, post-it e lista: compartilhar texto formatado ou exportar.
     @ViewBuilder
     private var notesMenu: some View {
         if item.kind == .text || item.kind == .sticky || item.kind == .checklist {
-            Button("Salvar no Notas") { NotesSharing().share(item, model: model, from: nil) }
+            Button("Compartilhar…") { NotesSharing().share(item, model: model, from: nil) }
             Menu("Exportar") {
                 Button("Markdown…") { boardActions?.exportNote(item.id) }
                 Button("PDF…") { boardActions?.exportNote(item.id, format: .pdf) }

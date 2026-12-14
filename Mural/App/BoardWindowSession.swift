@@ -1561,7 +1561,7 @@ final class BoardWindowSession {
         captureBoardIfNeeded()
     }
 
-    /// Abre o lembrete no app Lembretes.
+    /// Abre o app Lembretes a partir de um lembrete associado a este Mac.
     func openReminder(_ itemID: UUID) {
         guard let snapshot = model?.item(id: itemID)?.reminder, !snapshot.isDetached else { return }
         reminders.open(snapshot)

@@ -2,7 +2,7 @@ import AppKit
 import Foundation
 import MuralKit
 
-/// Monta o texto formatado (com as imagens coladas) que vai ao painel de compartilhar do Notas.
+/// Monta o texto formatado (com as imagens coladas) para compartilhar ou exportar.
 enum NotesRichText {
     private static let baseSize: CGFloat = 13
     private static let indentStep: CGFloat = 18
@@ -13,7 +13,7 @@ enum NotesRichText {
         let maxHeight: CGFloat
     }
 
-    /// `imageArea` e `cardText` são só do PDF: sem eles a saída é a que vai ao Notas. `cardText` devolve o Markdown em linha de
+    /// `imageArea` e `cardText` são só do PDF: sem eles a saída é a usada no menu Compartilhar. `cardText` devolve o Markdown em linha de
     /// um cartão embutido (`nil` mantém a linha simples).
     static func attributedString(
         for blocks: [NoteExport.Block],
@@ -145,32 +145,19 @@ enum NotesRichText {
     }
 }
 
-/// Manda o texto de um cartão ao Notas pelo painel de compartilhar do próprio Notas. Sem esse serviço,
-/// abre o menu Compartilhar. A instância se segura enquanto o compartilhamento está em andamento,
-/// porque o serviço não guarda o delegado.
+/// Compartilha o texto formatado do cartão pelo menu do sistema. A instância se mantém viva
+/// enquanto o compartilhamento está em andamento, porque o serviço não retém o delegado.
 @MainActor
 final class NotesSharing: NSObject, NSSharingServiceDelegate, NSSharingServicePickerDelegate {
-    /// Nome do serviço do Notas; não é documentado, por isso há o menu Compartilhar de reserva.
-    private static let serviceName = NSSharingService.Name("com.apple.Notes.SharingExtension")
-
     private weak var model: BoardModel?
     private var keepAlive: NotesSharing?
 
     func share(_ item: BoardItem, model: BoardModel, from view: NSView?) {
         let blocks = NoteExport.blocks(for: item)
-        guard !blocks.isEmpty else { return }
+        guard !blocks.isEmpty, let anchor = view ?? NSApp.keyWindow?.contentView else { return }
         self.model = model
         let content = NotesRichText.attributedString(for: blocks) { model.noteImageURL(named: $0) }
         keepAlive = self
-        if let service = NSSharingService(named: Self.serviceName), service.canPerform(withItems: [content]) {
-            service.delegate = self
-            service.perform(withItems: [content])
-            return
-        }
-        guard let anchor = view ?? NSApp.keyWindow?.contentView else {
-            keepAlive = nil
-            return
-        }
         let picker = NSSharingServicePicker(items: [content])
         picker.delegate = self
         let rect = view == nil ? NSRect(x: anchor.bounds.midX, y: anchor.bounds.midY, width: 1, height: 1) : anchor.bounds
@@ -182,7 +169,7 @@ final class NotesSharing: NSObject, NSSharingServiceDelegate, NSSharingServicePi
     func sharingService(_ sharingService: NSSharingService, didFailToShareItems items: [Any], error: any Error) {
         let nsError = error as NSError
         if !(nsError.domain == NSCocoaErrorDomain && nsError.code == NSUserCancelledError) {
-            model?.lastError = String(localized: "Não foi possível salvar no Notas.")
+            model?.lastError = String(localized: "Não foi possível compartilhar o cartão.")
         }
         keepAlive = nil
     }

@@ -74,12 +74,7 @@ final class EventKitReminders: RemindersProviding {
 
     func open(_ snapshot: ReminderSnapshot) {
         guard !snapshot.isDetached else { return }
-        if let url = URL(string: "x-apple-reminderkit://REMCDReminder/\(snapshot.identifier)"),
-            NSWorkspace.shared.open(url)
-        {
-            return
-        }
-        NSWorkspace.shared.open(URL(fileURLWithPath: "/System/Applications/Reminders.app"))
+        openNativeApp()
     }
 
     func openNativeApp() {

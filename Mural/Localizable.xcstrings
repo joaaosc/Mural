@@ -8010,35 +8010,6 @@
         }
       }
     },
-    "Abrir no Lembretes" : {
-      "comment" : "Botão. Lembretes é o app da Apple: use o nome dele no seu idioma.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "In Erinnerungen öffnen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Open in Reminders"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Abrir en Recordatorios"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Ouvrir dans Rappels"
-          }
-        }
-      }
-    },
     "Abrir no Livros" : {
       "localizations" : {
         "de" : {
@@ -8148,6 +8119,35 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Ouvrir dans le navigateur"
+          }
+        }
+      }
+    },
+    "Abrir o app Lembretes" : {
+      "comment" : "Botão que abre o app Lembretes da Apple, sem selecionar um lembrete.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App „Erinnerungen“ öffnen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open the Reminders app"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir la app Recordatorios"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir l’app Rappels"
           }
         }
       }
@@ -30872,6 +30872,34 @@
         }
       }
     },
+    "Não foi possível compartilhar o cartão." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Karte konnte nicht geteilt werden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t share the card."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo compartir la tarjeta."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de partager la carte."
+          }
+        }
+      }
+    },
     "Não foi possível copiar os rascunhos" : {
       "comment" : "Título de um alerta",
       "localizations" : {
@@ -31907,34 +31935,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Impossible d’enregistrer les notes."
-          }
-        }
-      }
-    },
-    "Não foi possível salvar no Notas." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Konnte nicht in „Notizen“ gesichert werden."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Couldn’t save to Notes."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "No se pudo guardar en Notas."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Impossible d’enregistrer dans Notes."
           }
         }
       }
@@ -42931,35 +42931,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Enregistrer le tableau…"
-          }
-        }
-      }
-    },
-    "Salvar no Notas" : {
-      "comment" : "Botão. Notas é o app da Apple: use o nome dele no seu idioma.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "In Notizen sichern"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Save to Notes"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Guardar en Notas"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Enregistrer dans Notes"
           }
         }
       }
