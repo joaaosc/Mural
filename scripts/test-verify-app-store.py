@@ -282,6 +282,21 @@ class VerifyAppStoreTests(unittest.TestCase):
         result = self.run_verifier(moved_app)
         self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_rejects_private_apple_identifiers_in_both_executables(self):
+        markers = (b"x-apple-reminderkit://", b"com.apple.Notes.SharingExtension", b"x-apple.systempreferences:")
+        for bundle in (self.app, self.helper):
+            for marker in markers:
+                with self.subTest(bundle=bundle.name, marker=marker):
+                    executable = bundle / "Contents/MacOS" / bundle.stem
+                    executable.write_bytes(b"prefix " + marker + b" suffix")
+                    result = self.run_verifier()
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn(
+                        f"{bundle.name}: identificador interno da Apple presente no executável ({marker.decode()})",
+                        result.stderr,
+                    )
+                    executable.write_bytes(b"fixture executable")
+
     def test_rejects_bundle_without_executable_to_check(self):
         (self.helper / "Contents/MacOS" / self.helper.stem).unlink()
         result = self.run_verifier()

@@ -264,6 +264,9 @@ def check_executable(label, bundle, bundle_info):
     for marker in (b'CloudKit.framework/', b'CloudSyncController', b'DriveMirrorController'):
         if marker in data:
             errors.append(f'{label}: código de sincronização presente na versão local ({marker.decode()}).')
+    for marker in (b'x-apple-reminderkit://', b'com.apple.Notes.SharingExtension', b'x-apple.systempreferences:'):
+        if marker in data:
+            errors.append(f'{label}: identificador interno da Apple presente no executável ({marker.decode()}).')
     markers = {
         (match['fixture'] or match.group()).decode()
         for match in test_executable_marker.finditer(data)
