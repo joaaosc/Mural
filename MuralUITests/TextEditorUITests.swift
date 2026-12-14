@@ -290,11 +290,20 @@ final class TextEditorUITests: XCTestCase {
     private func bluePoints(in field: XCUIElement) throws -> Int {
         let tiff = try XCTUnwrap(field.screenshot().image.tiffRepresentation)
         let bitmap = try XCTUnwrap(NSBitmapImageRep(data: tiff))
+        // O cursor piscante pode ser azul e atingir uma coluna. A imagem ocupa várias colunas contíguas.
         var count = 0
         for y in stride(from: 0, to: bitmap.pixelsHigh, by: 6) {
+            var run = 0
             for x in stride(from: 0, to: bitmap.pixelsWide, by: 6) {
-                guard let color = bitmap.colorAt(x: x, y: y)?.usingColorSpace(.sRGB) else { continue }
-                if color.blueComponent > 0.8, color.redComponent < 0.25, color.greenComponent < 0.35 { count += 1 }
+                if let color = bitmap.colorAt(x: x, y: y)?.usingColorSpace(.sRGB),
+                    color.blueComponent > 0.8, color.redComponent < 0.25, color.greenComponent < 0.35
+                {
+                    run += 1
+                    if run == 2 { count += 2 }
+                    if run > 2 { count += 1 }
+                } else {
+                    run = 0
+                }
             }
         }
         return count

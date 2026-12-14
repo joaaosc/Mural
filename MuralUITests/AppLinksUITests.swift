@@ -54,11 +54,13 @@ final class AppLinksUITests: XCTestCase {
         XCTAssertTrue(draftEntry.waitForNonExistence(timeout: 5), "o botão fecha a barra lateral")
     }
 
+    @MainActor
     private func pasteLink(_ address: String, name: String? = nil, in app: XCUIApplication) {
         copyToPasteboard(address, name: name)
         app.typeKey("v", modifierFlags: .command)
     }
 
+    @MainActor
     private func attach(_ app: XCUIApplication, _ name: String) {
         let attachment = XCTAttachment(screenshot: app.windows.firstMatch.screenshot())
         attachment.name = name

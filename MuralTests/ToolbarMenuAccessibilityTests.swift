@@ -68,6 +68,7 @@ struct ToolbarMenuAccessibilityTests {
             try await Task.sleep(for: .milliseconds(200))
             measure = Self.actionNames(window: Self.windowID, ids: ids)
         }
+        measure.status += ", Space ativo: \(window.isOnActiveSpace), app ativo: \(NSApp.isActive), visível: \(window.isVisible)"
         let report = ids.map {
             "\($0): \(measure.actions[$0].map { $0.joined(separator: ", ") } ?? "não achado") | \(measure.details[$0] ?? "")"
         }
