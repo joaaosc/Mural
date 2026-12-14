@@ -35,6 +35,10 @@ final class MusicArtworkCoordinator {
         self.isAllowed = isAllowed
     }
 
+    isolated deinit {
+        cancelAll()
+    }
+
     var allowsRemoteContent: Bool { isAllowed() }
 
     /// Baixa a capa dos cartões de música indicados que ainda não a têm na pasta e têm molde de endereço.

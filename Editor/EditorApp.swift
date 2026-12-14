@@ -30,7 +30,12 @@ struct EditorApp: App {
         session.autosave = EditorAutosave.shared
         Task.immediate { _ = await EditorAutosave.shared?.restore(into: session.document) }
         // Rascunhos esquecidos (o Buvard não colou, um dos dois saiu antes) saem depois de um dia.
-        Task.detached(priority: .utility) { EditorOutbox.shared()?.sweep() }
+        Task(priority: .utility) { await Self.sweepEditorOutbox() }
+    }
+
+    @concurrent
+    private nonisolated static func sweepEditorOutbox() async {
+        EditorOutbox.shared()?.sweep()
     }
 
     var body: some Scene {

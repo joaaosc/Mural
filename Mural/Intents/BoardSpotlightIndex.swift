@@ -10,6 +10,7 @@ final class BoardSpotlightIndex {
     private let query: BoardEntityQuery
     private let replace: @Sendable ([BoardEntity]) async throws -> Void
     private var refreshTask: Task<Void, Never>?
+    private var libraryObservation: ObservationTracking.Token?
     private let settle: Duration
     private var needsRefresh = false
     private var lastIndexed: [BoardEntity]?
@@ -23,6 +24,11 @@ final class BoardSpotlightIndex {
         self.settle = settle
         query = BoardEntityQuery(library: tabs.registry.library)
         self.replace = replace
+    }
+
+    isolated deinit {
+        libraryObservation?.cancel()
+        refreshTask?.cancel()
     }
 
     static func install(tabs: MuralTabs) -> BoardSpotlightIndex? {
@@ -40,12 +46,14 @@ final class BoardSpotlightIndex {
     }
 
     private func observeLibrary() {
-        withObservationTracking {
+        libraryObservation?.cancel()
+        libraryObservation = withContinuousObservation(options: .didSet) { [weak self] event in
+            guard let self else { return }
             _ = tabs.libraryRevision
-        } onChange: { [weak self] in
-            Task { @MainActor [weak self] in
-                self?.observeLibrary()
-                await self?.refresh()
+            if event.kind == .didSet {
+                Task { @MainActor [weak self] in
+                    await self?.refresh()
+                }
             }
         }
     }
@@ -59,14 +67,10 @@ final class BoardSpotlightIndex {
                     do { try await Task.sleep(for: settle) } catch { break }
                     needsRefresh = false
                     do {
-                        let query = query
-                        let replace = replace
-                        let previous = lastIndexed
-                        lastIndexed = try await Task.detached(priority: .utility) {
-                            let entities = try await query.suggestedEntities()
-                            if entities != previous { try await replace(entities) }
-                            return entities
-                        }.value
+                        lastIndexed = try await Self.syncEntities(
+                            query: query, previous: lastIndexed, replace: replace)
+                    } catch is CancellationError {
+                        break
                     } catch {
                         lastIndexed = nil
                         Logger(subsystem: "com.joaocosta.Mural", category: "Spotlight")
@@ -77,6 +81,17 @@ final class BoardSpotlightIndex {
             }
         }
         await refreshTask?.value
+    }
+
+    @concurrent
+    private nonisolated static func syncEntities(
+        query: BoardEntityQuery, previous: [BoardEntity]?,
+        replace: @Sendable ([BoardEntity]) async throws -> Void
+    ) async throws -> [BoardEntity] {
+        let entities = try await query.suggestedEntities()
+        try Task.checkCancellation()
+        if entities != previous { try await replace(entities) }
+        return entities
     }
 
     nonisolated private static func replaceEntities(_ entities: [BoardEntity]) async throws {

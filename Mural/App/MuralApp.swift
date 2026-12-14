@@ -55,20 +55,11 @@ struct MuralApp: App {
         // Pastas de prévias de murais que não existem mais (rascunho de exemplo promovido, mural compartilhado que a pessoa deixou).
         // Depois da primeira listagem; quem decide o que sobra é `OrphanPreviews`. Sem listagem, não se apaga nada.
         let previews = LaunchConfiguration.libraryRoot().appendingPathComponent("LinkPreviews", isDirectory: true)
-        Task.detached(priority: .utility) {
-            guard let listing = try? await library.listReport() else { return }
-            // Um pacote ilegível não aparece nas entradas, mas o nome dele é o id do mural: as prévias ficam.
-            let unreadable = listing.unreadable.compactMap { UUID(uuidString: ($0.packageName as NSString).deletingPathExtension) }
-            let known = Set(listing.entries.map(\.manifest.id.rawValue)).union(unreadable)
-            OrphanPreviews.clean(in: previews, keeping: known)
-        }
+        Task(priority: .utility) { await Self.cleanOrphanPreviews(library: library, previews: previews) }
 
         // Pastas de exportação e de envio (imagem e cópia) esquecidas na pasta temporária do contêiner.
         let temporary = FileManager.default.temporaryDirectory
-        Task.detached(priority: .utility) {
-            TemporaryExports.sweep(in: temporary)
-            PhotoImportCleanup.sweep()
-        }
+        Task(priority: .utility) { await Self.sweepTemporaryFiles(in: temporary) }
 
         // As capas da vitrine do painel. Um serviço só para o app inteiro: ele guarda as imagens na memória entre uma
         // abertura do painel e outra. `libraryRoot()` só calcula o endereço; `store()` apagaria a pasta dos testes de
@@ -102,7 +93,7 @@ struct MuralApp: App {
         }
         // O texto do Editor do Buvard (`mural://paste?draft=<id>`) também vai para a galeria. Os rascunhos com mais de um dia saem.
         EditorDraftInbox.shared.destination = destination
-        Task.detached(priority: .utility) { EditorOutbox.shared()?.sweep() }
+        Task(priority: .utility) { await Self.sweepEditorOutbox() }
         let tabs = MuralTabs(
             registry: registry,
             makeSession: { route in
@@ -209,6 +200,26 @@ struct MuralApp: App {
         // Com duas cópias abertas (a instalada e uma de desenvolvimento ou de teste), só uma mostra o ícone (e responde ao
         // atalho); a outra assume quando ela fecha.
         MenuBarIconCoordinator.shared.start()
+    }
+
+    @concurrent
+    private nonisolated static func cleanOrphanPreviews(library: BoardLibrary, previews: URL) async {
+        guard let listing = try? await library.listReport() else { return }
+        // Um pacote ilegível não aparece nas entradas, mas o nome dele é o id do mural: as prévias ficam.
+        let unreadable = listing.unreadable.compactMap { UUID(uuidString: ($0.packageName as NSString).deletingPathExtension) }
+        let known = Set(listing.entries.map(\.manifest.id.rawValue)).union(unreadable)
+        OrphanPreviews.clean(in: previews, keeping: known)
+    }
+
+    @concurrent
+    private nonisolated static func sweepTemporaryFiles(in temporary: URL) async {
+        TemporaryExports.sweep(in: temporary)
+        PhotoImportCleanup.sweep()
+    }
+
+    @concurrent
+    private nonisolated static func sweepEditorOutbox() async {
+        EditorOutbox.shared()?.sweep()
     }
 
     #if DEBUG
