@@ -63,6 +63,7 @@ extension View {
     }
 }
 
+#if DEBUG
 #Preview("Etiqueta da proporção", traits: .fixedLayout(width: 320, height: 220)) {
     HStack(spacing: 40) {
         Theme.sticky(.blue)
@@ -75,3 +76,4 @@ extension View {
     .padding(40)
     .background(Theme.canvas)
 }
+#endif

@@ -32,9 +32,11 @@ struct StickyColorPicker: View {
     }
 }
 
+#if DEBUG
 #Preview {
     @Previewable @State var color = StickyColor.pink
     StickyColorPicker(selection: $color)
         .padding(30)
         .background(Theme.page)
 }
+#endif

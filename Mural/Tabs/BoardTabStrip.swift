@@ -172,6 +172,7 @@ struct BoardTabButton: View {
     }
 }
 
+#if DEBUG
 #Preview("Abas", traits: .fixedLayout(width: 900, height: 80)) {
     HStack(spacing: 4) {
         BoardTabButton(title: "Rascunho de exemplo", isSelected: true, onSelect: {}, onClose: {})
@@ -182,3 +183,4 @@ struct BoardTabButton: View {
     .padding(24)
     .background { PreviewBackdrop() }
 }
+#endif

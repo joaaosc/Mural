@@ -52,6 +52,7 @@ struct ChecklistCard: View {
     }
 }
 
+#if DEBUG
 #Preview {
     ChecklistCard(document: SampleBoard.thingsINeed)
         .frame(width: 240, height: 240)
@@ -90,3 +91,4 @@ private struct TintedChecklistCards: View {
     TintedChecklistCards()
         .preferredColorScheme(.dark)
 }
+#endif

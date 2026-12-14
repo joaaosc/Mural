@@ -34,8 +34,10 @@ struct FolderInfoView: View {
     }
 }
 
+#if DEBUG
 #Preview {
     let board = SampleBoard.make()
     let folder = board.rootItems.first { $0.kind == .folder }!
     FolderInfoView(folder: folder, children: board.children(of: folder.id))
 }
+#endif

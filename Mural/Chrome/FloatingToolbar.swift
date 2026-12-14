@@ -165,6 +165,7 @@ extension FloatingToolbar {
     }
 }
 
+#if DEBUG
 #Preview("Mural, pasta e item", traits: .fixedLayout(width: 360, height: 360)) {
     @Previewable @State var filter: BoardFilter? = .notes
     @Previewable @State var colorFilter: TagColor? = .green
@@ -177,3 +178,4 @@ extension FloatingToolbar {
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     .background { PreviewBackdrop() }
 }
+#endif

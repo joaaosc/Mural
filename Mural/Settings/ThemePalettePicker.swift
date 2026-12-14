@@ -176,6 +176,7 @@ struct PaletteThumbnail: View {
     }
 }
 
+#if DEBUG
 #Preview("Seletor de tema nos Ajustes") {
     @Previewable @State var selection = ThemePalette.warm
     Form {
@@ -193,3 +194,4 @@ struct PaletteThumbnail: View {
         .padding()
         .frame(width: 360)
 }
+#endif

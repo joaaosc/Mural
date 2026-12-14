@@ -32,6 +32,8 @@ struct MuralSettingsView: View {
     }
 }
 
+#if DEBUG
 #Preview("Ajustes") {
     MuralSettingsView()
 }
+#endif

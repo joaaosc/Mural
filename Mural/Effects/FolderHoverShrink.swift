@@ -41,6 +41,7 @@ struct FolderHoverShrink: ViewModifier {
     }
 }
 
+#if DEBUG
 #Preview("Encolher sobre a pasta") {
     @Previewable @State var isShrunk = false
 
@@ -62,3 +63,4 @@ struct FolderHoverShrink: ViewModifier {
     .padding(40)
     .background(Theme.canvas)
 }
+#endif

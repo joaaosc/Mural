@@ -1,3 +1,4 @@
+#if DEBUG
 import MuralKit
 import SwiftUI
 
@@ -31,3 +32,4 @@ struct PreviewBackdrop: View {
         }
     }
 }
+#endif

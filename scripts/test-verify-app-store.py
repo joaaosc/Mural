@@ -246,6 +246,7 @@ class VerifyAppStoreTests(unittest.TestCase):
             b"XCTestConfigurationFilePath", b"PerformanceBoardFixture",
             b"MuralPerformanceTests pid=", b"MuralPerformanceTests pid=123 items=2000", b"FakeMusic", b"FakeWeather",
             b"FixtureLinkPreviewFetcher", b"FixtureMusicArtworkFetcher",
+            b"PreviewBackdrop", b"MusicCardSamples", b"MusicPreviewData", b"WelcomePreview",
         )
         for bundle in (self.app, self.helper):
             with self.subTest(bundle=bundle.name):

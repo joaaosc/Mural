@@ -28,6 +28,7 @@ struct ActionPill: View {
     }
 }
 
+#if DEBUG
 #Preview {
     ActionPill(actions: [
         PillAction(title: "Copiar", symbol: "square.on.square") {},
@@ -37,3 +38,4 @@ struct ActionPill: View {
     .padding(40)
     .background(Theme.page)
 }
+#endif

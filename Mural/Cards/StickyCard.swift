@@ -22,6 +22,7 @@ struct StickyCard: View {
     }
 }
 
+#if DEBUG
 #Preview {
     HStack(spacing: 20) {
         StickyCard(text: "The idea is this: make every room feel like the garden is inside it.", color: .pink)
@@ -58,3 +59,4 @@ struct StickyCard: View {
     .padding(24)
     .background(Theme.canvas)
 }
+#endif

@@ -152,6 +152,8 @@ struct TutorialView: View {
     }
 }
 
+#if DEBUG
 #Preview("Tutorial") {
     TutorialView(onClose: {})
 }
+#endif

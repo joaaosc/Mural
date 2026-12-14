@@ -123,6 +123,7 @@ private struct SelectionExportButton: View {
     }
 }
 
+#if DEBUG
 #Preview {
     VStack(spacing: 20) {
         SelectionBar(count: 0, onDelete: {}, onCancel: {})
@@ -131,3 +132,4 @@ private struct SelectionExportButton: View {
     .padding(40)
     .background { PreviewBackdrop() }
 }
+#endif

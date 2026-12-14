@@ -119,6 +119,8 @@ struct WelcomeSheet: View {
     }
 }
 
+#if DEBUG
 #Preview("Boas-vindas") {
     WelcomeSheet(defaults: UserDefaults(suiteName: "WelcomePreview")!, onClose: {})
 }
+#endif

@@ -37,6 +37,7 @@ extension View {
     }
 }
 
+#if DEBUG
 #Preview("Sete cores", traits: .fixedLayout(width: 260, height: 120)) {
     VStack(spacing: 24) {
         HStack(spacing: 12) {
@@ -53,3 +54,4 @@ extension View {
         .background(Color(red: 0.12, green: 0.12, blue: 0.14))
     }
 }
+#endif

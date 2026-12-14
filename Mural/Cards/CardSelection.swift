@@ -43,6 +43,7 @@ struct SelectionBadge: View {
     }
 }
 
+#if DEBUG
 #Preview {
     HStack(spacing: 20) {
         SelectionBadge(isSelected: false)
@@ -51,3 +52,4 @@ struct SelectionBadge: View {
     .padding(40)
     .background(Theme.canvas)
 }
+#endif

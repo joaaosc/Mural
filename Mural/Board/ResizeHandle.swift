@@ -46,6 +46,7 @@ extension View {
     }
 }
 
+#if DEBUG
 #Preview("Alça", traits: .fixedLayout(width: 260, height: 160)) {
     ZStack {
         Theme.sticky(.yellow)
@@ -59,3 +60,4 @@ extension View {
     .padding(40)
     .background(Theme.canvas)
 }
+#endif

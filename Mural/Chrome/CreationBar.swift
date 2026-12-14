@@ -95,8 +95,10 @@ struct CreationBar: View {
     }
 }
 
+#if DEBUG
 #Preview {
     CreationBar(onNewNote: {}, onNewSticky: {}, onNewFolder: {}, onAddFiles: {})
         .padding(40)
         .background { PreviewBackdrop() }
 }
+#endif

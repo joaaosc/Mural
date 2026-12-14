@@ -37,6 +37,7 @@ private struct DropTargetHighlight: ViewModifier {
     }
 }
 
+#if DEBUG
 #Preview("Pasta como destino") {
     let folder = BoardItem(kind: .folder, title: "44th Street", tag: "CLIENT 002")
     HStack(spacing: 40) {
@@ -49,3 +50,4 @@ private struct DropTargetHighlight: ViewModifier {
     .padding(40)
     .background(Theme.canvas)
 }
+#endif

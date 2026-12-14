@@ -77,7 +77,9 @@ struct PanelSettingsView: View {
     }
 }
 
+#if DEBUG
 #Preview("Painel") {
     PanelSettingsView(hotKeys: PanelHotKeyCenter(isEnabled: false), position: MenuBarPanelPosition())
         .frame(width: 500)
 }
+#endif

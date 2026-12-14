@@ -111,6 +111,7 @@ private struct NoteMoreLinesSeal: View {
     }
 }
 
+#if DEBUG
 /// A dobra de um texto, do jeito que o cartão a pede, para as prévias.
 private func previewFold(_ text: String, hiddenLines: Int = 0) -> (CGSize) -> NoteCardPreview.Folded? {
     let fold = NoteFolding.fold(text, record: nil)
@@ -180,3 +181,4 @@ private struct TintedPaperCards: View {
     TintedPaperCards()
         .preferredColorScheme(.dark)
 }
+#endif

@@ -21,6 +21,7 @@ struct MetadataColumn: View {
     }
 }
 
+#if DEBUG
 #Preview {
     MetadataColumn(rows: [
         ("Resolução", "1332 × 1788"), ("Tamanho", "12 MB"), ("Data", "15/08/2025"), ("Perfil de cor", "sRGB IEC61966-2.1"),
@@ -28,3 +29,4 @@ struct MetadataColumn: View {
     .padding(40)
     .background(Theme.page)
 }
+#endif

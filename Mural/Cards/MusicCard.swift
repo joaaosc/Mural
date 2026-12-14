@@ -72,6 +72,7 @@ struct MusicCard: View {
     }
 }
 
+#if DEBUG
 /// Álbum com cores, faixa sem capa e playlist só com nome, no claro e no escuro.
 private struct MusicCardSamples: View {
     var body: some View {
@@ -98,6 +99,7 @@ private struct MusicCardSamples: View {
 #Preview("Escuro", traits: .fixedLayout(width: 540, height: 260)) {
     MusicCardSamples().padding(20).background(Theme.canvas).preferredColorScheme(.dark)
 }
+#endif
 
 extension EnvironmentValues {
     /// Falso na imagem exportada do mural: a capa do Apple Music só aparece dentro do app (decisão de 27/11).

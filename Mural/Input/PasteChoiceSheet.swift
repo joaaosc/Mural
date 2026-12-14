@@ -38,6 +38,7 @@ struct PasteChoiceSheet: View {
     }
 }
 
+#if DEBUG
 #Preview("Texto curto") {
     PasteChoiceSheet(paste: PendingPaste(text: "Ligar para o marceneiro", folderID: nil), onChoose: { _ in }, onCancel: {})
 }
@@ -47,3 +48,4 @@ struct PasteChoiceSheet: View {
         paste: PendingPaste(text: "Compras da obra\n- [ ] Tinta azul\n- [ ] Rolo\n- [x] Fita crepe", folderID: nil),
         onChoose: { _ in }, onCancel: {})
 }
+#endif

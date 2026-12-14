@@ -179,7 +179,9 @@ private struct VisualEffectsLevelPicker: View {
     }
 }
 
+#if DEBUG
 #Preview("Geral") {
     GeneralSettingsView(loginItem: .shared)
         .frame(width: 500)
 }
+#endif
