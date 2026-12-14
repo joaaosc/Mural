@@ -7,7 +7,13 @@ struct MusicDetailView: View {
     let session: BoardWindowSession?
 
     @Environment(\.musicArtworkCoordinator) private var artwork
+    @Environment(\.remoteContentAllowed) private var remoteContentAllowed
     @State private var trackList = MusicTrackList()
+
+    private struct LoadKey: Equatable {
+        let itemID: UUID
+        let remoteContentAllowed: Bool
+    }
 
     var body: some View {
         // O item vem de fora e muda quando o tocador resolve o cartão; a página relê sempre.
@@ -20,13 +26,17 @@ struct MusicDetailView: View {
             onOpenInMusic: { session?.openMusicInApp(item.id) },
             onPlayTrack: { id in Task { await session?.playMusic(item.id, startingAt: id) } },
             onAllowAccess: {
-                guard let session, let music = item.music else { return }
-                Task { await trackList.allowAccess(music, playback: session.musicPlayback) }
+                guard let session, let music = item.music, remoteContentAllowed else { return }
+                Task {
+                    await trackList.allowAccess(
+                        music, playback: session.musicPlayback, remoteContentAllowed: remoteContentAllowed)
+                }
             }
         )
-        .task(id: item.id) {
+        .task(id: LoadKey(itemID: item.id, remoteContentAllowed: remoteContentAllowed)) {
             guard let session, let music = item.music else { return }
-            await trackList.load(music, playback: session.musicPlayback)
+            await trackList.load(music, playback: session.musicPlayback, remoteContentAllowed: remoteContentAllowed)
+            guard !Task.isCancelled, remoteContentAllowed else { return }
             await session.completeMusicArtwork(item.id, artwork: artwork)
         }
     }
@@ -174,6 +184,10 @@ struct MusicDetailContent: View {
             Text(RestrictedAccessText.message(for: "Apple Music"))
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: layout.musicTracksWidth, alignment: .leading)
+        case .blocked:
+            Text("Permita carregar conteúdo da web")
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: layout.musicTracksWidth, alignment: .leading)
         case .regionUnavailable:
             Text(MusicPlayback.regionUnavailableMessage)
                 .foregroundStyle(.secondary)
@@ -224,6 +238,7 @@ private struct MusicTrackRowView: View {
     }
 }
 
+#if DEBUG
 #Preview("Álbum, claro") {
     MusicDetailContent(item: MusicPreviewData.item, state: .loaded(MusicPreviewData.rows), phase: .idle, canPlay: true)
         .frame(width: 900, height: 700)
@@ -253,6 +268,7 @@ private enum MusicPreviewData {
         MusicTrackRow(id: "3", number: 3, title: "Here Comes the Sun", artist: "George Harrison", duration: 185),
     ]
 }
+#endif
 
 /// Devolve o rótulo sem mudança: `.plain` escurece o selo durante o clique, e o guia de identidade da Apple não permite
 /// alterar o desenho. O foco pelo teclado e a ação seguem os do botão.

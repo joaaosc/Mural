@@ -51,14 +51,17 @@ extension BoardWindowSession {
     }
 
     /// Busca a capa e as cores no catálogo quando o cartão tem `catalogID` mas nenhuma capa. Só com acesso já
-    /// concedido: nunca pede permissão.
+    /// concedido e conteúdo remoto liberado: nunca pede permissão nem consulta rede em mural bloqueado.
     func completeMusicArtwork(_ itemID: UUID, artwork: MusicArtworkCoordinator?) async {
-        guard let model, !isClosed, musicPlayback.access == .granted,
+        guard allowsRemoteMusicContent(artwork: artwork),
+            let model, !isClosed, musicPlayback.access == .granted,
             let music = model.item(id: itemID)?.music, music.catalogID != nil, music.artworkTemplate == nil
         else { return }
         let files = LinkPreviewFiles(directory: LaunchConfiguration.linkPreviewsDirectory(for: boardID))
         guard music.artworkFile.flatMap({ files.existingURL(for: $0) }) == nil else { return }
-        guard let found = await musicPlayback.catalogArtwork(for: music), !isClosed else { return }
+        guard let found = await musicPlayback.catalogArtwork(for: music),
+            !isClosed, allowsRemoteMusicContent(artwork: artwork)
+        else { return }
         artwork?.download(found.url, for: itemID)
         // Relê o cartão: pode ter mudado durante a espera.
         guard var current = model.item(id: itemID)?.music else { return }
@@ -67,6 +70,12 @@ extension BoardWindowSession {
         current.secondaryTextHex = current.secondaryTextHex ?? found.secondaryTextHex
         model.updateMusic(itemID, with: current)
         captureBoardIfNeeded()
+    }
+
+    private func allowsRemoteMusicContent(artwork: MusicArtworkCoordinator?) -> Bool {
+        if let artwork, !artwork.allowsRemoteContent { return false }
+        if let exportConsent, exportConsent.isBlocked(boardID) { return false }
+        return true
     }
 
     func musicPhase(of itemID: UUID) -> MusicCardPhase {

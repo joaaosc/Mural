@@ -118,4 +118,29 @@ struct MusicTrackListTests {
         await first
         #expect(list.state == .loaded(fake.trackRows))
     }
+
+    @Test("Com conteúdo remoto bloqueado, álbum fica bloqueado sem consultar catálogo nem pedir acesso")
+    func remoteBlockedSkipsCatalogAndPermission() async {
+        let (fake, playback, list) = rig(access: .notDetermined)
+        await list.load(album, playback: playback, remoteContentAllowed: false)
+        #expect(list.state == .blocked)
+        await list.allowAccess(album, playback: playback, remoteContentAllowed: false)
+        #expect(list.state == .blocked)
+        #expect(fake.requestAccessCount == 0)
+
+        await list.load(MusicSnapshot(kind: .song, catalogID: "3", title: "S"), playback: playback, remoteContentAllowed: false)
+        #expect(list.state == .hidden)
+    }
+
+    @Test("Revogar conteúdo remoto durante o carregamento descarta o resultado atrasado")
+    func blockingCancelsInFlightResult() async {
+        let (fake, playback, list) = rig()
+        fake.tracksDelay = ["Lento": .milliseconds(150)]
+        let slow = MusicSnapshot(kind: .album, catalogID: "5", title: "Lento")
+        async let first: Void = list.load(slow, playback: playback, remoteContentAllowed: true)
+        do { try await Task.sleep(for: .milliseconds(30)) } catch { return }
+        await list.load(slow, playback: playback, remoteContentAllowed: false)
+        await first
+        #expect(list.state == .blocked)
+    }
 }

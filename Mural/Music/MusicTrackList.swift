@@ -15,6 +15,7 @@ final class MusicTrackList {
         case restricted
         case loading
         case loaded([MusicTrackRow])
+        case blocked
         case regionUnavailable
         case unavailable
     }
@@ -24,11 +25,15 @@ final class MusicTrackList {
     /// Número do pedido mais novo; resposta de um pedido antigo é descartada.
     @ObservationIgnored private var generation = 0
 
-    func load(_ music: MusicSnapshot, playback: MusicPlayback) async {
+    func load(_ music: MusicSnapshot, playback: MusicPlayback, remoteContentAllowed: Bool = true) async {
         generation += 1
         let mine = generation
         guard music.kind == .album || music.kind == .playlist else {
             state = .hidden
+            return
+        }
+        guard remoteContentAllowed else {
+            state = .blocked
             return
         }
         switch playback.access {
@@ -54,8 +59,12 @@ final class MusicTrackList {
     }
 
     /// Pede a permissão (a pedido do botão) e carrega a lista.
-    func allowAccess(_ music: MusicSnapshot, playback: MusicPlayback) async {
+    func allowAccess(_ music: MusicSnapshot, playback: MusicPlayback, remoteContentAllowed: Bool = true) async {
+        guard remoteContentAllowed else {
+            await load(music, playback: playback, remoteContentAllowed: false)
+            return
+        }
         _ = await playback.requestAccess()
-        await load(music, playback: playback)
+        await load(music, playback: playback, remoteContentAllowed: true)
     }
 }

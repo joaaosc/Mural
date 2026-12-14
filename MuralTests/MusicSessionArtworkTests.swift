@@ -117,4 +117,27 @@ struct MusicSessionArtworkTests {
         #expect(rig.music()?.artworkFile == nil)
         #expect(rig.music()?.backgroundHex == nil)
     }
+
+    @Test("Com conteúdo remoto bloqueado no mural ou coordenador não consulta catálogo nem baixa capa")
+    func blockedRemoteContentDoesNothing() async throws {
+        let rig = try await makeRig()
+        defer { rig.tearDown() }
+        let blockedCoordinator = MusicArtworkCoordinator(
+            model: rig.model, files: LinkPreviewFiles(directory: rig.previews),
+            fetcher: FixtureMusicArtworkFetcher(), isAllowed: { false })
+
+        await rig.session.completeMusicArtwork(rig.id, artwork: blockedCoordinator)
+        await blockedCoordinator.waitUntilIdle()
+        #expect(rig.music()?.artworkFile == nil)
+        #expect(rig.music()?.backgroundHex == nil)
+
+        let consent = RemoteContentConsent(directory: rig.directory)
+        consent.block(rig.session.boardID)
+        rig.session.exportConsent = consent
+
+        await rig.session.completeMusicArtwork(rig.id, artwork: rig.coordinator)
+        await rig.coordinator.waitUntilIdle()
+        #expect(rig.music()?.artworkFile == nil)
+        #expect(rig.music()?.backgroundHex == nil)
+    }
 }

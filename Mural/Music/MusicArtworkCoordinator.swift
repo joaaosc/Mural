@@ -24,7 +24,7 @@ final class MusicArtworkCoordinator {
     private var failed: Set<UUID> = []
 
     /// - Parameter isAllowed: `false` enquanto o mural não tem permissão para buscar na internet (mural importado de
-    ///   arquivo); `request` fica parado, mas `download`, que vem de colar ou arrastar, continua.
+    ///   arquivo); `request` e `download` ficam parados até a pessoa liberar o conteúdo remoto.
     init(
         model: BoardModel, files: LinkPreviewFiles, fetcher: any MusicArtworkFetching,
         isAllowed: @escaping @MainActor () -> Bool = { true }
@@ -34,6 +34,8 @@ final class MusicArtworkCoordinator {
         self.fetcher = fetcher
         self.isAllowed = isAllowed
     }
+
+    var allowsRemoteContent: Bool { isAllowed() }
 
     /// Baixa a capa dos cartões de música indicados que ainda não a têm na pasta e têm molde de endereço.
     /// Quem está em andamento ou já falhou nesta janela fica de fora.
@@ -51,7 +53,12 @@ final class MusicArtworkCoordinator {
                 do {
                     let data = try await fetcher.fetchArtwork(at: url)
                     try Task.checkCancellation()
+                    guard self?.isAllowed() == true else { return }
                     let name = try await Self.save(data, for: id, in: files)
+                    guard self?.isAllowed() == true else {
+                        if let saved = files.url(for: name) { try? FileManager.default.removeItem(at: saved) }
+                        return
+                    }
                     self?.apply(name, to: id)
                 } catch {
                     if !(error is CancellationError) { self?.failed.insert(id) }
@@ -62,7 +69,7 @@ final class MusicArtworkCoordinator {
 
     /// Baixa a capa de um endereço já pronto (sem molde), com as mesmas guardas de `request`.
     func download(_ url: URL, for itemID: UUID) {
-        guard tasks[itemID] == nil, !failed.contains(itemID), NetworkAddressPolicy.isPublicWebAddress(url),
+        guard isAllowed(), tasks[itemID] == nil, !failed.contains(itemID), NetworkAddressPolicy.isPublicWebAddress(url),
             let music = model.item(id: itemID)?.music, !hasArtworkOnDisk(music)
         else { return }
         let fetcher = self.fetcher
@@ -73,7 +80,12 @@ final class MusicArtworkCoordinator {
             do {
                 let data = try await fetcher.fetchArtwork(at: url)
                 try Task.checkCancellation()
+                guard self?.isAllowed() == true else { return }
                 let name = try await Self.save(data, for: itemID, in: files)
+                guard self?.isAllowed() == true else {
+                    if let saved = files.url(for: name) { try? FileManager.default.removeItem(at: saved) }
+                    return
+                }
                 self?.apply(name, to: itemID)
             } catch {
                 if !(error is CancellationError) { self?.failed.insert(itemID) }

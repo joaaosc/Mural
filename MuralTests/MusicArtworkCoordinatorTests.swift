@@ -138,6 +138,27 @@ struct MusicArtworkCoordinatorTests {
         let leftovers = (try? FileManager.default.contentsOfDirectory(atPath: harness.files.directory.path)) ?? []
         #expect(leftovers.isEmpty)
     }
+
+    @Test("download e request ficam parados quando conteúdo remoto está bloqueado, enquanto store local continua")
+    func blockedRemoteSkipsNetworkButKeepsLocalStore() async throws {
+        let harness = try Harness(template: "https://is1-ssl.mzstatic.com/capa/{w}x{h}.{f}")
+        defer { harness.tearDown() }
+        let coordinator = harness.makeCoordinator(isAllowed: { false })
+
+        coordinator.request([harness.itemID])
+        coordinator.download(harness.address, for: harness.itemID)
+        await coordinator.waitUntilIdle()
+
+        #expect(await harness.fetcher.requests.isEmpty)
+        #expect(harness.music()?.artworkFile == nil)
+
+        let data = try await FixtureMusicArtworkFetcher().fetchArtwork(at: harness.address)
+        coordinator.store(data, for: harness.itemID)
+        await coordinator.waitUntilIdle()
+
+        #expect(harness.music()?.artworkFile != nil)
+        #expect(await harness.fetcher.requests.isEmpty)
+    }
 }
 
 /// Buscador falso: registra os endereços pedidos e devolve um PNG, falha ou espera um tempo antes.
@@ -179,8 +200,8 @@ private final class Harness {
         fetcher = FakeArtworkFetcher(fails: fails, delay: delay)
     }
 
-    func makeCoordinator() -> MusicArtworkCoordinator {
-        MusicArtworkCoordinator(model: model, files: files, fetcher: fetcher)
+    func makeCoordinator(isAllowed: @escaping @MainActor () -> Bool = { true }) -> MusicArtworkCoordinator {
+        MusicArtworkCoordinator(model: model, files: files, fetcher: fetcher, isAllowed: isAllowed)
     }
 
     func music() -> MusicSnapshot? { model.item(id: itemID)?.music }
