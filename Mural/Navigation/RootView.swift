@@ -372,11 +372,12 @@ private struct LoadedRootView: View {
         .task {
             setupPreviewCoordinators()
         }
-        // Revogar o consentimento do mural interrompe imediatamente as buscas de prévias e capas em voo.
+        // Revogar o consentimento do mural interrompe imediatamente as buscas de prévias, capas e a reprodução do Apple Music.
         .onChange(of: isRemoteContentBlocked) { _, blocked in
             if blocked {
                 linkPreviewCoordinator?.cancelAll()
                 musicArtworkCoordinator?.cancelAll()
+                session.musicPlayback.stop(boardID: session.boardID)
             }
         }
         .onDisappear {

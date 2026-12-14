@@ -16,6 +16,7 @@ struct EmbeddedCardView: View {
     let model: BoardModel?
     let maxPixelSize: Int
     var session: BoardWindowSession?
+    @Environment(\.remoteContentAllowed) private var remoteContentAllowed
 
     /// A partir deste `maxPixelSize` a nota está na página de leitura, onde o cartão é desenhado como tira e é interativo.
     static let interactiveMinimumPixelSize = 1600
@@ -53,7 +54,7 @@ struct EmbeddedCardView: View {
 
     /// A ação do toque (`EmbeddedCardAction`), como função; `nil` quando o cartão só mostra o estado.
     private var action: (() -> Void)? {
-        switch EmbeddedCardAction.action(for: card, canPlay: session != nil) {
+        switch EmbeddedCardAction.action(for: card, canPlay: session != nil && (remoteContentAllowed || phase == .playing)) {
         case .toggleMusic:
             guard let session, case .music(let music) = card else { return nil }
             let embedded = EmbeddedMusic(cardID: cardID, ownerItemID: item.id, music: music, title: title)

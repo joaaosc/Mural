@@ -180,10 +180,12 @@ struct CardButton: View {
         }
     }
 
-    /// Tocar/pausar sobre o canto do cartão de música: aparece com o ponteiro em cima ou enquanto toca.
+    /// Tocar/pausar sobre o canto do cartão de música: aparece com o ponteiro em cima ou enquanto toca, respeitando o consentimento.
     @ViewBuilder
     private var musicToggle: some View {
-        if item.kind == .music, let onToggleMusic, selection?.isActive != true, isHovering || musicPhase != .idle {
+        if item.kind == .music, let onToggleMusic, selection?.isActive != true,
+            remoteContentAllowed || musicPhase != .idle, isHovering || musicPhase != .idle
+        {
             MusicToggleButton(itemID: item.id, title: item.title, phase: musicPhase, action: onToggleMusic)
         }
     }

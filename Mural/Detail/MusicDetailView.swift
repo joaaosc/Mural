@@ -23,6 +23,7 @@ struct MusicDetailView: View {
             state: trackList.state,
             phase: session?.musicPhase(of: item.id) ?? .idle,
             canPlay: session != nil,
+            allowsPlayback: remoteContentAllowed || session?.musicPhase(of: item.id) == .playing,
             onToggle: { Task { await session?.toggleMusic(item.id) } },
             onOpenInMusic: { session?.openMusicInApp(item.id) },
             onPlayTrack: { id in Task { await session?.playMusic(item.id, startingAt: id) } },
@@ -53,6 +54,7 @@ struct MusicDetailContent: View {
     let state: MusicTrackList.State
     let phase: MusicCardPhase
     let canPlay: Bool
+    var allowsPlayback: Bool = true
     var onToggle: () -> Void = {}
     var onOpenInMusic: () -> Void = {}
     var onPlayTrack: (String) -> Void = { _ in }
@@ -140,6 +142,7 @@ struct MusicDetailContent: View {
             }
             .buttonStyle(.borderedProminent)
             .controlSize(.large)
+            .disabled(!allowsPlayback)
             // Selo oficial do Apple Music, sem alteração (guia de identidade da Apple); a ação é a mesma de antes.
             Button(action: onOpenInMusic) {
                 Image("ListenOnAppleMusic").renderingMode(.original).resizable().scaledToFit().frame(height: 40)

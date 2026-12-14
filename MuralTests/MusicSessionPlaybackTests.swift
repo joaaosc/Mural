@@ -178,4 +178,61 @@ struct MusicSessionPlaybackTests {
         #expect(rig.session.musicPlayback.source?.boardTitle == "Novo nome")
         #expect(rig.fake.stopCount == 0)
     }
+
+    @Test("Mural importado bloqueado recusa iniciar reprodução até receber consentimento")
+    func blockedBoardRefusesPlaybackUntilAllowed() async throws {
+        let rig = try await makeRig()
+        defer { try? FileManager.default.removeItem(at: rig.directory) }
+        let consent = RemoteContentConsent(directory: rig.directory)
+        try consent.blockStrictly(rig.session.boardID)
+        rig.session.exportConsent = consent
+
+        await rig.session.toggleMusic(rig.ids[0])
+        await rig.session.playMusic(rig.ids[0], startingAt: "faixa-1")
+        #expect(rig.fake.status == .stopped)
+
+        consent.allow(rig.session.boardID)
+        await rig.session.toggleMusic(rig.ids[0])
+        #expect(rig.fake.status == .playing)
+    }
+
+    @Test("Revogar enquanto o Apple Music pede permissão impede a consulta do cartão")
+    func revocationDuringAccessPreventsPlayback() async throws {
+        let rig = try await makeRig()
+        defer { try? FileManager.default.removeItem(at: rig.directory) }
+        let boardID = rig.session.boardID
+        let consent = RemoteContentConsent(directory: rig.directory)
+        rig.session.exportConsent = consent
+        rig.fake.access = .notDetermined
+        rig.fake.duringAccessRequest = { consent.block(boardID) }
+
+        await rig.session.toggleMusic(rig.ids[0])
+
+        #expect(rig.fake.requestAccessCount == 1)
+        #expect(rig.fake.played.isEmpty)
+        #expect(rig.session.musicPlayback.source == nil)
+    }
+
+    @Test("Revogar com a consulta em andamento cancela a reprodução do mural")
+    func revocationDuringLoadingCancelsPlayback() async throws {
+        let rig = try await makeRig()
+        defer { try? FileManager.default.removeItem(at: rig.directory) }
+        let boardID = rig.session.boardID
+        let playback = rig.session.musicPlayback
+        let consent = RemoteContentConsent(directory: rig.directory)
+        rig.session.exportConsent = consent
+        rig.fake.duringPlay = {
+            consent.block(boardID)
+            playback.stop(boardID: boardID)
+        }
+        defer { rig.fake.duringPlay = nil }
+
+        await rig.session.toggleMusic(rig.ids[0])
+
+        #expect(rig.fake.played.count == 1)
+        #expect(rig.fake.stopCount == 1)
+        #expect(rig.fake.status == .stopped)
+        #expect(playback.source == nil)
+        #expect(!playback.isLoading)
+    }
 }

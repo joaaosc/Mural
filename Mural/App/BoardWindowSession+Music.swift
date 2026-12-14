@@ -32,35 +32,45 @@ extension BoardWindowSession {
 
     /// Toca, pausa ou retoma o cartão de música, pelo tocador do app.
     func toggleMusic(_ itemID: UUID) async {
-        guard let model, !isClosed else { return }
-        await musicPlayback.toggle(itemID, in: model, boardID: boardID, route: route, boardTitle: manifestName)
+        guard let model, !isClosed, !isClosing else { return }
+        // Pausar algo que já toca sempre funciona; iniciar consulta/reprodução exige consentimento do mural.
+        guard musicPlayback.phase(of: itemID) == .playing || allowsRemoteMusicContent(artwork: nil) else { return }
+        await musicPlayback.toggle(
+            itemID, in: model, boardID: boardID, route: route, boardTitle: manifestName, isAllowed: musicPlaybackConsent)
     }
 
     /// Toca ou pausa a música embutida numa nota, pelo mesmo tocador do cartão solto.
     func toggleEmbeddedMusic(_ embedded: EmbeddedMusic) async {
-        guard let model, !isClosed else { return }
+        guard let model, !isClosed, !isClosing else { return }
+        guard musicPlayback.phase(of: embedded.cardID) == .playing || allowsRemoteMusicContent(artwork: nil) else { return }
         await musicPlayback.toggle(
-            embedded.cardID, in: model, boardID: boardID, route: route, boardTitle: manifestName, embedded: embedded)
+            embedded.cardID, in: model, boardID: boardID, route: route, boardTitle: manifestName, embedded: embedded,
+            isAllowed: musicPlaybackConsent)
     }
 
     /// Toca o cartão a partir de uma faixa (`nil`: do começo).
     func playMusic(_ itemID: UUID, startingAt trackID: String?) async {
-        guard let model, !isClosed else { return }
+        guard let model, !isClosed, !isClosing, allowsRemoteMusicContent(artwork: nil) else { return }
         await musicPlayback.play(
-            itemID, startingAt: trackID, in: model, boardID: boardID, route: route, boardTitle: manifestName)
+            itemID, startingAt: trackID, in: model, boardID: boardID, route: route, boardTitle: manifestName,
+            isAllowed: musicPlaybackConsent)
+    }
+
+    private var musicPlaybackConsent: @MainActor () -> Bool {
+        { [exportConsent, boardID] in exportConsent?.isBlocked(boardID) != true }
     }
 
     /// Busca a capa e as cores no catálogo quando o cartão tem `catalogID` mas nenhuma capa. Só com acesso já
     /// concedido e conteúdo remoto liberado: nunca pede permissão nem consulta rede em mural bloqueado.
     func completeMusicArtwork(_ itemID: UUID, artwork: MusicArtworkCoordinator?) async {
         guard allowsRemoteMusicContent(artwork: artwork),
-            let model, !isClosed, musicPlayback.access == .granted,
+            let model, !isClosed, !isClosing, musicPlayback.access == .granted,
             let music = model.item(id: itemID)?.music, music.catalogID != nil, music.artworkTemplate == nil
         else { return }
         let files = LinkPreviewFiles(directory: LaunchConfiguration.linkPreviewsDirectory(for: boardID))
         guard music.artworkFile.flatMap({ files.existingURL(for: $0) }) == nil else { return }
         guard let found = await musicPlayback.catalogArtwork(for: music),
-            !isClosed, allowsRemoteMusicContent(artwork: artwork)
+            !isClosed, !isClosing, allowsRemoteMusicContent(artwork: artwork)
         else { return }
         artwork?.download(found.url, for: itemID)
         // Relê o cartão: pode ter mudado durante a espera.
@@ -73,7 +83,7 @@ extension BoardWindowSession {
     }
 
     func allowsRemoteMusicContent(artwork: MusicArtworkCoordinator?) -> Bool {
-        guard !isClosed else { return false }
+        guard !isClosed, !isClosing else { return false }
         if let artwork, !artwork.allowsRemoteContent { return false }
         if let exportConsent, exportConsent.isBlocked(boardID) { return false }
         return true

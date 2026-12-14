@@ -69,7 +69,7 @@ struct MusicNowPlaying: Equatable, Sendable {
 protocol MusicProviding: AnyObject {
     var access: MusicAccess { get }
     func requestAccess() async -> MusicAccess
-    func eligibility() async -> MusicPlaybackEligibility
+    func eligibility(isAllowed: @MainActor () -> Bool) async -> MusicPlaybackEligibility
     var status: MusicPlayerStatus { get }
     /// A entrada atual da fila; `nil` parado ou sem fila.
     var nowPlaying: MusicNowPlaying? { get }
@@ -83,8 +83,10 @@ protocol MusicProviding: AnyObject {
     var onPlaybackEnded: (@MainActor () -> Void)? { get set }
     /// Toca o item. Devolve o snapshot com o que foi resolvido (por exemplo, o `libraryID`
     /// de uma playlist própria achada pelo nome); sem novidade, o mesmo.
-    func play(_ snapshot: MusicSnapshot, startingAt trackID: String?) async throws -> MusicSnapshot
-    func resume() async throws
+    func play(
+        _ snapshot: MusicSnapshot, startingAt trackID: String?, isAllowed: @MainActor () -> Bool
+    ) async throws -> MusicSnapshot
+    func resume(isAllowed: @MainActor () -> Bool) async throws
     func pause()
     func stop()
     func skipToNext() async throws

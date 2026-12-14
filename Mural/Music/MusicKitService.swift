@@ -46,6 +46,7 @@ final class MusicKitService: MusicProviding {
     @ObservationIgnored private var resolved: [String: Resolved] = [:]
     @ObservationIgnored private var observation: Task<Void, Never>?
     @ObservationIgnored private var queueObservation: Task<Void, Never>?
+    @ObservationIgnored private var playerStartGeneration = 0
 
     deinit {
         observation?.cancel()
@@ -161,15 +162,17 @@ final class MusicKitService: MusicProviding {
         return access
     }
 
-    func eligibility() async -> MusicPlaybackEligibility {
+    func eligibility(isAllowed: @MainActor () -> Bool) async -> MusicPlaybackEligibility {
         do {
             let subscription = try await MusicSubscription.current
+            guard !Task.isCancelled, isAllowed() else { return .cannotPlay }
             if subscription.canPlayCatalogContent { return .canPlay }
             if subscription.canBecomeSubscriber { return .canSubscribe }
             let storefrontAvailable = await MusicCatalogSearch.isStorefrontAvailable()
             return Self.eligibility(
                 canPlayCatalogContent: false, canBecomeSubscriber: false, storefrontAvailable: storefrontAvailable)
         } catch {
+            guard !Task.isCancelled, isAllowed() else { return .cannotPlay }
             if error is CancellationError || error is URLError || error is MusicTokenRequestError { return .cannotPlay }
             if let subError = error as? MusicSubscription.Error,
                 subError == .permissionDenied || subError == .privacyAcknowledgementRequired
@@ -208,15 +211,20 @@ final class MusicKitService: MusicProviding {
 
     // MARK: Tocar
 
-    func play(_ snapshot: MusicSnapshot, startingAt trackID: String?) async throws -> MusicSnapshot {
+    func play(
+        _ snapshot: MusicSnapshot, startingAt trackID: String?, isAllowed: @MainActor () -> Bool
+    ) async throws -> MusicSnapshot {
+        try checkPlaybackAllowed(isAllowed)
         var snapshot = snapshot
         let item: Resolved
         do {
-            (item, snapshot) = try await resolve(snapshot)
+            (item, snapshot) = try await resolve(snapshot, isAllowed: isAllowed)
         } catch {
+            try checkPlaybackAllowed(isAllowed)
             throw await mapPlaybackError(error)
         }
-        observeIfNeeded()
+        try checkPlaybackAllowed(isAllowed)
+        let queue: ApplicationMusicPlayer.Queue
         do {
             switch item {
             case .album(let album):
@@ -224,35 +232,54 @@ final class MusicKitService: MusicProviding {
                 if let trackID, let full = try? await album.with([.tracks]),
                     let track = full.tracks?.first(where: { $0.id.rawValue == trackID })
                 {
-                    player.queue = ApplicationMusicPlayer.Queue(album: full, startingAt: track)
+                    queue = ApplicationMusicPlayer.Queue(album: full, startingAt: track)
                 } else {
-                    player.queue = [album]
+                    queue = [album]
                 }
             case .playlist(let playlist):
                 if let trackID, let full = try? await playlist.with([.entries]),
                     let entry = full.entries?.first(where: { $0.id.rawValue == trackID })
                 {
-                    player.queue = ApplicationMusicPlayer.Queue(playlist: full, startingAt: entry)
+                    queue = ApplicationMusicPlayer.Queue(playlist: full, startingAt: entry)
                 } else {
-                    player.queue = [playlist]
+                    queue = [playlist]
                 }
-            case .song(let song): player.queue = [song]
-            case .station(let station): player.queue = [station]
+            case .song(let song): queue = [song]
+            case .station(let station): queue = [station]
             }
+            try checkPlaybackAllowed(isAllowed)
+            observeIfNeeded()
+            player.queue = queue
             observeQueue()
-            let player = SendablePlayer(self.player)
-            try await player.play()
-            refreshNowPlaying()
+            try await startPlayer(isAllowed: isAllowed)
         } catch {
+            try checkPlaybackAllowed(isAllowed)
             throw await mapPlaybackError(error)
         }
         return snapshot
     }
 
-    func resume() async throws {
+    func resume(isAllowed: @MainActor () -> Bool) async throws {
+        try checkPlaybackAllowed(isAllowed)
         observeIfNeeded()
-        let player = SendablePlayer(self.player)
-        do { try await player.play() } catch { throw MusicPlaybackError.failed }
+        try await startPlayer(isAllowed: isAllowed)
+    }
+
+    private func checkPlaybackAllowed(_ isAllowed: @MainActor () -> Bool) throws {
+        guard !Task.isCancelled, isAllowed() else { throw CancellationError() }
+    }
+
+    private func startPlayer(isAllowed: @MainActor () -> Bool) async throws {
+        try checkPlaybackAllowed(isAllowed)
+        playerStartGeneration &+= 1
+        let generation = playerStartGeneration
+        defer {
+            // Uma conclusão tardia só pode parar a própria reprodução.
+            if generation == playerStartGeneration, Task.isCancelled || !isAllowed() { stop() }
+        }
+        try await SendablePlayer(player).play()
+        try checkPlaybackAllowed(isAllowed)
+        guard generation == playerStartGeneration else { return }
         refreshNowPlaying()
     }
 
@@ -309,7 +336,9 @@ final class MusicKitService: MusicProviding {
 
     // MARK: Resolver
 
-    private func resolve(_ snapshot: MusicSnapshot) async throws -> (Resolved, MusicSnapshot) {
+    private func resolve(
+        _ snapshot: MusicSnapshot, isAllowed: @MainActor () -> Bool = { true }
+    ) async throws -> (Resolved, MusicSnapshot) {
         if let cached = resolved[snapshot.dedupeKey] { return (cached, snapshot) }
         var snapshot = snapshot
         let item: Resolved
@@ -337,7 +366,7 @@ final class MusicKitService: MusicProviding {
                 item = .station(found)
             }
         } else if snapshot.kind == .playlist, snapshot.libraryID != nil || snapshot.libraryPlaylistName != nil {
-            let playlist = try await libraryPlaylist(for: snapshot)
+            let playlist = try await libraryPlaylist(for: snapshot, isAllowed: isAllowed)
             snapshot.libraryID = playlist.id.rawValue
             item = .playlist(playlist)
         } else {
@@ -349,12 +378,15 @@ final class MusicKitService: MusicProviding {
         return (item, snapshot)
     }
 
-    private func libraryPlaylist(for snapshot: MusicSnapshot) async throws -> Playlist {
+    private func libraryPlaylist(
+        for snapshot: MusicSnapshot, isAllowed: @MainActor () -> Bool
+    ) async throws -> Playlist {
         if let libraryID = snapshot.libraryID {
             var request = MusicLibraryRequest<Playlist>()
             request.filter(matching: \.id, equalTo: MusicItemID(libraryID))
             if let found = try await request.response().items.first { return found }
         }
+        try checkPlaybackAllowed(isAllowed)
         guard let name = snapshot.libraryPlaylistName else { throw MusicPlaybackError.notFound }
         var request = MusicLibraryRequest<Playlist>()
         request.filter(matching: \.name, contains: name)

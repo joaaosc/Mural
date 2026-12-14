@@ -50,8 +50,9 @@ final class MusicPlayback {
     var offer: MusicOfferRequest?
 
     @ObservationIgnored private let provider: any MusicProviding
-    /// Distingue cargas sobrepostas: só a mais recente desliga `isLoading`.
+    @ObservationIgnored private var pendingStart: (boardID: BoardID, itemID: UUID, ownerItemID: UUID, task: Task<Void, Never>)?
     @ObservationIgnored private var loadGeneration = 0
+    @ObservationIgnored private var sourceAllowsPlayback: (@MainActor () -> Bool)?
     /// Espera antes de dar a fila por encerrada: o MusicKit pode avisar uma parada passageira ao trocar a fila.
     @ObservationIgnored private let endConfirmationDelay: Duration
     @ObservationIgnored private var endConfirmation: Task<Void, Never>?
@@ -98,17 +99,19 @@ final class MusicPlayback {
     /// Com `embedded`, `itemID` é o id do cartão embutido e a música vem dele, não do mural.
     func toggle(
         _ itemID: UUID, in model: BoardModel, boardID: BoardID, route: BoardRoute? = nil, boardTitle: String? = nil,
-        embedded: EmbeddedMusic? = nil
+        embedded: EmbeddedMusic? = nil, isAllowed: @escaping @MainActor () -> Bool = { true }
     ) async {
-        // Segundo clique enquanto carrega: espera o primeiro, em vez de tocar duas vezes.
-        if itemID == currentItemID, isLoading { return }
-        if itemID == currentItemID {
+        if pendingStart?.boardID == boardID, pendingStart?.itemID == itemID { return }
+        if itemID == currentItemID, boardID == currentBoardID {
             switch provider.status {
             case .playing:
                 provider.pause()
                 return
             case .paused:
-                do { try await provider.resume() } catch {
+                guard isAllowed() else { return }
+                do { try await provider.resume(isAllowed: isAllowed) } catch is CancellationError {
+                    return
+                } catch {
                     model.lastError = String(localized: "Não foi possível retomar a música.")
                 }
                 return
@@ -117,14 +120,17 @@ final class MusicPlayback {
             }
         }
         await start(
-            itemID, startingAt: nil, in: model, boardID: boardID, route: route, boardTitle: boardTitle, embedded: embedded)
+            itemID, startingAt: nil, in: model, boardID: boardID, route: route, boardTitle: boardTitle, embedded: embedded,
+            isAllowed: isAllowed)
     }
 
     func play(
         _ itemID: UUID, startingAt trackID: String?, in model: BoardModel, boardID: BoardID,
-        route: BoardRoute? = nil, boardTitle: String? = nil
+        route: BoardRoute? = nil, boardTitle: String? = nil, isAllowed: @escaping @MainActor () -> Bool = { true }
     ) async {
-        await start(itemID, startingAt: trackID, in: model, boardID: boardID, route: route, boardTitle: boardTitle)
+        await start(
+            itemID, startingAt: trackID, in: model, boardID: boardID, route: route, boardTitle: boardTitle,
+            isAllowed: isAllowed)
     }
 
     /// Pausa ou retoma a música atual, sem precisar do mural de origem.
@@ -133,7 +139,10 @@ final class MusicPlayback {
         switch provider.status {
         case .playing: provider.pause()
         case .paused:
-            do { try await provider.resume() } catch {
+            guard let isAllowed = sourceAllowsPlayback, isAllowed() else { return }
+            do { try await provider.resume(isAllowed: isAllowed) } catch is CancellationError {
+                return
+            } catch {
                 Self.logger.error("Não foi possível retomar a música.")
             }
         case .stopped: break
@@ -141,14 +150,14 @@ final class MusicPlayback {
     }
 
     func skipToNext() async {
-        guard source != nil, !isLoading else { return }
+        guard source != nil, !isLoading, sourceAllowsPlayback?() == true else { return }
         do { try await provider.skipToNext() } catch {
             Self.logger.error("Não foi possível pular para a próxima faixa.")
         }
     }
 
     func skipToPrevious() async {
-        guard canSkipBackward, !isLoading else { return }
+        guard canSkipBackward, !isLoading, sourceAllowsPlayback?() == true else { return }
         do { try await provider.skipToPrevious() } catch {
             Self.logger.error("Não foi possível voltar para a faixa anterior.")
         }
@@ -174,6 +183,7 @@ final class MusicPlayback {
 
     /// Para o que estiver tocando (ou carregando), de qualquer mural.
     func stopCurrent() {
+        cancelPendingStart()
         guard source != nil else { return }
         provider.stop()
         clearCurrent()
@@ -186,6 +196,7 @@ final class MusicPlayback {
         case .saved(let id), .welcomeDraft(let id): source?.boardID = id
         case .library: return
         }
+        if pendingStart?.boardID == boardID, let movedID = currentBoardID { pendingStart?.boardID = movedID }
         source?.route = route
         source?.boardTitle = title
     }
@@ -211,12 +222,15 @@ final class MusicPlayback {
     }
 
     func stop(itemID: UUID) {
+        if pendingStart?.itemID == itemID { cancelPendingStart() }
         guard currentItemID == itemID else { return }
         provider.stop()
         clearCurrent()
     }
 
     func stop(boardID: BoardID) {
+        if pendingStart?.boardID == boardID { cancelPendingStart() }
+        if offer?.boardID == boardID { offer = nil }
         guard currentBoardID == boardID else { return }
         provider.stop()
         clearCurrent()
@@ -224,6 +238,9 @@ final class MusicPlayback {
 
     /// Para quando o cartão atual deste mural não existe mais (apagado, ou junto com uma pasta).
     func stopIfMissing(in model: BoardModel, boardID: BoardID) {
+        if let pendingStart, pendingStart.boardID == boardID, model.item(id: pendingStart.ownerItemID) == nil {
+            cancelPendingStart()
+        }
         guard currentBoardID == boardID, let owner = source?.ownerItemID ?? currentItemID, model.item(id: owner) == nil
         else { return }
         provider.stop()
@@ -234,6 +251,7 @@ final class MusicPlayback {
         endConfirmation?.cancel()
         endConfirmation = nil
         source = nil
+        sourceAllowsPlayback = nil
     }
 
     /// A fila acabou ou o sistema parou o tocador. Durante uma carga o aviso é da música anterior.
@@ -272,18 +290,59 @@ final class MusicPlayback {
 
     private func start(
         _ itemID: UUID, startingAt trackID: String?, in model: BoardModel, boardID: BoardID,
-        route: BoardRoute?, boardTitle: String?, embedded: EmbeddedMusic? = nil
+        route: BoardRoute?, boardTitle: String?, embedded: EmbeddedMusic? = nil, isAllowed: @escaping @MainActor () -> Bool
     ) async {
+        guard isAllowed() else { return }
         guard let music = embedded?.music ?? model.item(id: itemID)?.music else { return }
+        if isLoading {
+            provider.stop()
+            clearCurrent()
+        }
+        cancelPendingStart()
+        let generation = loadGeneration
+        let task = Task {
+            defer {
+                if generation == loadGeneration {
+                    pendingStart = nil
+                    isLoading = false
+                }
+            }
+            await startPlayback(
+                music, itemID: itemID, trackID: trackID, in: model, boardID: boardID,
+                route: route, boardTitle: boardTitle, embedded: embedded, isAllowed: isAllowed)
+        }
+        pendingStart = (boardID, itemID, embedded?.ownerItemID ?? itemID, task)
+        await withTaskCancellationHandler {
+            await task.value
+        } onCancel: {
+            task.cancel()
+        }
+    }
+
+    private func cancelPendingStart() {
+        pendingStart?.task.cancel()
+        pendingStart = nil
+        isLoading = false
+        loadGeneration &+= 1
+    }
+
+    private func startPlayback(
+        _ music: MusicSnapshot, itemID: UUID, trackID: String?, in model: BoardModel, boardID: BoardID,
+        route: BoardRoute?, boardTitle: String?, embedded: EmbeddedMusic?, isAllowed: @escaping @MainActor () -> Bool
+    ) async {
+        guard !Task.isCancelled, isAllowed() else { return }
 
         var access = provider.access
         if access == .notDetermined { access = await provider.requestAccess() }
+        guard !Task.isCancelled, isAllowed() else { return }
         guard access == .granted else {
             model.lastError = access == .restricted ? Self.restrictedMessage : Self.accessOffMessage
             return
         }
 
-        switch await provider.eligibility() {
+        let eligibility = await provider.eligibility(isAllowed: isAllowed)
+        guard !Task.isCancelled, isAllowed(), model.item(id: embedded?.ownerItemID ?? itemID) != nil else { return }
+        switch eligibility {
         case .canPlay: break
         case .canSubscribe:
             offer = MusicOfferRequest(catalogID: music.catalogID, boardID: boardID)
@@ -296,9 +355,7 @@ final class MusicPlayback {
             return
         }
 
-        if let currentItemID, currentItemID != itemID { provider.stop() }
-        loadGeneration += 1
-        let generation = loadGeneration
+        if source != nil, currentItemID != itemID || currentBoardID != boardID { provider.stop() }
         endConfirmation?.cancel()
         endConfirmation = nil
         isLoading = true
@@ -307,21 +364,23 @@ final class MusicPlayback {
             itemID: itemID, boardID: boardID, route: route ?? .saved(boardID),
             boardTitle: boardTitle ?? String(localized: "Mural", comment: "Nome padrão do mural quando não há título disponível"),
             cardTitle: cardTitle.isEmpty ? music.title : cardTitle, music: music, ownerItemID: embedded?.ownerItemID)
-        defer { if generation == loadGeneration { isLoading = false } }
+        sourceAllowsPlayback = isAllowed
+        let generation = loadGeneration
         do {
-            let resolved = try await provider.play(music, startingAt: trackID)
-            // Parar (ou apagar o mural) durante o carregamento não pode deixar a música começar depois.
-            guard source?.itemID == itemID else {
-                if source == nil { provider.stop() }
-                return
-            }
+            let resolved = try await provider.play(music, startingAt: trackID, isAllowed: isAllowed)
+            guard generation == loadGeneration else { return }
+            guard !Task.isCancelled, isAllowed() else { throw CancellationError() }
             if resolved != music {
                 // A música embutida não é um cartão do mural: só o tocador guarda o estado resolvido.
                 if embedded == nil { model.updateMusic(itemID, with: resolved) }
                 source?.music = resolved
             }
+        } catch is CancellationError {
+            guard generation == loadGeneration else { return }
+            clearCurrent()
         } catch {
-            if source?.itemID == itemID { clearCurrent() }
+            guard generation == loadGeneration else { return }
+            clearCurrent()
             model.lastError = Self.message(for: error, music: music)
         }
     }

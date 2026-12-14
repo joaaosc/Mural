@@ -37,6 +37,7 @@ final class FakeMusic: MusicProviding {
     var skipError: MusicPlaybackError?
     /// Espera dentro de `play`, para simular o carregamento.
     var playDelay: Duration?
+    var duringPlay: (@MainActor () async -> Void)?
 
     /// A fila simulada: título, subtítulo e duração de cada entrada, e a posição atual.
     private var entries: [(id: String, title: String, subtitle: String?, duration: TimeInterval?)] = []
@@ -66,11 +67,15 @@ final class FakeMusic: MusicProviding {
         return access
     }
 
-    func eligibility() async -> MusicPlaybackEligibility { eligibilityResult }
+    func eligibility(isAllowed: @MainActor () -> Bool) async -> MusicPlaybackEligibility { eligibilityResult }
 
-    func play(_ snapshot: MusicSnapshot, startingAt trackID: String?) async throws -> MusicSnapshot {
+    func play(
+        _ snapshot: MusicSnapshot, startingAt trackID: String?, isAllowed: @MainActor () -> Bool
+    ) async throws -> MusicSnapshot {
         played.append((snapshot, trackID))
         if let playDelay { try await Task.sleep(for: playDelay) }
+        await duringPlay?()
+        guard !Task.isCancelled, isAllowed() else { throw CancellationError() }
         if let playError { throw playError }
         status = .playing
         buildEntries(for: snapshot, startingAt: trackID)
@@ -81,7 +86,8 @@ final class FakeMusic: MusicProviding {
         return result
     }
 
-    func resume() async throws {
+    func resume(isAllowed: @MainActor () -> Bool) async throws {
+        guard !Task.isCancelled, isAllowed() else { throw CancellationError() }
         resumeCount += 1
         status = .playing
     }

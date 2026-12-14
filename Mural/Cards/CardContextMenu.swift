@@ -151,6 +151,7 @@ struct CardContextMenu: View {
         if item.kind == .music {
             if offers.toggleMusic {
                 Button(musicPhase == .playing ? "Pausar" : "Tocar") { actions.toggleMusic?(item.id) }
+                    .disabled(!remoteContentAllowed && musicPhase != .playing)
             }
             Button("Abrir no Música") { if let music = item.music { MusicOpener.open(music) } }
         }
