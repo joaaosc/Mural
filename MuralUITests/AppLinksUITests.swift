@@ -343,6 +343,10 @@ final class AppLinksUITests: XCTestCase {
         XCTAssertEqual(
             XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: hasForecast, object: card)], timeout: 10), .completed,
             "a previsão falsa deveria chegar ao cartão: \(String(describing: card.value))")
+        let sources = app.descendants(matching: .any)["weather-data-sources"].firstMatch
+        XCTAssertTrue(sources.waitForExistence(timeout: 5), "as fontes da previsão devem ter um controle próprio")
+        XCTAssertTrue(sources.isHittable)
+        XCTAssertFalse(card.descendants(matching: .any)["weather-data-sources"].exists)
     }
 
     /// Apps… → Livros → buscar (a busca falsa devolve sempre os mesmos três livros) → escolher a linha → Adicionar: o cartão de

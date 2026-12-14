@@ -15,6 +15,7 @@ struct AppLinkDetailView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.systemProviders) private var providers
     @State private var mark: NSImage?
+    @State private var loadedMarkURL: URL?
 
     var body: some View {
         if let snapshot = item.appLink {
@@ -87,26 +88,24 @@ struct AppLinkDetailView: View {
     /// A atribuição exigida pela Apple: a marca Apple Weather (ou o nome em texto) e o link das fontes de dados.
     @ViewBuilder
     private var weatherAttribution: some View {
-        if let attribution = item.appLink?.place.flatMap({ center.cached(for: $0) })?.attribution {
+        if remoteContentAllowed, let place = item.appLink?.place, let attribution = center.cached(for: place)?.attribution {
             let url = colorScheme == .dark ? attribution.markDarkURL : attribution.markLightURL
             VStack(spacing: 4) {
-                if remoteContentAllowed, let mark {
+                if let mark, loadedMarkURL == url {
                     Image(nsImage: mark).resizable().scaledToFit().frame(height: 14).accessibilityLabel(attribution.serviceName)
                 } else {
                     Text(attribution.serviceName).font(.footnote.weight(.medium))
                 }
-                if attribution.legalURL.scheme?.lowercased() == "https" {
-                    Link("Fontes de dados", destination: attribution.legalURL).font(.footnote)
+                if let legal = attribution.httpsLegalURL {
+                    Link("Fontes de dados", destination: legal).font(.footnote)
                 }
             }
-            .task(id: remoteContentAllowed ? url : nil) {
-                guard remoteContentAllowed else {
-                    mark = nil
-                    return
-                }
+            .task(id: url) {
+                guard !Task.isCancelled, remoteContentAllowed else { return }
                 let image = await center.mark(at: url)
                 guard !Task.isCancelled else { return }
                 mark = image
+                loadedMarkURL = image == nil ? nil : url
             }
         }
     }

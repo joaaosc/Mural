@@ -72,7 +72,8 @@ struct CardButton: View {
     private var cardSurface: some View {
         let selected = isSelected
         let selectionActive = selection?.isActive == true
-        let detail = accessibilityDetail
+        let forecast = weatherForecast
+        let detail = accessibilityDetail(forecast: forecast)
         let _ = refreshMenuActions()
         let card = Button(action: activate) {
             ZStack(alignment: .bottomLeading) {
@@ -80,11 +81,13 @@ struct CardButton: View {
                     CardView(item: item, model: model)
                         .environment(\.hoverVideoPreviewEnabled, allowsHoverVideo)
                         .environment(\.cardIsHovered, isHovering)
+                        .environment(\.weatherSourcesInCardButton, true)
                     // A legenda e as etiquetas dividem o canto de baixo: as etiquetas ficam acima da legenda.
                     VStack(alignment: .leading, spacing: 0) {
                         CardTagsRow(tags: item.tags)
                         CardCaptionView(title: item.shownMediaTitle, caption: item.caption)
                     }
+                    .padding(.bottom, forecast == nil ? 0 : WeatherCard.attributionInset + WeatherCard.attributionHeight)
                 } else {
                     Color.clear
                 }
@@ -136,6 +139,11 @@ struct CardButton: View {
         .overlay(alignment: .topLeading) { musicToggle }
         .overlay(alignment: .trailing) { audioToggle }
         .overlay(alignment: .bottomTrailing) { shortcutRun }
+        .overlay(alignment: .bottomTrailing) {
+            if rendersContent, let legal = forecast?.attribution.httpsLegalURL {
+                WeatherCard.sourcesLink(to: legal)
+            }
+        }
         .overlay(alignment: .bottomLeading) { contactActions }
         .onHover { if item.kind == .music || item.isBookCard || isEnlarged { isHovering = $0 } }
         .contextMenu {
@@ -252,11 +260,11 @@ struct CardButton: View {
     }
 
     /// Legenda, detalhes do tipo (site, contagem, prazo, artista) e cor, separados por vírgula; vazio sem nenhum deles.
-    private var accessibilityDetail: String {
+    private func accessibilityDetail(forecast: WeatherCardData?) -> String {
         CardAccessibilityValue.text(
             for: item, childCount: item.kind == .folder ? model.children(of: item.id).count : 0, videoPreview: videoPreview,
             audioDuration: audioDuration, isTargetMissing: isMediaMissing,
-            weather: weatherForecast, weatherStatus: weatherStatus, accessNotice: systemAccessNotice)
+            weather: forecast, weatherStatus: weatherStatus, accessNotice: systemAccessNotice)
     }
 
     /// O aviso de sem acesso do tipo do cartão (lembrete ou evento), para o valor falado.
@@ -269,14 +277,15 @@ struct CardButton: View {
     }
 
     private var weatherForecast: WeatherCardData? {
-        item.appLink?.app == .weather ? item.appLink?.place.flatMap { WeatherCenter.shared.cached(for: $0) } : nil
+        guard remoteContentAllowed, let snapshot = item.appLink, snapshot.app == .weather, let place = snapshot.place else { return nil }
+        return WeatherCenter.shared.cached(for: place)
     }
 
     private var weatherStatus: WeatherStatus {
-        let place = item.appLink?.place
+        guard let snapshot = item.appLink, snapshot.app == .weather else { return .loading }
         return WeatherFormat.status(
-            place: place, subtitle: item.appLink?.subtitle, remoteAllowed: remoteContentAllowed,
-            failed: place.map { WeatherCenter.shared.failed(for: $0) } ?? false)
+            place: snapshot.place, subtitle: snapshot.subtitle, remoteAllowed: remoteContentAllowed,
+            failed: remoteContentAllowed && (snapshot.place.map { WeatherCenter.shared.failed(for: $0) } ?? false))
     }
 
     /// Com o seletor aberto (ou ⌘ segurado no clique), o clique marca o cartão em vez de abrir.

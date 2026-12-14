@@ -9,6 +9,9 @@ import SwiftUI
 /// A previsão não é gravada no mural: vem de `WeatherCenter`, que a guarda em memória até `expires`. Só pede a previsão quem está
 /// na tela (a vista do cartão só existe então) e com conteúdo remoto liberado.
 struct WeatherCard: View {
+    static let attributionInset: CGFloat = 10
+    static let attributionHeight: CGFloat = 20
+
     let snapshot: AppLinkSnapshot
     let title: String
     let itemID: UUID
@@ -17,13 +20,17 @@ struct WeatherCard: View {
     var center: WeatherCenter = .shared
 
     @Environment(\.remoteContentAllowed) private var remoteContentAllowed
+    @Environment(\.weatherSourcesInCardButton) private var weatherSourcesInCardButton
     @State private var mark: NSImage?
     @State private var loadedMarkURL: URL?
     /// A busca do lugar falhou de forma passageira (sem rede); "Atualizar" tenta de novo.
     @State private var gaveUp = false
 
     private var city: String { snapshot.place?.name ?? title }
-    private var forecast: WeatherCardData? { snapshot.place.flatMap { center.cached(for: $0) } }
+    private var forecast: WeatherCardData? {
+        guard remoteContentAllowed, let place = snapshot.place else { return nil }
+        return center.cached(for: place)
+    }
 
     private var needsResolution: Bool {
         MapLinkResolver.needsResolution(snapshot, remoteAllowed: remoteContentAllowed, isReadOnly: model?.isReadOnly ?? true)
@@ -47,19 +54,20 @@ struct WeatherCard: View {
                 }
             }
             .foregroundStyle(data == nil ? AnyShapeStyle(.primary) : AnyShapeStyle(.white))
-            .padding(10)
+            .padding(Self.attributionInset)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
         .clipShape(Theme.cardShape)
         .cardShadow()
         .task(id: ResolveKey(needed: needsResolution, retry: MapResolveRetry.shared.tick)) { await resolveIfNeeded() }
-        .task(id: PlaceKey(place: snapshot.place, allowed: remoteContentAllowed, refresh: center.refreshCount(for: snapshot.place))) {
+        .task(id: PlaceKey(place: snapshot.place, allowed: remoteContentAllowed, refresh: refreshCount)) {
             await keepForecastFresh()
         }
         // A marca segue a previsão do lugar e tenta de novo a cada previsão renovada enquanto a imagem faltar (o recuo de 60 s do
         // `WeatherCenter` evita insistência); enquanto isso o cartão mostra o nome do serviço em texto.
-        .task(id: MarkKey(url: forecast?.attribution.markDarkURL, expires: forecast?.expires, allowed: remoteContentAllowed)) {
-            guard remoteContentAllowed, let url = forecast?.attribution.markDarkURL else {
+        .task(id: MarkKey(url: data?.attribution.markDarkURL, expires: data?.expires)) {
+            guard !Task.isCancelled else { return }
+            guard remoteContentAllowed, let url = data?.attribution.markDarkURL else {
                 mark = nil
                 loadedMarkURL = nil
                 return
@@ -75,13 +83,21 @@ struct WeatherCard: View {
                 String(
                     localized: "\(WeatherFormat.spoken($0, city: city)), fonte: \($0.attribution.serviceName)",
                     comment: "Fala do cartão do tempo. Os valores são a previsão falada e o nome do serviço de dados.")
-            } ?? WeatherFormat.spoken(status, city: city))
+            } ?? WeatherFormat.spoken(status, city: city)
+        )
+        .overlay(alignment: .bottomTrailing) {
+            if !weatherSourcesInCardButton, let legal = data?.attribution.httpsLegalURL {
+                Self.sourcesLink(to: legal)
+            }
+        }
     }
+
+    private var refreshCount: Int { remoteContentAllowed ? center.refreshCount(for: snapshot.place) : 0 }
 
     private var status: WeatherStatus {
         WeatherFormat.status(
             place: snapshot.place, subtitle: snapshot.subtitle, remoteAllowed: remoteContentAllowed,
-            failed: snapshot.place.map { center.failed(for: $0) } ?? gaveUp)
+            failed: remoteContentAllowed && (snapshot.place.map { center.failed(for: $0) } ?? gaveUp))
     }
 
     @ViewBuilder
@@ -106,12 +122,32 @@ struct WeatherCard: View {
             Text(data.condition).font(CardType.caption).lineLimit(1)
             Text("Máx. \(WeatherFormat.degrees(data.high)) Mín. \(WeatherFormat.degrees(data.low))").font(CardType.caption).lineLimit(1)
             Spacer(minLength: 0)
-            attribution(data.attribution)
+            HStack(spacing: 8) {
+                attribution(data.attribution)
+                if data.attribution.httpsLegalURL != nil {
+                    // Reserva o espaço do link, que fica fora do botão do cartão.
+                    Self.sourcesLabel.hidden().accessibilityHidden(true).layoutPriority(1)
+                }
+            }
+            .frame(height: Self.attributionHeight)
         }
     }
 
-    /// A marca baixada pelo `WeatherCenter` para a URL desta previsão; sem ela, o nome do serviço em texto. O link das fontes está
-    /// na página e no menu do cartão.
+    private static var sourcesLabel: some View {
+        Text("Fontes de dados").font(CardType.caption).underline().lineLimit(1)
+    }
+
+    static func sourcesLink(to url: URL) -> some View {
+        Link(destination: url) {
+            sourcesLabel.frame(height: attributionHeight).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(.white)
+        .accessibilityIdentifier("weather-data-sources")
+        .padding([.bottom, .trailing], attributionInset)
+    }
+
+    /// A imagem desta previsão ou o nome do serviço enquanto o download não está disponível.
     @ViewBuilder
     private func attribution(_ data: WeatherAttributionData) -> some View {
         if let mark, loadedMarkURL == data.markDarkURL {
@@ -122,7 +158,7 @@ struct WeatherCard: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityLabel(data.serviceName)
         } else {
-            Text(data.serviceName).font(CardType.caption.weight(.medium)).frame(maxWidth: .infinity, alignment: .leading)
+            Text(data.serviceName).font(CardType.caption.weight(.medium)).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
@@ -138,7 +174,6 @@ struct WeatherCard: View {
     private struct MarkKey: Hashable {
         var url: URL?
         var expires: Date?
-        var allowed: Bool
     }
 
     private struct ResolveKey: Hashable {
@@ -149,10 +184,9 @@ struct WeatherCard: View {
     /// Pede a previsão e liga a renovação do lugar no `WeatherCenter` (uma por lugar, enquanto algum cartão dele estiver na tela).
     /// A tarefa fica viva até o cartão sair da tela ou a chave mudar, e então devolve o pedido.
     private func keepForecastFresh() async {
-        guard remoteContentAllowed, let place = snapshot.place, place.hasValidCoordinates else { return }
+        guard !Task.isCancelled, remoteContentAllowed, let place = snapshot.place, place.hasValidCoordinates else { return }
         center.watch(place)
         defer { center.unwatch(place) }
-        _ = await center.forecast(for: place)
         while !Task.isCancelled {
             do { try await Task.sleep(for: .seconds(86_400)) } catch { return }
         }
@@ -160,7 +194,7 @@ struct WeatherCard: View {
 
     private func resolveIfNeeded() async {
         gaveUp = false
-        guard needsResolution, let model else { return }
+        guard !Task.isCancelled, needsResolution, let model else { return }
         // Falha passageira não grava nada: uma nova aparição só tenta depois de `retryInterval`.
         guard MapLinkResolver.shouldAttempt(itemID: itemID) else {
             gaveUp = true
@@ -174,4 +208,8 @@ struct WeatherCard: View {
         case .unavailable: gaveUp = true
         }
     }
+}
+
+extension EnvironmentValues {
+    @Entry var weatherSourcesInCardButton = false
 }

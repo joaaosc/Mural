@@ -44,7 +44,7 @@ final class WeatherCenter {
 
     /// Quantas vezes a pessoa pediu "Atualizar" para este lugar (ou para todos); só os cartões do lugar a releem.
     func refreshCount(for place: PlaceInfo?) -> Int {
-        guard let place else { return 0 }
+        guard let place, place.hasValidCoordinates else { return 0 }
         return revision(for: Key(place)).refreshes
     }
     private nonisolated enum FetchOutcome: Sendable {
@@ -91,6 +91,7 @@ final class WeatherCenter {
 
     /// A previsão guardada e ainda válida, sem rede.
     func cached(for place: PlaceInfo) -> WeatherCardData? {
+        guard place.hasValidCoordinates else { return nil }
         let key = Key(place)
         _ = revision(for: key).value
         guard let data = entries[key], data.expires > now() else { return nil }
@@ -99,12 +100,12 @@ final class WeatherCenter {
 
     /// O link das fontes de dados da previsão DESTE lugar (a Apple exige a marca e o link junto da previsão), só https.
     func legalURL(for place: PlaceInfo?) -> URL? {
-        guard let place, let legal = cached(for: place)?.attribution.legalURL, legal.scheme?.lowercased() == "https" else { return nil }
-        return legal
+        place.flatMap { cached(for: $0)?.attribution.httpsLegalURL }
     }
 
     /// A última busca deste lugar falhou e ainda não houve sucesso depois.
     func failed(for place: PlaceInfo) -> Bool {
+        guard place.hasValidCoordinates else { return false }
         let key = Key(place)
         _ = revision(for: key).value
         return failures[key] != nil
@@ -115,6 +116,7 @@ final class WeatherCenter {
     func refresh(_ place: PlaceInfo?) {
         imageFailures.removeAll()
         if let place {
+            guard place.hasValidCoordinates else { return }
             let key = Key(place)
             generations[key, default: 0] += 1
             inFlight.removeValue(forKey: key)?.cancel()

@@ -13,6 +13,11 @@ struct WeatherAttributionData: Equatable, Sendable {
     var markDarkURL: URL
     var legalURL: URL
     var serviceName: String
+
+    var httpsLegalURL: URL? {
+        guard legalURL.scheme?.lowercased() == "https", let host = legalURL.host(), !host.isEmpty else { return nil }
+        return legalURL
+    }
 }
 
 /// A previsão de um lugar, no que o cartão mostra. Não é gravada no mural: a previsão é buscada ao vivo e guardada só em memória.

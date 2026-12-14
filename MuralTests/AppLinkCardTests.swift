@@ -10,11 +10,17 @@ import Testing
 @Suite("Cartão de app: rótulo e valor")
 @MainActor
 struct AppLinkCardTests {
-    @Test("A página do Tempo bloqueada só atribui a previsão existente e não baixa a marca", arguments: [false, true])
-    func blockedWeatherDetailDoesNotDownloadMark(cached: Bool) async throws {
+    @Test("Cartão e detalhe do Tempo bloqueados ignoram o cache e não baixam a marca", arguments: [false, true])
+    func blockedWeatherIgnoresCache(cached: Bool) async throws {
         let downloads = Mutex(0)
+        let cacheClockReads = Mutex(0)
+        let provider = FakeWeather()
         let center = WeatherCenter(
-            provider: FakeWeather(),
+            provider: provider,
+            now: {
+                cacheClockReads.withLock { $0 += 1 }
+                return .now
+            },
             loadImage: { _ in
                 downloads.withLock { $0 += 1 }
                 return nil
@@ -22,6 +28,7 @@ struct AppLinkCardTests {
         let place = PlaceInfo(latitude: -23.55, longitude: -46.63, name: "São Paulo")
         let data = cached ? await center.forecast(for: place) : nil
         if cached { _ = try #require(data) }
+        let clockReadsBeforeMount = cacheClockReads.withLock { $0 }
         let snapshot = AppLinkSnapshot(app: .weather, url: URL(string: "weather://")!, title: "São Paulo", place: place)
         let item = BoardItem(kind: .appLink, title: "São Paulo", appLink: snapshot)
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
@@ -48,12 +55,27 @@ struct AppLinkCardTests {
             _ = ToolbarMenuAccessibilityTests.actionNames(window: windowID, ids: [])
             return accessibilityTexts(in: host).contains("São Paulo")
         }
-        try await Task.sleep(for: .milliseconds(200))
-        #expect(downloads.withLock { $0 } == 0)
         let texts = accessibilityTexts(in: host)
         #expect(texts.contains("São Paulo"), "a página está montada antes de conferir a atribuição")
-        #expect(texts.contains("Apple Weather") == cached)
-        #expect(texts.contains("Fontes de dados") == cached)
+        #expect(!texts.contains("Apple Weather"))
+        #expect(!texts.contains("Fontes de dados"))
+
+        let card = NSHostingView(
+            rootView: WeatherCard(snapshot: snapshot, title: item.title, itemID: item.id, model: nil, center: center)
+                .environment(\.remoteContentAllowed, false)
+                .frame(width: 240, height: 160))
+        window.contentView = card
+        let blocked = WeatherFormat.spoken(.blocked, city: item.title)
+        await waitUntil("o cartão do Tempo anunciar a previsão bloqueada", timeout: .seconds(5)) {
+            card.layoutSubtreeIfNeeded()
+            _ = ToolbarMenuAccessibilityTests.actionNames(window: windowID, ids: [])
+            return accessibilityTexts(in: card).contains(blocked)
+        }
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(!accessibilityTexts(in: card).contains("Fontes de dados"))
+        #expect(cacheClockReads.withLock { $0 } == clockReadsBeforeMount)
+        #expect(await provider.calls == (cached ? 1 : 0))
+        #expect(downloads.withLock { $0 } == 0)
         if let data {
             _ = await center.mark(at: data.attribution.markLightURL)
             #expect(downloads.withLock { $0 } == 1, "o carregador injetado está ativo")

@@ -176,10 +176,6 @@ private struct PlaceSearchContent: View {
                         .environment(\.remoteContentAllowed, true)
                         .frame(width: 240, height: 160)
                         .clipShape(RoundedRectangle(cornerRadius: 14))
-                    // O link das fontes acompanha a marca do serviço onde quer que a previsão apareça (exigência da Apple).
-                    if let legal = WeatherCenter.shared.legalURL(for: place) {
-                        Link("Fontes de dados", destination: legal).font(.footnote)
-                    }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
