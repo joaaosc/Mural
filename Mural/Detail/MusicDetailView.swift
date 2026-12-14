@@ -9,6 +9,7 @@ struct MusicDetailView: View {
     @Environment(\.musicArtworkCoordinator) private var artwork
     @Environment(\.remoteContentAllowed) private var remoteContentAllowed
     @State private var trackList = MusicTrackList()
+    @State private var accessTask: Task<Void, Never>?
 
     private struct LoadKey: Equatable {
         let itemID: UUID
@@ -27,13 +28,17 @@ struct MusicDetailView: View {
             onPlayTrack: { id in Task { await session?.playMusic(item.id, startingAt: id) } },
             onAllowAccess: {
                 guard let session, let music = item.music, remoteContentAllowed else { return }
-                Task {
-                    await trackList.allowAccess(
-                        music, playback: session.musicPlayback, remoteContentAllowed: remoteContentAllowed)
+                accessTask?.cancel()
+                accessTask = Task {
+                    await trackList.allowAccess(music, playback: session.musicPlayback) {
+                        session.allowsRemoteMusicContent(artwork: artwork)
+                    }
                 }
             }
         )
+        .onDisappear { accessTask?.cancel() }
         .task(id: LoadKey(itemID: item.id, remoteContentAllowed: remoteContentAllowed)) {
+            accessTask?.cancel()
             guard let session, let music = item.music else { return }
             await trackList.load(music, playback: session.musicPlayback, remoteContentAllowed: remoteContentAllowed)
             guard !Task.isCancelled, remoteContentAllowed else { return }

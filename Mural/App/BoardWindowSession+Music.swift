@@ -72,7 +72,8 @@ extension BoardWindowSession {
         captureBoardIfNeeded()
     }
 
-    private func allowsRemoteMusicContent(artwork: MusicArtworkCoordinator?) -> Bool {
+    func allowsRemoteMusicContent(artwork: MusicArtworkCoordinator?) -> Bool {
+        guard !isClosed else { return false }
         if let artwork, !artwork.allowsRemoteContent { return false }
         if let exportConsent, exportConsent.isBlocked(boardID) { return false }
         return true

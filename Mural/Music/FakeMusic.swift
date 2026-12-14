@@ -9,6 +9,8 @@ import Observation
 final class FakeMusic: MusicProviding {
     var access: MusicAccess
     var eligibilityResult: MusicPlaybackEligibility
+    var duringAccessRequest: (@MainActor () async -> Void)?
+    private(set) var trackRequests = 0
     /// Valor que `access` assume depois de `requestAccess()` quando ainda não decidido.
     var accessAfterRequest: MusicAccess = .granted
     var playError: MusicPlaybackError?
@@ -59,6 +61,7 @@ final class FakeMusic: MusicProviding {
 
     func requestAccess() async -> MusicAccess {
         requestAccessCount += 1
+        await duringAccessRequest?()
         if access == .notDetermined { access = accessAfterRequest }
         return access
     }
@@ -180,6 +183,7 @@ final class FakeMusic: MusicProviding {
     }
 
     func tracks(for snapshot: MusicSnapshot) async throws -> [MusicTrackRow] {
+        trackRequests += 1
         if let delay = tracksDelay[snapshot.title] { try await Task.sleep(for: delay) }
         if let tracksError { throw tracksError }
         guard snapshot.kind == .album || snapshot.kind == .playlist else { return [] }

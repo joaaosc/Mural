@@ -69,16 +69,40 @@ struct MusicTrackListTests {
     func allowAccessLoads() async {
         let (fake, playback, list) = rig(access: .notDetermined)
         fake.accessAfterRequest = .granted
-        await list.allowAccess(album, playback: playback)
+        await list.allowAccess(album, playback: playback) { true }
         #expect(fake.requestAccessCount == 1)
         #expect(list.state == .loaded(fake.trackRows))
+    }
+
+    @Test("Revogar durante a autorização do sistema não dispara a consulta ao catálogo")
+    func blockedDuringAuthorization() async {
+        let (fake, playback, list) = rig(access: .notDetermined)
+        fake.duringAccessRequest = { [album] in
+            await list.load(album, playback: playback, remoteContentAllowed: false)
+        }
+        defer { fake.duringAccessRequest = nil }
+        await list.allowAccess(album, playback: playback) { true }
+        #expect(fake.access == .granted)
+        #expect(fake.trackRequests == 0)
+        #expect(list.state == .blocked)
+    }
+
+    @Test("A resposta do sistema relê o consentimento antes da próxima atualização da página")
+    func revokedBeforeViewUpdate() async {
+        let (fake, playback, list) = rig(access: .notDetermined)
+        var allowed = true
+        fake.duringAccessRequest = { allowed = false }
+        await list.allowAccess(album, playback: playback) { allowed }
+        #expect(fake.access == .granted)
+        #expect(fake.trackRequests == 0)
+        #expect(list.state == .blocked)
     }
 
     @Test("allowAccess recusado vira denied")
     func allowAccessDenied() async {
         let (fake, playback, list) = rig(access: .notDetermined)
         fake.accessAfterRequest = .denied
-        await list.allowAccess(album, playback: playback)
+        await list.allowAccess(album, playback: playback) { true }
         #expect(list.state == .denied)
     }
 
@@ -124,7 +148,7 @@ struct MusicTrackListTests {
         let (fake, playback, list) = rig(access: .notDetermined)
         await list.load(album, playback: playback, remoteContentAllowed: false)
         #expect(list.state == .blocked)
-        await list.allowAccess(album, playback: playback, remoteContentAllowed: false)
+        await list.allowAccess(album, playback: playback) { false }
         #expect(list.state == .blocked)
         #expect(fake.requestAccessCount == 0)
 

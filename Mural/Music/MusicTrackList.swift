@@ -54,17 +54,21 @@ final class MusicTrackList {
             } catch {
                 result = .unavailable
             }
-            if mine == generation { state = result }
+            if mine == generation, !Task.isCancelled { state = result }
         }
     }
 
     /// Pede a permissão (a pedido do botão) e carrega a lista.
-    func allowAccess(_ music: MusicSnapshot, playback: MusicPlayback, remoteContentAllowed: Bool = true) async {
-        guard remoteContentAllowed else {
+    func allowAccess(_ music: MusicSnapshot, playback: MusicPlayback, remoteContentAllowed: () -> Bool) async {
+        guard remoteContentAllowed() else {
             await load(music, playback: playback, remoteContentAllowed: false)
             return
         }
+        generation += 1
+        let mine = generation
         _ = await playback.requestAccess()
-        await load(music, playback: playback, remoteContentAllowed: true)
+        // A autorização do sistema não substitui o consentimento do mural.
+        guard !Task.isCancelled, mine == generation else { return }
+        await load(music, playback: playback, remoteContentAllowed: remoteContentAllowed())
     }
 }
