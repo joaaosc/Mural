@@ -38,6 +38,7 @@ final class LibraryOrganizationModel {
 
     @ObservationIgnored private let store: LibraryOrganizationStore
     @ObservationIgnored private var loadTask: Task<Void, Never>?
+    @ObservationIgnored private var saveTask: Task<Void, Never>?
     @ObservationIgnored private var activationObserver: Task<Void, Never>?
     @ObservationIgnored private var isReloading = false
 
@@ -195,18 +196,26 @@ final class LibraryOrganizationModel {
         revision &+= 1
         // O arquivo pode já ter voltado a abrir numa releitura em curso: só ela libera a gravação, junto com a troca da memória.
         guard !isReadOnly else { return }
-        // Cada gravação leva a lista inteira: só a resposta da última mudança decide o aviso, uma mais velha chegando depois não o apaga nem o acende.
+        // Fila estrita de gravação: mudanças concorrentes nunca sobrescrevem o disco fora de ordem, e gravações intermediárias
+        // já superadas por uma revisão mais nova são puladas.
         let mine = revision
-        do {
-            try await store.save(updated)
-            guard revision == mine else { return }
-            saveFailed = false
-        } catch {
-            guard revision == mine else { return }
-            // Só na passagem para "falhou": a lista reconstrói o aviso ao rolar, buscar ou mudar de janela, e cada gravação
-            // seguinte que falha repetiria a fala sem a pessoa ter feito nada novo.
-            if !saveFailed { announce(Self.saveFailedMessage) }
-            saveFailed = true
+        let previous = saveTask
+        let current = Task { @MainActor [weak self] in
+            await previous?.value
+            guard let self, self.revision == mine, !self.isReadOnly else { return }
+            do {
+                try await self.store.save(updated)
+                guard self.revision == mine else { return }
+                self.saveFailed = false
+            } catch {
+                guard self.revision == mine else { return }
+                // Só na passagem para "falhou": a lista reconstrói o aviso ao rolar, buscar ou mudar de janela, e cada gravação
+                // seguinte que falha repetiria a fala sem a pessoa ter feito nada novo.
+                if !self.saveFailed { self.announce(Self.saveFailedMessage) }
+                self.saveFailed = true
+            }
         }
+        saveTask = current
+        await current.value
     }
 }
