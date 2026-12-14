@@ -1,3 +1,4 @@
+#if DEBUG || MURAL_TEST_SUPPORT
 import CoreLocation
 import Foundation
 
@@ -34,3 +35,4 @@ actor FakeWeather: WeatherProviding {
             expires: Date.now.addingTimeInterval(validFor))
     }
 }
+#endif

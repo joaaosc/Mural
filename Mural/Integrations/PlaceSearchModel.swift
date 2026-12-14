@@ -177,7 +177,11 @@ final class PlaceSearchModel {
     isolated deinit { resolveTask?.cancel() }
 
     private static func makeProvider(mode: Mode) -> any PlaceSearchProviding {
+        #if DEBUG
         LaunchConfiguration.isUITesting ? FakePlaceSearch(mode: mode) : MapKitPlaceSearch(mode: mode)
+        #else
+        MapKitPlaceSearch(mode: mode)
+        #endif
     }
 
     var statusMessage: String? {
@@ -195,6 +199,7 @@ final class PlaceSearchModel {
     }
 }
 
+#if DEBUG || MURAL_TEST_SUPPORT
 /// Sugestões fixas de São Paulo e do Rio para os testes de interface.
 @MainActor
 final class FakePlaceSearch: PlaceSearchProviding {
@@ -236,6 +241,7 @@ final class FakePlaceSearch: PlaceSearchProviding {
         return .success(entries[index].place)
     }
 }
+#endif
 
 /// O MapKit de verdade: `MKLocalSearchCompleter` para as sugestões e `MKLocalSearch` para o lugar escolhido. As
 /// `MKLocalSearchCompletion` (não `Sendable`) nunca saem do ator principal.

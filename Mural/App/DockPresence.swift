@@ -15,7 +15,7 @@ enum DockPresence {
     /// Falso nos testes (de interface ou do app): trocar a política de ativação do processo de teste o tiraria do Dock e da
     /// frente de quem roda os testes.
     static var isEnabled: Bool {
-        !LaunchConfiguration.isUITesting && ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil
+        !LaunchConfiguration.isUITesting && !LaunchConfiguration.isTestHost
     }
 
     /// A política de ativação certa para o momento.

@@ -73,7 +73,7 @@ final class PanelHotKeyCenter {
 
     /// Fora dos testes do app e dos de interface.
     static var isAllowedByEnvironment: Bool {
-        !LaunchConfiguration.isUITesting && ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil
+        !LaunchConfiguration.isUITesting && !LaunchConfiguration.isTestHost
     }
 
     /// Diz o que o atalho faz e cria o registro de verdade, se nenhum foi dado. Uma cópia que já é a dona do ícone

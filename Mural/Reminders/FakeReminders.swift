@@ -1,3 +1,4 @@
+#if DEBUG || MURAL_TEST_SUPPORT
 import Foundation
 import MuralKit
 import Observation
@@ -135,3 +136,4 @@ final class FakeReminders: RemindersProviding {
 
     func openNativeApp() { openNativeAppCalls += 1 }
 }
+#endif

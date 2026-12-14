@@ -1,3 +1,4 @@
+#if DEBUG || MURAL_TEST_SUPPORT
 import Foundation
 import MuralKit
 import Observation
@@ -107,3 +108,4 @@ final class FakeCalendar: CalendarProviding {
 
     func openNativeApp() { openNativeAppCalls += 1 }
 }
+#endif

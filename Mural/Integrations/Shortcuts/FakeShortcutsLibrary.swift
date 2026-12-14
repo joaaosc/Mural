@@ -1,3 +1,4 @@
+#if DEBUG || MURAL_TEST_SUPPORT
 /// Atalhos fixos para os testes: cinco atalhos em duas pastas, com a permissão escolhida no começo.
 @MainActor
 final class FakeShortcutsLibrary: ShortcutsProviding {
@@ -27,3 +28,4 @@ final class FakeShortcutsLibrary: ShortcutsProviding {
         return Self.entries
     }
 }
+#endif

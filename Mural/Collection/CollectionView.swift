@@ -111,7 +111,7 @@ struct CollectionView: View {
 
     /// Os testes (de interface e manuais) leem quantos cartões completos a página montou; fora deles o elemento nem existe.
     private static let exposesDiagnostics =
-        LaunchConfiguration.isUITesting || ProcessInfo.processInfo.arguments.contains("-manualTesting")
+        LaunchConfiguration.isUITesting || LaunchConfiguration.isManualTesting
 
     /// Elemento de 1 pt, sem clique, só para os testes: `mounted` são os cartões completos na árvore, `total` os da pasta, `last`
     /// o título do último cartão das colunas (`lastMounted`: se ele está montado), `mid` o do cartão no meio da faixa montada e `half` o

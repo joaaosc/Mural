@@ -28,8 +28,6 @@ enum WelcomePolicy {
 
     /// Testes de interface, perfis manuais e testes de unidade (o app hospeda o alvo `MuralTests`).
     static var isRunningTests: Bool {
-        let arguments = ProcessInfo.processInfo.arguments
-        return LaunchConfiguration.isUITesting || arguments.contains("-manualTesting")
-            || ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+        LaunchConfiguration.isUITesting || LaunchConfiguration.isManualTesting || LaunchConfiguration.isTestHost
     }
 }

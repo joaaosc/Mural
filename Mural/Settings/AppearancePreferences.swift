@@ -7,14 +7,16 @@ import SwiftUI
 enum AppearancePreferences {
     static let store: UserDefaults = {
         let isTesting =
-            LaunchConfiguration.usesIsolatedPreferences() || ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+            LaunchConfiguration.usesIsolatedPreferences() || LaunchConfiguration.isTestHost
         guard !isTesting else { return UserDefaults(suiteName: "com.joaocosta.Mural.uitests") ?? .standard }
         return AppAppearance.sharedPreferences()
     }()
 
     /// As preferências comuns do app (aba dos Ajustes, boas-vindas): as de teste só nos modos de teste do app, as reais nos demais.
     /// Um lugar só para os testes de interface nunca gravarem nas preferências da pessoa.
-    static var appDefaults: UserDefaults { defaults(arguments: ProcessInfo.processInfo.arguments) }
+    static var appDefaults: UserDefaults {
+        LaunchConfiguration.isTestHost ? store : defaults(arguments: ProcessInfo.processInfo.arguments)
+    }
 
     /// A escolha de `appDefaults` para uns argumentos dados (separada para o teste provar os dois caminhos).
     static func defaults(arguments: [String]) -> UserDefaults {

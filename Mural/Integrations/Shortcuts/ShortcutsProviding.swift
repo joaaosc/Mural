@@ -38,9 +38,13 @@ protocol ShortcutsProviding: AnyObject, Sendable {
 /// Escolhe a ponte: a falsa nos testes de interface, a de Apple Events no uso normal.
 @MainActor
 enum ShortcutsCenter {
+    #if DEBUG
     static let shared: any ShortcutsProviding =
         LaunchConfiguration.isUITesting
         ? FakeShortcutsLibrary(access: LaunchConfiguration.deniesShortcuts ? .denied : .granted) : ScriptingShortcutsLibrary()
+    #else
+    static let shared: any ShortcutsProviding = ScriptingShortcutsLibrary()
+    #endif
 }
 
 /// Agrupa e filtra os atalhos da folha. Pura, para testar.

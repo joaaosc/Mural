@@ -38,12 +38,18 @@ struct MapLinkResolver: Sendable {
     var lookup: @Sendable (String) async -> MapResolveResult = { await MapKitLookup.item(identifier: $0) }
     /// Endereço escrito → lugar (`MKGeocodingRequest`).
     var geocode: @Sendable (String) async -> MapResolveResult = {
+        #if DEBUG
         await LaunchConfiguration.isUITesting ? MapLinkResolver.uiTestingGeocode($0) : MapKitLookup.geocode($0)
+        #else
+        await MapKitLookup.geocode($0)
+        #endif
     }
+    #if DEBUG
     /// Nos testes de interface não há rede: o geocódigo devolve sempre o mesmo lugar (centro de São Paulo).
     static let uiTestingGeocode: @Sendable (String) async -> MapResolveResult = { _ in
         .found(MapResolution(place: PlaceInfo(latitude: -23.5505, longitude: -46.6333, address: "São Paulo, SP")))
     }
+    #endif
 
     /// Teto de redirecionamentos seguidos do link curto.
     static let maximumRedirects = 3

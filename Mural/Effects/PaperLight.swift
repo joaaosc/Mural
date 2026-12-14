@@ -32,10 +32,12 @@ nonisolated enum PaperLight {
     static let fadeInDuration = 1.6
     static let fadeOutDuration = 0.3
 
+    #if DEBUG
     /// `-uiTestingAmbientEffects` (junto de `-uiTesting`): liga a luz de fundo nos testes de interface e nas capturas, onde ela
     /// fica desligada. Uma animação que nunca para impede o XCTest de achar o app ocioso, e a janela de uma captura em segundo
     /// plano nunca é a ativa.
     static let testingFlag = "-uiTestingAmbientEffects"
+    #endif
 
     /// O que decide se a luz anda agora. Tudo o que não for "sim" para andar a pausa.
     struct Conditions: Equatable {
@@ -96,13 +98,21 @@ nonisolated enum PaperLight {
 
     /// Se o app foi aberto para teste de interface sem ligar a luz de fundo.
     @MainActor static var isSuppressedByTesting: Bool {
+        #if DEBUG
         let arguments = ProcessInfo.processInfo.arguments
         return LaunchConfiguration.isUITesting && !arguments.contains(testingFlag)
+        #else
+        false
+        #endif
     }
 
     /// Se a janela conta como ativa: a de teclado, ou qualquer uma quando a captura liga a luz pelo argumento.
     @MainActor static func isWindowActive(_ state: ControlActiveState) -> Bool {
+        #if DEBUG
         state == .key || ProcessInfo.processInfo.arguments.contains(testingFlag)
+        #else
+        state == .key
+        #endif
     }
 
     /// A cor da luz, uma cor opaca que o alfa do shader dilui: no claro uma sombra do próprio mural (um tom mais escuro do mesmo

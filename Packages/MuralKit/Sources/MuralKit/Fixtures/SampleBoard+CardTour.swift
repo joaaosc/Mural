@@ -1,3 +1,4 @@
+#if DEBUG
 import Foundation
 
 extension SampleBoard {
@@ -45,3 +46,4 @@ extension SampleBoard {
         return board
     }
 }
+#endif

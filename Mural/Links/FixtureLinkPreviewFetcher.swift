@@ -1,3 +1,4 @@
+#if DEBUG || MURAL_TEST_SUPPORT
 import CoreGraphics
 import Foundation
 import ImageIO
@@ -35,3 +36,4 @@ nonisolated struct FixtureLinkPreviewFetcher: LinkPreviewFetching {
         return CGImageDestinationFinalize(destination) ? output as Data : nil
     }
 }
+#endif

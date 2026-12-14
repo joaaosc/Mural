@@ -12,7 +12,11 @@ struct LinkDetailView: View {
     let item: BoardItem
     let model: BoardModel
     /// De onde vem a página. Nos testes de interface é um HTML local de exemplo, sem rede.
+    #if DEBUG
     var source: LinkPageController.Source = LaunchConfiguration.loadsLivePages() ? .web : .html(FixtureLinkPage.html)
+    #else
+    var source: LinkPageController.Source = .web
+    #endif
     /// Pede a confirmação de apagar, a mesma das outras telas de detalhe.
     var onRequestDelete: () -> Void
 

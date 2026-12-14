@@ -49,6 +49,7 @@ nonisolated struct SystemMusicArtworkFetcher: MusicArtworkFetching {
     }
 }
 
+#if DEBUG || MURAL_TEST_SUPPORT
 /// Buscador dos testes de interface: sem rede, devolve um PNG 64×64 de uma cor que depende do endereço.
 nonisolated struct FixtureMusicArtworkFetcher: MusicArtworkFetching {
     func fetchArtwork(at url: URL) async throws -> Data {
@@ -72,3 +73,4 @@ nonisolated struct FixtureMusicArtworkFetcher: MusicArtworkFetching {
         return output as Data
     }
 }
+#endif

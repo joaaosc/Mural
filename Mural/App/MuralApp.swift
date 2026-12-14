@@ -32,14 +32,20 @@ struct MuralApp: App {
         if LaunchConfiguration.shouldCheckPurchaseAtLaunch {
             Task { await AppPurchaseVerification.shared.check() }
         }
+        #if DEBUG || MURAL_PROFILING
         LaunchConfiguration.preparePerformanceFixtureIfRequested()
+        #endif
         // Nos testes de interface, o mural excluído é apagado em vez de ir para o Lixo de quem roda os testes.
         let discard: @Sendable (URL) throws -> Void
-        if LaunchConfiguration.isUITesting {
+        #if DEBUG
+        if !LaunchConfiguration.usesTrashOnDelete() {
             discard = { url in try FileManager.default.removeItem(at: url) }
         } else {
             discard = { url in try BoardLibrary.moveToTrash(url) }
         }
+        #else
+        discard = { url in try BoardLibrary.moveToTrash(url) }
+        #endif
         let library = BoardLibrary(
             rootDirectory: LaunchConfiguration.store().directory,
             initialBoard: LaunchConfiguration.welcomeSample(),

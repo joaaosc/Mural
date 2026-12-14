@@ -3,28 +3,72 @@ import MuralKit
 
 /// Onde o mural é gravado. Os testes e os perfis manuais usam pastas próprias.
 enum LaunchConfiguration {
+    #if DEBUG || MURAL_PROFILING
+    private static let hostedLibrary = FileManager.default.temporaryDirectory.appending(
+        path: "Hosted-\(UUID().uuidString)", directoryHint: .isDirectory)
+    #endif
+
+    static var isTestHost: Bool {
+        #if DEBUG || MURAL_PROFILING
+        ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+        #else
+        false
+        #endif
+    }
+
+    static var isManualTesting: Bool {
+        #if DEBUG
+        ProcessInfo.processInfo.arguments.contains("-manualTesting")
+        #else
+        usesPerformanceFixture()
+        #endif
+    }
+
     static var isUITesting: Bool {
+        #if DEBUG
         let arguments = ProcessInfo.processInfo.arguments
         return arguments.contains("-uiTesting") || arguments.contains("-uiTestingKeep")
+        #else
+        false
+        #endif
+    }
+
+    /// No uso normal (e sempre em Release), excluir um mural o envia à Lixeira do macOS; só nos testes de interface remove direto.
+    static func usesTrashOnDelete(arguments: [String] = ProcessInfo.processInfo.arguments) -> Bool {
+        #if DEBUG
+        !(arguments.contains("-uiTesting") || arguments.contains("-uiTestingKeep"))
+        #else
+        true
+        #endif
     }
 
     /// Preferências de teste: os testes de interface e a fixture de desempenho leem e gravam a suíte dos testes, nunca as
     /// preferências reais da pessoa (o teste do tema grava a receita de cor).
     static func usesIsolatedPreferences(arguments: [String] = ProcessInfo.processInfo.arguments) -> Bool {
+        #if DEBUG
         arguments.contains("-uiTesting") || arguments.contains("-uiTestingKeep") || usesPerformanceFixture(arguments: arguments)
+        #else
+        usesPerformanceFixture(arguments: arguments)
+        #endif
     }
 
     /// `-uiTestingImportedBoard` (junto de `-uiTesting`): todo mural da janela vale como importado de arquivo, para conferir o que
     /// um mural que não é "próprio" não faz (rodar atalho).
     static var treatsBoardsAsImported: Bool {
+        #if DEBUG
         isUITesting && ProcessInfo.processInfo.arguments.contains("-uiTestingImportedBoard")
+        #else
+        false
+        #endif
     }
 
+    #if DEBUG
     /// `-uiTestingShortcutsDenied` (junto de `-uiTesting`): o Atalhos falso nega a permissão de Automação, para conferir a folha
     /// sem acesso.
     static var deniesShortcuts: Bool {
         isUITesting && ProcessInfo.processInfo.arguments.contains("-uiTestingShortcutsDenied")
     }
+    #endif
 
     static var shouldCheckPurchaseAtLaunch: Bool {
         #if DEBUG
@@ -48,22 +92,39 @@ enum LaunchConfiguration {
     /// guardado por capturas ou conferências manuais faria cada rodada começar com um quadro diferente. O teste das abas
     /// reabertas (`-uiTestingRestoresWindows`) liga a restauração só para ele: é ela que traz as abas de volta.
     static func restoresWindows(arguments: [String] = ProcessInfo.processInfo.arguments) -> Bool {
+        #if DEBUG
         guard !arguments.contains("-manualTesting") else { return false }
         let isUITesting = arguments.contains("-uiTesting") || arguments.contains("-uiTestingKeep")
         return !isUITesting || arguments.contains("-uiTestingRestoresWindows")
+        #else
+        !usesPerformanceFixture(arguments: arguments)
+        #endif
     }
 
     /// Perfil manual determinístico do canvas; só vale junto de `-manualTesting`.
     static func usesPerformanceFixture(arguments: [String] = ProcessInfo.processInfo.arguments) -> Bool {
-        arguments.contains("-manualTesting") && arguments.contains("-performanceFixture")
+        #if DEBUG || MURAL_PROFILING
+        #if DEBUG
+        if arguments.contains("-uiTesting") || arguments.contains("-uiTestingKeep") { return false }
+        #endif
+        return arguments.contains("-manualTesting") && arguments.contains("-performanceFixture")
+        #else
+        false
+        #endif
     }
 
     /// `-uiTesting`: começa do mural de exemplo, apagando a pasta dos testes de interface (só ela).
     /// `-uiTestingKeep`: reabre a pasta de testes sem apagar (teste de persistência).
-    static func store(arguments: [String] = ProcessInfo.processInfo.arguments) -> BoardStore {
-        let root = libraryRoot(arguments: arguments)
+    static func store(arguments explicitArguments: [String]? = nil) -> BoardStore {
+        let root = libraryRoot(arguments: explicitArguments)
+        #if DEBUG
+        let arguments = explicitArguments ?? ProcessInfo.processInfo.arguments
         if arguments.contains("-uiTesting") {
-            try? FileManager.default.removeItem(at: root)
+            do {
+                try resetTestLibrary(root, expectedName: "MuralUITests")
+            } catch {
+                preconditionFailure("Não foi possível preparar a biblioteca de testes.")
+            }
             seedBoards(count: seededBoardCount(arguments: arguments), in: root, arguments: arguments)
             seedUnreadableOrganization(in: root, arguments: arguments)
             seedUnreadableBoard(in: root, arguments: arguments)
@@ -72,9 +133,11 @@ enum LaunchConfiguration {
                 try? BoardStore(directory: root).save(SampleBoard.cardTour())
             }
         }
+        #endif
         return BoardStore(directory: root)
     }
 
+    #if DEBUG
     /// `-uiTestingUnreadableOrganization` (junto de `-uiTesting`): deixa na biblioteca dos testes de interface um
     /// `Organization.json` de uma versão futura, para o app abrir com favoritos e pastas em somente leitura e o teste conferir o
     /// aviso e o "Recomeçar…". Só mexe na pasta dos testes (`root` já é a dela quando o `-uiTesting` está na linha).
@@ -101,10 +164,12 @@ enum LaunchConfiguration {
         else { return 0 }
         return min(count, 200)
     }
+    #endif
 
     /// `-uiTestingWindowWidth N` (junto de `-uiTesting`): abre a janela com N pt de largura, para conferir a barra em
     /// janelas estreitas sem arrastar a borda (o arrasto no XCUITest é instável). Fora dos testes não vale.
     static func testWindowWidth(arguments: [String] = ProcessInfo.processInfo.arguments) -> CGFloat? {
+        #if DEBUG
         guard ["-uiTesting", "-uiTestingKeep", "-manualTesting"].contains(where: arguments.contains) else { return nil }
         guard let index = arguments.firstIndex(of: "-uiTestingWindowWidth"), index + 1 < arguments.count,
             let width = Double(arguments[index + 1]), width >= 600
@@ -113,6 +178,9 @@ enum LaunchConfiguration {
             return arguments.contains("-manualTesting") ? nil : 1_240
         }
         return min(width, 4_000)
+        #else
+        nil
+        #endif
     }
 
     /// O conteúdo do rascunho da primeira abertura: o exemplo localizado para quem usa o app (e para o roteiro localizado quando
@@ -121,10 +189,13 @@ enum LaunchConfiguration {
         uiTesting: Bool = isUITesting,
         arguments: [String] = ProcessInfo.processInfo.arguments
     ) -> @Sendable () -> Board {
+        #if DEBUG
         if uiTesting, !arguments.contains("-uiTestingLocalizedSample") { return { SampleBoard.make() } }
+        #endif
         return { SampleBoard.makeLocalized() }
     }
 
+    #if DEBUG
     /// Cria os murais de teste antes de a janela abrir. Bloqueia a partida por um instante (são pacotes vazios), só nos testes.
     private static func seedBoards(count: Int, in root: URL, arguments: [String]) {
         guard count > 0 else { return }
@@ -147,6 +218,7 @@ enum LaunchConfiguration {
         }
         finished.wait()
     }
+    #endif
 
     /// Raiz da biblioteca: a pasta padrão do app, a pasta dos testes de interface, a da conferência
     /// manual (`-manualTesting`) ou a pasta dedicada do perfil estrutural. Só calcula o endereço,
@@ -154,19 +226,43 @@ enum LaunchConfiguration {
     ///
     /// A conferência manual tem pasta própria porque cada teste de interface apaga a sua ao abrir o app,
     /// mesmo com outra cópia do Buvard aberta nela: as imagens dos murais dessa cópia sumiriam do disco.
-    static func libraryRoot(arguments: [String] = ProcessInfo.processInfo.arguments) -> URL {
+    static func libraryRoot(arguments explicitArguments: [String]? = nil) -> URL {
         let base = BoardStore.defaultDirectory()
-        let folder: String
-        if usesPerformanceFixture(arguments: arguments) {
-            folder = "MuralPerformanceTests"
-        } else if ["-uiTesting", "-uiTestingKeep"].contains(where: arguments.contains) {
-            folder = "MuralUITests"
-        } else if arguments.contains("-manualTesting") {
-            folder = "MuralManualTests"
-        } else {
-            return base
+        #if DEBUG || MURAL_PROFILING
+        if explicitArguments == nil, isTestHost { return hostedLibrary }
+        let arguments = explicitArguments ?? ProcessInfo.processInfo.arguments
+        let parent = base.deletingLastPathComponent()
+        #if DEBUG
+        if arguments.contains("-uiTesting") || arguments.contains("-uiTestingKeep") {
+            return parent.appendingPathComponent("MuralUITests", isDirectory: true)
         }
-        return base.deletingLastPathComponent().appendingPathComponent(folder, isDirectory: true)
+        #endif
+        if usesPerformanceFixture(arguments: arguments) {
+            return parent.appendingPathComponent("MuralPerformanceTests", isDirectory: true)
+        }
+        #if DEBUG
+        if arguments.contains("-manualTesting") {
+            return parent.appendingPathComponent("MuralManualTests", isDirectory: true)
+        }
+        #endif
+        #endif
+        return base
+    }
+
+    #if DEBUG || MURAL_PROFILING
+    // Uma seleção de raiz incorreta nunca pode transformar a limpeza em exclusão da biblioteca real.
+    static func resetTestLibrary(_ root: URL, expectedName: String, base: URL = BoardStore.defaultDirectory()) throws {
+        let expected = base.deletingLastPathComponent().appendingPathComponent(expectedName, isDirectory: true)
+        guard ["MuralUITests", "MuralPerformanceTests"].contains(expectedName),
+            root.standardizedFileURL == expected.standardizedFileURL,
+            root.resolvingSymlinksInPath() != base.resolvingSymlinksInPath()
+        else { throw CocoaError(.fileWriteNoPermission) }
+        if FileManager.default.fileExists(atPath: root.path) {
+            guard try root.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink != true else {
+                throw CocoaError(.fileWriteNoPermission)
+            }
+            try FileManager.default.removeItem(at: root)
+        }
     }
 
     /// Recria somente a pasta dedicada do perfil, sem tocar na biblioteca real ou na pasta dos testes de UI.
@@ -177,12 +273,14 @@ enum LaunchConfiguration {
         guard usesPerformanceFixture(arguments: arguments) else { return }
         let root = libraryRoot(arguments: arguments)
         do {
-            if FileManager.default.fileExists(atPath: root.path) {
-                try FileManager.default.removeItem(at: root)
-            }
-            try BoardStore(directory: root).save(
-                PerformanceBoardFixture.make(
-                    size: .items2000, mediaDensity: .percent50, strokes: performanceStrokes(arguments: arguments)))
+            try resetTestLibrary(root, expectedName: "MuralPerformanceTests")
+            let board = PerformanceBoardFixture.make(
+                size: .items2000, mediaDensity: .percent50, strokes: performanceStrokes(arguments: arguments))
+            try BoardStore(directory: root).save(board)
+            #if MURAL_PROFILING
+            let receipt = "MuralPerformanceTests pid=\(ProcessInfo.processInfo.processIdentifier) items=\(board.items.count)\n"
+            FileHandle.standardOutput.write(Data(receipt.utf8))
+            #endif
         } catch {
             preconditionFailure("Não foi possível preparar a fixture de performance: \(error)")
         }
@@ -196,17 +294,18 @@ enum LaunchConfiguration {
         else { return 0 }
         return min(max(count, 0), Board.maximumInkStrokes)
     }
+    #endif
 
     /// Pasta das imagens e dos ícones de prévia dos links de um mural: `<raiz>/LinkPreviews/<uuid do mural>`.
     static func linkPreviewsDirectory(
-        for boardID: BoardID, arguments: [String] = ProcessInfo.processInfo.arguments
+        for boardID: BoardID, arguments: [String]? = nil
     ) -> URL {
         linkPreviewsDirectoryProvider(arguments: arguments)(boardID)
     }
 
     /// O mesmo endereço como função que não depende do ator principal, para a biblioteca chamar de onde roda (a raiz é fixada agora).
     static func linkPreviewsDirectoryProvider(
-        arguments: [String] = ProcessInfo.processInfo.arguments
+        arguments: [String]? = nil
     ) -> @Sendable (BoardID) -> URL {
         let root = libraryRoot(arguments: arguments).appendingPathComponent("LinkPreviews", isDirectory: true)
         return { root.appendingPathComponent($0.rawValue.uuidString, isDirectory: true) }
@@ -214,19 +313,25 @@ enum LaunchConfiguration {
 
     /// Quem busca as prévias dos links: nos testes de interface, um buscador falso, sem rede; no resto, o de verdade.
     static func linkPreviewFetcher(arguments: [String] = ProcessInfo.processInfo.arguments) -> any LinkPreviewFetching {
+        #if DEBUG
         if arguments.contains("-uiTesting") || arguments.contains("-uiTestingKeep") { return FixtureLinkPreviewFetcher() }
+        #endif
         return SystemLinkPreviewFetcher()
     }
 
     /// Quem baixa as capas de música: nos testes de interface, um buscador falso, sem rede; no resto, o de verdade.
     static func musicArtworkFetcher(arguments: [String] = ProcessInfo.processInfo.arguments) -> any MusicArtworkFetching {
+        #if DEBUG
         if arguments.contains("-uiTesting") || arguments.contains("-uiTestingKeep") { return FixtureMusicArtworkFetcher() }
+        #endif
         return SystemMusicArtworkFetcher()
     }
 
     /// Quem busca livros na loja: nos testes de interface, a busca falsa, sem rede; no resto, a da loja do Livros.
     static func bookSearch(arguments: [String] = ProcessInfo.processInfo.arguments) -> any BookSearchProviding {
+        #if DEBUG
         if arguments.contains("-uiTesting") || arguments.contains("-uiTestingKeep") { return FakeBookSearch() }
+        #endif
         return ITunesBookSearch()
     }
 
@@ -257,6 +362,10 @@ enum LaunchConfiguration {
     /// Se o detalhe de um link carrega a página de verdade: nos testes de interface, não; ele mostra uma página
     /// local de exemplo (`FixtureLinkPage`), sem rede.
     static func loadsLivePages(arguments: [String] = ProcessInfo.processInfo.arguments) -> Bool {
+        #if DEBUG
         !(arguments.contains("-uiTesting") || arguments.contains("-uiTestingKeep"))
+        #else
+        true
+        #endif
     }
 }

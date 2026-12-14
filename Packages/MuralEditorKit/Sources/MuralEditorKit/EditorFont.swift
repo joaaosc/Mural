@@ -53,14 +53,22 @@ public nonisolated enum EditorFontSize: Int, CaseIterable, Identifiable, Sendabl
 /// Nos testes, numa área própria, zerada a cada abertura: uma rodada que troca a fonte não muda a da pessoa nem a da rodada seguinte.
 public enum EditorFontPreferences {
     public static let store: UserDefaults = {
+        #if DEBUG || MURAL_PROFILING
         let process = ProcessInfo.processInfo
+        #if DEBUG
         let isTesting =
             process.arguments.contains("-uiTesting") || process.arguments.contains("-uiTestingKeep")
             || process.environment["XCTestConfigurationFilePath"] != nil
+        #else
+        let isTesting = process.arguments.contains("-performanceFixture") || process.environment["XCTestConfigurationFilePath"] != nil
+        #endif
         guard isTesting else { return AppAppearance.sharedPreferences() }
         let name = "com.joaocosta.Mural.uitests.editor-font"
         UserDefaults.standard.removePersistentDomain(forName: name)
         return UserDefaults(suiteName: name) ?? .standard
+        #else
+        return AppAppearance.sharedPreferences()
+        #endif
     }()
 }
 

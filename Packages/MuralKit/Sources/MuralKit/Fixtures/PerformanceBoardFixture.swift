@@ -1,3 +1,4 @@
+#if DEBUG || MURAL_PROFILING
 import Foundation
 
 /// Tamanhos padronizados do corpus estrutural usado nas medições de performance.
@@ -459,3 +460,4 @@ public enum PerformanceBoardFixture {
         )
     }
 }
+#endif

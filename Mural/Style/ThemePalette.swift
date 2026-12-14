@@ -439,7 +439,7 @@ final class ThemeStore {
     static func defaultPreferences() -> UserDefaults {
         let isTesting =
             LaunchConfiguration.usesIsolatedPreferences()
-            || ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+            || LaunchConfiguration.isTestHost
         guard isTesting else { return .standard }
         return UserDefaults(suiteName: "com.joaocosta.Mural.uitests") ?? .standard
     }

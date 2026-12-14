@@ -21,6 +21,62 @@ struct LaunchConfigurationTests {
         #expect(Bundle.main.object(forInfoDictionaryKey: "NSUbiquitousContainers") == nil)
     }
 
+    #if DEBUG
+    @Test("A limpeza recusa a biblioteca real, outro destino e redirecionamentos")
+    func cleanupStaysInTestDirectory() throws {
+        let files = FileManager.default
+        let parent = files.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+        let real = parent.appending(path: "Mural", directoryHint: .isDirectory)
+        let testing = parent.appending(path: "MuralUITests", directoryHint: .isDirectory)
+        let sentinel = real.appending(path: "sentinela")
+        try files.createDirectory(at: real, withIntermediateDirectories: true)
+        defer { try? files.removeItem(at: parent) }
+        try Data([42]).write(to: sentinel)
+        #expect(throws: CocoaError.self) {
+            try LaunchConfiguration.resetTestLibrary(real, expectedName: "MuralUITests", base: real)
+        }
+        try files.createSymbolicLink(at: testing, withDestinationURL: real)
+        #expect(throws: CocoaError.self) {
+            try LaunchConfiguration.resetTestLibrary(testing, expectedName: "MuralUITests", base: real)
+        }
+        try files.removeItem(at: testing)
+        try files.createDirectory(at: testing, withIntermediateDirectories: false)
+        #expect(throws: CocoaError.self) {
+            try LaunchConfiguration.resetTestLibrary(testing, expectedName: "MuralPerformanceTests", base: real)
+        }
+        try LaunchConfiguration.resetTestLibrary(testing, expectedName: "MuralUITests", base: real)
+        #expect(!files.fileExists(atPath: testing.path))
+        #expect(try Data(contentsOf: sentinel) == Data([42]))
+    }
+
+    @Test("O perfil não apaga a biblioteca de interface com argumentos mistos")
+    func profilingNeverOverridesUITesting() {
+        for mode in ["-uiTestingKeep", "-uiTesting"] {
+            let arguments = [mode, "-manualTesting", "-performanceFixture"]
+            #expect(!LaunchConfiguration.usesPerformanceFixture(arguments: arguments))
+            #expect(LaunchConfiguration.libraryRoot(arguments: arguments).lastPathComponent == "MuralUITests")
+        }
+        #expect(LaunchConfiguration.usesTrashOnDelete(arguments: []))
+        #expect(!LaunchConfiguration.usesTrashOnDelete(arguments: ["-uiTesting"]))
+        #expect(!LaunchConfiguration.usesTrashOnDelete(arguments: ["-uiTestingKeep"]))
+    }
+
+    @Test("Testes hospedados isolam biblioteca, preferências, Spotlight, Dock e atalho global")
+    func hostedTestsIsolateEnvironment() {
+        #expect(LaunchConfiguration.isTestHost)
+        #expect(WelcomePolicy.isRunningTests)
+        #expect(LaunchConfiguration.libraryRoot() != BoardStore.defaultDirectory())
+        #expect(LaunchConfiguration.store().directory == LaunchConfiguration.libraryRoot())
+        #expect(AppearancePreferences.appDefaults !== UserDefaults.standard)
+        #expect(AppearancePreferences.store !== UserDefaults.standard)
+        #expect(ThemeStore.defaultPreferences() !== UserDefaults.standard)
+        #expect(!DockPresence.isEnabled)
+        #expect(!PanelHotKeyCenter.isAllowedByEnvironment)
+        let library = BoardLibrary(rootDirectory: LaunchConfiguration.libraryRoot())
+        let tabs = MuralTabs(registry: BoardSessionRegistry(library: library))
+        #expect(BoardSpotlightIndex.install(tabs: tabs) == nil)
+    }
+
     @Test("A raiz da biblioteca é a pasta padrão e, nos testes de interface, uma pasta própria ao lado dela")
     func libraryRootFollowsLaunchArguments() {
         let real = LaunchConfiguration.libraryRoot(arguments: [])
@@ -133,4 +189,34 @@ struct LaunchConfigurationTests {
         #expect(LaunchConfiguration.performanceStrokes(arguments: ["-performanceStrokes"]) == 0, "sem o valor")
         #expect(LaunchConfiguration.performanceStrokes(arguments: ["-performanceStrokes", "muitos"]) == 0)
     }
+    #else
+    @Test("O Release ignora os modos funcionais e usa os serviços reais")
+    func ignoresInternalArguments() {
+        let arguments = [
+            "-uiTesting", "-uiTestingKeep", "-uiTestingBoards", "20", "-uiTestingUnreadableBoard",
+            "-uiTestingPurchaseUnverified", "-uiTestingWindowWidth", "800",
+        ]
+        #expect(!LaunchConfiguration.isUITesting)
+        #expect(!LaunchConfiguration.treatsBoardsAsImported)
+        #expect(!LaunchConfiguration.showsUnverifiedPurchase)
+        #expect(LaunchConfiguration.usesTrashOnDelete(arguments: arguments))
+        #expect(LaunchConfiguration.libraryRoot(arguments: arguments) == BoardStore.defaultDirectory())
+        #expect(LaunchConfiguration.restoresWindows(arguments: arguments))
+        #expect(LaunchConfiguration.testWindowWidth(arguments: arguments) == nil)
+        #expect(LaunchConfiguration.linkPreviewFetcher(arguments: arguments) is SystemLinkPreviewFetcher)
+        #expect(LaunchConfiguration.musicArtworkFetcher(arguments: arguments) is SystemMusicArtworkFetcher)
+        #expect(LaunchConfiguration.bookSearch(arguments: arguments) is ITunesBookSearch)
+        #expect(LaunchConfiguration.contactPickerSamples(arguments: arguments) == nil)
+        #expect(LaunchConfiguration.loadsLivePages(arguments: arguments))
+        #expect(LaunchConfiguration.shouldCheckPurchaseAtLaunch)
+        #expect(CalendarCenter.shared is EventKitCalendar)
+        #expect(RemindersCenter.shared is EventKitReminders)
+        #expect(MusicCenter.shared is MusicKitService)
+        #expect(ShortcutsCenter.shared is ScriptingShortcutsLibrary)
+        #if !MURAL_PROFILING
+        #expect(!LaunchConfiguration.isManualTesting)
+        #expect(!LaunchConfiguration.usesPerformanceFixture(arguments: ["-manualTesting", "-performanceFixture"]))
+        #endif
+    }
+    #endif
 }

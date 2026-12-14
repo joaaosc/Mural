@@ -13,9 +13,13 @@ import Observation
 final class WeatherCenter {
     /// Só o texto do erro entra no log: a coordenada do lugar é dado da pessoa e fica de fora.
     nonisolated private static let log = Logger(subsystem: "com.joaocosta.Mural", category: "Tempo")
+    #if DEBUG
     static let shared = WeatherCenter(
         provider: LaunchConfiguration.isUITesting ? FakeWeather() : WeatherKitService(),
         loadImage: LaunchConfiguration.isUITesting ? { @Sendable _ in FakeWeather.fixturePNG } : WeatherCenter.downloadImage)
+    #else
+    static let shared = WeatherCenter(provider: WeatherKitService(), loadImage: WeatherCenter.downloadImage)
+    #endif
 
     struct Key: Hashable {
         var latitude: Int

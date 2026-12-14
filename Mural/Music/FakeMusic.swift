@@ -1,3 +1,4 @@
+#if DEBUG || MURAL_TEST_SUPPORT
 import Foundation
 import MuralKit
 import Observation
@@ -214,3 +215,4 @@ final class FakeMusic: MusicProviding {
         return found
     }
 }
+#endif

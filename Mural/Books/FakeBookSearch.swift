@@ -1,3 +1,4 @@
+#if DEBUG || MURAL_TEST_SUPPORT
 import Foundation
 
 /// A busca de livros sem rede: devolve sempre a mesma lista. Serve aos testes (com atraso e falha programáveis, e o registro das
@@ -53,3 +54,4 @@ actor FakeBookSearch: BookSearchProviding {
             summary: nil, genres: [], releaseYear: nil),
     ]
 }
+#endif

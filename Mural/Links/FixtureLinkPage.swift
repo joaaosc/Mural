@@ -1,3 +1,4 @@
+#if DEBUG || MURAL_TEST_SUPPORT
 import Foundation
 
 /// Página local de exemplo, sem rede: é o que o detalhe do link mostra nos testes de interface e nas prévias do Xcode.
@@ -33,3 +34,4 @@ enum FixtureLinkPage {
         </html>
         """
 }
+#endif

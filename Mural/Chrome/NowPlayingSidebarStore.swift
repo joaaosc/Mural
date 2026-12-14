@@ -38,6 +38,10 @@ final class NowPlayingSidebarStore {
     }
 
     static var readsStoredValueByDefault: Bool {
+        #if DEBUG
         !LaunchConfiguration.isUITesting || ProcessInfo.processInfo.arguments.contains("-uiTestingKeep")
+        #else
+        true
+        #endif
     }
 }

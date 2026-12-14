@@ -1,3 +1,4 @@
+#if DEBUG
 import Foundation
 import MuralKit
 import Testing
@@ -18,3 +19,4 @@ struct UnreadableBoardSeedTests {
         #expect(report.unreadable.map(\.packageName) == ["00000000-0000-0000-0000-0000000000AA.mural"])
     }
 }
+#endif
