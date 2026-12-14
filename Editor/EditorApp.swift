@@ -52,6 +52,7 @@ struct EditorApp: App {
             }
             .onChange(of: session.document.text) {
                 sender.textDidChange()
+                appDelegate.clearPendingQuitQuestion()
                 EditorAutosave.shared?.scheduleSave(session.document)
             }
         }
@@ -100,6 +101,8 @@ final class EditorAppDelegate: NSObject, NSApplicationDelegate {
     private var followsMural = false
     /// A pessoa respondeu "Fechar…" à pergunta de sair: a saída seguinte não pergunta de novo.
     private var quitConfirmed = false
+    /// Há uma gravação final de `.terminateLater` em andamento.
+    private var isTerminating = false
     private var openEditorWindow: (@MainActor () -> Void)?
     private var keyWindowObserver: NotificationCenter.ObservationToken?
 
@@ -118,6 +121,7 @@ final class EditorAppDelegate: NSObject, NSApplicationDelegate {
         }
         muralWatcher.start { [weak self] in
             self?.followsMural = true
+            self?.pendingQuitQuestion = nil
             // Folhas abertas (a pergunta de sair, o diálogo de fechar a janela) fecham antes: a saída junto com o Buvard (2.4.5(iii))
             // não espera resposta nem depende de o AppKit sair com uma folha aberta. O rascunho é gravado na saída, como sempre.
             for window in NSApp.windows { if let sheet = window.attachedSheet { window.endSheet(sheet, returnCode: .abort) } }
@@ -140,20 +144,30 @@ final class EditorAppDelegate: NSObject, NSApplicationDelegate {
         openEditorWindow = open
     }
 
+    func clearPendingQuitQuestion() {
+        pendingQuitQuestion = nil
+    }
+
     /// A pergunta a mostrar fora do laço de encerramento, na janela atual ou na reaberta.
     private var pendingQuitQuestion: TextEditorCloseQuestion?
 
     private var editorWindow: NSWindow? {
-        NSApp.windows.first { $0.canBecomeMain && ($0.isVisible || $0.isMiniaturized || NSApp.isHidden) }
+        let isHiddenOpen = NSApp.isHidden && TextEditorSession.shared.isOpen
+        return NSApp.windows.first { $0.canBecomeMain && ($0.isVisible || $0.isMiniaturized || isHiddenOpen) }
     }
 
     /// O texto vai para o disco e só então o sistema pode encerrar o app (`.terminateLater`, respondido depois da gravação): grava,
     /// e só então decide se pergunta, com o resultado desta gravação.
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        let session = TextEditorSession.shared
+        guard !isTerminating else { return .terminateLater }
         let systemQuit = Self.quitComesFromTheSystem
+        guard followsMural || systemQuit || pendingQuitQuestion == nil else { return .terminateCancel }
+        pendingQuitQuestion = nil
+        isTerminating = true
+        let session = TextEditorSession.shared
         MuralExitWatcher.logger.notice("Preparando a saída do auxiliar (pedido do sistema: \(systemQuit))")
         Task {
+            defer { isTerminating = false }
             let result = await session.autosave?.saveNow(session.document) ?? .notSaved
             let hasWindow = editorWindow != nil
             if !followsMural, !quitConfirmed, hasWindow || openEditorWindow != nil,

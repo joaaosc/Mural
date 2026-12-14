@@ -93,7 +93,7 @@ public struct TextEditorView: View {
             .onChange(of: mode) { if mode == .formatted { sidePreview = false } }
             .fileExporter(
                 isPresented: $exporting, document: exportFile,
-                contentType: exportFile?.export.contents.images.isEmpty == false ? .folder : .markdown,
+                contentType: exportFile?.export.hasExportedImages == true ? .folder : .markdown,
                 defaultFilename: exportFile?.export.name
             ) { result in
                 exportFile = nil
@@ -183,7 +183,8 @@ public struct TextEditorView: View {
             applyFormat: { document.applyFormat($0) },
             insert: { insertion = $0 },
             exportMarkdown: {
-                if document.hasImages { notice = .confirmImages } else { beginExport() }
+                let preview = EditorMarkdownExport(contents: TextEditorDraft.Contents(document), maxPixelWidth: page.maxPixelWidth)
+                if preview.hasExportedImages { notice = .confirmImages } else { beginExport() }
             },
             requestPaste: { session.onPasteRequested?() },
             canPaste: session.canRequestPaste,

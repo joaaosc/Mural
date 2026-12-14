@@ -63,6 +63,18 @@ struct EditorMarkdownExportTests {
         }
     }
 
+    @Test("Marcador de imagem dentro de bloco de código não exige pasta e sai como arquivo simples")
+    func imageMarkerInsideCodeFenceProducesRegularFile() throws {
+        let id = UUID()
+        let png = try makePNG()
+        let source = NoteImagePaste.Source.data(png, fileExtension: "png")
+        let text = "```\n" + NoteImageMarkup.pendingLine(token: id) + "\n```"
+        let export = EditorMarkdownExport(contents: .init(text: text, images: [id: source]), maxPixelWidth: nil)
+        #expect(!export.hasExportedImages)
+        let wrapper = try export.fileWrapper()
+        #expect(wrapper.isRegularFile)
+    }
+
     private func makePNG() throws -> Data {
         let context = try #require(
             CGContext(

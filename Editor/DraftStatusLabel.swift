@@ -66,6 +66,7 @@ struct DraftSaveWarning: View {
     }
 }
 
+#if DEBUG
 #Preview("Aviso do rascunho", traits: .sizeThatFitsLayout) {
     VStack(alignment: .leading) {
         DraftSaveWarning(result: .imagesLeftOut(3))
@@ -83,3 +84,4 @@ struct DraftSaveWarning: View {
     }
     .padding()
 }
+#endif

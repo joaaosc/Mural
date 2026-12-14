@@ -319,8 +319,8 @@ struct TextEditorDraftTests {
         #expect(try TextEditorDraft.read(from: target).contents(in: target).images.count == 3)
     }
 
-    @Test("Link simbólico no lugar do draft.json ou de uma imagem é recusado")
-    func symbolicLinksAreRefused() throws {
+    @Test("Link simbólico no lugar do draft.json ou de uma imagem é recusado", arguments: [false, true])
+    func symbolicLinksAreRefused(needsPNGConversion: Bool) throws {
         let place = try folder()
         let outside = try folder()
         defer {
@@ -331,8 +331,9 @@ struct TextEditorDraftTests {
         let realImage = outside.appending(path: "fora.png")
         try png().write(to: realImage)
         let name = "\(token.uuidString).png"
-        try FileManager.default.createSymbolicLink(at: place.appending(path: name), withDestinationURL: realImage)
-        let draft = TextEditorDraft(text: "Oi", images: [token.uuidString: .init(fileName: name, needsPNGConversion: false)])
+        let linkedImage = place.appending(path: name)
+        try FileManager.default.createSymbolicLink(at: linkedImage, withDestinationURL: realImage)
+        let draft = TextEditorDraft(text: "Oi", images: [token.uuidString: .init(fileName: name, needsPNGConversion: needsPNGConversion)])
         let realDraft = outside.appending(path: "draft.json")
         try JSONEncoder().encode(draft).write(to: realDraft)
         try FileManager.default.createSymbolicLink(at: place.appending(path: TextEditorDraft.fileName), withDestinationURL: realDraft)
@@ -342,6 +343,9 @@ struct TextEditorDraftTests {
         try JSONEncoder().encode(draft).write(to: place.appending(path: TextEditorDraft.fileName))
         let read = try TextEditorDraft.read(from: place)
         #expect(throws: TextEditorDraft.Failure.invalidAttachment(token.uuidString)) { try read.contents(in: place) }
+
+        let outgoing = TextEditorDraft.Contents(text: NoteImageMarkup.pendingLine(token: token), images: [token: .file(linkedImage)])
+        #expect(throws: TextEditorDraft.Failure.unreadableImage) { try TextEditorDraft.write(outgoing, to: place) }
     }
 
     @Test("Com uma pasta de destino, as imagens são copiadas e o documento aponta para as cópias, que sobrevivem ao rascunho")

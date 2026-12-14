@@ -1,3 +1,4 @@
+import Darwin
 import Foundation
 import ImageIO
 import MuralKit
@@ -48,13 +49,25 @@ enum TextEditorFileInsertion {
         let isContact: Bool
     }
 
-    /// Fora do ator principal: um arquivo que está só no iCloud leva o tempo de baixar.
+    /// Fora do ator principal: um arquivo que está só no iCloud leva o tempo de baixar. Leitura limitada para evitar OOM em links simbólicos ou arquivos que crescem.
     @concurrent
     private nonisolated static func load(_ url: URL) async -> LoadedFile? {
+        guard url.isFileURL else { return nil }
         let isOpen = url.startAccessingSecurityScopedResource()
         defer { if isOpen { url.stopAccessingSecurityScopedResource() } }
-        let size = (try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0
-        guard size > 0, size <= maximumBytes, let data = try? Data(contentsOf: url) else { return nil }
+        let descriptor = url.withUnsafeFileSystemRepresentation { path in
+            guard let path else { return -1 as CInt }
+            return open(path, O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK)
+        }
+        guard descriptor >= 0 else { return nil }
+        let handle = FileHandle(fileDescriptor: descriptor, closeOnDealloc: true)
+        defer { try? handle.close() }
+        var info = stat()
+        guard fstat(descriptor, &info) == 0, (info.st_mode & S_IFMT) == S_IFREG,
+            info.st_size > 0, info.st_size <= Int64(maximumBytes),
+            let data = try? handle.read(upToCount: maximumBytes + 1),
+            !data.isEmpty, data.count <= maximumBytes
+        else { return nil }
         let fileExtension = url.pathExtension.lowercased()
         let isContact = UTType(filenameExtension: fileExtension)?.conforms(to: .vCard) ?? false
         guard isContact || isImage(data) else { return nil }

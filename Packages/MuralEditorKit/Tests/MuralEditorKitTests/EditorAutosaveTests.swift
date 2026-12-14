@@ -543,7 +543,7 @@ struct EditorAutosaveTests {
         #expect(!draft.text.contains("mural-colando:"))
     }
 
-    @Test("Uma imagem ilegível não leva as outras: voltam as que se leem e a linha da ruim sai do texto")
+    @Test("Texto e imagens recuperados de rascunho ilegível são gravados mesmo sem editar")
     func recoveryKeepsReadableImages() async throws {
         let place = try place()
         defer { try? FileManager.default.removeItem(at: place) }
@@ -552,9 +552,18 @@ struct EditorAutosaveTests {
         let names = try entries(of: autosave.store.draftFolder).filter { $0 != TextEditorDraft.fileName }
         try FileManager.default.removeItem(at: autosave.store.draftFolder.appending(path: try #require(names.first)))
 
-        let contents = try #require(await makeAutosave(in: place).restore())
+        let reopened = makeAutosave(in: place)
+        let document = TextEditorDocument()
+        let contents = try #require(await reopened.restore(into: document))
         #expect(contents.images.count == 1, "a imagem boa volta")
         #expect(contents.text.components(separatedBy: "mural-colando:").count - 1 == 1, "só a linha da imagem que voltou")
+        #expect(!exists(autosave.store.draftFolder), "a pasta ilegível foi movida para quarentena")
+
+        #expect(await reopened.saveNow(document) == .saved)
+
+        let restored = try #require(await makeAutosave(in: place).restore())
+        #expect(restored.text == contents.text)
+        #expect(Set(restored.images.keys) == Set(contents.images.keys))
     }
 
     @Test("Versões futuras ficam guardadas com os anexos e não impedem um novo rascunho")
@@ -597,5 +606,33 @@ struct EditorAutosaveTests {
         document.text = "Novo rascunho"
         await autosave.saveNow(document)
         #expect(await makeAutosave(in: place).restore()?.text == "Novo rascunho")
+    }
+
+    @Test("Restauração intocada não regrava o rascunho no primeiro onChange nem em saveNow")
+    func untouchedRestoreSkipsRedundantRewrite() async throws {
+        let place = try place()
+        defer { try? FileManager.default.removeItem(at: place) }
+        let original = TextEditorDocument()
+        original.text = "Texto já salvo"
+        await makeAutosave(in: place).saveNow(original)
+
+        let reopened = makeAutosave(in: place, delay: .milliseconds(30))
+        let document = TextEditorDocument()
+        await reopened.restore(into: document)
+        #expect(document.text == "Texto já salvo")
+
+        // O primeiro scheduleSave vindo do onChange da restauração e o saveNow da saída não regravam nada.
+        reopened.scheduleSave(document)
+        await reopened.waitUntilSettled()
+        #expect(reopened.writeCount == 0)
+        let result = await reopened.saveNow(document)
+        #expect(result == .saved)
+        #expect(reopened.writeCount == 0)
+
+        // Qualquer edição real volta a gravar normalmente.
+        document.text = "Texto editado"
+        let saved = await reopened.saveNow(document)
+        #expect(saved == .saved)
+        #expect(reopened.writeCount == 1)
     }
 }

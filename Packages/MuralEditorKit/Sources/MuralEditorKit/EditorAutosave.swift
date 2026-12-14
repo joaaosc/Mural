@@ -1,5 +1,6 @@
 import Darwin
 import Foundation
+import MuralKit
 import OSLog
 import Observation
 
@@ -55,6 +56,8 @@ public final class EditorAutosave {
     @ObservationIgnored private(set) var isRestoring = false
     /// O `Draft` ilegível ainda precisa ser colocado de lado antes de uma gravação.
     @ObservationIgnored private var protectsDraft = false
+    /// Foto do documento recém-restaurado ainda intocado: evita regravar até 128 MB sem edição ao abrir ou sair.
+    @ObservationIgnored private var cleanRestored: (text: String, imageKeys: Set<UUID>, embeds: [UUID: EmbeddedCard])?
     /// Quantas gravações acabaram. Para os testes.
     @ObservationIgnored private(set) var writeCount = 0
 
@@ -81,9 +84,14 @@ public final class EditorAutosave {
     /// pedido é adiado até ela acabar e conta como digitação: o texto guardado não volta por cima do que a pessoa escreveu.
     public func scheduleSave(_ document: TextEditorDocument) {
         guard !isRestoring else {
+            cleanRestored = nil
             pendingDocument = document
             return
         }
+        if matchesCleanRestored(document) {
+            return
+        }
+        cleanRestored = nil
         waiting?.cancel()
         waiting = Task { [weak self, delay] in
             do { try await Task.sleep(for: delay) } catch { return }
@@ -105,7 +113,17 @@ public final class EditorAutosave {
             waiting?.cancel()
             waiting = nil
         }
+        if matchesCleanRestored(document), lastSave == .saved, !protectsDraft {
+            return .saved
+        }
+        cleanRestored = nil
         return await write(Snapshot(document))
+    }
+
+    private func matchesCleanRestored(_ document: TextEditorDocument) -> Bool {
+        guard let cleanRestored else { return false }
+        return document.text == cleanRestored.text && Set(document.images.keys) == cleanRestored.imageKeys
+            && document.embeds == cleanRestored.embeds
     }
 
     private func write(_ snapshot: Snapshot) async -> SaveResult {
@@ -138,6 +156,7 @@ public final class EditorAutosave {
     public func restore(into document: TextEditorDocument? = nil) async -> TextEditorDraft.Contents? {
         if let restoreTask { return await restoreTask.value }
         isRestoring = true
+        cleanRestored = nil
         waiting?.cancel()
         waiting = nil
         let task = Task { await performRestore(into: document) }
@@ -165,6 +184,9 @@ public final class EditorAutosave {
                 document.embeds = contents.embeds
                 document.images = contents.images
                 document.text = contents.text
+                if loaded.isPersisted {
+                    cleanRestored = (text: contents.text, imageKeys: Set(contents.images.keys), embeds: contents.embeds)
+                }
             } else {
                 Self.logger.notice("O texto guardado não voltou: a pessoa já tinha começado a escrever.")
             }
@@ -239,9 +261,10 @@ public final class EditorAutosave {
             }
         }
 
-        /// O que a abertura achou: o conteúdo e se o `Draft` ilegível ficou no lugar (não foi possível pô-lo de lado).
         struct Loaded: Sendable {
             var contents: TextEditorDraft.Contents?
+            // Após a recuperação parcial, o conteúdo precisa de nova gravação mesmo quando a quarentena funcionou.
+            var isPersisted = false
             var badDraftRemains = false
         }
 
@@ -250,7 +273,9 @@ public final class EditorAutosave {
             removeLeftovers()
             guard FileManager.default.fileExists(atPath: draftFolder.path(percentEncoded: false)) else { return Loaded() }
             do {
-                return Loaded(contents: try await TextEditorDraft.load(from: draftFolder, copyingImagesTo: restoredFolder))
+                return Loaded(
+                    contents: try await TextEditorDraft.load(from: draftFolder, copyingImagesTo: restoredFolder),
+                    isPersisted: true)
             } catch {
                 Self.logger.error("Rascunho guardado não pôde ser lido: \(String(describing: error), privacy: .private)")
                 // "Não consegui ler" não é "vazio": volta o que se lê (texto, cartões e cada imagem boa, copiadas antes de a pasta sair

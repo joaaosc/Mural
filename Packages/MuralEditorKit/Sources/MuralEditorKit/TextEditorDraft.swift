@@ -1,3 +1,4 @@
+import Darwin
 import Foundation
 import MuralKit
 import StretchText
@@ -250,15 +251,29 @@ nonisolated public struct TextEditorDraft: Codable, Equatable, Sendable {
         return (Image(fileName: name, needsPNGConversion: converts), data.count)
     }
 
-    /// Os bytes de um arquivo colado, com o acesso de sandbox aberto só durante a leitura; `nil`, sem ler, se o tamanho passa de
-    /// `budget`. Lança `unreadableImage` se o arquivo falta, não se lê ou passa do limite de uma imagem.
-    private static func readFile(at url: URL, budget: Int) throws -> Data? {
+    /// Os bytes de um arquivo, com o acesso de sandbox aberto só durante a leitura; `nil`, sem ler, se o tamanho passa de
+    /// `budget`. Recusa links simbólicos, arquivos especiais e arquivos que crescem além do limite.
+    private static func readFile(at url: URL, budget: Int, maximum: Int = TextEditorDraft.maximumImageBytes) throws -> Data? {
+        guard url.isFileURL else { throw Failure.unreadableImage }
         let isOpen = url.startAccessingSecurityScopedResource()
         defer { if isOpen { url.stopAccessingSecurityScopedResource() } }
-        let size = (try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0
-        guard size > 0, size <= maximumImageBytes else { throw Failure.unreadableImage }
-        guard size <= budget else { return nil }
-        guard let data = try? Data(contentsOf: url) else { throw Failure.unreadableImage }
+        let descriptor = url.withUnsafeFileSystemRepresentation { path in
+            guard let path else { return -1 as CInt }
+            return open(path, O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK)
+        }
+        guard descriptor >= 0 else { throw Failure.unreadableImage }
+        let handle = FileHandle(fileDescriptor: descriptor, closeOnDealloc: true)
+        defer { try? handle.close() }
+        var info = stat()
+        guard fstat(descriptor, &info) == 0, (info.st_mode & S_IFMT) == S_IFREG, info.st_size > 0 else {
+            throw Failure.unreadableImage
+        }
+        guard info.st_size <= Int64(maximum) else { throw Failure.unreadableImage }
+        guard info.st_size <= Int64(budget) else { return nil }
+        let size = Int(info.st_size)
+        guard let data = try? handle.read(upToCount: size + 1), data.count == size else {
+            throw Failure.unreadableImage
+        }
         return data
     }
 
@@ -274,7 +289,8 @@ nonisolated public struct TextEditorDraft: Codable, Equatable, Sendable {
     /// Lê `draft.json` da pasta, conferindo versão, marcadores, nomes de arquivo e a quantidade de imagens.
     public static func read(from folder: URL) throws -> TextEditorDraft {
         guard FileManager.default.fileExists(atPath: folder.path(percentEncoded: false)) else { throw Failure.missing }
-        guard let file = plainFile(named: fileName, in: folder), file.size <= maximumBytes, let data = try? Data(contentsOf: file.url)
+        let url = folder.appending(path: fileName, directoryHint: .notDirectory)
+        guard let data = try? readFile(at: url, budget: maximumBytes, maximum: maximumBytes)
         else { throw Failure.unreadable }
         guard let draft = try? JSONDecoder().decode(TextEditorDraft.self, from: data) else { throw Failure.unreadable }
         guard draft.version >= 1 else { throw Failure.unreadable }
@@ -315,7 +331,7 @@ nonisolated public struct TextEditorDraft: Codable, Equatable, Sendable {
         for (key, card) in self.embeds {
             if let id = UUID(uuidString: key) { embeds[id] = card }
         }
-        var found: [(token: UUID, image: Image, url: URL)] = []
+        var found: [(token: UUID, image: Image, url: URL, size: Int)] = []
         var total = 0
         for (key, image) in self.images {
             guard let token = UUID(uuidString: key), let file = Self.plainFile(named: image.fileName, in: folder),
@@ -329,7 +345,7 @@ nonisolated public struct TextEditorDraft: Codable, Equatable, Sendable {
                 throw Failure.imagesTooLarge
             }
             total += file.size
-            found.append((token, image, file.url))
+            found.append((token, image, file.url, file.size))
         }
         if let destination, found.contains(where: { !$0.image.needsPNGConversion }) {
             try FileManager.default.createDirectory(at: destination, withIntermediateDirectories: true)
@@ -337,7 +353,7 @@ nonisolated public struct TextEditorDraft: Codable, Equatable, Sendable {
         var images: [UUID: NoteImagePaste.Source] = [:]
         for item in found {
             if item.image.needsPNGConversion {
-                guard let data = try? Data(contentsOf: item.url) else {
+                guard let data = try? Self.readFile(at: item.url, budget: item.size), data.count == item.size else {
                     if skippingUnreadableImages { continue }
                     throw Failure.invalidAttachment(item.token.uuidString)
                 }
@@ -351,8 +367,8 @@ nonisolated public struct TextEditorDraft: Codable, Equatable, Sendable {
                     if skippingUnreadableImages { continue }
                     throw error
                 }
-                // Um arquivo trocado por um link entre a conferência e a cópia viraria um link na cópia: não passa.
-                guard Self.plainFile(named: item.image.fileName, in: destination) != nil else {
+                guard Self.plainFile(named: item.image.fileName, in: destination)?.size == item.size else {
+                    try? FileManager.default.removeItem(at: copy)
                     if skippingUnreadableImages { continue }
                     throw Failure.invalidAttachment(item.token.uuidString)
                 }

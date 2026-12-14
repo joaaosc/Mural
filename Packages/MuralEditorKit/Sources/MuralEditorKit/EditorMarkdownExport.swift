@@ -14,6 +14,17 @@ nonisolated struct EditorMarkdownExport: Sendable {
             ContentClassifier.title(forText: contents.text), fallback: String(localized: "Nota", bundle: #bundle))
     }
 
+    /// Verdadeiro quando o texto realmente gera arquivos na pasta `images/` (mesma segmentação de `render`, ignorando blocos de código).
+    var hasExportedImages: Bool {
+        TextSegmenter.segment(contents.text).segments.contains { segment in
+            guard segment.kind == .image, let image = MarkdownImage.parse(segment.text),
+                NoteImageMarkup.isPendingSource(image.source),
+                let id = UUID(uuidString: String(image.source.dropFirst("mural-colando:".count)))
+            else { return false }
+            return contents.images[id] != nil
+        }
+    }
+
     @concurrent
     func preview() async throws -> String {
         try render { _, _ in "png" }
