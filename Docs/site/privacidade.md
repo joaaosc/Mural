@@ -76,9 +76,7 @@ Mac.
   indicados pelo link ou pela página. Os servidores recebem o endereço IP da conexão, o endereço solicitado, até
   cinco idiomas preferidos do Mac e a identificação de rede padrão do sistema. A busca do Buvard não usa cookies,
   credenciais armazenadas nem o cache do sistema. Ela recusa endereços da rede local, inclusive em redirecionamentos.
-  Se faltar o título, o macOS pode fazer uma busca de reserva sem carregar imagens e ícones. Essa busca pode seguir
-  um redirecionamento para a rede local antes da verificação. Se o destino final não for público, o Buvard descarta
-  o resultado. A opção "Atualizar prévia" no menu do cartão refaz a busca.
+  A opção "Atualizar prévia" no menu do cartão refaz a busca.
 - **Página aberta dentro do app**: quando você abre um cartão de link, a página é carregada como num navegador e o
   site vê o mesmo que veria num navegador. Cookies e dados de sites ficam só na memória enquanto a página está
   aberta e não são guardados no Mac.

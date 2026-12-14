@@ -88,10 +88,8 @@ Das Original bleibt auf deinem Mac.
   anfordern, auf die der Link oder die Seite verweist. Die Server erhalten die IP-Adresse deiner Verbindung,
   die angeforderte Adresse, bis zu fünf bevorzugte Sprachen deines Mac und die standardmäßige
   Netzwerkidentifikation des Systems. Buvards eigene Anfragen verwenden keine Cookies, gespeicherten
-  Zugangsdaten oder den Systemcache. Lokale Netzwerkadressen werden blockiert, auch bei Weiterleitungen. Fehlt
-  der Titel, kann macOS eine Ersatzanfrage ohne Laden von Bildern oder Symbolen stellen. Diese Anfrage kann vor
-  der Prüfung einer Weiterleitung ins lokale Netzwerk folgen. Buvard verwirft das Ergebnis, wenn das endgültige
-  Ziel nicht öffentlich ist. „Vorschau aktualisieren“ im Kartenmenü ruft die Vorschau erneut ab.
+  Zugangsdaten oder den Systemcache. Lokale Netzwerkadressen werden blockiert, auch bei Weiterleitungen.
+  „Vorschau aktualisieren“ im Kartenmenü ruft die Vorschau erneut ab.
 - **In der App geöffnete Seite**
 
   Wenn du eine Link-Karte öffnest, wird die Seite wie in einem Browser geladen

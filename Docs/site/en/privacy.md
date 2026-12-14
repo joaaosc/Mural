@@ -69,10 +69,8 @@ copies sent through the macOS share menu without that location metadata and keep
 - **Link preview**. When a card appears, Buvard may request the page, image and icons from websites referenced
   by the link or the page. The servers receive your connection’s IP address, the requested address, up to five
   of your Mac’s preferred languages, and the system’s default network identification. Buvard’s own requests use
-  no cookies, stored credentials or system cache. They block local network addresses, including redirects. If
-  the title is missing, macOS may make a fallback request without loading images or icons. This request may
-  follow a redirect to the local network before the check. Buvard discards the result if the final destination
-  is not public. "Refresh Preview" in the card’s menu fetches the preview again.
+  no cookies, stored credentials or system cache. They block local network addresses, including redirects.
+  "Refresh Preview" in the card’s menu fetches the preview again.
 - **Page opened inside the app**: when you open a link card, the page loads as in a browser and the website sees what
   it would see in a browser. Cookies and website data are kept only in memory while the page is open and are not
   saved on your Mac.

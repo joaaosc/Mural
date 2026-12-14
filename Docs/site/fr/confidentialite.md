@@ -77,9 +77,7 @@ de partage de macOS sans ces métadonnées de localisation et conserve l’origi
   sites indiqués par le lien ou par la page. Les serveurs reçoivent l’adresse IP de votre connexion, l’adresse
   demandée, jusqu’à cinq langues préférées de votre Mac et l’identification réseau par défaut du système.
   Les requêtes de Buvard n’utilisent ni cookies, ni identifiants enregistrés, ni cache du système. Elles bloquent
-  les adresses du réseau local, y compris lors des redirections. Si le titre manque, macOS peut effectuer une
-  requête de secours sans charger d’images ni d’icônes. Cette requête peut suivre une redirection vers le réseau
-  local avant la vérification. Buvard écarte le résultat si la destination finale n’est pas publique.
+  les adresses du réseau local, y compris lors des redirections.
   « Actualiser l’aperçu », dans le menu de la carte, récupère de nouveau l’aperçu.
 - **Page ouverte dans l’app**. Quand vous ouvrez une carte de lien, la page se charge comme dans un navigateur
   et le site reçoit les mêmes informations. Les cookies et les données du site restent en mémoire tant que la

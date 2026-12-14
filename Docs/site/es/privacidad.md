@@ -92,10 +92,8 @@ macOS sin esos metadatos de ubicación y conserva el original en tu Mac.
   a los sitios web a los que apunta el enlace o la página. Los servidores reciben la dirección IP de tu conexión, la
   dirección solicitada, hasta cinco de los idiomas preferidos de tu Mac y la identificación de red estándar del sistema.
   Las solicitudes propias de Buvard no envían cookies ni credenciales guardadas y no usan la caché del sistema. Bloquean
-  las direcciones de la red local, incluidos los redireccionamientos. Si falta el título, macOS puede hacer una solicitud
-  de reserva sin cargar imágenes ni iconos. Esta solicitud puede seguir un redireccionamiento a la red local antes de
-  comprobarlo. Buvard descarta el resultado si el destino final no es público. «Actualizar vista previa», en el menú de
-  la tarjeta, vuelve a solicitar la vista previa.
+  las direcciones de la red local, incluidos los redireccionamientos.
+  «Actualizar vista previa», en el menú de la tarjeta, vuelve a solicitar la vista previa.
 - **Página abierta dentro de la app**
 
   Cuando abres una tarjeta de enlace, la página se carga como en un navegador y el

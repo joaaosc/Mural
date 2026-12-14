@@ -1,5 +1,4 @@
 import Foundation
-import LinkPresentation
 import MuralKit
 
 /// Por que uma busca de prévia não deu nada.
@@ -8,30 +7,26 @@ nonisolated enum LinkPreviewFetchError: Error, Equatable {
     case unsupportedAddress
     /// O servidor respondeu com um status fora de 200–299.
     case badStatus(Int)
-    /// Nem a página, nem a imagem, nem o ícone, nem a reserva trouxeram título, resumo, imagem ou ícone.
+    /// A página não trouxe título, resumo, imagem ou ícone.
     case nothingUseful
     /// A página redirecionou para fora da internet pública (`NetworkAddressPolicy`) e o salto foi recusado.
     case redirectRefused
 }
 
-/// Busca a prévia de um link na rede: lê o começo da página (`<head>`), baixa a imagem e o ícone e, se
-/// faltar o título, pede ao LinkPresentation.
+/// Busca a prévia de um link na rede: lê o começo da página (`<head>`), baixa a imagem e o ícone.
+/// Toda requisição passa pela mesma política de redirecionamentos, inclusive em páginas sem título.
 ///
 /// - O endereço `http` é trocado por `https`; o app não tem exceção de ATS. Se a página só existir em `http`,
-///   a busca falha: nem a reserva recebe o endereço `http`.
+///   a busca falha.
 /// - A página é lida até 512 KB (e só até o `</head>`), a imagem até 5 MB e o ícone até 512 KB. O que passar
-///   disso é recusado, mesmo sem `Content-Length` e mesmo vindo da reserva.
+///   disso é recusado, mesmo sem `Content-Length`.
 /// - Uma imagem só serve se o ImageIO a lê e ela tem tamanho de prévia (`LinkPreviewFiles.canStoreImage(_:)`);
 ///   uma de 1×1 pixel do Safari, por exemplo, passa a vez para a `og:image`.
 /// - A imagem que veio com o link (a do Safari ao copiar um favorito) vale mais que a `og:image` da página, menos num pedido
 ///   de atualização (`LinkPreviewRequest.isRefresh`), que a ignora e procura a imagem de novo na página.
 /// - Só endereços da internet pública são buscados (`NetworkAddressPolicy`), inclusive nos redirecionamentos, e isso vale pelo que
 ///   o NOME aponta: um nome público registrado para 10.0.0.5 ou 127.0.0.1 é recusado antes de cada salto (página, imagem, ícone).
-/// - O `<head>` tem prioridade; a reserva só completa o que faltar.
 nonisolated struct SystemLinkPreviewFetcher: LinkPreviewFetching {
-    /// Reserva: recebe o endereço da página e devolve o que achou, ou `nil`.
-    typealias Fallback = @Sendable (URL) async throws -> FetchedLinkPreview?
-
     /// Bytes lidos da página, no máximo.
     static let pageByteLimit = 512 * 1024
     /// Bytes de uma imagem de prévia, no máximo.
@@ -49,22 +44,22 @@ nonisolated struct SystemLinkPreviewFetcher: LinkPreviewFetching {
 
     /// A sessão desta instância. Fica visível para os testes conferirem que o padrão é a compartilhada.
     let session: URLSession
-    private let fallback: Fallback
     private let resolver: HostResolver
 
-    /// - Parameters:
-    ///   - session: sessão das buscas; por padrão a compartilhada (`sharedSession`), e os testes injetam uma com
-    ///     um `URLProtocol` de mentira.
-    ///   - fallback: reserva; a padrão usa o `LinkMetadata` do LinkPresentation.
-    ///   - resolver: resolve os nomes antes de cada salto; os testes injetam um de mentira (sem DNS).
-    init(
-        session: URLSession = SystemLinkPreviewFetcher.sharedSession, fallback: @escaping Fallback = systemFallback,
-        resolver: HostResolver = .system
-    ) {
+    init(session: URLSession = SystemLinkPreviewFetcher.sharedSession, resolver: HostResolver = .system) {
         self.session = session
-        self.fallback = fallback
         self.resolver = resolver
     }
+
+    #if DEBUG || MURAL_TEST_SUPPORT
+    typealias Fallback = @Sendable (URL) async throws -> FetchedLinkPreview?
+    private var fallback: Fallback?
+
+    init(session: URLSession, fallback: @escaping Fallback, resolver: HostResolver) {
+        self.init(session: session, resolver: resolver)
+        self.fallback = fallback
+    }
+    #endif
 
     // MARK: Configuração
 
@@ -96,22 +91,7 @@ nonisolated struct SystemLinkPreviewFetcher: LinkPreviewFetching {
         return tags.isEmpty ? nil : tags.joined(separator: ", ")
     }
 
-    /// Reserva padrão: o LinkPresentation (macOS 26.4 ou mais novo) entrega o título, em 1 a 6 s.
-    ///
-    /// Ele segue redirecionamentos e baixa imagem e ícone por conta própria, sem passar pela `NetworkAddressPolicy`: por isso
-    /// fica sem subrecursos (uma `og:image` da rede local que a busca própria pulou voltaria por aqui) e o resultado é jogado
-    /// fora quando o destino final não é da internet pública (`metadata.url` traz o destino depois dos redirecionamentos).
-    ///
-    /// shortcut: um servidor hostil provoca o pedido às cegas quando quiser: responde sem `<title>` à busca própria e com 302
-    /// para a rede local ao LinkPresentation, que segue o salto sozinho e sem a política (a API não oferece como recusá-lo).
-    /// O resultado desse pedido nunca é usado (a conferência do destino final o descarta), mas o pedido já saiu. Medido em 24/11
-    /// com uma sonda local: servidor que responde 302 para um segundo servidor em loopback, e o segundo recebeu o pedido.
-    /// Trocar por busca própria do título, ou tirar a reserva, se isso passar a importar.
-    static let systemFallback: Fallback = fallback(resolver: .system) { url in
-        let metadata = try await LinkMetadata(fetching: url, timeout: .seconds(15), includeSubresources: false)
-        return (url: metadata.url, title: metadata.title)
-    }
-
+    #if DEBUG || MURAL_TEST_SUPPORT
     /// Quem busca pela reserva: o endereço final, depois dos redirecionamentos, e o título.
     typealias FallbackFetch = @Sendable (URL) async throws -> (url: URL, title: String?)
 
@@ -123,6 +103,7 @@ nonisolated struct SystemLinkPreviewFetcher: LinkPreviewFetching {
             return FetchedLinkPreview(title: found.title)
         }
     }
+    #endif
 
     // MARK: Busca
 
@@ -135,7 +116,7 @@ nonisolated struct SystemLinkPreviewFetcher: LinkPreviewFetching {
         }
         try Task.checkCancellation()
 
-        // 1. A página. Falha comum (rede, status, tamanho) não impede a imagem do Safari nem a reserva.
+        // 1. A página. Falha comum (rede, status, tamanho) não impede a imagem do Safari já fornecida.
         var page: Page?
         var pageFailure: (any Error)?
         do {
@@ -166,14 +147,12 @@ nonisolated struct SystemLinkPreviewFetcher: LinkPreviewFetching {
         if let page, let favicon = Self.faviconURL(for: page.url) { iconURLs.append(favicon) }
         preview.iconData = try await firstIcon(in: iconURLs)
 
-        // 4. A reserva, só se faltar o título (é só o que ela devolve: sem subrecursos, não traz imagem). Ela só recebe o
-        // endereço `https`, nunca o `http` original, mesmo quando a página não abriu. Nem é chamada quando a página
-        // redirecionou para a rede local: ela segue redirecionamentos por conta própria e faria o pedido que a busca própria
-        // recusou. Com título na mão, chamá-la seria um segundo pedido à origem, com esse risco, sem nada a ganhar.
+        #if DEBUG || MURAL_TEST_SUPPORT
         let redirectRefused = (pageFailure as? LinkPreviewFetchError) == .redirectRefused
-        if preview.title == nil, !redirectRefused {
-            preview = try await completing(preview, from: pageURL)
+        if let fallback, preview.title == nil, !redirectRefused {
+            preview = try await completing(preview, from: pageURL, using: fallback)
         }
+        #endif
 
         // A última transferência pode terminar depois de o chamador cancelar.
         try Task.checkCancellation()
@@ -313,12 +292,12 @@ nonisolated struct SystemLinkPreviewFetcher: LinkPreviewFetching {
         return components.url
     }
 
-    // MARK: Reserva
+    #if DEBUG || MURAL_TEST_SUPPORT
 
     /// Completa a prévia com o que a reserva achou, sem trocar nada que a página já deu. Falha da reserva,
     /// que não é cancelamento, só a deixa sem efeito. A reserva não limita o que devolve: imagem acima de 5 MB e
     /// ícone acima de 512 KB são descartados aqui, como seriam se viessem da rede.
-    private func completing(_ preview: FetchedLinkPreview, from url: URL) async throws -> FetchedLinkPreview {
+    private func completing(_ preview: FetchedLinkPreview, from url: URL, using fallback: Fallback) async throws -> FetchedLinkPreview {
         try Task.checkCancellation()
         let extra: FetchedLinkPreview?
         do {
@@ -347,4 +326,5 @@ nonisolated struct SystemLinkPreviewFetcher: LinkPreviewFetching {
         guard let trimmed = text?.trimmingCharacters(in: .whitespacesAndNewlines), !trimmed.isEmpty else { return nil }
         return trimmed
     }
+    #endif
 }

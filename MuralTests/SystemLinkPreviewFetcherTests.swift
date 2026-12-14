@@ -489,6 +489,18 @@ struct SystemLinkPreviewFetcherTests {
         #expect(probe.urls.isEmpty, "a reserva fez um segundo pedido, que segue redirecionamentos sem a política, para nada")
     }
 
+    @Test("Sem título, a configuração do app conserva o resumo sem consultar a página de novo")
+    func titlelessPageUsesOnlyTheValidatedSession() async throws {
+        let server = StubServer()
+        server.respond("/artigo", html: StubPage.html(title: nil))
+        let fetcher = SystemLinkPreviewFetcher(
+            session: StubURLProtocol.session(), resolver: HostResolver { _ in .addresses(["93.184.216.34"]) })
+        let preview = try await fetcher.fetchPreview(for: server.request("/artigo"))
+        #expect(preview.title == nil)
+        #expect(preview.summary == "Resumo da página")
+        #expect(server.requestedPaths == ["/artigo", "/favicon.ico"])
+    }
+
     @Test("Com imagem e sem título, a reserva dá o título e a imagem da página fica")
     func fallbackFillsTheTitleWhenOnlyTheTitleIsMissing() async throws {
         let server = StubServer()

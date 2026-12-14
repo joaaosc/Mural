@@ -20,7 +20,7 @@ Apple integrations:
 - WeatherKit uses the chosen coordinates. “Data Sources” credits Apple Weather. Forecasts stay in memory and use no device location. MusicKit playback requires Apple Music authorization and a subscription. “Open in Music” opens Music. Buvard stores no audio from Apple Music.
 
 Privacy and purchase verification:
-- The app fetches link previews without cookies or cache and blocks local network addresses. The macOS fallback can follow redirects before validation. Results with a non-public final address are discarded. Imported boards need permission to load remote content.
+- The app fetches link previews without cookies or cache and checks for local network addresses before each request and redirect. Imported boards need permission to load remote content.
 - Buvard checks AppTransaction at launch and keeps the original app version and purchase date in memory only. If verification returns an unverified or revoked purchase, “Verify App Store Purchase…” appears in Settings… › General. Boards remain available even when StoreKit is offline.
 - Data Not Collected. Policies: ENDEREÇO-A-DEFINIR/en/privacy/ (pt-BR: /privacidade/, es: /es/privacidad/, de: /de/datenschutz/, fr: /fr/confidentialite/).
 ```
@@ -42,7 +42,7 @@ Integrações com a Apple:
 - WeatherKit usa coordenadas escolhidas, atribui ao Tempo da Apple em “Fontes de dados”, mantém previsões em memória e não usa localização do Mac. MusicKit exige autorização e assinatura do Apple Music; “Abrir no Música” abre o app Música e o Buvard não guarda áudio.
 
 Privacidade e compra:
-- Prévias de links sem cookies ou cache e bloqueio de rede local. A busca de reserva do macOS pode seguir redirecionamentos antes da validação e resultados não públicos são descartados. Murais importados pedem permissão para carregar conteúdo remoto.
+- O Buvard busca prévias sem cookies ou cache e verifica os endereços de rede local antes de cada pedido e redirecionamento. Murais importados pedem permissão para carregar conteúdo remoto.
 - O Buvard consulta AppTransaction ao abrir e mantém a versão original do app e a data da compra apenas em memória. Se a verificação indicar compra não validada ou revogada, “Verificar Compra na App Store…” aparece em Ajustes… › Geral. Os murais continuam disponíveis mesmo sem conexão.
 - Dados não coletados. Políticas: ENDEREÇO-A-DEFINIR/privacidade/ (en: /en/privacy/, es: /es/privacidad/, de: /de/datenschutz/, fr: /fr/confidentialite/).
 ```
