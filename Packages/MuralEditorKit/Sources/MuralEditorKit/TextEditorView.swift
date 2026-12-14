@@ -7,10 +7,8 @@ import UniformTypeIdentifiers
 /// o que se abre para inserir conteúdo (`TextEditorInsertionPresenter`). O texto começa no alto da janela e rola por baixo da barra,
 /// onde o vidro dos botões o refrata e ele se dissolve antes deles (`EditorScrollView`).
 ///
-/// Fechar a janela pergunta antes quando há o que perder (`TextEditorSession.closeQuestion`, por `dismissalConfirmationDialog`,
-/// que vale para o botão de fechar, ⌘W e o fechamento por código): num app que não guarda o texto, "Descartar" limpa o documento e
-/// fecha; num que guarda (`keepsTextOnClose`), só pergunta quando o rascunho guardado não tem tudo. Com o documento vazio, fecha
-/// direto. Esc não faz nada.
+/// No editor embutido, `dismissalConfirmationDialog` pede confirmação para fechar com texto. "Descartar" limpa o documento e fecha.
+/// O auxiliar decide se pergunta pelo resultado da gravação final.
 ///
 /// O que depende do app (a tira dos cartões, a busca de música, os lembretes) vem do ambiente (`editorServices`).
 public struct TextEditorView: View {

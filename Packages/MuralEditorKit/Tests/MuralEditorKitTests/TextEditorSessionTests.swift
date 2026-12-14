@@ -64,8 +64,8 @@ struct TextEditorSessionTests {
         #expect(session.document.isEmpty)
     }
 
-    @Test("A pergunta ao fechar segue o rascunho guardado: nenhuma com tudo guardado, a do que ficou de fora, e descartar sem rascunho")
-    func closeQuestionFollowsTheSavedDraft() async throws {
+    @Test("Falha na gravação de saída precisa de confirmação mesmo após o fechamento da janela")
+    func failedSaveAfterClosingWindowRequiresConfirmation() async throws {
         let place = FileManager.default.temporaryDirectory.appending(path: "Sessão \(UUID().uuidString)", directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: place, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: place) }
@@ -74,13 +74,19 @@ struct TextEditorSessionTests {
         session.keepsTextOnClose = true
         session.autosave = autosave
         session.document.text = "Rascunho"
-        #expect(session.closeQuestion == nil)
+        #expect(await autosave.saveNow(session.document) == .saved)
 
         session.document.insertCards([.music(MusicSnapshot(kind: .song, title: "Faixa", duration: .nan))])
-        await autosave.saveNow(session.document)
-        let question = try #require(session.closeQuestion)
+        #expect(autosave.lastSave == .saved)
+        #expect(session.closeQuestion == nil)
+        let result = await autosave.saveNow(session.document)
+        #expect(result == .notSaved)
+        let question = try #require(session.terminationQuestion(after: result, systemQuit: false, hasWindow: false))
         #expect(question.title == "Fechar sem guardar as últimas mudanças?")
         #expect(!question.discardsText)
+        #expect(session.document.text.contains("Rascunho"))
+        #expect(session.terminationQuestion(after: result, systemQuit: true, hasWindow: true) == question)
+        #expect(session.terminationQuestion(after: result, systemQuit: true, hasWindow: false) == nil)
 
         session.document.clear()
         #expect(session.closeQuestion == nil)
@@ -90,13 +96,17 @@ struct TextEditorSessionTests {
         #expect(session.closeQuestion == .discard)
     }
 
-    @Test("Se o armazenamento do rascunho estiver indisponível, fechar com texto pede confirmação")
-    func unavailableAutosaveAsksBeforeClosing() {
+    @Test("A saída só pede confirmação para mudanças ou anexos que ficaram fora do rascunho")
+    func terminationQuestionFollowsSaveResult() {
         let session = TextEditorSession()
         session.keepsTextOnClose = true
-        #expect(session.closeQuestion == nil)
+        #expect(session.terminationQuestion(after: .notSaved, systemQuit: false, hasWindow: false) == nil)
 
         session.document.text = "Rascunho"
-        #expect(session.closeQuestion == TextEditorWording.closeQuestion(for: .notSaved))
+        #expect(session.terminationQuestion(after: .saved, systemQuit: false, hasWindow: false) == nil)
+        #expect(
+            session.terminationQuestion(after: .imagesLeftOut(1), systemQuit: false, hasWindow: false)
+                == TextEditorWording.closeQuestion(for: .imagesLeftOut(1)))
+        #expect(session.terminationQuestion(after: .imagesLeftOut(1), systemQuit: true, hasWindow: true) == nil)
     }
 }

@@ -23,8 +23,8 @@ public final class TextEditorSession {
     /// A janela do editor está aberta.
     public var isOpen = false
 
-    /// O app guarda o texto em disco sozinho (`EditorAutosave`): fechar a janela ou sair não o perde, e por isso não pergunta antes.
-    /// Só o Editor do Buvard liga; o editor do próprio Mural não guarda o texto entre aberturas e continua perguntando.
+    /// O auxiliar guarda o texto em disco e decide se pergunta na saída, após a última gravação.
+    /// O editor embutido pede confirmação no fechamento porque não guarda o texto entre aberturas.
     public var keepsTextOnClose = false
 
     /// Chamado por "Colar no mural…" (⌘↩). Quem escolhe o mural é a galeria de destinos, ligada aqui depois; sem ele, colar fica
@@ -40,12 +40,19 @@ public final class TextEditorSession {
 
     public init() {}
 
-    /// A pergunta ao fechar a janela: descartar, num app que não guarda o texto; fechar sem o que ficou fora do rascunho, num app
-    /// que guarda; nenhuma com o documento vazio ou tudo guardado.
+    /// A pergunta ao fechar a janela do editor embutido. O auxiliar decide no encerramento.
     public var closeQuestion: TextEditorCloseQuestion? {
-        guard !document.isEmpty else { return nil }
-        guard keepsTextOnClose else { return .discard }
-        return TextEditorWording.closeQuestion(for: autosave?.lastSave ?? .notSaved)
+        shouldAskBeforeQuit ? .discard : nil
+    }
+
+    /// No auxiliar, a saída solicitada pela pessoa pode reabrir a janela para proteger a edição em memória.
+    /// Num desligamento, só pergunta com a janela ainda aberta e quando nem o texto foi gravado.
+    public func terminationQuestion(
+        after result: EditorAutosave.SaveResult, systemQuit: Bool, hasWindow: Bool
+    ) -> TextEditorCloseQuestion? {
+        guard !document.isEmpty, !systemQuit || hasWindow else { return nil }
+        if systemQuit, case .imagesLeftOut = result { return nil }
+        return TextEditorWording.closeQuestion(for: result)
     }
 
     /// Há texto a perder: fechar a janela ou sair do app pergunta antes. Nunca, se o app guarda o texto sozinho (`keepsTextOnClose`).
