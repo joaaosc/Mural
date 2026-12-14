@@ -20,8 +20,8 @@ struct LocalizationCatalogTests {
                 at: root.appendingPathComponent(folder), includingPropertiesForKeys: nil, options: [.skipsHiddenFiles])
             catalogs += (files?.allObjects as? [URL] ?? []).filter { $0.pathExtension == "xcstrings" }
         }
-        // App (textos, Info.plist e Atalhos), Editor (textos e Info.plist) e os três catálogos dos pacotes.
-        #expect(catalogs.count == 8, "os 8 catálogos precisam estar no disco: \(catalogs.map(\.lastPathComponent))")
+        // App (textos, Info.plist e Atalhos), Editor (textos e Info.plist) e os dois catálogos dos pacotes (`MuralKit` e `MuralEditorKit`).
+        #expect(catalogs.count == 7, "os 7 catálogos precisam estar no disco: \(catalogs.map(\.lastPathComponent))")
 
         for url in catalogs {
             let name = url.path.replacingOccurrences(of: root.path + "/", with: "")

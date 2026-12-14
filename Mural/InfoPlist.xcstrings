@@ -111,35 +111,6 @@
       },
       "shouldTranslate" : false
     },
-    "Diagrama do Buvard" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Buvard-Diagramm"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Buvard Diagram"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Diagrama de Buvard"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Diagramme Buvard"
-          }
-        }
-      }
-    },
     "Mural do Buvard" : {
       "localizations" : {
         "de" : {

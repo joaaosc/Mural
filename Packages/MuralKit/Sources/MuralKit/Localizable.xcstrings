@@ -3089,66 +3089,6 @@
         }
       }
     },
-    "Não foi possível salvar o diagrama: %@" : {
-      "comment" : "Aviso ao gravar um diagrama. O valor é o motivo, uma frase completa já traduzida.",
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Das Diagramm konnte nicht gesichert werden: %@"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Couldn’t save the diagram: %@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "No se pudo guardar el diagrama: %@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Impossible d’enregistrer le diagramme : %@"
-          }
-        }
-      }
-    },
-    "Não foi possível salvar o diagrama." : {
-      "comment" : "Aviso ao gravar um diagrama, sem motivo específico.",
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Das Diagramm konnte nicht gesichert werden."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Couldn’t save the diagram."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "No se pudo guardar el diagrama."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Impossible d’enregistrer le diagramme."
-          }
-        }
-      }
-    },
     "Não foi possível salvar o mural: %@" : {
       "comment" : "Aviso ao gravar um mural. O valor é o motivo, uma frase completa já traduzida. «mural» é o quadro de cartões do app.",
       "localizations" : {

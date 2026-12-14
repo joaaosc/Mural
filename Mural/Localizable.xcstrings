@@ -11993,35 +11993,6 @@
         }
       }
     },
-    "Arraste o painel pelo fundo para mudá-lo de lugar; ele abre ali da próxima vez." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Ziehe das Panel am Hintergrund, um es zu verschieben; beim nächsten Mal öffnet es dort."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Drag the panel by its background to move it; it will open there next time."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Arrastra el panel por el fondo para cambiarlo de lugar; la próxima vez se abrirá ahí."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Faites glisser le panneau par son arrière-plan pour le déplacer ; il s’ouvrira à cet endroit la prochaine fois."
-          }
-        }
-      }
-    },
     "Arraste pelo fundo para mover o painel. A posição lembrada tem prioridade. A opção de centralizar usa a tela do ponteiro." : {
       "localizations" : {
         "de" : {
@@ -18471,41 +18442,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Désactivés"
-          }
-        }
-      }
-    },
-    "Desligar %@ de %@" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "%1$@ von %2$@ trennen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Disconnect %1$@ from %2$@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Desconectar %1$@ de %2$@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Déconnecter %1$@ de %2$@"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Desligar %1$@ de %2$@"
           }
         }
       }
@@ -46880,35 +46816,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Revenir au mini-lecteur"
-          }
-        }
-      }
-    },
-    "Voltar o painel para junto do ícone" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Panel wieder am Symbol andocken"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Return panel to the icon"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Devolver el panel junto al icono"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Replacer le panneau près de l’icône"
           }
         }
       }
