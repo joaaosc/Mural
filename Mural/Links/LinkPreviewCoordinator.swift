@@ -41,7 +41,7 @@ final class LinkPreviewCoordinator {
     ///   - sweepDelay: espera, depois de uma entrega, até varrer a pasta.
     ///   - sweepMinimumAge: idade mínima, em segundos, de um arquivo sem uso para ser apagado.
     ///   - isAllowed: `false` enquanto o mural não tem permissão para buscar na internet (mural importado de arquivo);
-    ///     os pedidos automáticos ficam parados, e só `force` (ação da pessoa) passa.
+    ///     vale também para uma atualização manual.
     init(
         model: BoardModel, files: LinkPreviewFiles, fetcher: any LinkPreviewFetching,
         batchDelay: Duration = .milliseconds(750), sweepDelay: Duration = .seconds(5), sweepMinimumAge: TimeInterval = 600,
@@ -66,11 +66,14 @@ final class LinkPreviewCoordinator {
     /// recente ficam de fora (política do domínio), exceto os de prévia pronta cujo arquivo de imagem ou de
     /// ícone não está mais na pasta; com `force`, todos os cartões de link entram.
     func request(_ itemIDs: [UUID], force: Bool = false) {
-        // Sem permissão, só a atualização pedida pela pessoa busca.
-        guard force || isAllowed() else { return }
+        // Forçar ignora o cache, mas continua exigindo consentimento.
+        guard isAllowed() else { return }
         let requests = model.linkPreviewRequests(for: itemIDs, force: force, fileExists: { files.existingURL(for: $0) != nil })
         guard !requests.isEmpty else { return }
-        perform { await $0.enqueue(requests) }
+        perform { [weak self] queue in
+            guard self?.isAllowed() == true else { return }
+            await queue.enqueue(requests)
+        }
     }
 
     /// Cancela as buscas em andamento e descarta os resultados ainda não aplicados. O coordenador pode
@@ -90,7 +93,7 @@ final class LinkPreviewCoordinator {
 
     // MARK: Fila
 
-    private func perform(_ operation: @escaping @Sendable (LinkPreviewQueue) async -> Void) {
+    private func perform(_ operation: @escaping @MainActor (LinkPreviewQueue) async -> Void) {
         let queue = self.queue
         let previous = lastOperation
         lastOperation = Task {
@@ -100,6 +103,7 @@ final class LinkPreviewCoordinator {
     }
 
     private func deliver(_ updates: [LinkPreviewUpdate]) {
+        guard isAllowed() else { return }
         let signpost = MuralSignposts.previews.beginInterval("Aplicar prévias de links")
         defer { MuralSignposts.previews.endInterval("Aplicar prévias de links", signpost) }
         model.applyLinkPreviews(updates)

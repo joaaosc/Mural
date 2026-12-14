@@ -126,7 +126,7 @@ struct CardContextMenu: View {
             Button("Abrir no navegador") { NSWorkspace.shared.open(url) }
             Button("Copiar link") { PasteboardExporter.copy(item, from: model) }
             Button("Atualizar prévia") { linkPreviewCoordinator?.request([item.id], force: true) }
-                .disabled(linkPreviewCoordinator == nil)
+                .disabled(!remoteContentAllowed || linkPreviewCoordinator == nil)
         }
     }
 

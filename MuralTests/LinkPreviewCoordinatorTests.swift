@@ -36,6 +36,30 @@ struct LinkPreviewCoordinatorTests {
         #expect(saved.item(id: harness.linkID)?.link?.summary == "Resumo buscado", "o resultado foi gravado no disco")
     }
 
+    @Test("Uma atualização manual não contorna o bloqueio do mural nem uma revogação antes de enfileirar")
+    func refreshRespectsConsent() async throws {
+        let harness = try Harness()
+        defer { harness.tearDown() }
+        let consent = RemoteContentConsent(directory: harness.directory)
+        let id = BoardID()
+        consent.block(id)
+        let coordinator = LinkPreviewCoordinator(
+            model: harness.model, files: harness.files, fetcher: harness.fetcher, batchDelay: .zero, sweepDelay: .zero,
+            isAllowed: { !consent.isBlocked(id) })
+        coordinator.request([harness.linkID], force: true)
+        await coordinator.waitUntilIdle()
+        #expect(await harness.fetcher.requests.isEmpty)
+        consent.allow(id)
+        coordinator.request([harness.linkID], force: true)
+        consent.block(id)
+        await coordinator.waitUntilIdle()
+        #expect(await harness.fetcher.requests.isEmpty)
+        consent.allow(id)
+        coordinator.request([harness.linkID], force: true)
+        await coordinator.waitUntilIdle()
+        #expect(await harness.fetcher.requests.count == 1)
+    }
+
     @Test("Um segundo pedido sem force não busca de novo; com force busca e a varredura apaga os arquivos antigos")
     func forceFetchesAgainAndTheSweepRemovesTheOldFiles() async throws {
         let harness = try Harness()
