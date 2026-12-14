@@ -238,11 +238,15 @@ def has_bundle_executable(bundle):
 # O endereço provisório de AppLinks (pacote MuralEditorKit); some quando a base do site publicado entra no código.
 placeholder_address = b'endereco-a-definir.invalid'
 # Exige marcadores isolados para não confundir caminhos embutidos com modos de teste.
+test_types = (
+    rb'PerformanceBoardFixture|FakeCalendar|FakeReminders|FakeBookSearch|FakeMusic|FakeShortcutsLibrary'
+    rb'|FakeWeather|FakePlaceSearch|FixtureLinkPage|FixtureLinkPreviewFetcher|FixtureMusicArtworkFetcher'
+)
 test_executable_marker = re.compile(
     rb'(?<![\x20-\x7e])(?:-uiTesting\w*|-manualTesting|-performanceFixture|-performanceStrokes'
     rb'|-fakeMusicDenied|-fakeMusicNoSubscription|Mural(?:UI|Manual|Performance)Tests'
-    rb'|XCTestConfigurationFilePath|PerformanceBoardFixture'
-    rb'|_?\$s8MuralKit23(?P<fixture>PerformanceBoardFixture)\w*)(?![\x20-\x7e])'
+    rb'|MuralPerformanceTests pid=(?:[0-9]+ items=[0-9]+)?|XCTestConfigurationFilePath|' + test_types +
+    rb'|_?\$s(?:8MuralKit|5Mural)\d+(?P<fixture>' + test_types + rb')\w*)(?![\x20-\x7e])'
 )
 
 def check_executable(label, bundle, bundle_info):

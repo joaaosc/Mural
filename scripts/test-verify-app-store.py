@@ -244,6 +244,8 @@ class VerifyAppStoreTests(unittest.TestCase):
             b"-fakeMusicDenied", b"-fakeMusicNoSubscription",
             b"MuralUITests", b"MuralManualTests", b"MuralPerformanceTests",
             b"XCTestConfigurationFilePath", b"PerformanceBoardFixture",
+            b"MuralPerformanceTests pid=", b"MuralPerformanceTests pid=123 items=2000", b"FakeMusic", b"FakeWeather",
+            b"FixtureLinkPreviewFetcher", b"FixtureMusicArtworkFetcher",
         )
         for bundle in (self.app, self.helper):
             with self.subTest(bundle=bundle.name):
@@ -260,13 +262,15 @@ class VerifyAppStoreTests(unittest.TestCase):
 
     def test_rejects_swift_fixture_symbol_without_separate_type_name(self):
         executable = self.helper / "Contents/MacOS" / self.helper.stem
-        executable.write_bytes(b"\0_$s8MuralKit23PerformanceBoardFixtureON\0")
+        executable.write_bytes(b"\0_$s8MuralKit23PerformanceBoardFixtureON\0_$s5Mural12FakeCalendarCN\0")
         result = self.run_verifier()
         self.assertNotEqual(result.returncode, 0)
         self.assertIn(
             "Editor.app: marcador de teste ou desempenho presente no executável (PerformanceBoardFixture)",
             result.stderr,
         )
+
+        self.assertIn("executável (FakeCalendar)", result.stderr)
 
     def test_accepts_test_marker_names_used_only_in_paths(self):
         for bundle in (self.app, self.helper):
