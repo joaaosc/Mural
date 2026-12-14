@@ -29,7 +29,7 @@ struct EditorApp: App {
         // de a pessoa escrever; as gravações esperam esse retorno (um editor ainda vazio apagaria o rascunho que ia voltar).
         session.keepsTextOnClose = true
         session.autosave = EditorAutosave.shared
-        Task { _ = await EditorAutosave.shared?.restore(into: session.document) }
+        Task.immediate { _ = await EditorAutosave.shared?.restore(into: session.document) }
         // Rascunhos esquecidos (o Buvard não colou, um dos dois saiu antes) saem depois de um dia.
         Task.detached(priority: .utility) { EditorOutbox.shared()?.sweep() }
     }
@@ -48,7 +48,7 @@ struct EditorApp: App {
             }
             // Acima da faixa do seletor Markdown/Formatado do canto (4 + controle pequeno + 4 + 10 pt) e da etiqueta do envio.
             .overlay(alignment: .bottomLeading) {
-                DraftSaveWarning(result: EditorAutosave.shared?.lastSave ?? .saved)
+                DraftSaveWarning(result: EditorAutosave.shared?.lastSave ?? .notSaved)
                     .padding(.bottom, 40)
             }
             .onChange(of: session.document.text) {
@@ -133,9 +133,9 @@ final class EditorAppDelegate: NSObject, NSApplicationDelegate {
     private var pendingQuitQuestion: (TextEditorCloseQuestion, NSWindow)?
 
     /// O texto vai para o disco e só então o sistema pode encerrar o app (`.terminateLater`, respondido depois da gravação): grava,
-    /// e só então decide se pergunta, com o resultado desta gravação. Sem pasta para o rascunho, sai direto.
+    /// e só então decide se pergunta, com o resultado desta gravação.
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        guard let autosave = EditorAutosave.shared else { return .terminateNow }
+        let session = TextEditorSession.shared
         // Pode perguntar só quem pediu para sair com a janela aberta (na tela, no Dock ou escondida com o app). A saída junto com o
         // Buvard, a já confirmada e a que vem do fechamento da janela (já fora da tela, e o diálogo de fechar já perguntou) não
         // perguntam.
@@ -143,22 +143,28 @@ final class EditorAppDelegate: NSObject, NSApplicationDelegate {
         let window =
             followsMural || quitConfirmed
             ? nil : NSApp.windows.first { $0.canBecomeMain && ($0.isVisible || $0.isMiniaturized || NSApp.isHidden) }
-        MuralExitWatcher.logger.notice("Saindo: o rascunho é gravado antes (pedido do sistema: \(systemQuit))")
+        MuralExitWatcher.logger.notice("Preparando a saída do auxiliar (pedido do sistema: \(systemQuit))")
         Task {
-            await autosave.saveNow(TextEditorSession.shared.document)
+            let result = await session.autosave?.saveNow(session.document) ?? .notSaved
             // A decisão sai desta gravação, não da de até 1 s atrás. O Buvard pode ter saído no meio: então sai sem perguntar.
             // Desligar, reiniciar ou encerrar a sessão do Mac: responder "não sai" cancelaria o desligamento inteiro, e com o texto
             // guardado (só imagens de fora) não vale esse custo. Se o rascunho NÃO pôde ser gravado, pergunta como em qualquer saída.
             var skipsQuestion = false
-            if systemQuit, case .imagesLeftOut = autosave.lastSave { skipsQuestion = true }
-            if let window, !followsMural, !skipsQuestion, let question = TextEditorSession.shared.closeQuestion {
+            if systemQuit, case .imagesLeftOut = result { skipsQuestion = true }
+            if let window, !followsMural, !skipsQuestion, !session.document.isEmpty,
+                let question = TextEditorWording.closeQuestion(for: result)
+            {
                 sender.reply(toApplicationShouldTerminate: false)
                 pendingQuitQuestion = (question, window)
                 // Só no modo padrão do laço: a folha não abre dentro da espera da saída, que acabou de ser respondida.
                 perform(#selector(presentPendingQuitQuestion), with: nil, afterDelay: 0)
                 return
             }
-            MuralExitWatcher.logger.notice("Rascunho gravado; o auxiliar sai")
+            switch result {
+            case .saved: MuralExitWatcher.logger.notice("O auxiliar sai após concluir a gravação do rascunho")
+            case .imagesLeftOut: MuralExitWatcher.logger.notice("O auxiliar sai com imagens fora do rascunho gravado")
+            case .notSaved: MuralExitWatcher.logger.error("O auxiliar sai após falha na gravação do rascunho")
+            }
             sender.reply(toApplicationShouldTerminate: true)
         }
         return .terminateLater

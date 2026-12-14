@@ -49,7 +49,7 @@ public final class EditorAutosave {
     /// A espera do próximo `scheduleSave` (e a gravação que vem depois dela).
     @ObservationIgnored private var waiting: Task<Void, Never>?
     /// A última gravação pedida: a próxima só começa quando ela acaba.
-    @ObservationIgnored private var lastWrite: Task<Void, Never>?
+    @ObservationIgnored private var lastWrite: Task<SaveResult, Never>?
     @ObservationIgnored private var restoreTask: Task<TextEditorDraft.Contents?, Never>?
     @ObservationIgnored private var pendingDocument: TextEditorDocument?
     @ObservationIgnored private(set) var isRestoring = false
@@ -87,14 +87,16 @@ public final class EditorAutosave {
         waiting?.cancel()
         waiting = Task { [weak self, delay] in
             do { try await Task.sleep(for: delay) } catch { return }
-            await self?.write(Snapshot(document))
+            guard !Task.isCancelled else { return }
+            _ = await self?.write(Snapshot(document))
         }
     }
 
     /// Guarda o documento agora e só volta quando a gravação acaba, para o encerramento do app esperar por ela. Cancela a espera de
     /// um `scheduleSave` pendente: a foto de agora vale mais. Durante a restauração, o pedido é adiado até ela acabar e NÃO conta
     /// como digitação (quem sai logo depois de abrir não escreveu nada): o texto guardado volta e é ele que se grava.
-    public func saveNow(_ document: TextEditorDocument) async {
+    @discardableResult
+    public func saveNow(_ document: TextEditorDocument) async -> SaveResult {
         waiting?.cancel()
         waiting = nil
         if isRestoring {
@@ -103,28 +105,28 @@ public final class EditorAutosave {
             waiting?.cancel()
             waiting = nil
         }
-        await write(Snapshot(document))
+        return await write(Snapshot(document))
     }
 
-    private func write(_ snapshot: Snapshot) async {
-        if case .empty = snapshot, protectsDraft { return }
+    private func write(_ snapshot: Snapshot) async -> SaveResult {
         let previous = lastWrite
-        let store = store
-        let task = Task {
-            await previous?.value
+        let task = Task { () -> SaveResult in
+            _ = await previous?.value
             if self.protectsDraft {
-                guard await store.setAsideBadDraft() else {
+                guard case .contents = snapshot, await self.store.setAsideBadDraft() else {
                     self.lastSave = .notSaved
-                    return
+                    return .notSaved
                 }
                 self.protectsDraft = false
             }
-            self.lastSave = await store.save(snapshot)
+            let result = await self.store.save(snapshot)
+            self.lastSave = result
+            self.writeCount += 1
+            Self.logger.debug("Gravação \(self.writeCount) do rascunho terminou")
+            return result
         }
         lastWrite = task
-        await task.value
-        writeCount += 1
-        Self.logger.debug("Gravação \(self.writeCount) do rascunho terminou")
+        return await task.value
     }
 
     // MARK: Restaurar
@@ -153,11 +155,10 @@ public final class EditorAutosave {
                 scheduleSave(pendingDocument)
             }
         }
-        await lastWrite?.value
+        _ = await lastWrite?.value
         let loaded = await store.load()
         let contents = loaded.contents
         protectsDraft = loaded.badDraftRemains
-        Self.logger.notice("Rascunho lido na abertura: \(contents.map { "\($0.text.count) caracteres" } ?? "nenhum", privacy: .public)")
         if let contents, let document {
             if document.isEmpty, pendingDocument == nil {
                 // Cartões e imagens antes do texto: o campo redesenha os anexos a partir deles quando o texto muda.
@@ -174,7 +175,7 @@ public final class EditorAutosave {
     /// Espera a gravação agendada acabar. Para os testes.
     func waitUntilSettled() async {
         await waiting?.value
-        await lastWrite?.value
+        _ = await lastWrite?.value
     }
 
     // MARK: Arquivos
@@ -203,11 +204,14 @@ public final class EditorAutosave {
 
         @concurrent
         func save(_ snapshot: Snapshot) async -> SaveResult {
+            let writing = root.appending(path: "Writing-\(UUID().uuidString)", directoryHint: .isDirectory)
             switch snapshot {
             case .empty:
                 do {
                     if FileManager.default.fileExists(atPath: draftFolder.path(percentEncoded: false)) {
-                        try FileManager.default.removeItem(at: draftFolder)
+                        // Retira a pasta inteira antes de apagar os arquivos para uma falha não desmontar o rascunho ativo.
+                        try FileManager.default.moveItem(at: draftFolder, to: writing)
+                        try? FileManager.default.removeItem(at: writing)
                     }
                 } catch {
                     Self.logger.error("Rascunho antigo não apagado: \(String(describing: error), privacy: .private)")
@@ -216,7 +220,6 @@ public final class EditorAutosave {
                 // Documento vazio não tem o que perder.
                 return .saved
             case .contents(let contents):
-                let writing = root.appending(path: "Writing-\(UUID().uuidString)", directoryHint: .isDirectory)
                 do {
                     try FileManager.default.createDirectory(at: writing, withIntermediateDirectories: true)
                     let draft = try TextEditorDraft.write(

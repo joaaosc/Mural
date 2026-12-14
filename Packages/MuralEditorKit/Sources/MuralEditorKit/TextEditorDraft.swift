@@ -176,7 +176,7 @@ nonisolated public struct TextEditorDraft: Codable, Equatable, Sendable {
             }
             if stored == nil, skippingUnreadableImages, let previous, let old = earlier[token.uuidString] {
                 // A origem sumiu, não se lê ou cresceu além do que cabe: a cópia que o rascunho anterior guardou ainda pode caber.
-                stored = reuse(old, from: previous, in: folder, budget: budget)
+                stored = try reuse(old, from: previous, in: folder, budget: budget)
             }
             guard let stored else {
                 guard skippingUnreadableImages else { throw Failure.imagesTooLarge }
@@ -196,10 +196,10 @@ nonisolated public struct TextEditorDraft: Codable, Equatable, Sendable {
     }
 
     /// Copia para `folder` a imagem que o rascunho anterior guardou, se ainda está lá, se lê e cabe em `budget`.
-    private static func reuse(_ old: Image, from previous: URL, in folder: URL, budget: Int) -> (image: Image, bytes: Int)? {
-        guard let file = plainFile(named: old.fileName, in: previous), file.size <= min(maximumImageBytes, budget),
-            (try? FileManager.default.copyItem(at: file.url, to: folder.appending(path: old.fileName))) != nil
-        else { return nil }
+    private static func reuse(_ old: Image, from previous: URL, in folder: URL, budget: Int) throws -> (image: Image, bytes: Int)? {
+        guard let file = plainFile(named: old.fileName, in: previous), file.size <= min(maximumImageBytes, budget) else { return nil }
+        // Se a cópia falhar, a gravação inteira é recusada para manter a imagem no rascunho anterior.
+        try FileManager.default.copyItem(at: file.url, to: folder.appending(path: old.fileName))
         return (old, file.size)
     }
 
@@ -243,9 +243,9 @@ nonisolated public struct TextEditorDraft: Codable, Equatable, Sendable {
             fileExtension = "img"
             converts = true
         }
-        guard data.count <= maximumImageBytes else { throw Failure.unreadableImage }
-        guard data.count <= budget else { return nil }
         let name = "\(token.uuidString).\(fileExtension)"
+        guard !data.isEmpty, data.count <= maximumImageBytes, isPlainFileName(name) else { throw Failure.unreadableImage }
+        guard data.count <= budget else { return nil }
         try data.write(to: folder.appending(path: name), options: .atomic)
         return (Image(fileName: name, needsPNGConversion: converts), data.count)
     }

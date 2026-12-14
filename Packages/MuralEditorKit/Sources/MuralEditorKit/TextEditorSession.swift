@@ -45,7 +45,7 @@ public final class TextEditorSession {
     public var closeQuestion: TextEditorCloseQuestion? {
         guard !document.isEmpty else { return nil }
         guard keepsTextOnClose else { return .discard }
-        return autosave.flatMap { TextEditorWording.closeQuestion(for: $0.lastSave) }
+        return TextEditorWording.closeQuestion(for: autosave?.lastSave ?? .notSaved)
     }
 
     /// Há texto a perder: fechar a janela ou sair do app pergunta antes. Nunca, se o app guarda o texto sozinho (`keepsTextOnClose`).

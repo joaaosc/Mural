@@ -301,7 +301,7 @@ struct EditorAutosaveTests {
         let broken = TextEditorDocument()
         broken.insertImages([.data(png(), fileExtension: "png")])
         broken.insertCards([.music(MusicSnapshot(kind: .song, title: "Faixa", duration: .nan))])
-        await autosave.saveNow(broken)
+        #expect(await autosave.saveNow(broken) == .notSaved)
 
         #expect(try entries(of: autosave.store.root) == ["Draft"], "a pasta da gravação que falhou foi apagada")
         #expect(try #require(await makeAutosave(in: place).restore()).text == "Versão boa")
@@ -316,7 +316,7 @@ struct EditorAutosaveTests {
         let tokens = (0...TextEditorDraft.maximumImageCount).map { _ in UUID() }
         for token in tokens { document.images[token] = .data(png(), fileExtension: "png") }
         document.text = tokens.map(NoteImageMarkup.pendingLine(token:)).joined(separator: "\n\n")
-        await autosave.saveNow(document)
+        #expect(await autosave.saveNow(document) == .imagesLeftOut(1))
         #expect(autosave.lastSave == .imagesLeftOut(1))
 
         document.text = "Só texto"
@@ -329,18 +329,17 @@ struct EditorAutosaveTests {
         let place = try place()
         defer { try? FileManager.default.removeItem(at: place) }
         let autosave = makeAutosave(in: place)
-        let document = TextEditorDocument()
-        document.text = "Texto"
-        await autosave.saveNow(document)
-        #expect(autosave.lastSave == .saved)
+        #expect(await autosave.saveNow(richDocument()) == .saved)
 
         // Pasta-mãe sem escrita: o rascunho antigo não pode ser apagado.
         let root = autosave.store.root.path(percentEncoded: false)
         try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: root)
         defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: root) }
-        await autosave.saveNow(TextEditorDocument())
+        #expect(await autosave.saveNow(TextEditorDocument()) == .notSaved)
         #expect(autosave.lastSave == .notSaved)
-        #expect(exists(autosave.store.draftFolder))
+        let draft = try await TextEditorDraft.load(from: autosave.store.draftFolder)
+        #expect(draft.text.contains("Visita à obra."))
+        #expect(draft.images.count == 2)
     }
 
     @Test("O resultado da gravação diz quando nada foi guardado, por erro")
@@ -355,12 +354,13 @@ struct EditorAutosaveTests {
 
         let broken = TextEditorDocument()
         broken.insertCards([.music(MusicSnapshot(kind: .song, title: "Faixa", duration: .nan))])
-        await autosave.saveNow(broken)
-        #expect(autosave.lastSave == .notSaved)
-
-        document.text = "Versão boa"
-        await autosave.saveNow(document)
+        let failed = Task.immediate { await autosave.saveNow(broken) }
+        document.text = "Versão seguinte"
+        let recovered = Task.immediate { await autosave.saveNow(document) }
+        #expect(await failed.value == .notSaved)
+        #expect(await recovered.value == .saved)
         #expect(autosave.lastSave == .saved)
+        #expect(await makeAutosave(in: place).restore()?.text == "Versão seguinte")
     }
 
     @Test("Mais de 50 imagens não param a gravação: o texto escrito depois volta, a imagem já guardada fica e a nova sai com a linha")
@@ -497,6 +497,50 @@ struct EditorAutosaveTests {
         let contents = try #require(await makeAutosave(in: place).restore())
         #expect(!contents.text.contains("mural-colando:"), "\(contents.text)")
         #expect(contents.text.contains("Antes") && contents.text.contains("Depois"))
+    }
+
+    @Test("Erro ao copiar imagem já guardada recusa o novo rascunho e deixa o anterior íntegro")
+    func failedReuseKeepsPreviousImage() async throws {
+        let place = try place()
+        defer { try? FileManager.default.removeItem(at: place) }
+        let original = place.appending(path: "foto.png")
+        let image = png()
+        try image.write(to: original)
+        let autosave = makeAutosave(in: place)
+        let document = TextEditorDocument()
+        document.insertImages([.file(original)])
+        #expect(await autosave.saveNow(document) == .saved)
+        try FileManager.default.removeItem(at: original)
+
+        let folder = autosave.store.draftFolder
+        let previous = try TextEditorDraft.read(from: folder)
+        let name = try #require(previous.images.values.first?.fileName)
+        let writing = place.appending(path: "Writing-ocupado", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: writing.appending(path: name), withIntermediateDirectories: true)
+        document.insertText("\n\nTexto novo")
+
+        #expect(throws: (any Error).self) {
+            try TextEditorDraft.write(.init(document), to: writing, skippingUnreadableImages: true, reusingFrom: folder)
+        }
+        #expect(!exists(writing.appending(path: TextEditorDraft.fileName)))
+        #expect(try Data(contentsOf: folder.appending(path: name)) == image)
+    }
+
+    @Test("Um anexo vazio não torna ilegível o rascunho recém-gravado")
+    func emptyImageDoesNotCorruptDraft() async throws {
+        let place = try place()
+        defer { try? FileManager.default.removeItem(at: place) }
+        let autosave = makeAutosave(in: place)
+        let document = TextEditorDocument()
+        document.text = "Antes\n\n"
+        document.insertImages([.data(Data(), fileExtension: "png")])
+        document.insertText("\n\nDepois")
+
+        #expect(await autosave.saveNow(document) == .imagesLeftOut(1))
+        let draft = try await TextEditorDraft.load(from: autosave.store.draftFolder)
+        #expect(draft.images.isEmpty)
+        #expect(draft.text.contains("Antes") && draft.text.contains("Depois"))
+        #expect(!draft.text.contains("mural-colando:"))
     }
 
     @Test("Uma imagem ilegível não leva as outras: voltam as que se leem e a linha da ruim sai do texto")

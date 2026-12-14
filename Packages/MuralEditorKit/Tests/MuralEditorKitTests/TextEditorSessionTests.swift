@@ -89,4 +89,14 @@ struct TextEditorSessionTests {
         session.keepsTextOnClose = false
         #expect(session.closeQuestion == .discard)
     }
+
+    @Test("Se o armazenamento do rascunho estiver indisponível, fechar com texto pede confirmação")
+    func unavailableAutosaveAsksBeforeClosing() {
+        let session = TextEditorSession()
+        session.keepsTextOnClose = true
+        #expect(session.closeQuestion == nil)
+
+        session.document.text = "Rascunho"
+        #expect(session.closeQuestion == TextEditorWording.closeQuestion(for: .notSaved))
+    }
 }
