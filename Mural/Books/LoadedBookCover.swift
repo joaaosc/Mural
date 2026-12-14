@@ -56,7 +56,11 @@ struct LoadedBookCover: View {
             guard let url, remoteContentAllowed else { return }
             image = BookCoverLoader.cached(url)
             // Nos testes de interface, o buscador falso (sem rede); é lido só aqui, quando a imagem falta de fato.
-            if image == nil { image = await BookCoverLoader.load(url, using: LaunchConfiguration.musicArtworkFetcher()) }
+            if image == nil {
+                let loaded = await BookCoverLoader.load(url, using: LaunchConfiguration.musicArtworkFetcher())
+                guard !Task.isCancelled, remoteContentAllowed else { return }
+                image = loaded
+            }
         case .file(let url):
             guard let request = fileRequest else { return }
             image = await ThumbnailCache.shared.image(for: request)

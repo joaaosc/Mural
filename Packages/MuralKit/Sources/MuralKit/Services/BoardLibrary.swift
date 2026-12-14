@@ -581,11 +581,16 @@ public actor BoardLibrary {
 
     /// Imports a package and exposes workspace recovery status for diagnostics.
     ///
-    /// - Parameter previewsDirectory: onde ficam as prévias de link do mural novo (dado o id dele). Com ele, as imagens válidas
-    ///   de `Previews/` do pacote são copiadas para lá; sem ele, ou se a imagem não passa na conferência, o cartão fica sem a
-    ///   imagem e busca de novo quando a pessoa permitir.
+    /// - Parameters:
+    ///   - previewsDirectory: onde ficam as prévias de link do mural novo (dado o id dele). Com ele, as imagens válidas
+    ///     de `Previews/` do pacote são copiadas para lá; sem ele, ou se a imagem não passa na conferência, o cartão fica sem a
+    ///     imagem e busca de novo quando a pessoa permitir.
+    ///   - beforePublishing: gancho executado com o `BoardID` novo antes de o pacote entrar em `Boards/`. Permite persistir o
+    ///     bloqueio de conteúdo remoto antes de o mural ficar visível na biblioteca; se falhar, a importação é abortada.
     public func importPackageWithReport(
-        from source: URL, previewsDirectory: (@Sendable (BoardID) -> URL)? = nil
+        from source: URL,
+        previewsDirectory: (@Sendable (BoardID) -> URL)? = nil,
+        beforePublishing: (@Sendable (BoardID) async throws -> Void)? = nil
     ) async throws -> BoardImportResult {
         try makeDirectories()
         let staging = importStagingDirectory.appendingPathComponent("\(UUID().uuidString).mural", isDirectory: true)
@@ -622,6 +627,7 @@ public actor BoardLibrary {
             board = Self.droppingMissingPreviews(board, keeping: copiedPreviews)
             let snapshot = BoardRepositorySnapshot(manifest: manifest, board: board, workspace: workspace)
             do {
+                try await beforePublishing?(newID)
                 try await savedRepository.save(
                     snapshot,
                     copyingItemsFrom: itemsDirectory,

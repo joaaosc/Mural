@@ -145,4 +145,40 @@ struct RemoteContentConsentStoreTests {
         let legacy = RemoteContentConsentStore(directory: directory)
         #expect(legacy.isBlocked(other) && !legacy.isImported(other))
     }
+
+    @Test("blockStrictly propaga erro de gravação e mantém o estado em memória intacto")
+    func strictBlockThrowsAndRollsBackOnFailure() throws {
+        let directory = try makeDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        var store = RemoteContentConsentStore(directory: directory)
+        let allowed = BoardID()
+        try store.blockStrictly(allowed)
+        #expect(store.isBlocked(allowed) && store.isImported(allowed))
+
+        // Pasta somente leitura: a gravação atômica falha e o novo id não fica marcado pela metade.
+        try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: directory.path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: directory.path) }
+        let rejected = BoardID()
+        #expect(throws: (any Error).self) {
+            try store.blockStrictly(rejected)
+        }
+        #expect(!store.isBlocked(rejected) && !store.isImported(rejected))
+        #expect(store.isBlocked(allowed))
+    }
+
+    @Test("blockStrictly recusa gravar quando o arquivo original está ilegível")
+    func strictBlockFailsWhenUnreadable() throws {
+        let directory = try makeDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let file = directory.appendingPathComponent(RemoteContentConsentStore.fileName)
+        var initial = RemoteContentConsentStore(directory: directory)
+        initial.block(BoardID())
+        try FileManager.default.setAttributes([.posixPermissions: 0o000], ofItemAtPath: file.path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: file.path) }
+
+        var unreadable = RemoteContentConsentStore(directory: directory)
+        #expect(throws: CocoaError.self) {
+            try unreadable.blockStrictly(BoardID())
+        }
+    }
 }

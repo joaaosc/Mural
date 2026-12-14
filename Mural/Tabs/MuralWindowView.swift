@@ -1,6 +1,7 @@
 import AppKit
 import MuralKit
 import SwiftUI
+import Synchronization
 
 /// A janela do Buvard, como a do Safari no layout compacto: abas na mesma linha dos botões da janela,
 /// o botão da barra lateral (todos os murais) ao lado dos semáforos e "+" para um mural novo.
@@ -358,11 +359,17 @@ struct MuralWindowView: View {
     private func importPackage(from source: URL) {
         Task {
             if await openExistingBoard(forPackageAt: source) { return }
+            let library = tabs.registry.library
+            let blockedID = Mutex<BoardID?>(nil)
             do {
-                let library = tabs.registry.library
-                let result = try await MuralPackageImport.importAsCopy(from: source, using: library)
-                // Antes de abrir o mural e a aba: o mural de um arquivo não busca nada na internet até a pessoa permitir.
-                remoteContent?.block(result.boardID)
+                guard let remoteContent else { throw CocoaError(.fileWriteNoPermission) }
+                // Registra o bloqueio em disco antes de publicar o pacote em `Boards/`: falha de escrita aborta a importação.
+                let result = try await MuralPackageImport.importAsCopy(from: source, using: library) { boardID in
+                    try await MainActor.run {
+                        try remoteContent.blockStrictly(boardID)
+                    }
+                    blockedID.withLock { $0 = boardID }
+                }
                 let name =
                     try await library.open(result.route)?.manifest.name
                     ?? String(localized: "Mural", comment: "Nome de recuo quando o título de um mural importado não está disponível")
@@ -372,6 +379,10 @@ struct MuralWindowView: View {
                     title: String(localized: "Importação concluída", comment: "Título de confirmação ao importar um mural"),
                     message: Self.importMessage(name: name, status: result.workspaceStatus))
             } catch {
+                // Só limpa o registro se o pacote realmente não chegou a existir em `Boards/`.
+                if let id = blockedID.withLock({ $0 }), (try? await library.open(.saved(id))) == nil {
+                    remoteContent?.forget(id)
+                }
                 alert = WindowAlert(
                     title: String(localized: "Não foi possível importar o mural", comment: "Título de erro ao importar um mural"),
                     message: ErrorMessage.message(for: error))

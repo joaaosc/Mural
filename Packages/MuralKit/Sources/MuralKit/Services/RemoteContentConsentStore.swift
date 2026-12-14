@@ -82,6 +82,22 @@ public struct RemoteContentConsentStore: Sendable {
         }
     }
 
+    /// Marca e grava no disco o bloqueio antes de publicar um mural importado. Se o arquivo não puder ser
+    /// lido ou gravado, mantém o estado anterior em memória e propaga o erro para cancelar a importação.
+    public mutating func blockStrictly(_ id: BoardID) throws {
+        guard !isUnreadable else { throw CocoaError(.fileWriteNoPermission) }
+        var nextBlocked = blocked
+        var nextImported = imported
+        var nextAllowed = allowed
+        nextBlocked.insert(id)
+        nextImported.insert(id)
+        nextAllowed.remove(id)
+        try persist(blocked: nextBlocked, imported: nextImported, allowed: nextAllowed)
+        blocked = nextBlocked
+        imported = nextImported
+        allowed = nextAllowed
+    }
+
     /// A pessoa permitiu as buscas deste mural; ele segue marcado como importado.
     public mutating func allow(_ id: BoardID) {
         if isUnreadable { allowedWhileUnreadable.insert(id) }
@@ -116,14 +132,18 @@ public struct RemoteContentConsentStore: Sendable {
     private func save() {
         // Gravar por cima de um arquivo que não deu para ler apagaria a lista de murais vindos de fora.
         guard !isUnreadable else { return }
+        try? persist(blocked: blocked, imported: imported, allowed: allowed)
+    }
+
+    private func persist(blocked: Set<BoardID>, imported: Set<BoardID>, allowed: Set<BoardID>) throws {
         // Ordem estável pelo texto do id, para o arquivo não mudar à toa.
         let sorted = { (ids: Set<BoardID>) in ids.sorted { $0.description < $1.description } }
         // Fora da recuperação as chaves novas nem aparecem: o arquivo fica igual ao de antes.
         let stored = Stored(
             blocked: sorted(blocked), imported: sorted(imported), recovered: isRecovered ? true : nil,
             allowed: isRecovered ? sorted(allowed) : nil)
-        guard let data = try? JSONEncoder().encode(stored) else { return }
-        try? FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try? data.write(to: fileURL, options: .atomic)
+        let data = try JSONEncoder().encode(stored)
+        try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try data.write(to: fileURL, options: .atomic)
     }
 }

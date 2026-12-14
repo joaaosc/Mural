@@ -465,6 +465,29 @@ struct BoardPortablePackageTests {
         }
     }
 
+    @Test("Falha em beforePublishing cancela a importação sem publicar o mural nem deixar prévias")
+    func beforePublishingFailureAbortsImport() async throws {
+        let root = try root()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let source = try package(at: root, board: Board(items: [BoardItem(kind: .text, title: "importado")]))
+        let libraryRoot = root.appendingPathComponent("Library", isDirectory: true)
+        let previewsRoot = libraryRoot.appendingPathComponent("LinkPreviews", isDirectory: true)
+        let library = BoardLibrary(rootDirectory: libraryRoot, packageAvailableCapacity: { _ in nil })
+
+        await #expect(throws: BoardLibraryError.self) {
+            _ = try await library.importPackageWithReport(
+                from: source,
+                previewsDirectory: { previewsRoot.appendingPathComponent($0.rawValue.uuidString, isDirectory: true) },
+                beforePublishing: { _ in throw CocoaError(.fileWriteNoPermission) })
+        }
+        #expect(try await library.listSaved().isEmpty)
+        let boards = await library.boardsDirectory
+        let entries = try FileManager.default.contentsOfDirectory(at: boards, includingPropertiesForKeys: nil)
+        #expect(entries.filter { $0.pathExtension == "mural" }.isEmpty)
+        let remainingPreviews = (try? FileManager.default.contentsOfDirectory(atPath: previewsRoot.path)) ?? []
+        #expect(remainingPreviews.isEmpty)
+    }
+
     private func assertError(_ service: BoardPortablePackageService, _ package: URL, _ expected: BoardPortablePackageError) async {
         do {
             try await service.validate(package)

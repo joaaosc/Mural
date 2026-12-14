@@ -34,13 +34,21 @@ final class RemoteContentConsent {
         board.items.contains { item in
             item.kind == .link || item.kind == .music
                 || (item.kind == .text && !NoteMarkdownExport.musicSnapshots(in: item).isEmpty)
-                || (item.kind == .appLink && (item.appLink?.app == .weather || item.appLink?.app == .maps))
+                || (item.kind == .appLink
+                    && (item.appLink?.app == .weather || item.appLink?.app == .maps
+                        || (item.appLink?.app == .books && item.appLink?.book?.artworkURL() != nil)))
         }
     }
 
     /// Mural recém-importado de um arquivo ou recém-recebido por convite: sem permissão até a pessoa dar.
     func block(_ id: BoardID) {
         store.block(id)
+        revision &+= 1
+    }
+
+    /// Registra e persiste o bloqueio antes de publicar um mural importado; falha se o arquivo não puder ser gravado.
+    func blockStrictly(_ id: BoardID) throws {
+        try store.blockStrictly(id)
         revision &+= 1
     }
 
