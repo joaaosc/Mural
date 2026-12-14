@@ -9,6 +9,19 @@ public enum AppLinks {
     /// pacote de loja enquanto este texto provisório estiver aqui.
     static let site = URL(string: "https://endereco-a-definir.invalid/")!
 
-    public static let privacyPolicy = site.appending(path: "privacidade/")
-    public static let support = site.appending(path: "suporte/")
+    private static let pages = links(for: Bundle.main.preferredLocalizations.first ?? "pt-BR")
+    public static let privacyPolicy = pages.privacy
+    public static let support = pages.support
+
+    static func links(for localization: String) -> (privacy: URL, support: URL) {
+        let paths: (String, String) =
+            switch Locale(identifier: localization).language.languageCode?.identifier {
+            case "en": ("en/privacy/", "en/support/")
+            case "es": ("es/privacidad/", "es/soporte/")
+            case "de": ("de/datenschutz/", "de/support/")
+            case "fr": ("fr/confidentialite/", "fr/assistance/")
+            default: ("privacidade/", "suporte/")
+            }
+        return (site.appending(path: paths.0), site.appending(path: paths.1))
+    }
 }
