@@ -41,7 +41,6 @@ def write_manifest(path, reasons):
         ],
         "NSPrivacyCollectedDataTypes": [],
         "NSPrivacyTracking": False,
-        "NSPrivacyTrackingDomains": [],
     })
 
 
@@ -95,6 +94,8 @@ class VerifyAppStoreTests(unittest.TestCase):
                 raise SystemExit(0)
             if '--entitlements' in args:
                 sys.stdout.buffer.write((target / 'Contents/Resources/test-entitlements.plist').read_bytes())
+                if (target / 'Contents/Resources/test-entitlements-error').exists():
+                    raise SystemExit(1)
             elif '--verbose=4' in args:
                 sys.stderr.write((target / 'Contents/Resources/test-signature.txt').read_text())
             elif '-r-' in args:
@@ -129,8 +130,10 @@ class VerifyAppStoreTests(unittest.TestCase):
                 "com.apple.security.app-sandbox": True,
                 "com.apple.security.network.client": True,
                 "com.apple.security.files.user-selected.read-write": True,
+                "com.apple.security.files.bookmarks.app-scope": True,
                 "com.apple.security.personal-information.calendars": True,
                 "com.apple.security.automation.apple-events": True,
+                "com.apple.security.scripting-targets": {"com.apple.shortcuts.events": ["com.apple.shortcuts.run"]},
                 "com.apple.security.application-groups": [APP_GROUP],
                 "com.apple.developer.weatherkit": True,
             },
@@ -146,6 +149,7 @@ class VerifyAppStoreTests(unittest.TestCase):
                 "com.apple.security.app-sandbox": True,
                 "com.apple.security.application-groups": [APP_GROUP],
                 "com.apple.security.network.client": True,
+                "com.apple.security.files.user-selected.read-write": True,
             },
             signature=distribution_signature("com.joaocosta.Mural.Editor"),
             reasons=HELPER_REASONS,
@@ -233,6 +237,51 @@ class VerifyAppStoreTests(unittest.TestCase):
                     self.assertIn(f"{bundle.name}: código de sincronização presente", result.stderr)
                     executable.write_bytes(b"fixture executable")
 
+    def test_rejects_test_and_performance_markers_in_both_executables(self):
+        markers = (
+            b"-uiTesting", b"-uiTestingRestoresWindows", b"-manualTesting",
+            b"-performanceFixture", b"-performanceStrokes",
+            b"-fakeMusicDenied", b"-fakeMusicNoSubscription",
+            b"MuralUITests", b"MuralManualTests", b"MuralPerformanceTests",
+            b"XCTestConfigurationFilePath", b"PerformanceBoardFixture",
+        )
+        for bundle in (self.app, self.helper):
+            with self.subTest(bundle=bundle.name):
+                executable = bundle / "Contents/MacOS" / bundle.stem
+                executable.write_bytes(b"\0".join((b"", *markers, b"")))
+                result = self.run_verifier()
+                self.assertNotEqual(result.returncode, 0)
+                for marker in markers:
+                    self.assertIn(
+                        f"{bundle.name}: marcador de teste ou desempenho presente no executável ({marker.decode()})",
+                        result.stderr,
+                    )
+                executable.write_bytes(b"fixture executable")
+
+    def test_rejects_swift_fixture_symbol_without_separate_type_name(self):
+        executable = self.helper / "Contents/MacOS" / self.helper.stem
+        executable.write_bytes(b"\0_$s8MuralKit23PerformanceBoardFixtureON\0")
+        result = self.run_verifier()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(
+            "Editor.app: marcador de teste ou desempenho presente no executável (PerformanceBoardFixture)",
+            result.stderr,
+        )
+
+    def test_accepts_test_marker_names_used_only_in_paths(self):
+        for bundle in (self.app, self.helper):
+            executable = bundle / "Contents/MacOS" / bundle.stem
+            executable.write_bytes(
+                b"\0/Volumes/Build -uiTesting Release/MuralPerformanceTests/PerformanceBoardFixture.swift"
+                b"\0.build/MuralUITests/XCTestConfigurationFilePath"
+                b"\0/tmp/_$s8MuralKit23PerformanceBoardFixtureON.swift\0"
+            )
+        directory = self.root / "MuralManualTests-XCTestConfigurationFilePath"
+        directory.mkdir()
+        moved_app = self.app.rename(directory / "PerformanceBoardFixture.app")
+        result = self.run_verifier(moved_app)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_rejects_bundle_without_executable_to_check(self):
         (self.helper / "Contents/MacOS" / self.helper.stem).unlink()
         result = self.run_verifier()
@@ -313,6 +362,90 @@ class VerifyAppStoreTests(unittest.TestCase):
         result = self.run_verifier()
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("exatamente um auxiliar", result.stderr)
+
+    def test_requires_write_access_for_both_and_bookmarks_for_app(self):
+        writable = "com.apple.security.files.user-selected.read-write"
+        bookmarks = "com.apple.security.files.bookmarks.app-scope"
+        cases = ((self.app, writable), (self.helper, writable), (self.app, bookmarks))
+        for bundle, key in cases:
+            path = bundle / "Contents/Resources/test-entitlements.plist"
+            original = plistlib.loads(path.read_bytes())
+            for value in (None, False, "true", 1):
+                with self.subTest(bundle=bundle.name, key=key, value=value):
+                    entitlements = {**original, key: value}
+                    if value is None:
+                        entitlements.pop(key)
+                    write_plist(path, entitlements)
+                    result = self.run_verifier()
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn(key, result.stderr)
+            write_plist(path, original)
+
+    def test_limits_scripting_targets_to_shortcuts_in_app(self):
+        key = "com.apple.security.scripting-targets"
+        expected = {"com.apple.shortcuts.events": ["com.apple.shortcuts.run"]}
+        for bundle, value in (
+            (self.app, {}),
+            (self.app, {"com.apple.shortcuts.events": "com.apple.shortcuts.run"}),
+            (self.app, {"com.apple.shortcuts.events": ["com.apple.shortcuts.run", "com.apple.shortcuts.edit"]}),
+            (self.app, {**expected, "com.apple.finder": ["com.apple.finder.read"]}),
+            (self.helper, expected),
+        ):
+            with self.subTest(bundle=bundle.name, value=value):
+                path = bundle / "Contents/Resources/test-entitlements.plist"
+                original = plistlib.loads(path.read_bytes())
+                write_plist(path, {**original, key: value})
+                result = self.run_verifier()
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(f"{bundle.name}:", result.stderr)
+                self.assertIn(key, result.stderr)
+                write_plist(path, original)
+
+    def test_rejects_failed_entitlements_extraction_even_with_valid_output(self):
+        (self.helper_resources / "test-entitlements-error").touch()
+        result = self.run_verifier()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Editor.app: falha ao extrair entitlements da assinatura", result.stderr)
+
+    def test_requires_valid_version_build_and_music_usage_in_both_bundles(self):
+        originals = {
+            bundle: plistlib.loads((bundle / "Contents/Info.plist").read_bytes())
+            for bundle in (self.app, self.helper)
+        }
+        for key, invalid_values in (
+            ("CFBundleShortVersionString", (None, 3, "", "3.0", "3.0.0-beta", "٣.0.0")),
+            ("CFBundleVersion", (None, 35, "", "35.1.0.0", "35rc1", "35\n")),
+            ("NSAppleMusicUsageDescription", (None, True, "", "  \t")),
+        ):
+            for value in invalid_values:
+                with self.subTest(key=key, value=value):
+                    for bundle, original in originals.items():
+                        info = {**original, key: value}
+                        if value is None:
+                            info.pop(key)
+                        write_plist(bundle / "Contents/Info.plist", info)
+                    result = self.run_verifier()
+                    self.assertNotEqual(result.returncode, 0)
+                    for bundle in originals:
+                        self.assertRegex(result.stderr, rf"{bundle.name}:[^\n]*{key}")
+
+    def test_accepts_matching_dotted_builds_and_rejects_version_mismatches(self):
+        app_path = self.app / "Contents/Info.plist"
+        helper_path = self.helper / "Contents/Info.plist"
+        app_info = plistlib.loads(app_path.read_bytes())
+        helper_info = plistlib.loads(helper_path.read_bytes())
+        for build in ("31.1", "31.1.2"):
+            with self.subTest(build=build):
+                write_plist(app_path, {**app_info, "CFBundleVersion": build})
+                write_plist(helper_path, {**helper_info, "CFBundleVersion": build})
+                result = self.run_verifier()
+                self.assertEqual(result.returncode, 0, result.stderr)
+
+        write_plist(helper_path, {**helper_info, "CFBundleShortVersionString": "2.1.7"})
+        result = self.run_verifier()
+        self.assertNotEqual(result.returncode, 0)
+        for key in ("CFBundleShortVersionString", "CFBundleVersion"):
+            self.assertRegex(result.stderr, rf"Editor.app: {key} [^\n]*diferente do app")
 
     def test_rejects_forbidden_entitlements_in_app_and_helper(self):
         for bundle, key in (
@@ -485,6 +618,21 @@ class VerifyAppStoreTests(unittest.TestCase):
         write_plist(manifest_path, manifest)
         result = self.run_verifier()
         self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_rejects_tracking_domains_key_in_both_non_tracking_manifests(self):
+        for resources in (self.app_resources, self.helper_resources):
+            manifest_path = resources / "PrivacyInfo.xcprivacy"
+            original = plistlib.loads(manifest_path.read_bytes())
+            for domains in ([], ["tracker.example"]):
+                with self.subTest(bundle=resources.parent.parent.name, domains=domains):
+                    write_plist(manifest_path, {**original, "NSPrivacyTrackingDomains": domains})
+                    result = self.run_verifier()
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn(
+                        f"{resources.parent.parent.name}: NSPrivacyTrackingDomains deve ser omitida",
+                        result.stderr,
+                    )
+            write_plist(manifest_path, original)
 
     def test_rejects_malformed_manifest_schema_and_invalid_api_reasons(self):
         manifest_path = self.app_resources / "PrivacyInfo.xcprivacy"

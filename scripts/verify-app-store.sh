@@ -65,6 +65,8 @@ errors = []
 
 team = '33FPG9442W'
 app_group = team + '.com.joaocosta.Mural'
+user_selected_write = 'com.apple.security.files.user-selected.read-write'
+scripting_targets = 'com.apple.security.scripting-targets'
 
 def plist_dictionary(source, label, name):
     try:
@@ -105,10 +107,21 @@ def check_forbidden_entitlements(label, executable_entitlements):
         if cloud_or_push or (value and forbidden):
             errors.append(f'{label}: entitlement proibido em distribuição: {key}')
 
-def check_local_info(label, info):
+def check_local_info(label, info, additional_usage_keys=()):
     for key in ('CKSharingSupported', 'NSUbiquitousContainers'):
         if key in info:
             errors.append(f'{label}: chave proibida no Info.plist de distribuição: {key}')
+    for key, pattern in (
+        ('CFBundleShortVersionString', r'[0-9]+(?:\.[0-9]+){2}'),
+        ('CFBundleVersion', r'[0-9]+(?:\.[0-9]+){0,2}'),
+    ):
+        value = info.get(key)
+        if not isinstance(value, str) or not re.fullmatch(pattern, value):
+            errors.append(f'{label}: {key} ausente ou inválida no Info.plist.')
+    for key in ('NSAppleMusicUsageDescription', *additional_usage_keys):
+        value = info.get(key)
+        if not isinstance(value, str) or not value.strip():
+            errors.append(f'{label}: Descrição de uso ausente ou inválida: {key}')
 
 def entitlement_strings(label, executable_entitlements, key):
     value = executable_entitlements.get(key)
@@ -224,19 +237,39 @@ def has_bundle_executable(bundle):
 
 # O endereço provisório de AppLinks (pacote MuralEditorKit); some quando a base do site publicado entra no código.
 placeholder_address = b'endereco-a-definir.invalid'
+# Exige marcadores isolados para não confundir caminhos embutidos com modos de teste.
+test_executable_marker = re.compile(
+    rb'(?<![\x20-\x7e])(?:-uiTesting\w*|-manualTesting|-performanceFixture|-performanceStrokes'
+    rb'|-fakeMusicDenied|-fakeMusicNoSubscription|Mural(?:UI|Manual|Performance)Tests'
+    rb'|XCTestConfigurationFilePath|PerformanceBoardFixture'
+    rb'|_?\$s8MuralKit23(?P<fixture>PerformanceBoardFixture)\w*)(?![\x20-\x7e])'
+)
 
 def check_executable(label, bundle, bundle_info):
     name = bundle_info.get('CFBundleExecutable')
-    executable = bundle / 'Contents/MacOS' / name if isinstance(name, str) and name else None
-    if executable is None or not executable.is_file():
-        errors.append(f'{label}: executável não encontrado para conferir o endereço da política de privacidade.')
+    if not isinstance(name, str) or not name or pathlib.Path(name).name != name:
+        errors.append(f'{label}: executável não encontrado: CFBundleExecutable inválido.')
         return
-    data = executable.read_bytes()
+    executable = bundle / 'Contents/MacOS' / name
+    if not executable.is_file():
+        errors.append(f'{label}: executável não encontrado.')
+        return
+    try:
+        data = executable.read_bytes()
+    except OSError:
+        errors.append(f'{label}: executável ilegível.')
+        return
     if placeholder_address in data:
         errors.append(f'{label}: o pacote ainda tem o endereço provisório da política de privacidade (AppLinks).')
     for marker in (b'CloudKit.framework/', b'CloudSyncController', b'DriveMirrorController'):
         if marker in data:
             errors.append(f'{label}: código de sincronização presente na versão local ({marker.decode()}).')
+    markers = {
+        (match['fixture'] or match.group()).decode()
+        for match in test_executable_marker.finditer(data)
+    }
+    for marker in sorted(markers):
+        errors.append(f'{label}: marcador de teste ou desempenho presente no executável ({marker}).')
 
 def check_unverified_code(app, verified_bundles):
     for suffix in ('.app', '.appex', '.xpc', '.framework', '.bundle'):
@@ -287,7 +320,7 @@ collected_data_purposes = {
 def check_privacy_manifest(label, path, required_reasons):
     try:
         privacy = plistlib.loads(path.read_bytes())
-    except (OSError, plistlib.InvalidFileException) as error:
+    except (OSError, plistlib.InvalidFileException, ExpatError) as error:
         errors.append(f'{label}: PrivacyInfo.xcprivacy ausente ou ilegível ({error}).')
         return
     if not isinstance(privacy, dict):
@@ -302,9 +335,8 @@ def check_privacy_manifest(label, path, required_reasons):
     domains = privacy.get('NSPrivacyTrackingDomains', [])
     if not isinstance(domains, list) or not all(isinstance(domain, str) and domain for domain in domains):
         errors.append(f'{label}: NSPrivacyTrackingDomains deve ser uma lista de domínios não vazios.')
-        domains = []
-    if not tracking and domains:
-        errors.append(f'{label}: NSPrivacyTrackingDomains contém domínios com NSPrivacyTracking=false.')
+    if not tracking and 'NSPrivacyTrackingDomains' in privacy:
+        errors.append(f'{label}: NSPrivacyTrackingDomains deve ser omitida com NSPrivacyTracking=false.')
     collected = privacy.get('NSPrivacyCollectedDataTypes', [])
     if not isinstance(collected, list):
         errors.append(f'{label}: NSPrivacyCollectedDataTypes deve ser uma lista.')
@@ -362,26 +394,27 @@ def check_privacy_manifest(label, path, required_reasons):
 check_signature('Buvard.app', signature, 'com.joaocosta.Mural')
 ent = plist_dictionary(pathlib.Path(sys.argv[2]), 'Buvard.app', 'entitlements')
 for key in ('com.apple.security.app-sandbox', 'com.apple.security.network.client',
-            'com.apple.security.files.user-selected.read-write',
+            user_selected_write, 'com.apple.security.files.bookmarks.app-scope',
             'com.apple.security.personal-information.calendars',
             # Só para listar os atalhos do app Atalhos (NSAppleEventsUsageDescription): uso deliberado.
             'com.apple.security.automation.apple-events'):
     if ent.get(key) is not True:
         errors.append(f'Permissão necessária ausente: {key}')
+if ent.get(scripting_targets) != {'com.apple.shortcuts.events': ['com.apple.shortcuts.run']}:
+    errors.append(f'Buvard.app: {scripting_targets} deve conter somente com.apple.shortcuts.events / com.apple.shortcuts.run.')
 check_forbidden_entitlements('Buvard.app', ent)
 app_groups = entitlement_strings('Buvard.app', ent, 'com.apple.security.application-groups')
 if app_group not in app_groups:
     errors.append(f'Buvard.app: faltou o grupo {app_group}.')
 info = plist_dictionary(app / 'Contents/Info.plist', 'Buvard.app', 'Info.plist')
-check_local_info('Buvard.app', info)
+check_local_info('Buvard.app', info, (
+    'NSRemindersFullAccessUsageDescription', 'NSAppleEventsUsageDescription',
+    'NSCalendarsFullAccessUsageDescription',
+))
 check_ats('Buvard.app', info)
 check_executable('Buvard.app', app, info)
 if info.get('CFBundleIdentifier') != 'com.joaocosta.Mural':
     errors.append('Bundle ID diferente do projeto.')
-for key in ('NSRemindersFullAccessUsageDescription', 'NSAppleMusicUsageDescription',
-            'NSAppleEventsUsageDescription', 'NSCalendarsFullAccessUsageDescription'):
-    if not info.get(key):
-        errors.append(f'Descrição de uso ausente: {key}')
 # Razões conhecidas no código; a declaração não comprova o comportamento de privacidade.
 app_reasons = {
     'NSPrivacyAccessedAPICategoryUserDefaults': {'CA92.1', '1C8F.1'},
@@ -411,6 +444,8 @@ for helper in helpers:
     hsignature = subprocess.run(['codesign', '-d', '--verbose=4', str(helper)], capture_output=True, text=True)
     check_signature(label, hsignature.stderr + hsignature.stdout, 'com.joaocosta.Mural.Editor')
     out = subprocess.run(['codesign', '-d', '--entitlements', '-', '--xml', str(helper)], capture_output=True)
+    if out.returncode:
+        errors.append(f'{label}: falha ao extrair entitlements da assinatura.')
     hent = plist_dictionary(out.stdout, label, 'entitlements')
     if hent.get('com.apple.security.app-sandbox') is not True:
         errors.append(f'{label}: App Sandbox desligada.')
@@ -419,6 +454,10 @@ for helper in helpers:
         errors.append(f'{label}: faltou o grupo {app_group}.')
     if hent.get('com.apple.security.network.client') is not True:
         errors.append(f'{label}: network.client ausente.')
+    if hent.get(user_selected_write) is not True:
+        errors.append(f'{label}: permissão necessária ausente: {user_selected_write}.')
+    if scripting_targets in hent:
+        errors.append(f'{label}: entitlement proibido em distribuição: {scripting_targets}')
     check_forbidden_entitlements(label, hent)
     hinfo = plist_dictionary(helper / 'Contents/Info.plist', label, 'Info.plist')
     check_local_info(label, hinfo)
