@@ -3,7 +3,7 @@ import Testing
 
 @testable import Mural
 
-/// Partes do detalhe do link que não dependem de abrir uma página: nenhum destes testes carrega nada no WebKit.
+/// O detalhe do link sem requisições de rede.
 @MainActor
 struct LinkDetailTests {
     @Test("Só os testes de interface evitam a rede: eles mostram a página local de exemplo")
@@ -60,5 +60,28 @@ struct LinkDetailTests {
         #expect(!controller.canGoBack)
         #expect(!controller.canGoForward)
         #expect(!controller.canUseAsPreview)
+    }
+
+    @Test("O consentimento monta a página e a revogação descarta o conteúdo e o histórico")
+    func remoteContentConsentControlsPageLifetime() throws {
+        let controller = LinkPageController()
+        defer { controller.stop() }
+        let url = try #require(URL(string: "https://example.invalid"))
+        let source = LinkPageController.Source.html("<title>Página local</title>")
+
+        controller.setRemoteContentAllowed(false, url: url, source: source)
+        #expect(controller.page == nil)
+
+        controller.setRemoteContentAllowed(true, url: url, source: source)
+        let firstPage = try #require(controller.page)
+
+        controller.setRemoteContentAllowed(false, url: url, source: source)
+        #expect(controller.page == nil)
+        #expect(controller.browserURL == nil)
+        #expect(!controller.canUseAsPreview)
+
+        controller.setRemoteContentAllowed(true, url: url, source: source)
+        let freshPage = try #require(controller.page)
+        #expect(firstPage !== freshPage)
     }
 }

@@ -22,20 +22,30 @@ struct LinkDetailView: View {
 
     @Environment(\.linkPreviewFiles) private var files
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.remoteContentAllowed) private var remoteContentAllowed
     @State private var controller = LinkPageController()
 
     var body: some View {
-        pageArea
-            .padding(.horizontal, 48)
-            .padding(.top, 70)
-            .padding(.bottom, 80)
-            .overlay(alignment: .bottom) {
-                LinkActionPill(actions: pillActions)
-                    .nowPlayingObstacle()
-                    .padding(.bottom, 22)
+        // Contêiner real (não `Group`) para que alternar o consentimento não dispare `.onDisappear` nem interrompa a nova página.
+        ZStack {
+            if remoteContentAllowed {
+                pageArea
+                    .padding(.horizontal, 48)
+                    .padding(.top, 70)
+                    .padding(.bottom, 80)
+                    .overlay(alignment: .bottom) {
+                        LinkActionPill(actions: pillActions)
+                            .nowPlayingObstacle()
+                            .padding(.bottom, 22)
+                    }
+            } else {
+                ContentUnavailableView("Permita carregar conteúdo da web", systemImage: "network.badge.shield.half.filled")
             }
-            .onAppear { controller.start(url: item.browserURL, source: source) }
-            .onDisappear { controller.stop() }
+        }
+        .onChange(of: remoteContentAllowed, initial: true) { _, allowed in
+            controller.setRemoteContentAllowed(allowed, url: item.browserURL, source: source)
+        }
+        .onDisappear { controller.stop() }
     }
 
     // MARK: Página

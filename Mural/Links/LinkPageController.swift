@@ -70,6 +70,14 @@ final class LinkPageController {
         previewTask?.cancel()
     }
 
+    func setRemoteContentAllowed(_ allowed: Bool, url: URL?, source: Source) {
+        if allowed {
+            start(url: url, source: source)
+        } else {
+            stop()
+        }
+    }
+
     /// Cria a página e começa a carregar. Só vale na primeira chamada.
     /// - Parameter url: o endereço do cartão (`nil` se não for da web: aparece a tela de erro, sem tentar carregar).
     func start(url: URL?, source: Source) {
@@ -94,7 +102,7 @@ final class LinkPageController {
         load()
     }
 
-    /// Interrompe o carregamento e pausa a mídia: a página não toca nem baixa nada depois que o detalhe sai.
+    /// Interrompe a página e devolve o controlador ao estado anterior à abertura.
     func stop() {
         observer?.cancel()
         observer = nil
@@ -102,8 +110,12 @@ final class LinkPageController {
         feedbackTask = nil
         previewTask?.cancel()
         previewTask = nil
-        if previewState == .capturing { previewState = .idle }
+        previewState = .idle
+        failure = nil
+        entryURL = nil
+        lastRequestedURL = nil
         guard let page else { return }
+        self.page = nil
         page.stopLoading()
         Task { await page.pauseAllMediaPlayback() }
     }
