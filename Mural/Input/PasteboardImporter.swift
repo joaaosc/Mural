@@ -83,9 +83,10 @@ enum PasteboardImporter {
         return output as Data
     }
 
-    /// Qualquer imagem que o sistema saiba ler, convertida para PNG.
+    /// Qualquer imagem que o sistema saiba ler, convertida para PNG. Exige um tipo de imagem explícito na área de
+    /// transferência para impedir que `NSImage(pasteboard:)` baixe um `public.url` remoto.
     private static func pngFromAnyImage(on pasteboard: NSPasteboard) -> Data? {
-        guard let image = NSImage(pasteboard: pasteboard), let tiff = image.tiffRepresentation,
+        guard let tiff = NoteImagePaste.imageRepresentation(on: pasteboard),
             let bitmap = NSBitmapImageRep(data: tiff)
         else { return nil }
         return bitmap.representation(using: .png, properties: [:])

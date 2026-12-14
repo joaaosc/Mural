@@ -122,7 +122,17 @@ public enum NoteImagePaste {
         if let data = pasteboard.data(forType: heic) { return .data(data, fileExtension: "heic") }
         if let data = pasteboard.data(forType: gif) { return .data(data, fileExtension: "gif") }
         if let data = pasteboard.data(forType: .tiff) { return .needsPNGConversion(data) }
-        if let tiff = NSImage(pasteboard: pasteboard)?.tiffRepresentation { return .needsPNGConversion(tiff) }
+        // Evita que `NSImage(pasteboard:)` resolva um `public.url` da área de transferência pela rede.
+        return imageRepresentation(on: pasteboard).map(Source.needsPNGConversion)
+    }
+
+    /// Decodifica apenas os bytes de um tipo de imagem, mesmo se o mesmo item também anunciar um endereço.
+    public static func imageRepresentation(on pasteboard: NSPasteboard) -> Data? {
+        for type in pasteboard.types ?? [] where UTType(type.rawValue)?.conforms(to: .image) == true {
+            if let data = pasteboard.data(forType: type), let tiff = NSImage(data: data)?.tiffRepresentation {
+                return tiff
+            }
+        }
         return nil
     }
 }

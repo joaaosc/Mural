@@ -85,6 +85,18 @@ struct NoteImagePasteTests {
         }
     }
 
+    @Test("O endereço sozinho não fornece imagem e não impede a leitura de bytes locais")
+    func mixedImageAndURL() throws {
+        try withPasteboard { board in
+            board.setString("https://example.invalid/capa.png", forType: .URL)
+            #expect(NoteImagePaste.imageRepresentation(on: board) == nil)
+            board.setData(pngData(), forType: .png)
+            let bytes = try #require(NoteImagePaste.imageRepresentation(on: board))
+            let bitmap = try #require(NSBitmapImageRep(data: bytes))
+            #expect(bitmap.pixelsWide == 8 && bitmap.pixelsHigh == 6)
+        }
+    }
+
     @Test("TIFF pede conversão")
     func tiff() {
         withPasteboard { board in
