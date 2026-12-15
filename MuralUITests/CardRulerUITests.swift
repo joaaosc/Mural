@@ -28,7 +28,7 @@ final class CardRulerUITests: XCTestCase {
         app.launchInPortuguese()
         app.activate()
         app.assertDefaultWindowSize(width: 1500)
-        let entry = app.buttons["welcome-draft-entry"].firstMatch
+        let entry = app.descendants(matching: .any)["welcome-draft-entry"].firstMatch
         XCTAssertTrue(entry.waitForExistence(timeout: 20), "o mural de exemplo deveria estar na barra lateral")
         entry.click()
         XCTAssertTrue(app.buttons["The Cottage"].firstMatch.waitForExistence(timeout: 15), "o mural de exemplo não abriu")

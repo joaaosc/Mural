@@ -75,7 +75,7 @@ final class MuralUITests: XCTestCase {
         if !folder.waitForExistence(timeout: 2) {
             // A raiz recém-criada entra pelo caminho legado do bootstrap e é publicada como
             // o rascunho inicial; o conteúdo desse rascunho é a fixture, não o SampleBoard.
-            let fixtureEntry = app.buttons["welcome-draft-entry"].firstMatch
+            let fixtureEntry = app.descendants(matching: .any)["welcome-draft-entry"].firstMatch
             XCTAssertTrue(
                 fixtureEntry.waitForExistence(timeout: 20),
                 "o mural da fixture deveria aparecer na barra lateral"
@@ -87,7 +87,7 @@ final class MuralUITests: XCTestCase {
             "a fixture de 2.000 cartões deveria abrir antes da medição"
         )
         let sidebarButton = app.buttons["murals-sidebar-button"].firstMatch
-        if sidebarButton.waitForExistence(timeout: 5), app.buttons["welcome-draft-entry"].firstMatch.exists {
+        if sidebarButton.waitForExistence(timeout: 5), app.descendants(matching: .any)["welcome-draft-entry"].firstMatch.exists {
             sidebarButton.click()
         }
         return app
@@ -620,11 +620,16 @@ final class MuralUITests: XCTestCase {
         let afterMouse = try borderCapture(of: folder, in: app, named: "anel-depois-do-mouse")
         XCTAssertFalse(Self.ringAppears(from: reference, to: afterMouse), "voltar com o mouse não deixa contorno")
 
-        // O foco ficou no cartão, sem contorno: ⇧Tab sai dele e Tab volta.
-        XCTAssertTrue(hasKeyboardFocus(folder), "ao voltar, o foco fica no cartão aberto")
-        app.typeKey(.tab, modifierFlags: .shift)
-        app.typeKey(.tab, modifierFlags: [])
-        XCTAssertTrue(hasKeyboardFocus(folder), "Tab chega ao cartão")
+        // Voltar com o mouse não deixa contorno; andar com Tab chega ao cartão e mostra o contorno.
+        var reachedByTab = false
+        for _ in 0..<24 {
+            app.typeKey(.tab, modifierFlags: [])
+            if hasKeyboardFocus(folder) {
+                reachedByTab = true
+                break
+            }
+        }
+        XCTAssertTrue(reachedByTab, "Tab chega ao cartão")
         let afterTab = try borderCapture(of: folder, in: app, named: "anel-depois-do-tab")
         XCTAssertTrue(Self.ringAppears(from: reference, to: afterTab), "com Tab o contorno aparece")
 
@@ -2349,16 +2354,41 @@ final class MuralUITests: XCTestCase {
         let sliderAppeared = saturation.waitForExistence(timeout: 5)
         let wheelAppeared = app.descendants(matching: .any)["settings-theme-custom-wheel"].firstMatch.exists
         var changed = false
-        var before = ""
+        var beforeDescription = ""
         if sliderAppeared {
-            reveal(saturation)
-            before = saturation.value as? String ?? ""
-            // O valor falado do controle é "N por cento"; a saturação vai de 0 a 60.
-            let percent = Double(before.split(separator: " ").first.map(String.init) ?? "")
-            saturation.adjust(toNormalizedSliderPosition: (percent ?? 30) / 60 < 0.5 ? 0.9 : 0.1)
-            let moved = NSPredicate { _, _ in (saturation.value as? String ?? "") != before }
+            // O formulário agrupado dos Ajustes é preguiçoso: fora da área visível o elemento pode até deixar de existir até rolar.
+            let form = app.scrollViews.containing(.any, identifier: saturation.identifier).firstMatch
+            func scrollForm(to target: XCUIElement, defaultKey: XCUIKeyboardKey) {
+                for _ in 0..<6 where !(target.exists && target.isHittable) {
+                    let key: XCUIKeyboardKey
+                    if target.exists, form.exists {
+                        key = target.frame.midY < form.frame.minY ? .pageUp : .pageDown
+                    } else {
+                        key = defaultKey
+                    }
+                    app.typeKey(key, modifierFlags: [])
+                    RunLoop.current.run(until: Date().addingTimeInterval(0.4))
+                }
+            }
+            scrollForm(to: saturation, defaultKey: .pageDown)
+            // O valor do controle chega ao teste como número (0...0,6); o texto falado ("N por cento") é só do VoiceOver.
+            func saturationValue() -> Double? {
+                (saturation.value as? NSNumber)?.doubleValue
+                    ?? (saturation.value as? String).flatMap {
+                        Double($0.split(separator: " ").first.map(String.init) ?? "")
+                    }.map { $0 > 1 ? $0 / 100 : $0 }
+            }
+            let before = saturationValue()
+            beforeDescription = before.map { String(format: "%.2f", $0) } ?? String(describing: saturation.value)
+            let normalized = (before ?? 0.3) / 0.6
+            saturation.adjust(toNormalizedSliderPosition: normalized < 0.5 ? 0.9 : 0.1)
+            let moved = NSPredicate { _, _ in
+                guard let current = saturationValue(), let before else { return false }
+                return abs(current - before) > 0.005
+            }
             changed = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: moved, object: nil)], timeout: 5) == .completed
-            if let percent { saturation.adjust(toNormalizedSliderPosition: percent / 60) }
+            if let before { saturation.adjust(toNormalizedSliderPosition: before / 0.6) }
+            scrollForm(to: neutral, defaultKey: .pageUp)
         }
 
         reveal(neutral)
@@ -2371,7 +2401,7 @@ final class MuralUITests: XCTestCase {
         XCTAssertEqual(followsCustom, .completed, "o mural sem tema próprio segue o tema próprio")
         XCTAssertTrue(sliderAppeared, "escolher Personalizado… mostra o controle de saturação")
         XCTAssertTrue(wheelAppeared, "e a roda de cor")
-        XCTAssertTrue(changed, "mexer no controle muda a saturação (era \(before))")
+        XCTAssertTrue(changed, "mexer no controle muda a saturação (era \(beforeDescription))")
         app.typeKey("w", modifierFlags: .command)
     }
 

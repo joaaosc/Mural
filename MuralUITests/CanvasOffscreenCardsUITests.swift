@@ -200,13 +200,13 @@ final class CanvasOffscreenCardsUITests: XCTestCase {
         app.activate()
         let folder = app.buttons["Fixture Folder 1"].firstMatch
         if !folder.waitForExistence(timeout: 2) {
-            let fixtureEntry = app.buttons["welcome-draft-entry"].firstMatch
+            let fixtureEntry = app.descendants(matching: .any)["welcome-draft-entry"].firstMatch
             XCTAssertTrue(fixtureEntry.waitForExistence(timeout: 20), "o mural da fixture deveria aparecer na barra lateral")
             fixtureEntry.click()
         }
         XCTAssertTrue(folder.waitForExistence(timeout: 20), "a fixture deveria abrir")
         let sidebarButton = app.buttons["murals-sidebar-button"].firstMatch
-        if sidebarButton.waitForExistence(timeout: 5), app.buttons["welcome-draft-entry"].firstMatch.exists {
+        if sidebarButton.waitForExistence(timeout: 5), app.descendants(matching: .any)["welcome-draft-entry"].firstMatch.exists {
             sidebarButton.click()
         }
         restPointer(in: app)

@@ -77,25 +77,41 @@ struct TextEditorToolbar: ToolbarContent {
             insertMenu
         }
         // As transformações também estão no menu Editar: são as primeiras a ir para o "»" numa janela estreita.
+        // No menu de transbordo ("»"), um `Menu` com `.disabled(true)` continua abrindo o submenu; sem edição, vira um botão desabilitado.
         ToolbarItem(placement: .principal) {
-            Menu(
-                String(
-                    localized: "Transformar texto", bundle: #bundle,
-                    comment: "Menu da barra do editor com as transformações do texto (arrumar espaços, maiúsculas, minúsculas)."),
-                systemImage: "ellipsis.circle"
-            ) {
-                ForEach(TextEditorWording.formats) { format in
-                    Button(format.title, systemImage: format.symbolName) { actions.applyFormat(format) }
-                        .accessibilityIdentifier("text-editor-format-\(format.rawValue)")
+            if actions.canEdit {
+                Menu(
+                    String(
+                        localized: "Transformar texto", bundle: #bundle,
+                        comment: "Menu da barra do editor com as transformações do texto (arrumar espaços, maiúsculas, minúsculas)."),
+                    systemImage: "ellipsis.circle"
+                ) {
+                    ForEach(TextEditorWording.formats) { format in
+                        Button(format.title, systemImage: format.symbolName) { actions.applyFormat(format) }
+                            .accessibilityIdentifier("text-editor-format-\(format.rawValue)")
+                    }
                 }
+                .help(
+                    String(
+                        localized: "Arrumar espaços, juntar linhas, maiúsculas e minúsculas", bundle: #bundle,
+                        comment: "Dica do menu Transformar texto: lista o que ele faz.")
+                )
+                .accessibilityIdentifier("text-editor-more-formats")
+            } else {
+                Button(
+                    String(
+                        localized: "Transformar texto", bundle: #bundle,
+                        comment: "Menu da barra do editor com as transformações do texto (arrumar espaços, maiúsculas, minúsculas)."),
+                    systemImage: "ellipsis.circle"
+                ) {}
+                .disabled(true)
+                .help(
+                    String(
+                        localized: "Arrumar espaços, juntar linhas, maiúsculas e minúsculas", bundle: #bundle,
+                        comment: "Dica do menu Transformar texto: lista o que ele faz.")
+                )
+                .accessibilityIdentifier("text-editor-more-formats")
             }
-            .disabled(!actions.canEdit)
-            .help(
-                String(
-                    localized: "Arrumar espaços, juntar linhas, maiúsculas e minúsculas", bundle: #bundle,
-                    comment: "Dica do menu Transformar texto: lista o que ele faz.")
-            )
-            .accessibilityIdentifier("text-editor-more-formats")
         }
         .visibilityPriority(.low)
         ToolbarItem(placement: .primaryAction) {
@@ -137,33 +153,49 @@ struct TextEditorToolbar: ToolbarContent {
             set: { style in if style != state.paragraph { formatting.perform(.paragraph(style)) } })
     }
 
+    @ViewBuilder
     private var insertMenu: some View {
-        Menu(
-            String(
-                localized: "Inserir", bundle: #bundle,
-                comment: "Menu da barra do editor que insere tabela, fotos, músicas e outros itens no texto."),
-            systemImage: "plus"
-        ) {
-            ForEach([MarkdownCommand.table, .divider], id: \.self) { command in
-                Button(command.title, systemImage: command.symbolName) { formatting.perform(command) }
-                    .labelStyle(.titleAndIcon)
-                    .accessibilityIdentifier(command.accessibilityID)
+        if actions.canEdit {
+            Menu(
+                String(
+                    localized: "Inserir", bundle: #bundle,
+                    comment: "Menu da barra do editor que insere tabela, fotos, músicas e outros itens no texto."),
+                systemImage: "plus"
+            ) {
+                ForEach([MarkdownCommand.table, .divider], id: \.self) { command in
+                    Button(command.title, systemImage: command.symbolName) { formatting.perform(command) }
+                        .labelStyle(.titleAndIcon)
+                        .accessibilityIdentifier(command.accessibilityID)
+                }
+                Divider()
+                ForEach(actions.insertions) { insertion in
+                    if insertion == .finder { Divider() }
+                    Button(insertion.title, systemImage: insertion.symbolName) { actions.insert(insertion) }
+                        .labelStyle(.titleAndIcon)
+                        .accessibilityIdentifier("text-editor-insert-\(insertion.rawValue)")
+                }
             }
-            Divider()
-            ForEach(actions.insertions) { insertion in
-                if insertion == .finder { Divider() }
-                Button(insertion.title, systemImage: insertion.symbolName) { actions.insert(insertion) }
-                    .labelStyle(.titleAndIcon)
-                    .accessibilityIdentifier("text-editor-insert-\(insertion.rawValue)")
-            }
+            .help(
+                String(
+                    localized: "Inserir tabela, linha divisória, fotos, músicas, lembretes, links e contatos", bundle: #bundle,
+                    comment: "Dica do menu Inserir da barra do editor: lista o que ele insere.")
+            )
+            .accessibilityIdentifier("text-editor-insert")
+        } else {
+            Button(
+                String(
+                    localized: "Inserir", bundle: #bundle,
+                    comment: "Menu da barra do editor que insere tabela, fotos, músicas e outros itens no texto."),
+                systemImage: "plus"
+            ) {}
+            .disabled(true)
+            .help(
+                String(
+                    localized: "Inserir tabela, linha divisória, fotos, músicas, lembretes, links e contatos", bundle: #bundle,
+                    comment: "Dica do menu Inserir da barra do editor: lista o que ele insere.")
+            )
+            .accessibilityIdentifier("text-editor-insert")
         }
-        .disabled(!actions.canEdit)
-        .help(
-            String(
-                localized: "Inserir tabela, linha divisória, fotos, músicas, lembretes, links e contatos", bundle: #bundle,
-                comment: "Dica do menu Inserir da barra do editor: lista o que ele insere.")
-        )
-        .accessibilityIdentifier("text-editor-insert")
     }
 
     /// Um botão de estilo, aceso quando a seleção está nele.

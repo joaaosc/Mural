@@ -1510,7 +1510,7 @@ struct TwoMacsTests {
         await gate.waitUntilHolding()
         try await macs.owner.edit { change(&$0, huge.id) { $0.text = "curto" } }
         await gate.release()
-        try await sending.value
+        _ = try await sending.value
 
         // O registro recusado era o de antes da edição: ela fica na fila e vai num envio novo, sem esperar outra gravação.
         #expect(await !macs.owner.engine.pending.contains(save))
@@ -1540,9 +1540,9 @@ struct TwoMacsTests {
         await second.waitUntilHolding()
         try await macs.owner.edit { change(&$0, huge.id) { $0.text = "curto" } }
         await second.release()
-        try await secondSending.value
+        _ = try await secondSending.value
         await first.release()
-        try await firstSending.value
+        _ = try await firstSending.value
 
         try await macs.guest.engine.fetchChanges()
         #expect(titles(await macs.guest.board).contains("Gigante"), "a montagem que terminou antes não apaga a marca da outra")
@@ -1572,7 +1572,7 @@ struct TwoMacsTests {
         await macs.owner.host.write(shrunk, for: macs.owner.boardID)
         try await macs.owner.engine.fetchChanges()
         await gate.release()
-        try await sending.value
+        _ = try await sending.value
 
         try await macs.guest.engine.fetchChanges()
         #expect(titles(await macs.guest.board).contains("Gigante"), "a busca a devolveu com o mural novo, e ela não sai da fila")

@@ -27,7 +27,7 @@ final class BoardSpotlightIndex {
     }
 
     isolated deinit {
-        libraryObservation?.cancel()
+        libraryObservation = nil
         refreshTask?.cancel()
     }
 
@@ -46,7 +46,6 @@ final class BoardSpotlightIndex {
     }
 
     private func observeLibrary() {
-        libraryObservation?.cancel()
         libraryObservation = withContinuousObservation(options: .didSet) { [weak self] event in
             guard let self else { return }
             _ = tabs.libraryRevision

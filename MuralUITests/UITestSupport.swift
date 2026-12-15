@@ -114,11 +114,14 @@ struct HelperLocalization: Equatable {
 
     static let all: [HelperLocalization] = [.en, .ptBR, .es, .de, .fr]
 
-    /// Idioma que o auxiliar escolhe ao abrir pelo `NSWorkspace` neste Mac.
-    /// Lê as preferências reais via `CFPreferences` (sem cair em `Locale.preferredLanguages` do runner, que herda `-AppleLanguages (pt-BR)`
-    /// do esquema de testes) e respeita a região de desenvolvimento (`en`) do bundle do auxiliar como recuo. Quando a preferência
-    /// não está disponível, usa o nome efetivo do processo em execução (`running?.localizedName`), nunca o idioma do runner.
+    /// Idioma efetivo do auxiliar ao abrir pelo `NSWorkspace` neste Mac.
+    /// Quando o processo em execução já informa o nome localizado (`running?.localizedName`), esse valor prevalece porque reflete
+    /// exatamente o idioma resolvido pelo macOS para o auxiliar (o esquema de testes fixa `pt-BR` no runner, mas o sandbox não
+    /// repassa `-AppleLanguages` ao auxiliar). Sem o processo, consulta `CFPreferences` e o recuo do bundle (`en`).
     static func forHelper(at helperURL: URL? = nil, running: NSRunningApplication? = nil) -> HelperLocalization {
+        if let name = running?.localizedName, let matched = all.first(where: { $0.appName == name }) {
+            return matched
+        }
         let helperPrefs =
             CFPreferencesCopyAppValue("AppleLanguages" as CFString, "com.joaocosta.Mural.Editor" as CFString) as? [String]
         let globalPrefs =
@@ -140,9 +143,6 @@ struct HelperLocalization: Equatable {
         if let preferred = helperPrefs ?? globalPrefs, !preferred.isEmpty {
             let chosen = Bundle.preferredLocalizations(from: available, forPreferences: preferred).first ?? "en"
             return from(code: chosen)
-        }
-        if let name = running?.localizedName, let matched = all.first(where: { $0.appName == name }) {
-            return matched
         }
         return .en
     }

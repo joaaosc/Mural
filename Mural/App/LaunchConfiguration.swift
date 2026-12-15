@@ -128,10 +128,6 @@ enum LaunchConfiguration {
             seedBoards(count: seededBoardCount(arguments: arguments), in: root, arguments: arguments)
             seedUnreadableOrganization(in: root, arguments: arguments)
             seedUnreadableBoard(in: root, arguments: arguments)
-            // `-uiTestingCardTour`: o rascunho de exemplo sai com um cartão de cada tipo, para a prova visual dos tamanhos.
-            if arguments.contains("-uiTestingCardTour") {
-                try? BoardStore(directory: root).save(SampleBoard.cardTour())
-            }
         }
         #endif
         return BoardStore(directory: root)
@@ -184,13 +180,23 @@ enum LaunchConfiguration {
     }
 
     /// O conteúdo do rascunho da primeira abertura: o exemplo localizado para quem usa o app (e para o roteiro localizado quando
-    /// `-uiTestingLocalizedSample` acompanha `-uiTesting`); nos demais testes de interface, a amostra antiga ("The Cottage" e "Alpha").
+    /// `-uiTestingLocalizedSample` acompanha `-uiTesting`), o catálogo de cartões (`-uiTestingCardTour`), a fixture de desempenho
+    /// (`-manualTesting -performanceFixture`) ou, nos demais testes de interface, a amostra antiga ("The Cottage" e "Alpha").
     static func welcomeSample(
         uiTesting: Bool = isUITesting,
         arguments: [String] = ProcessInfo.processInfo.arguments
     ) -> @Sendable () -> Board {
         #if DEBUG
-        if uiTesting, !arguments.contains("-uiTestingLocalizedSample") { return { SampleBoard.make() } }
+        if uiTesting {
+            if arguments.contains("-uiTestingCardTour") { return { SampleBoard.cardTour() } }
+            if !arguments.contains("-uiTestingLocalizedSample") { return { SampleBoard.make() } }
+        }
+        #endif
+        #if DEBUG || MURAL_PROFILING
+        if usesPerformanceFixture(arguments: arguments) {
+            let strokes = performanceStrokes(arguments: arguments)
+            return { PerformanceBoardFixture.make(size: .items2000, mediaDensity: .percent50, strokes: strokes) }
+        }
         #endif
         return { SampleBoard.makeLocalized() }
     }
@@ -267,6 +273,8 @@ enum LaunchConfiguration {
 
     /// Recria somente a pasta dedicada do perfil, sem tocar na biblioteca real ou na pasta dos testes de UI.
     /// O argumento exige `-manualTesting` para não virar uma operação destrutiva acidental em uma execução comum.
+    /// O conteúdo da fixture entra pelo `welcomeSample` do bootstrap, evitando o caminho de backup legado (os cartões
+    /// sintéticos de mídia da fixture não levam arquivos reais em `Items/`).
     static func preparePerformanceFixtureIfRequested(
         arguments: [String] = ProcessInfo.processInfo.arguments
     ) {
@@ -274,9 +282,6 @@ enum LaunchConfiguration {
         let root = libraryRoot(arguments: arguments)
         do {
             try resetTestLibrary(root, expectedName: "MuralPerformanceTests")
-            let board = PerformanceBoardFixture.make(
-                size: .items2000, mediaDensity: .percent50, strokes: performanceStrokes(arguments: arguments))
-            try BoardStore(directory: root).save(board)
         } catch {
             preconditionFailure("Não foi possível preparar a fixture de performance: \(error)")
         }

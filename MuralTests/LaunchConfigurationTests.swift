@@ -102,6 +102,17 @@ struct LaunchConfigurationTests {
         #expect(testing.contains("The Cottage"))
         #expect(testing.contains("Alpha"))
         #expect(localizedTesting == real)
+
+        let cardTour = LaunchConfiguration.welcomeSample(
+            uiTesting: true, arguments: ["-uiTesting", "-uiTestingCardTour"]
+        )()
+        #expect(cardTour.items.count == SampleBoard.cardTour().items.count)
+
+        let performance = LaunchConfiguration.welcomeSample(
+            uiTesting: false, arguments: ["-manualTesting", "-performanceFixture", "-performanceStrokes", "12"]
+        )()
+        #expect(performance.items.count == 2_000)
+        #expect(performance.ink.count == 12)
     }
 
     @Test("-uiTestingBoards lê a quantidade de murais de teste, com teto e sem valores inválidos")
