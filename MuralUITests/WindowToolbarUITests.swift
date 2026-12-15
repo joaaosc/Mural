@@ -400,6 +400,32 @@ final class WindowToolbarUITests: XCTestCase {
         }
     }
 
+    /// O botão de apoio ao desenvolvedor fica no rodapé da barra lateral ao lado dos Ajustes, abre a folha de apoio com o preço e
+    /// os Ajustes exibem a seção correspondente.
+    @MainActor
+    func testDeveloperTipButtonInSidebarAndSettings() throws {
+        let app = launch(width: 1240, extra: ["-settingsTab", "general"])
+        let tip = element("sidebar-tip", in: app)
+        let settings = element("sidebar-settings", in: app)
+        XCTAssertTrue(tip.waitForExistence(timeout: 5), "botão de apoio existe no rodapé da barra lateral")
+        XCTAssertTrue(settings.waitForExistence(timeout: 5), "botão de Ajustes existe no rodapé da barra lateral")
+        XCTAssertLessThan(tip.frame.midX, settings.frame.midX, "o botão de apoio fica ao lado esquerdo dos Ajustes")
+
+        tip.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).click()
+        let sheetButton = element("tip-sheet-button", in: app)
+        XCTAssertTrue(sheetButton.waitForExistence(timeout: 5), "a folha de apoio abre com o botão de contribuição")
+        let close = element("tip-sheet-close", in: app)
+        XCTAssertTrue(close.waitForExistence(timeout: 5))
+        close.click()
+        XCTAssertTrue(sheetButton.waitForNonExistence(timeout: 5), "Fechar encerra a folha de apoio")
+
+        settings.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).click()
+        let settingsTipButton = element("settings-tip-button", in: app)
+        XCTAssertTrue(settingsTipButton.waitForExistence(timeout: 5), "os Ajustes exibem o botão de apoio ao desenvolvedor")
+        app.typeKey("w", modifierFlags: .command)
+        app.terminate()
+    }
+
     @MainActor
     private func element(_ identifier: String, in app: XCUIApplication) -> XCUIElement {
         app.descendants(matching: .any)[identifier].firstMatch

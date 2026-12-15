@@ -37,6 +37,8 @@ struct MuralsSidebar: View {
     @State private var folderSheet: FolderSheet?
     /// A pasta à espera da confirmação para ser apagada.
     @State private var deletingFolder: BoardFolder?
+    /// A folha de apoio voluntário ao desenvolvedor, aberta pelo botão do rodapé ao lado dos Ajustes.
+    @State private var isShowingTipSheet = false
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.openSettings) private var openSettings
 
@@ -132,6 +134,9 @@ struct MuralsSidebar: View {
             case .creating(let boardID):
                 FolderEditorSheet(moving: boardID, organization: tabs.organization) { folderSheet = nil }
             }
+        }
+        .sheet(isPresented: $isShowingTipSheet) {
+            DeveloperTipSheet()
         }
         .confirmationDialog(
             deletingFolder.map {
@@ -290,18 +295,29 @@ struct MuralsSidebar: View {
         Task { await organization.setSection(section.id, collapsed: !section.isCollapsed) }
     }
 
-    /// A música, se o miniplayer foi levado para cá, a contagem e os botões de Ajustes e
-    /// de Sair. Sair fica aqui pelo mesmo motivo de `GeneralSettingsView`: sem janela aberta o Buvard some do Dock, e o ícone da
+    /// A música, se o miniplayer foi levado para cá, a contagem e os botões de apoio ao desenvolvedor, Ajustes e
+    /// Sair. Sair fica aqui pelo mesmo motivo de `GeneralSettingsView`: sem janela aberta o Buvard some do Dock, e o ícone da
     /// barra de menus é o único outro caminho.
     private var footer: some View {
         VStack(spacing: 0) {
             SidebarNowPlaying(tabs: tabs, playback: playback, store: sidebarStore)
-            HStack(spacing: 14) {
+            HStack(spacing: 12) {
                 Text(summary)
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
-                Spacer()
+                Spacer(minLength: 4)
+                Button(
+                    String(localized: "Apoiar o Buvard", comment: "Botão na barra lateral para apoiar o desenvolvedor."),
+                    systemImage: "heart"
+                ) {
+                    isShowingTipSheet = true
+                }
+                .labelStyle(.iconOnly)
+                .buttonStyle(.borderless)
+                .foregroundStyle(.secondary)
+                .help("Apoiar o desenvolvedor do Buvard")
+                .accessibilityIdentifier("sidebar-tip")
                 Button("Ajustes", systemImage: "gearshape") { openSettings() }
                     .labelStyle(.iconOnly)
                     .buttonStyle(.borderless)

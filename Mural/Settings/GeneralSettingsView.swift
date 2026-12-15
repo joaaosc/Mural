@@ -131,6 +131,8 @@ struct GeneralSettingsView: View {
                 Text("O tutorial continua em Ajuda › Ajuda do Buvard.")
             }
 
+            DeveloperTipSection()
+
             Section {
                 Button("Sair do Buvard", action: quit)
                     .accessibilityIdentifier("settings-quit")

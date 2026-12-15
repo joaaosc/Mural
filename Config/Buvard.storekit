@@ -1,0 +1,54 @@
+{
+  "identifier" : "B7A3F218",
+  "nonRenewingSubscriptions" : [
+
+  ],
+  "products" : [
+    {
+      "displayPrice" : "4.00",
+      "familyShareable" : false,
+      "internalID" : "6740000400",
+      "localizations" : [
+        {
+          "description" : "Optional tip to support independent development of Buvard.",
+          "displayName" : "Support Buvard",
+          "locale" : "en_US"
+        },
+        {
+          "description" : "Contribuição opcional para apoiar o desenvolvimento independente do Buvard.",
+          "displayName" : "Apoiar o Buvard",
+          "locale" : "pt_BR"
+        },
+        {
+          "description" : "Contribución opcional para apoyar el desarrollo independiente de Buvard.",
+          "displayName" : "Apoyar a Buvard",
+          "locale" : "es_ES"
+        },
+        {
+          "description" : "Freiwilliger Beitrag zur Unterstützung der unabhängigen Entwicklung von Buvard.",
+          "displayName" : "Buvard unterstützen",
+          "locale" : "de_DE"
+        },
+        {
+          "description" : "Contribution facultative pour soutenir le développement indépendant de Buvard.",
+          "displayName" : "Soutenir Buvard",
+          "locale" : "fr_FR"
+        }
+      ],
+      "productID" : "com.joaocosta.Mural.tip.developer",
+      "referenceName" : "Support Buvard ($4 Tip)",
+      "type" : "Consumable"
+    }
+  ],
+  "settings" : {
+    "_locale" : "en_US",
+    "_storefront" : "USA"
+  },
+  "subscriptionGroups" : [
+
+  ],
+  "version" : {
+    "major" : 4,
+    "minor" : 0
+  }
+}
