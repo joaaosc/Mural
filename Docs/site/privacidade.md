@@ -55,9 +55,12 @@ Esses pedidos vão direto do seu Mac para a Apple. O desenvolvedor não os receb
   com outras pessoas. O Editor do Buvard só usa a rede para procurar no catálogo do Apple Music.
 - **Busca de livros**: ao procurar um livro, o termo que você digitou (até 120 caracteres) e o país da região do
   seu Mac vão para a busca da Apple (`itunes.apple.com`), sem cookies e sem dados da sua conta.
-- **Verificação da compra (StoreKit)**: ao abrir, o app pergunta à App Store se esta cópia foi comprada; um botão
+- **Compra e apoio opcional (StoreKit)**: ao abrir, o app pergunta à App Store se esta cópia foi comprada; um botão
   nos Ajustes repete a verificação quando há algum problema, e ela pode pedir a sua senha. O resultado só serve
-  para mostrar um aviso: o app nunca bloqueia nem esconde os seus murais por causa dele.
+  para mostrar um aviso: o app nunca bloqueia nem esconde os seus murais por causa dele. Se você optar pela
+  contribuição voluntária ao desenvolvedor (nos Ajustes ou no botão de apoio da barra lateral), a transação é
+  processada integralmente pela App Store via StoreKit, sem envio de dados pessoais nem histórico de compras ao
+  desenvolvedor.
 
 Se você ativou nos Ajustes do Sistema o compartilhamento de análises com desenvolvedores, a Apple pode mostrar ao
 desenvolvedor relatórios de falha e números de uso agregados, sem identificar você. Isso é decidido por você e

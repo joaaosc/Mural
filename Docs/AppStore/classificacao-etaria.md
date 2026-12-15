@@ -75,7 +75,7 @@ abaixo, "Nenhum" é a opção de ausência (na tela, provavelmente "None").
 | Gambling | Não | Sem apostas. |
 | Simulated Gambling | Nenhum | Sem jogos. |
 | Contests | Nenhum | Sem concursos ou sorteios. |
-| Loot Boxes | Não | Sem compras dentro do app. |
+| Loot Boxes | Não | Sem caixas de recompensa nem itens aleatórios (a única compra no app é um apoio voluntário opcional ao desenvolvedor). |
 
 O que a pessoa abre na web, cola ou importa é escolha dela e é coberto pelo item de acesso irrestrito à web; o
 questionário pergunta pelo conteúdo que o app traz.

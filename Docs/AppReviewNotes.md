@@ -6,7 +6,7 @@ O bloco em inglês é o texto proposto para o campo **Notes** no App Store Conne
 ## English (U.S.)
 
 ```text
-Buvard is a paid Mac board app available in English, Brazilian Portuguese, Spanish, German and French, with no sign-in, demo credentials, ads, developer server, in-app purchases or subscriptions.
+Buvard is a paid Mac board app in English, Brazilian Portuguese, Spanish, German and French, with no sign-in, demo account, ads, developer server or subscriptions, plus one optional consumable developer tip (`com.joaocosta.Mural.tip.developer`, $4.00 USD).
 
 To test:
 1. Choose File › New Board…, name the board and paste text or a web address with Command-V. Press Return if a choice appears. Open a link card to browse in a non-persistent WebKit view. “Open in Browser” and “Copy Link” are in the link view. Open web access gives a proposed 16+ rating.
@@ -22,13 +22,14 @@ Apple integrations:
 Privacy and purchase verification:
 - The app fetches link previews without cookies or cache and checks for local network addresses before each request and redirect. Imported boards need permission to load remote content.
 - Buvard checks AppTransaction at launch and keeps the original app version and purchase date in memory only. If verification returns an unverified or revoked purchase, “Verify App Store Purchase…” appears in Settings… › General. Boards remain available even when StoreKit is offline.
+- Optional tip (`com.joaocosta.Mural.tip.developer`, Consumable, $4.00 USD): in the sidebar footer heart button next to Settings and in Settings… › General › “Support Buvard”. Uses StoreKit 2 (Product, PurchaseAction, launch Transaction.updates/unfinished) and unlocks no extra features.
 - Data Not Collected. Policies: ENDEREÇO-A-DEFINIR/en/privacy/ (pt-BR: /privacidade/, es: /es/privacidad/, de: /de/datenschutz/, fr: /fr/confidentialite/).
 ```
 
 ## Português (Brasil)
 
 ```text
-O Buvard é um app de murais para Mac em português do Brasil, inglês, espanhol, alemão e francês, com compra única, sem login, conta de demonstração, anúncios, servidor próprio, compras no app ou assinaturas.
+O Buvard é um app de murais para Mac em português do Brasil, inglês, espanhol, alemão e francês, compra única, sem login, anúncios, servidor próprio ou assinaturas, e uma contribuição consumível opcional ao desenvolvedor (`com.joaocosta.Mural.tip.developer`, US$ 4,00).
 
 Como testar:
 1. Em Arquivo › Novo Mural…, dê um nome e cole texto ou link com ⌘V (pressione Return se surgir escolha). Abra um cartão de link para navegar em uma WebKit não persistente, com “Abrir no navegador” e “Copiar link”. O acesso à web aberta sustenta a proposta 16+.
@@ -44,5 +45,6 @@ Integrações com a Apple:
 Privacidade e compra:
 - O Buvard busca prévias sem cookies ou cache e verifica os endereços de rede local antes de cada pedido e redirecionamento. Murais importados pedem permissão para carregar conteúdo remoto.
 - O Buvard consulta AppTransaction ao abrir e mantém a versão original do app e a data da compra apenas em memória. Se a verificação indicar compra não validada ou revogada, “Verificar Compra na App Store…” aparece em Ajustes… › Geral. Os murais continuam disponíveis mesmo sem conexão.
+- Apoio opcional (`com.joaocosta.Mural.tip.developer`, consumível, US$ 4,00): no botão de coração ao lado de Ajustes na barra lateral e em Ajustes… › Geral › “Apoiar o Buvard”. Usa StoreKit 2 (Product, PurchaseAction, Transaction.updates/unfinished ao abrir) e não altera recursos.
 - Dados não coletados. Políticas: ENDEREÇO-A-DEFINIR/privacidade/ (en: /en/privacy/, es: /es/privacidad/, de: /de/datenschutz/, fr: /fr/confidentialite/).
 ```

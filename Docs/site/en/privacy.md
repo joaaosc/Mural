@@ -51,9 +51,11 @@ These requests go straight from your Mac to Apple. The developer does not receiv
   Buvard Editor uses the network only to search the Apple Music catalog.
 - **Book search**: when you search for a book, the term you typed (up to 120 characters) and the country of your
   Mac's region go to Apple's search (`itunes.apple.com`), with no cookies and no account data.
-- **Purchase check (StoreKit)**: at launch the app asks the App Store whether this copy was purchased; a button in
-  Settings repeats the check when there is a problem, and it may ask for your password. The result is used only to
-  show a notice: the app never blocks or hides your boards because of it.
+- **Purchase check and optional tip (StoreKit)**: at launch the app asks the App Store whether this copy was
+  purchased; a button in Settings repeats the check when there is a problem, and it may ask for your password. The
+  result is used only to show a notice: the app never blocks or hides your boards because of it. If you choose the
+  optional developer tip (in Settings or from the support button in the sidebar), the transaction is processed
+  entirely by the App Store through StoreKit, without sending personal data or purchase history to the developer.
 
 If you turned on sharing analytics with app developers in System Settings, Apple may show the developer crash reports
 and aggregated usage numbers that do not identify you. This is your choice and is done by Apple, not by the app.

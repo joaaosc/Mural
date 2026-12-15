@@ -68,11 +68,13 @@ Estas solicitudes van directamente de tu Mac a Apple. El desarrollador no las re
 
   Cuando buscas un libro, el término que escribiste (hasta 120 caracteres) y el país de la región
   de tu Mac se envían a la búsqueda de Apple (`itunes.apple.com`), sin cookies ni datos de tu cuenta.
-- **Verificación de la compra (StoreKit)**
+- **Verificación de la compra y apoyo opcional (StoreKit)**
 
   Al abrirse, la app pregunta a la App Store si se compró esta copia. Un
   botón en Ajustes repite la verificación si hay algún problema y puede pedirte la contraseña. El resultado solo se usa
-  para mostrar un aviso. Tus tableros siguen disponibles.
+  para mostrar un aviso. Tus tableros siguen disponibles. Si decides realizar la contribución opcional al desarrollador
+  (desde Ajustes o desde el botón de apoyo de la barra lateral), la App Store procesa íntegramente la transacción
+  mediante StoreKit, sin enviar datos personales ni historial de compras al desarrollador.
 
 Si activaste en Ajustes del Sistema el envío de análisis a desarrolladores, Apple puede mostrar al desarrollador
 informes de fallos y cifras de uso agregadas que no te identifican. Es una opción tuya y la gestiona Apple, no la app.

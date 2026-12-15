@@ -65,11 +65,14 @@ Diese Anfragen gehen direkt von deinem Mac an Apple. Der Entwickler erhält sie 
 
   Wenn du nach einem Buch suchst, werden der eingegebene Suchbegriff (bis zu 120 Zeichen) und
   das Land der Region deines Mac ohne Cookies und Kontodaten an Apples Suche (`itunes.apple.com`) gesendet.
-- **Kaufprüfung (StoreKit)**
+- **Kaufprüfung und freiwilliger Beitrag (StoreKit)**
 
   Beim Start fragt die App den App Store, ob diese Kopie gekauft wurde. Bei einem
   Problem wiederholt eine Taste in den Einstellungen die Prüfung. Dabei kann dein Passwort abgefragt werden.
-  Das Ergebnis dient ausschließlich dazu, einen Hinweis anzuzeigen. Deine Boards bleiben zugänglich.
+  Das Ergebnis dient ausschließlich dazu, einen Hinweis anzuzeigen. Deine Boards bleiben zugänglich. Wenn du den
+  freiwilligen Beitrag für den Entwickler wählst (in den Einstellungen oder über die Unterstützen-Taste in der
+  Seitenleiste), verarbeitet der App Store die Transaktion vollständig über StoreKit, ohne personenbezogene Daten
+  oder einen Kaufverlauf an den Entwickler zu übermitteln.
 
 Wenn du in den Systemeinstellungen das Teilen von Analysedaten mit App-Entwicklern aktiviert hast, kann Apple
 dem Entwickler Absturzberichte und aggregierte Nutzungszahlen anzeigen, die dich nicht identifizieren. Das ist

@@ -56,9 +56,12 @@ par la [politique de confidentialité d’Apple](https://www.apple.com/fr/legal/
   de tableaux. L’Éditeur Buvard utilise le réseau uniquement pour les recherches dans le catalogue Apple Music.
 - **Recherche de livres**. Le terme que vous saisissez (jusqu’à 120 caractères) et le pays de la région définie
   sur votre Mac sont envoyés au service de recherche d’Apple (`itunes.apple.com`), sans cookies ni données de compte.
-- **Vérification de l’achat (StoreKit)**. Au lancement, l’app demande à l’App Store si cette copie a été
-  achetée. Un bouton dans les réglages relance la vérification en cas de problème. Votre mot de passe peut
-  vous être demandé. Le résultat sert uniquement à afficher un avis. Vos tableaux restent accessibles.
+- **Vérification de l’achat et soutien facultatif (StoreKit)**. Au lancement, l’app demande à l’App Store si cette
+  copie a été achetée. Un bouton dans les réglages relance la vérification en cas de problème. Votre mot de passe peut
+  vous être demandé. Le résultat sert uniquement à afficher un avis. Vos tableaux restent accessibles. Si vous choisissez
+  la contribution facultative pour le développeur (dans les Réglages ou depuis le bouton de soutien de la barre
+  latérale), l’App Store traite entièrement la transaction via StoreKit, sans envoyer de données personnelles ni
+  d’historique d’achat au développeur.
 
 Si vous avez activé le partage des données d’analyse avec les développeurs dans Réglages Système, Apple peut
 transmettre au développeur des rapports de plantage et des statistiques d’utilisation agrégées qui ne vous
