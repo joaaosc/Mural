@@ -5,16 +5,16 @@ import Testing
 
 @Suite("Endereços do site")
 struct AppLinksTests {
-    // Não reprova a base provisória de propósito: quem a barra é o conferidor do pacote de loja, e a `main` não pode ficar
-    // vermelha enquanto o site não é publicado.
-    @Test("Política e suporte são https, do mesmo site, em suas pastas")
+    @Test("Política e suporte são https, publicados fora de .invalid, no mesmo site e em suas pastas")
     func addressesShareTheSiteAndEndInTheirFolders() {
         let policy = AppLinks.privacyPolicy
         let support = AppLinks.support
         #expect(policy.scheme == "https")
         #expect(support.scheme == "https")
-        #expect(policy.host() != nil)
-        #expect(policy.host() == support.host())
+        let host = policy.host()
+        #expect(host != nil)
+        #expect(host?.hasSuffix(".invalid") == false)
+        #expect(host == support.host())
         let pages = AppLinks.links(for: Bundle.main.preferredLocalizations.first ?? "pt-BR")
         #expect(policy == pages.privacy)
         #expect(support == pages.support)

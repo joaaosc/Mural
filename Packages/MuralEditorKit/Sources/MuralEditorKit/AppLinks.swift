@@ -4,10 +4,9 @@ import Foundation
 /// diretriz 5.1.1(i) da Mac App Store pede o link da política também no app. Moram neste pacote porque o Buvard e o Editor do
 /// Buvard os usam.
 public enum AppLinks {
-    /// A base do site, num lugar só. Provisória: `.invalid` é um domínio reservado que nunca resolve. Trocar esta linha pela
-    /// base publicada (por exemplo `https://<usuario>.github.io/buvard-site/`); o `scripts/verify-app-store.sh` reprova o
-    /// pacote de loja enquanto este texto provisório estiver aqui.
-    static let site = URL(string: "https://endereco-a-definir.invalid/")!
+    /// A base publicada do site do Buvard, num lugar só; o `scripts/verify-app-store.sh` continua barrando o endereço
+    /// provisório `.invalid` caso volte a entrar no binário.
+    static let site = URL(string: "https://buvard.pages.dev/")!
 
     private static let pages = links(for: Bundle.main.preferredLocalizations.first ?? "pt-BR")
     public static let privacyPolicy = pages.privacy

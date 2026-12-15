@@ -23,7 +23,7 @@ Privacy and purchase verification:
 - The app fetches link previews without cookies or cache and checks for local network addresses before each request and redirect. Imported boards need permission to load remote content.
 - Buvard checks AppTransaction at launch and keeps the original app version and purchase date in memory only. If verification returns an unverified or revoked purchase, “Verify App Store Purchase…” appears in Settings… › General. Boards remain available even when StoreKit is offline.
 - Optional tip (`com.joaocosta.Mural.tip.developer`, Consumable, $4.00 USD): in the sidebar footer heart button next to Settings and in Settings… › General › “Support Buvard”. Uses StoreKit 2 (Product, PurchaseAction, launch Transaction.updates/unfinished) and unlocks no extra features.
-- Data Not Collected. Policies: ENDEREÇO-A-DEFINIR/en/privacy/ (pt-BR: /privacidade/, es: /es/privacidad/, de: /de/datenschutz/, fr: /fr/confidentialite/).
+- Data Not Collected. Policies: https://buvard.pages.dev/en/privacy/ (pt-BR: /privacidade/, es: /es/privacidad/, de: /de/datenschutz/, fr: /fr/confidentialite/).
 ```
 
 ## Português (Brasil)
@@ -46,5 +46,5 @@ Privacidade e compra:
 - O Buvard busca prévias sem cookies ou cache e verifica os endereços de rede local antes de cada pedido e redirecionamento. Murais importados pedem permissão para carregar conteúdo remoto.
 - O Buvard consulta AppTransaction ao abrir e mantém a versão original do app e a data da compra apenas em memória. Se a verificação indicar compra não validada ou revogada, “Verificar Compra na App Store…” aparece em Ajustes… › Geral. Os murais continuam disponíveis mesmo sem conexão.
 - Apoio opcional (`com.joaocosta.Mural.tip.developer`, consumível, US$ 4,00): no botão de coração ao lado de Ajustes na barra lateral e em Ajustes… › Geral › “Apoiar o Buvard”. Usa StoreKit 2 (Product, PurchaseAction, Transaction.updates/unfinished ao abrir) e não altera recursos.
-- Dados não coletados. Políticas: ENDEREÇO-A-DEFINIR/privacidade/ (en: /en/privacy/, es: /es/privacidad/, de: /de/datenschutz/, fr: /fr/confidentialite/).
+- Dados não coletados. Políticas: https://buvard.pages.dev/privacidade/ (en: /en/privacy/, es: /es/privacidad/, de: /de/datenschutz/, fr: /fr/confidentialite/).
 ```

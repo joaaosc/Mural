@@ -405,28 +405,27 @@ Première version de Buvard sur le Mac App Store.
 | Campo | Valor |
 |---|---|
 | Direitos autorais (Copyright) | `2026 João Pedro Costa` (a App Store mostra "© 2026 João Pedro Costa"; o "©" é posto por ela) |
-| URL de suporte, pt-BR | `ENDEREÇO-A-DEFINIR/suporte/` |
-| URL de suporte, en-US | `ENDEREÇO-A-DEFINIR/en/support/` |
-| URL de suporte, es | `ENDEREÇO-A-DEFINIR/es/soporte/` |
-| URL de suporte, de | `ENDEREÇO-A-DEFINIR/de/support/` |
-| URL de suporte, fr | `ENDEREÇO-A-DEFINIR/fr/assistance/` |
-| URL da política de privacidade, pt-BR | `ENDEREÇO-A-DEFINIR/privacidade/` |
-| URL da política de privacidade, en-US | `ENDEREÇO-A-DEFINIR/en/privacy/` |
-| URL da política de privacidade, es | `ENDEREÇO-A-DEFINIR/es/privacidad/` |
-| URL da política de privacidade, de | `ENDEREÇO-A-DEFINIR/de/datenschutz/` |
-| URL da política de privacidade, fr | `ENDEREÇO-A-DEFINIR/fr/confidentialite/` |
-| URL de marketing (opcional), pt-BR | `ENDEREÇO-A-DEFINIR/` |
-| URL de marketing (opcional), en-US | `ENDEREÇO-A-DEFINIR/en/` |
-| URL de marketing (opcional), es | `ENDEREÇO-A-DEFINIR/es/` |
-| URL de marketing (opcional), de | `ENDEREÇO-A-DEFINIR/de/` |
-| URL de marketing (opcional), fr | `ENDEREÇO-A-DEFINIR/fr/` |
+| URL de suporte, pt-BR | `https://buvard.pages.dev/suporte/` |
+| URL de suporte, en-US | `https://buvard.pages.dev/en/support/` |
+| URL de suporte, es | `https://buvard.pages.dev/es/soporte/` |
+| URL de suporte, de | `https://buvard.pages.dev/de/support/` |
+| URL de suporte, fr | `https://buvard.pages.dev/fr/assistance/` |
+| URL da política de privacidade, pt-BR | `https://buvard.pages.dev/privacidade/` |
+| URL da política de privacidade, en-US | `https://buvard.pages.dev/en/privacy/` |
+| URL da política de privacidade, es | `https://buvard.pages.dev/es/privacidad/` |
+| URL da política de privacidade, de | `https://buvard.pages.dev/de/datenschutz/` |
+| URL da política de privacidade, fr | `https://buvard.pages.dev/fr/confidentialite/` |
+| URL de marketing (opcional), pt-BR | `https://buvard.pages.dev/` |
+| URL de marketing (opcional), en-US | `https://buvard.pages.dev/en/` |
+| URL de marketing (opcional), es | `https://buvard.pages.dev/es/` |
+| URL de marketing (opcional), de | `https://buvard.pages.dev/de/` |
+| URL de marketing (opcional), fr | `https://buvard.pages.dev/fr/` |
 | Categoria principal | Produtividade (igual a `LSApplicationCategoryType` = `public.app-category.productivity` no projeto) |
 | Categoria secundária | Nenhuma (decisão de quem publica) |
 | Classificação etária | 16+ (ver `classificacao-etaria.md`) |
 | Direitos de conteúdo | Ver a pergunta abaixo |
 
-`ENDEREÇO-A-DEFINIR` é o endereço do GitHub Pages, com `https://` e sem a barra final (por exemplo
-`https://usuario.github.io/repositorio`). As páginas estão em `Docs/site/`.
+Os textos-fonte das páginas públicas estão em `Docs/site/` e a publicação ativa fica em `https://buvard.pages.dev/`.
 
 **Direitos de conteúdo** (Informações do App, "Content Rights"): o app mostra conteúdo de terceiros (páginas e prévias
 de links que a própria pessoa cola, capas e catálogo do Apple Music pelo MusicKit, mapas e previsão do tempo da Apple).

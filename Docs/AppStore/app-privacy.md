@@ -3,9 +3,9 @@
 ## Português (Brasil)
 
 **Resposta proposta** no App Store Connect › Buvard › App Privacy › Get Started: **“No, we do not collect data from this app”**.
-A declaração na loja será **Dados não coletados**. As políticas ficam em `ENDEREÇO-A-DEFINIR/privacidade/`,
-`ENDEREÇO-A-DEFINIR/en/privacy/`, `ENDEREÇO-A-DEFINIR/es/privacidad/`, `ENDEREÇO-A-DEFINIR/de/datenschutz/` e
-`ENDEREÇO-A-DEFINIR/fr/confidentialite/`. O campo opcional User Privacy Choices URL fica vazio.
+A declaração na loja será **Dados não coletados**. As políticas ficam em `https://buvard.pages.dev/privacidade/`,
+`https://buvard.pages.dev/en/privacy/`, `https://buvard.pages.dev/es/privacidad/`, `https://buvard.pages.dev/de/datenschutz/` e
+`https://buvard.pages.dev/fr/confidentialite/`. O campo opcional User Privacy Choices URL fica vazio.
 
 O Buvard dispensa conta própria, servidor do desenvolvedor, publicidade, rastreamento e telemetria. O app e seu
 Editor declaram zero tipos de dados coletados e rastreamento desativado nos manifestos de privacidade.
@@ -34,9 +34,9 @@ controles na versão atual do App Store Connect também ficam a conferir na tela
 ## English (U.S.)
 
 **Proposed answer** in App Store Connect › Buvard › App Privacy › Get Started: **“No, we do not collect data from this app”**.
-The store disclosure will read **Data Not Collected**. The policies are at `ENDEREÇO-A-DEFINIR/privacidade/`,
-`ENDEREÇO-A-DEFINIR/en/privacy/`, `ENDEREÇO-A-DEFINIR/es/privacidad/`, `ENDEREÇO-A-DEFINIR/de/datenschutz/` and
-`ENDEREÇO-A-DEFINIR/fr/confidentialite/`. Leave the optional User Privacy Choices URL field blank.
+The store disclosure will read **Data Not Collected**. The policies are at `https://buvard.pages.dev/privacidade/`,
+`https://buvard.pages.dev/en/privacy/`, `https://buvard.pages.dev/es/privacidad/`, `https://buvard.pages.dev/de/datenschutz/` and
+`https://buvard.pages.dev/fr/confidentialite/`. Leave the optional User Privacy Choices URL field blank.
 
 Buvard uses no separate account, developer server, advertising, tracking or telemetry. The main app and its
 editor declare zero collected data types and no tracking in their privacy manifests.
