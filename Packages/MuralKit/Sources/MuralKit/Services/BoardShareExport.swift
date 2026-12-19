@@ -252,7 +252,7 @@ struct BoardShareExporter {
 
     // MARK: Rastros do arquivo
 
-    /// Tira todos os atributos estendidos do arquivo (origem do download, etiquetas, quarentena) e põe as datas de criação e de
+    /// Tira atributos de origem e etiquetas sem alterar a quarentena do sistema. Põe as datas de criação e de
     /// modificação na hora da exportação. Não segue atalhos.
     static func stripFileTraces(at url: URL, now: Date) throws {
         try removeExtendedAttributes(at: url)
@@ -272,7 +272,9 @@ struct BoardShareExporter {
         let read = listxattr(path, &buffer, length, XATTR_NOFOLLOW)
         guard read >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
         let names = buffer.prefix(read).split(separator: 0).map { String(decoding: $0.map { UInt8(bitPattern: $0) }, as: UTF8.self) }
-        for name in names where removexattr(path, name, XATTR_NOFOLLOW) != 0 {
+        for name in names {
+            // O sandbox protege a quarentena até em arquivos novos da própria exportação.
+            guard name != "com.apple.quarantine", removexattr(path, name, XATTR_NOFOLLOW) != 0 else { continue }
             // O sistema protege alguns atributos (como `com.apple.provenance`); os outros que falharem param a exportação.
             if errno == ENOATTR || (errno == EPERM && name.hasPrefix("com.apple.provenance")) { continue }
             throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
