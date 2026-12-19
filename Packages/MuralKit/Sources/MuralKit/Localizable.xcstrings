@@ -191,6 +191,7 @@
     },
     "A conta do iCloud está temporariamente indisponível. Tente novamente." : {
       "comment" : "Erro do iCloud: conta indisponível por enquanto.",
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -1090,6 +1091,7 @@
     },
     "Este mural mudou em outro dispositivo. Atualize e tente novamente." : {
       "comment" : "Erro do iCloud: conflito de versões. «mural» é o quadro de cartões do app.",
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -1380,6 +1382,7 @@
     },
     "Inicie sessão no iCloud para sincronizar os murais." : {
       "comment" : "Erro do iCloud: a pessoa não está com a conta ativa. «mural» é o quadro de cartões do app.",
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -3149,6 +3152,7 @@
     },
     "Não foi possível sincronizar agora. Verifique a conexão e tente novamente." : {
       "comment" : "Erro do iCloud: falha de rede ou serviço ocupado.",
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -3178,6 +3182,7 @@
     },
     "Não foi possível sincronizar este mural pelo iCloud." : {
       "comment" : "Erro do iCloud genérico, sem motivo conhecido. «mural» é o quadro de cartões do app.",
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -3822,6 +3827,7 @@
     },
     "O espaço disponível no iCloud foi excedido." : {
       "comment" : "Erro do iCloud: cota de armazenamento esgotada.",
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -5533,6 +5539,7 @@
     },
     "Você não tem permissão para acessar este mural no iCloud." : {
       "comment" : "Erro do iCloud: permissão negada num mural compartilhado. «mural» é o quadro de cartões do app.",
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
