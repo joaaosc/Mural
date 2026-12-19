@@ -31,7 +31,6 @@ struct MuralApp: App {
     init() {
         if LaunchConfiguration.shouldCheckPurchaseAtLaunch {
             Task { await AppPurchaseVerification.shared.check() }
-            DeveloperTipStore.shared.startListening()
         }
         #if DEBUG || MURAL_PROFILING
         LaunchConfiguration.preparePerformanceFixtureIfRequested()

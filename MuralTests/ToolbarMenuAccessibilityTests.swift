@@ -119,6 +119,7 @@ struct ToolbarMenuAccessibilityTests {
     }
 
     struct Measure {
+        var elements: [String: AXUIElement] = [:]
         var status: String
         var actions: [String: [String]]
         /// Papel, título, descrição e dica de cada elemento: só entram no anexo, não no critério.
@@ -137,6 +138,7 @@ struct ToolbarMenuAccessibilityTests {
         guard let window = windows.first(where: { identifier(of: $0) == windowID }) else {
             return Measure(status: "janelas: \(windows.count), nenhuma com o id do teste", actions: [:])
         }
+        var elements: [String: AXUIElement] = [:]
         var actions: [String: [String]] = [:]
         var details: [String: String] = [:]
         var queue = [window]
@@ -145,6 +147,7 @@ struct ToolbarMenuAccessibilityTests {
             let element = queue.removeFirst()
             visited += 1
             if let id = identifier(of: element), ids.contains(id), actions[id] == nil {
+                elements[id] = element
                 var names: CFArray?
                 let result = AXUIElementCopyActionNames(element, &names)
                 actions[id] = result == .success ? (names as? [String] ?? []) : ["erro \(result.rawValue)"]
@@ -158,7 +161,8 @@ struct ToolbarMenuAccessibilityTests {
                 queue += list
             }
         }
-        return Measure(status: "janelas: \(windows.count), elementos lidos: \(visited)", actions: actions, details: details)
+        return Measure(
+            elements: elements, status: "janelas: \(windows.count), elementos lidos: \(visited)", actions: actions, details: details)
     }
 
     private static func identifier(of element: AXUIElement) -> String? {
