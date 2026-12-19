@@ -96,17 +96,6 @@ extension BoardWindowSession {
 
     // MARK: Exportar nota
 
-    private func allowsMusicLookup() -> Bool {
-        !isClosed && exportConsent?.isBlocked(boardID) == false
-    }
-
-    func markdownOutput(for item: BoardItem, model: BoardModel, music: any MusicProviding, includingImages: Bool = true)
-        async -> NoteMarkdownOutput
-    {
-        await NoteMarkdownFile.output(
-            for: item, model: model, music: music, includingImages: includingImages, isAllowed: allowsMusicLookup)
-    }
-
     /// Cartão de texto, não vazio, que a exportação de nota aceita, sem outra exportação em curso.
     func canExportNote(_ itemID: UUID) -> Bool {
         // Nota nova em edição: vale o que está digitado no rascunho, não o item ainda vazio no mural.
@@ -142,14 +131,14 @@ extension BoardWindowSession {
                 comment: "Nome sugerido da pasta ao exportar várias notas de um mural em Markdown. O valor é o nome do mural"))
     }
 
-    func exportNotes(_ itemIDs: [UUID], music: any MusicProviding = MusicCenter.shared) {
+    func exportNotes(_ itemIDs: [UUID]) {
         guard !itemIDs.isEmpty, itemIDs.allSatisfy(canExportNote), let model else { return }
         let items = itemIDs.compactMap(itemWithDraft)
         guard items.count == itemIDs.count else { return }
         saveMarkdown {
             var files: [MarkdownFile] = []
             for item in items {
-                let output = await self.markdownOutput(for: item, model: model, music: music)
+                let output = NoteMarkdownFile.output(for: item, model: model, includingImages: true)
                 files.append((Self.exportName(for: item), output))
             }
             return files
@@ -213,7 +202,7 @@ extension BoardWindowSession {
     }
 
     /// Exporta a nota para um arquivo e abre o painel de salvar: `Nome.md` (ou a pasta `Nome/`, se a nota tem imagens) ou `Nome.pdf`.
-    func exportNote(_ itemID: UUID, format: NoteExportFormat = .markdown, music: any MusicProviding = MusicCenter.shared) {
+    func exportNote(_ itemID: UUID, format: NoteExportFormat = .markdown) {
         guard canExportNote(itemID), let model else { return }
         let capturedEpoch = presentationEpoch
         exportProgress =
@@ -226,7 +215,7 @@ extension BoardWindowSession {
             guard let item = noteForExport(itemID) else { return }
             let name = Self.exportName(for: item)
             do {
-                let (url, type) = try await noteFile(for: item, name: name, format: format, model: model, music: music)
+                let (url, type) = try await noteFile(for: item, name: name, format: format, model: model)
                 let failure = SessionNotice(
                     title: String(
                         localized: "Nota não salva", comment: "Título do alerta quando o painel de salvar uma nota termina com erro"),
@@ -252,21 +241,20 @@ extension BoardWindowSession {
 
     /// Monta o arquivo (ou a pasta) da nota em `temp/MuralExport-<uuid>` e diz o tipo dele para o painel de salvar.
     func noteFile(
-        for item: BoardItem, name: String, format: NoteExportFormat, model: BoardModel, music: any MusicProviding
+        for item: BoardItem, name: String, format: NoteExportFormat, model: BoardModel
     ) async throws -> (URL, UTType) {
         switch format {
         case .markdown:
-            let output = await markdownOutput(for: item, model: model, music: music)
+            let output = NoteMarkdownFile.output(for: item, model: model, includingImages: true)
             let url = try await Self.writeNote(output, name: name)
             return (url, output.images.isEmpty ? .markdown : .folder)
         case .pdf:
-            let completed = await NoteMarkdownCards.completedMusic(in: item, using: music, isAllowed: allowsMusicLookup)
             let container = FileManager.default.temporaryDirectory
                 .appendingPathComponent("MuralExport-\(UUID().uuidString)", isDirectory: true)
             try FileManager.default.createDirectory(at: container, withIntermediateDirectories: true)
             let url = container.appendingPathComponent("\(name).pdf", isDirectory: false)
             do {
-                try await NotePDFRenderer.write(item, model: model, completedMusic: completed, to: url)
+                try await NotePDFRenderer.write(item, model: model, to: url)
             } catch {
                 await TemporaryExports.removeInBackground([container])
                 throw error
@@ -276,22 +264,22 @@ extension BoardWindowSession {
     }
 
     /// Copia a nota como texto Markdown (imagens só como texto alternativo).
-    func copyNoteAsMarkdown(_ itemID: UUID, music: any MusicProviding = MusicCenter.shared) {
+    func copyNoteAsMarkdown(_ itemID: UUID, pasteboard: NSPasteboard = .general) {
         guard canExportNote(itemID), let model else { return }
         exportProgress = String(localized: "Preparando Markdown…", comment: "Texto de progresso ao exportar notas em Markdown")
         Task { @MainActor [weak self] in
             guard let self else { return }
             defer { exportProgress = nil }
             guard let item = noteForExport(itemID) else { return }
-            let changeCount = NSPasteboard.general.changeCount
-            let output = await markdownOutput(for: item, model: model, music: music, includingImages: false)
-            guard !isClosed, changeCount == NSPasteboard.general.changeCount else { return }
+            let changeCount = pasteboard.changeCount
+            let output = NoteMarkdownFile.output(for: item, model: model, includingImages: false)
+            guard !isClosed, changeCount == pasteboard.changeCount else { return }
             guard !output.hasUnresolvedAttachments else {
                 model.lastError = MarkdownAttachmentError(name: Self.exportName(for: item)).errorDescription
                 return
             }
-            NSPasteboard.general.clearContents()
-            NSPasteboard.general.setString(output.text, forType: .string)
+            pasteboard.clearContents()
+            pasteboard.setString(output.text, forType: .string)
         }
     }
 

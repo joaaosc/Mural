@@ -26,6 +26,20 @@ struct EditorMarkdownExportTests {
         #expect(!output.contains("mural-card:"))
     }
 
+    @Test("Referências musicais preservam a faixa e o artista sem credenciais ou rastreamento")
+    func musicReference() async throws {
+        let id = UUID()
+        let url = try #require(URL(string: "https://demo:sample@music.apple.com/br/album/1?i=2&utm_source=teste"))
+        let song = MusicSnapshot(kind: .song, url: url, title: "Faixa 02", subtitle: "Grupo G01")
+        let text = NoteImageMarkup.cardLine(id: id, title: song.title)
+        let export = EditorMarkdownExport(contents: .init(text: text, embeds: [id: .music(song)]), maxPixelWidth: nil)
+        let data = try #require(try export.fileWrapper().regularFileContents)
+        let output = String(decoding: data, as: UTF8.self)
+        #expect(try await export.preview() == output)
+        #expect(output.contains("[Faixa 02](https://music.apple.com/br/album/1?i=2) — Grupo G01"))
+        #expect(!output.contains("sample") && !output.contains("utm_source"))
+    }
+
     @Test("Redimensiona a cópia, mantém a proporção e só usa extensão reconhecida nos bytes")
     func images() throws {
         let id = UUID()

@@ -22,19 +22,29 @@ enum NotePDFRenderer {
         Locale.current.measurementSystem == .us ? CGSize(width: 612, height: 792) : CGSize(width: 595.28, height: 841.89)
     }
 
-    /// Ponto de entrada: grava `item` em `url`. `completedMusic` são as músicas já completadas pelo catálogo (por snapshot original).
+    /// Ponto de entrada: grava `item` em `url`.
     static func write(
-        _ item: BoardItem, model: BoardModel, completedMusic: [MusicSnapshot: MusicSnapshot], to url: URL
+        _ item: BoardItem, model: BoardModel, to url: URL
     ) async throws {
-        try await write(item, imageURL: { model.noteImageURL(named: $0) }, completedMusic: completedMusic, to: url)
+        try await write(item, imageURL: { model.noteImageURL(named: $0) }, to: url)
     }
 
     static func write(
-        _ item: BoardItem, imageURL: (String) -> URL?, completedMusic: [MusicSnapshot: MusicSnapshot], to url: URL
+        _ item: BoardItem, imageURL: (String) -> URL?, to url: URL
     ) async throws {
         var blocks = NoteExport.blocks(for: item)
         // Título que o app tirou do texto já está na primeira linha da página: o bloco de título repetiria essa linha.
         if NoteMarkdownExport.hasDerivedTitle(item), case .title? = blocks.first { blocks.removeFirst() }
+        let references = NoteMarkdownCards.MusicReferences(in: item)
+        for index in blocks.indices where item.kind == .text {
+            guard case .paragraph(let text) = blocks[index] else { continue }
+            let urls = WebLink.urls(inText: text)
+            guard urls.count == 1, let source = AppleMusicLink.snapshot(from: urls[0]),
+                let url = source.url, ExternalURLPolicy.isAppleMusicWebLink(url)
+            else { continue }
+            let music = references.standalone(source)
+            blocks[index] = .card(.music(music), title: music.title)
+        }
         guard !blocks.isEmpty else { throw Failure.empty }
         let size = pageSize
         let content = CGSize(width: size.width - 2 * margin, height: size.height - 2 * margin)
@@ -43,9 +53,7 @@ enum NotePDFRenderer {
             // Uma linha de folga: a imagem mais a linha dela têm de caber no contêiner.
             imageArea: .init(columnWidth: content.width, maxHeight: content.height - 24),
             cardText: { card, title in
-                var card = card
-                if case .music(let music) = card, let done = completedMusic[music] { card = .music(done) }
-                let parts = NoteMarkdownCards.parts(for: card, title: title)
+                let parts = NoteMarkdownCards.parts(for: references.resolve(card), title: title)
                 // O lembrete leva a caixa de marcar na frente, como as tarefas; o resto não tem prefixo de caixa.
                 let box = parts.prefix == "- [x] " ? "☑ " : parts.prefix == "- [ ] " ? "☐ " : ""
                 return box + parts.text

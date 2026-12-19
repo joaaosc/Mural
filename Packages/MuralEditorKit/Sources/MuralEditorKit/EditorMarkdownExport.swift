@@ -91,7 +91,8 @@ nonisolated struct EditorMarkdownExport: Sendable {
         let destination: URL?
         switch card {
         case .link(let link): destination = WebLink.removingCredentials(from: link.url)
-        case .music(let music): destination = music.url.flatMap { ExternalURLPolicy.isAppleMusicWebLink($0) ? $0 : nil }
+        case .music(let music):
+            destination = music.url.flatMap { ExternalURLPolicy.isAppleMusicWebLink($0) ? WebLink.removingCredentials(from: $0) : nil }
         case .contact, .reminder: destination = nil
         }
         var text = "**\(EditorCardWording.kindName(of: card))** · "

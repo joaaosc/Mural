@@ -19,8 +19,8 @@ struct NoteMarkdownFileTests {
     }
 
     /// Um mural com uma nota que cita uma música pobre (só id) e, se pedido, uma foto gravada em `Items/`.
-    private func makeFixture(in directory: URL, withPhoto: Bool) throws -> (model: BoardModel, note: BoardItem) {
-        let poor = MusicSnapshot(kind: .song, catalogID: "2", storefront: "br", title: "Faixa Inventada")
+    private func makeFixture(in directory: URL, withPhoto: Bool, artist: String? = nil) throws -> (model: BoardModel, note: BoardItem) {
+        let poor = MusicSnapshot(kind: .song, catalogID: "2", storefront: "br", title: "Faixa Inventada", subtitle: artist)
         var text = "Antes\n\n\(NoteImageMarkup.cardLine(id: cardID, title: poor.title))\n\nDepois"
         if withPhoto { text += "\n\n![Foto](\(photo) \"50%\")\n" }
         let note = BoardItem(
@@ -40,9 +40,8 @@ struct NoteMarkdownFileTests {
         let directory = try makeDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }
         let (model, note) = try makeFixture(in: directory, withPhoto: true)
-        let fake = FakeMusic(arguments: [])
 
-        let output = await NoteMarkdownFile.output(for: note, model: model, music: fake, includingImages: true)
+        let output = NoteMarkdownFile.output(for: note, model: model, includingImages: true)
         let folder = try NoteMarkdownFile.write(output, name: "Roteiro- 1-2")
         defer { try? FileManager.default.removeItem(at: folder.deletingLastPathComponent()) }
 
@@ -52,9 +51,9 @@ struct NoteMarkdownFileTests {
         #expect(!text.contains("mural-card:"))
         #expect(text.contains("![Foto](imagens/\(photo))"))
         #expect(!text.contains("50%"))
-        #expect(text.contains("**Música** · Faixa Inventada — Artista"))
+        #expect(text.contains("**Música** · Faixa Inventada"))
+        #expect(!text.contains("Artista"))
         #expect(try Data(contentsOf: folder.appendingPathComponent("imagens/\(photo)")) == Data([1, 2, 3]))
-        #expect(fake.lookupCalls.count == 1)
     }
 
     @Test("nota sem imagem vira um único .md")
@@ -63,7 +62,7 @@ struct NoteMarkdownFileTests {
         defer { try? FileManager.default.removeItem(at: directory) }
         let (model, note) = try makeFixture(in: directory, withPhoto: false)
 
-        let output = await NoteMarkdownFile.output(for: note, model: model, music: FakeMusic(arguments: []), includingImages: true)
+        let output = NoteMarkdownFile.output(for: note, model: model, includingImages: true)
         let file = try NoteMarkdownFile.write(output, name: "Nota")
         defer { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
 
@@ -78,24 +77,22 @@ struct NoteMarkdownFileTests {
         defer { try? FileManager.default.removeItem(at: directory) }
         let (model, note) = try makeFixture(in: directory, withPhoto: true)
 
-        let output = await NoteMarkdownFile.output(for: note, model: model, music: FakeMusic(arguments: []), includingImages: false)
+        let output = NoteMarkdownFile.output(for: note, model: model, includingImages: false)
         #expect(output.images.isEmpty)
         #expect(output.text.contains("\nFoto\n"))
         #expect(!output.text.contains(photo))
     }
 
-    @Test("música que o catálogo não responde sai como título com link, sem nada interno")
+    @Test("música sem endereço sai com o título salvo, sem nada interno")
     func musicWithoutAnswerFallsBack() async throws {
         let directory = try makeDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }
         let (model, note) = try makeFixture(in: directory, withPhoto: false)
 
-        let denied = FakeMusic(arguments: ["-fakeMusicDenied"])
-        let output = await NoteMarkdownFile.output(for: note, model: model, music: denied, includingImages: false)
+        let output = NoteMarkdownFile.output(for: note, model: model, includingImages: false)
         #expect(output.text.contains("**Música** · Faixa Inventada"))
         #expect(!output.text.contains("Artista"))
         #expect(!output.text.contains("mural-card:"))
-        #expect(denied.lookupCalls.isEmpty)
     }
 
     @Test("nota em edição exporta o texto do rascunho, mesmo quando o mural o recusa")
@@ -134,7 +131,7 @@ struct NoteMarkdownFileTests {
 
         let item = try #require(session.noteForExport(note.id))
         let (url, type) = try await session.noteFile(
-            for: item, name: "Título novo", format: .pdf, model: model, music: FakeMusic(arguments: []))
+            for: item, name: "Título novo", format: .pdf, model: model)
         defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
 
         #expect(type == .pdf)
@@ -155,7 +152,7 @@ struct NoteMarkdownFileTests {
         let body = "Primeira linha única\n\nSegundo parágrafo"
         let item = BoardItem(kind: .text, title: ContentClassifier.title(forText: body), text: body)
         let url = directory.appendingPathComponent("derivado.pdf")
-        try await NotePDFRenderer.write(item, model: model, completedMusic: [:], to: url)
+        try await NotePDFRenderer.write(item, model: model, to: url)
         let text = try #require(PDFDocument(url: url)?.string)
         #expect(text.components(separatedBy: "Primeira linha única").count == 2)
     }
@@ -302,7 +299,7 @@ struct NoteMarkdownFileTests {
         let (session, ids) = try await makeSessionWithTwoNotes(in: directory)
         let folderName = BoardName.sanitized("\(session.title) – notas")
 
-        session.exportNotes(ids, music: FakeMusic(arguments: []))
+        session.exportNotes(ids)
         try await wait(until: { session.fileExport.document != nil })
 
         let folder = try #require(exportedFolder(named: folderName), "a pasta das notas deveria existir")
@@ -320,7 +317,7 @@ struct NoteMarkdownFileTests {
         let (session, ids) = try await makeSessionWithTwoNotes(in: directory)
         let folderName = BoardName.sanitized("\(session.title) – notas")
 
-        session.exportNotes(ids, music: FakeMusic(arguments: []))
+        session.exportNotes(ids)
         #expect(session.exportProgress != nil, "o preparo começou")
         // O painel é ocupado antes de o preparo terminar: `present` vai recusar a pasta pronta.
         let occupied = directory.appendingPathComponent("ocupado", isDirectory: true)
@@ -361,7 +358,7 @@ struct NoteMarkdownFileTests {
         let (model, note) = try makeFixture(in: directory, withPhoto: true)
         let url = try #require(model.noteImageURL(named: photo))
         try FileManager.default.removeItem(at: url)
-        let result = await NoteMarkdownFile.output(for: note, model: model, music: FakeMusic(arguments: []), includingImages: true)
+        let result = NoteMarkdownFile.output(for: note, model: model, includingImages: true)
         #expect(result.images == [url])
         #expect(result.text.contains("![Foto](imagens/\(photo))"))
         let error = #expect(throws: MarkdownAttachmentError.self) { try NoteMarkdownFile.write(result, name: "Ausente") }
@@ -408,15 +405,15 @@ struct NoteMarkdownFileTests {
     func combinedMarkdownOnDisk() async throws {
         let directory = try makeDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }
-        let (model, note) = try makeFixture(in: directory, withPhoto: true)
+        let (model, note) = try makeFixture(in: directory, withPhoto: true, artist: "Artista")
         let bytes = try #require(
             Data(base64Encoded: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="))
         try bytes.write(to: #require(model.noteImageURL(named: photo)))
-        let first = await NoteMarkdownFile.output(for: note, model: model, music: FakeMusic(arguments: []), includingImages: true)
+        let first = NoteMarkdownFile.output(for: note, model: model, includingImages: true)
         var second = note
         second.title = "Café e chá 🍵"
         second.text = "Última linha\n\n![Segunda](\(photo))"
-        let last = await NoteMarkdownFile.output(for: second, model: model, music: FakeMusic(arguments: []), includingImages: true)
+        let last = NoteMarkdownFile.output(for: second, model: model, includingImages: true)
         let merged = NoteMarkdownFile.combined([first, last])
         #expect(merged.images.count == 1)
         let folder = try NoteMarkdownFile.write(merged, name: "Seleção")
@@ -436,7 +433,7 @@ struct NoteMarkdownFileTests {
         let (model, _) = try makeFixture(in: directory, withPhoto: false)
         for text in [NoteImageMarkup.pendingLine(token: UUID()), NoteImageMarkup.cardLine(id: cardID, title: "Órfão")] {
             let item = BoardItem(kind: .text, title: "Pendente", text: text)
-            let output = await NoteMarkdownFile.output(for: item, model: model, music: FakeMusic(arguments: []), includingImages: true)
+            let output = NoteMarkdownFile.output(for: item, model: model, includingImages: true)
             #expect(output.hasUnresolvedAttachments)
             #expect(throws: MarkdownAttachmentError.self) { try NoteMarkdownFile.write(output, name: item.title) }
             #expect(throws: MarkdownAttachmentError.self) {
@@ -473,23 +470,21 @@ struct NoteMarkdownFileTests {
         let model = try #require(session.model)
         let consent = RemoteContentConsent(directory: directory)
         session.exportConsent = consent
-        let fake = FakeMusic(arguments: [])
         let address = "https://music.apple.com/br/song/faixa-inventada/2"
         let item = BoardItem(kind: .text, title: "Ouvir", text: address)
         #expect(RemoteContentConsent.containsWebContent(Board(items: [item])))
         consent.block(session.boardID)
-        let blocked = await session.markdownOutput(for: item, model: model, music: fake)
+        let blocked = NoteMarkdownFile.output(for: item, model: model, includingImages: false)
         #expect(blocked.text.contains(address))
-        #expect(fake.lookupCalls.isEmpty)
+        #expect(blocked.text.contains("Faixa inventada"))
         consent.allow(session.boardID)
-        let allowed = await session.markdownOutput(for: item, model: model, music: fake)
-        #expect(allowed.text.contains("Artista"))
+        let allowed = NoteMarkdownFile.output(for: item, model: model, includingImages: false)
+        #expect(allowed == blocked)
+        #expect(!allowed.text.contains("Artista"))
         #expect(allowed.text.contains(address))
-        #expect(fake.lookupCalls.count == 1)
         consent.block(session.boardID)
-        let revoked = await session.markdownOutput(for: item, model: model, music: fake)
+        let revoked = NoteMarkdownFile.output(for: item, model: model, includingImages: false)
         #expect(revoked == blocked)
-        #expect(fake.lookupCalls.count == 1)
         await session.handleWindowWillClose()
     }
 
@@ -518,7 +513,7 @@ struct NoteMarkdownFileTests {
         }
         body += "\n\nFim."
         let item = BoardItem(kind: .text, title: "Roteiro", text: body, caption: "Versão final", tags: ["Casa"], attachments: attachments)
-        let output = await NoteMarkdownFile.output(for: item, model: model, music: FakeMusic(arguments: []), includingImages: true)
+        let output = NoteMarkdownFile.output(for: item, model: model, includingImages: true)
         let file = try NoteMarkdownFile.write(output, name: "Roteiro")
         defer { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
         let saved = try String(contentsOf: file, encoding: .utf8)

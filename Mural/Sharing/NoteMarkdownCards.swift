@@ -43,7 +43,7 @@ enum NoteMarkdownCards {
     private static func text(_ music: MusicSnapshot, title: String, forMarkdown: Bool) -> String {
         let name = NoteMarkdownExport.escaped(title)
         var head = "**\(music.kind.displayName)**\(separator)"
-        if let url = music.url, ExternalURLPolicy.isAppleMusicWebLink(url) {
+        if let original = music.url, let url = WebLink.removingCredentials(from: original), ExternalURLPolicy.isAppleMusicWebLink(url) {
             head += "[\(name)](\(NoteMarkdownExport.linkDestination(for: WebLink.removingTrackingParameters(from: url))))"
         } else {
             head += name
@@ -128,37 +128,75 @@ enum NoteMarkdownCards {
     }
 }
 
-// MARK: Completar a música
-
 extension NoteMarkdownCards {
-    /// Completa as músicas pobres da nota (sem artista, mas com id do catálogo, ou um endereço do Apple Music sozinho no parágrafo)
-    /// consultando o catálogo, com prazo por consulta. Devolve só o que chegou, por snapshot original. Nunca pede permissão e não
-    /// consulta sem ela; falha, prazo estourado ou item que não existe deixam a música como estava.
-    static func completedMusic(
-        in item: BoardItem, using music: any MusicProviding, limit: Duration = .seconds(3), totalLimit: Duration = .seconds(6),
-        isAllowed: @escaping @MainActor () -> Bool = { true }
-    ) async -> [MusicSnapshot: MusicSnapshot] {
-        guard !Task.isCancelled, isAllowed(), music.access == .granted else { return [:] }
-        var completed: [MusicSnapshot: MusicSnapshot] = [:]
-        let start = ContinuousClock.now
-        for poor in NoteMarkdownExport.musicSnapshots(in: item)
-        where poor.kind != .station && poor.catalogID != nil && (poor.subtitle ?? "").allSatisfy(\.isWhitespace) {
-            // Teto total: com muitas músicas lentas a pessoa não espera o painel por minutos; as que faltam ficam como estão.
-            let remaining = totalLimit - (ContinuousClock.now - start)
-            guard !Task.isCancelled, isAllowed(), remaining > .zero, limit > .zero else { break }
-            let result = await runWithDeadline(min(remaining, limit)) { () -> MusicSnapshot? in
-                guard !Task.isCancelled, isAllowed(), music.access == .granted else { return nil }
-                return try? await music.lookup(poor)
+    /// Só reaproveita dados de referências presentes nesta nota. Nunca procura em outros murais ou no catálogo.
+    struct MusicReferences {
+        private struct Key: Hashable {
+            let kind: MusicItemKind
+            let id: String
+            let storefront: String?
+
+            init?(_ music: MusicSnapshot) {
+                guard let id = music.catalogID, !id.isEmpty else { return nil }
+                if let url = music.url, let link = AppleMusicLink.snapshot(from: url) {
+                    guard link.kind == music.kind, link.catalogID == id else { return nil }
+                    if let store = music.storefront, let country = link.storefront, store.lowercased() != country { return nil }
+                }
+                self.id = id
+                kind = music.kind
+                storefront = music.storefront?.lowercased()
             }
-            guard let result, var found = result else { continue }
-            // A consulta só completa os dados ausentes. O cartão pode guardar uma edição diferente do catálogo atual.
-            found.albumTitle = poor.albumTitle ?? found.albumTitle
-            found.releaseDate = poor.releaseDate ?? found.releaseDate
-            found.duration = poor.duration ?? found.duration
-            found.trackCount = poor.trackCount ?? found.trackCount
-            found.url = poor.url ?? found.url
-            completed[poor] = found
         }
-        return completed
+
+        private var references: [Key: MusicSnapshot] = [:]
+
+        init(in note: BoardItem) {
+            var ambiguous: Set<Key> = []
+            for music in NoteMarkdownExport.musicSnapshots(in: note) {
+                guard let key = Key(music), !ambiguous.contains(key), let artist = music.subtitle,
+                    !artist.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                else { continue }
+                if let other = references[key], other.subtitle != artist || other.title != music.title {
+                    // Não atribuir à faixa o artista ou o título de uma referência conflitante.
+                    ambiguous.insert(key)
+                    references[key] = nil
+                } else {
+                    references[key] = music
+                }
+            }
+        }
+
+        func resolve(_ card: EmbeddedCard) -> EmbeddedCard {
+            guard case .music(let music) = card else { return card }
+            return .music(resolve(music))
+        }
+
+        func resolve(_ source: MusicSnapshot) -> MusicSnapshot {
+            var music = source
+            if let key = Key(source), let saved = references[key] {
+                if (music.subtitle ?? "").allSatisfy(\.isWhitespace) { music.subtitle = saved.subtitle }
+                music.albumTitle = music.albumTitle ?? saved.albumTitle
+                music.releaseDate = music.releaseDate ?? saved.releaseDate
+                music.duration = music.duration ?? saved.duration
+                music.trackCount = music.trackCount ?? saved.trackCount
+            }
+            return music
+        }
+
+        /// No link de uma faixa dentro de um álbum, o nome no caminho é o do disco.
+        func standalone(_ source: MusicSnapshot) -> MusicSnapshot {
+            var music = resolve(source)
+            let saved = Key(source).flatMap { references[$0] }
+            let path = source.url?.pathComponents ?? []
+            if source.kind == .song, path.dropLast(2).last?.lowercased() == "album" {
+                let album = music.albumTitle ?? source.title
+                music.albumTitle = MusicItemKind.album.displayName + " · " + album
+                music.title = "Apple Music"
+            } else if source.title == source.kind.displayName {
+                music.title = "Apple Music"
+            }
+            if let title = saved?.title, !title.isEmpty { music.title = title }
+            return music
+        }
     }
 }

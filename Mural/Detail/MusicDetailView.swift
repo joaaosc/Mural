@@ -62,6 +62,17 @@ struct MusicDetailContent: View {
 
     @State private var isNarrow = false
     @Environment(\.readingLayout) private var layout
+    @Environment(\.locale) private var locale
+
+    static func badgeName(for locale: Locale) -> String {
+        switch locale.language.languageCode?.identifier {
+        case "pt": "ListenOnAppleMusic"
+        case "de": "ListenOnAppleMusic-de"
+        case "es": "ListenOnAppleMusic-es"
+        case "fr": "ListenOnAppleMusic-fr"
+        default: "ListenOnAppleMusic-en"
+        }
+    }
 
     var body: some View {
         ScrollView {
@@ -143,13 +154,16 @@ struct MusicDetailContent: View {
             .buttonStyle(.borderedProminent)
             .controlSize(.large)
             .disabled(!allowsPlayback)
-            // Selo oficial do Apple Music, sem alteração (guia de identidade da Apple); a ação é a mesma de antes.
-            Button(action: onOpenInMusic) {
-                Image("ListenOnAppleMusic").renderingMode(.original).resizable().scaledToFit().frame(height: 40)
+            if let music = item.music, MusicOpener.showsListenBadge(for: music) {
+                Button(action: onOpenInMusic) {
+                    Image(Self.badgeName(for: locale)).renderingMode(.original).resizable().scaledToFit().frame(height: 40)
+                }
+                .buttonStyle(MusicBadgeButtonStyle())
+                .padding(4)  // margem livre de 1/10 da altura que o guia pede
+                .accessibilityLabel("Ouça no Apple Music")
+            } else {
+                Button("Abrir no Música", action: onOpenInMusic)
             }
-            .buttonStyle(MusicBadgeButtonStyle())
-            .padding(4)  // margem livre de 1/10 da altura que o guia pede
-            .accessibilityLabel("Ouça no Apple Music")
         }
     }
 

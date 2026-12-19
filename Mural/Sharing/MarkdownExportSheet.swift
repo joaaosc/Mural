@@ -90,7 +90,7 @@ struct MarkdownExportSheet: View {
         .task(id: selected) {
             for item in chosen where prepared[item.id] == nil {
                 guard !Task.isCancelled else { return }
-                var output = await session.markdownOutput(for: item, model: model, music: MusicCenter.shared)
+                var output = NoteMarkdownFile.output(for: item, model: model, includingImages: true)
                 guard !Task.isCancelled else { return }
                 if await NoteMarkdownFile.hasMissingImages(output.images) { output.hasUnresolvedAttachments = true }
                 guard !Task.isCancelled else { return }

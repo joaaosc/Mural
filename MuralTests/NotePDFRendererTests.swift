@@ -27,12 +27,11 @@ struct NotePDFRendererTests {
     }
 
     private func document(
-        _ item: BoardItem, imageURL: @escaping (String) -> URL? = { _ in nil },
-        completed: [MusicSnapshot: MusicSnapshot] = [:]
+        _ item: BoardItem, imageURL: @escaping (String) -> URL? = { _ in nil }
     ) async throws -> PDFDocument {
         let url = tempURL("pdf")
         defer { try? FileManager.default.removeItem(at: url) }
-        try await NotePDFRenderer.write(item, imageURL: imageURL, completedMusic: completed, to: url)
+        try await NotePDFRenderer.write(item, imageURL: imageURL, to: url)
         // Lido na memória: o arquivo some ao fim da função.
         return try #require(PDFDocument(data: try Data(contentsOf: url)))
     }
@@ -48,21 +47,16 @@ struct NotePDFRendererTests {
         #expect(text.contains("Parágrafo número 300 da nota."))
     }
 
-    @Test("a linha da música sai com o artista completado pelo catálogo")
+    @Test("O PDF usa o artista salvo e distingue a faixa do nome do disco no endereço")
     func musicLine() async throws {
-        let id = UUID()
-        let poor = MusicSnapshot(kind: .song, catalogID: "1", title: "Bohemian Rhapsody")
-        let full = MusicSnapshot(kind: .song, catalogID: "1", title: "Bohemian Rhapsody", subtitle: "Queen")
-        let item = BoardItem(
-            kind: .text, title: "Playlist", text: NoteImageMarkup.cardLine(id: id, title: "Bohemian Rhapsody"),
-            attachments: [
-                NoteAttachment(
-                    fileName: NoteImageMarkup.cardAttachmentName(for: id), pixelWidth: 0, pixelHeight: 0, card: .music(poor))
-            ])
-        let text = try await document(item, completed: [poor: full]).string ?? ""
-        #expect(text.contains("Playlist"))
-        #expect(text.contains("Bohemian Rhapsody"))
-        #expect(text.contains("Queen"))
+        let song = MusicSnapshot(kind: .song, catalogID: "1", title: "Faixa F01", subtitle: "Grupo G01")
+        let item = noteWithCard(.music(song), text: "https://music.apple.com/br/album/disco-teste/4?i=5\n\n")
+        let text = try await document(item).string ?? ""
+        #expect(text.contains("Cartões"))
+        #expect(text.contains("Faixa F01"))
+        #expect(text.contains("Grupo G01"))
+        #expect(text.contains("Disco teste"))
+        #expect(text.contains("i=5"))
     }
 
     @Test("imagem mais alta que a página não trava e a nota termina")
@@ -105,7 +99,7 @@ struct NotePDFRendererTests {
         let url = tempURL("pdf")
         await #expect(throws: NotePDFRenderer.Failure.empty) {
             try await NotePDFRenderer.write(
-                BoardItem(kind: .text, title: "", text: " "), imageURL: { _ in nil }, completedMusic: [:], to: url)
+                BoardItem(kind: .text, title: "", text: " "), imageURL: { _ in nil }, to: url)
         }
         #expect(!FileManager.default.fileExists(atPath: url.path))
     }

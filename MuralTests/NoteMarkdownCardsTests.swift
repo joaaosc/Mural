@@ -205,102 +205,91 @@ struct NoteMarkdownCardsTests {
             ])
     }
 
-    @Test("música pobre com id é completada pelo catálogo e mantém o endereço e a loja do cartão")
-    func completesPoorMusic() async {
-        let url = URL(string: "https://music.apple.com/br/song/2")
-        let poor = MusicSnapshot(kind: .song, catalogID: "2", storefront: "br", url: url, title: "Faixa Inventada")
-        let fake = FakeMusic(arguments: [])
-        let result = await NoteMarkdownCards.completedMusic(in: note(with: poor), using: fake)
-        #expect(fake.lookupCalls.count == 1)
-        #expect(result[poor]?.subtitle == "Artista")
-        #expect(result[poor]?.duration == 180)
-        #expect(result[poor]?.url == url)
-        #expect(result[poor]?.storefront == "br")
-    }
-
-    @Test("parágrafo que é só um endereço do Apple Music também é consultado")
-    func completesAddressParagraph() async throws {
-        let address = try #require(URL(string: "https://music.apple.com/br/song/faixa-inventada/2"))
-        let poor = try #require(AppleMusicLink.snapshot(from: address))
-        let item = BoardItem(kind: .text, title: "", text: "Ouça:\n\n\(address.absoluteString)\n")
-        let fake = FakeMusic(arguments: [])
-        let result = await NoteMarkdownCards.completedMusic(in: item, using: fake)
-        #expect(result[poor]?.subtitle == "Artista")
-        #expect(fake.lookupCalls.count == 1)
-    }
-
-    @Test("música que já tem artista não é consultada")
-    func completeMusicIsNotLookedUp() async {
-        let full = MusicSnapshot(kind: .song, catalogID: "2", title: "Faixa Inventada", subtitle: "Quem")
-        let fake = FakeMusic(arguments: [])
-        let result = await NoteMarkdownCards.completedMusic(in: note(with: full), using: fake)
-        #expect(result.isEmpty)
-        #expect(fake.lookupCalls.isEmpty)
-    }
-
-    @Test("o catálogo preenche só as lacunas do cartão")
-    func preservesStoredMetadata() async {
+    @Test("Metadados da mesma referência na nota completam apenas lacunas")
+    func localDetails() {
+        let full = MusicSnapshot(
+            kind: .song, catalogID: "2", storefront: "br", libraryID: "privado",
+            title: "Faixa 02", subtitle: "Grupo", albumTitle: "Disco", artworkFile: "arte.png", duration: 180)
+        let references = NoteMarkdownCards.MusicReferences(in: note(with: full))
         let poor = MusicSnapshot(
-            kind: .song, catalogID: "2", title: "Minha edição", subtitle: " ", albumTitle: "Ao vivo", releaseDate: "1990-12-01",
-            duration: 195)
-        let result = await NoteMarkdownCards.completedMusic(in: note(with: poor), using: FakeMusic(arguments: []))
-        #expect(result[poor]?.subtitle == "Artista")
-        #expect(result[poor]?.releaseDate == "1990-12-01")
-        #expect(result[poor]?.albumTitle == "Ao vivo")
-        #expect(result[poor]?.duration == 195)
+            kind: .song, catalogID: "2", storefront: "br", url: URL(string: "https://music.apple.com/br/song/2"),
+            title: "Minha edição", releaseDate: "1990-12-01", duration: 195)
+        let result = references.resolve(poor)
+        #expect(result.title == poor.title && result.url == poor.url)
+        #expect(result.subtitle == "Grupo" && result.albumTitle == "Disco")
+        #expect(result.releaseDate == poor.releaseDate && result.duration == 195)
+        #expect(result.libraryID == nil && result.artworkFile == nil)
+        #expect(references.resolve(full) == full)
     }
 
-    @Test("bloquear a rede impede a primeira consulta ou interrompe o restante da sequência")
-    func consentIsCheckedForEveryLookup() async {
-        let fake = FakeMusic(arguments: [])
-        let item = BoardItem(kind: .text, title: "", text: "https://music.apple.com/br/song/2\n\nhttps://music.apple.com/br/song/3")
-        let denied = await NoteMarkdownCards.completedMusic(in: item, using: fake, isAllowed: { false })
-        #expect(denied.isEmpty)
-        #expect(fake.lookupCalls.isEmpty)
-        _ = await NoteMarkdownCards.completedMusic(in: item, using: fake, isAllowed: { fake.lookupCalls.isEmpty })
-        #expect(fake.lookupCalls.map(\.catalogID) == ["2"])
-        #expect(fake.requestAccessCount == 0)
+    @Test("Dados conflitantes não completam uma terceira referência")
+    func ambiguous() throws {
+        let song = MusicSnapshot(kind: .song, catalogID: "2", storefront: "br", title: "Faixa", subtitle: "Grupo01")
+        let otherID = UUID()
+        var other = song
+        other.subtitle = "Grupo02"
+        var item = note(with: song)
+        item.attachments?.append(
+            NoteAttachment(
+                fileName: NoteImageMarkup.cardAttachmentName(for: otherID), pixelWidth: 0, pixelHeight: 0, card: .music(other)))
+        item.text = (item.text ?? "") + "\n\n" + NoteImageMarkup.cardLine(id: otherID, title: other.title)
+        let references = NoteMarkdownCards.MusicReferences(in: item)
+        var missing = song
+        missing.subtitle = nil
+        #expect(references.resolve(missing) == missing)
+        other.url = URL(string: "https://music.apple.com/br/song/999")
+        let mismatched = NoteMarkdownCards.MusicReferences(in: note(with: other))
+        #expect(mismatched.resolve(missing) == missing)
     }
 
-    @Test("cancelamento antes da primeira consulta não toca no catálogo")
-    func cancelledBeforeStart() async {
-        let fake = FakeMusic(arguments: [])
-        let item = note(with: MusicSnapshot(kind: .song, catalogID: "2", title: "Faixa"))
-        let task = Task { @MainActor in
-            await NoteMarkdownCards.completedMusic(in: item, using: fake)
+    @Test("Nunca cruza loja, tipo ou identificador nem aproveita anexos fora do texto")
+    func unrelated() {
+        let saved = MusicSnapshot(kind: .song, catalogID: "2", storefront: "br", title: "Faixa", subtitle: "Grupo")
+        let references = NoteMarkdownCards.MusicReferences(in: note(with: saved))
+        for other in [
+            MusicSnapshot(kind: .album, catalogID: "2", storefront: "br", title: "Disco"),
+            MusicSnapshot(kind: .song, catalogID: "2", storefront: "us", title: "Faixa"),
+            MusicSnapshot(kind: .song, catalogID: "3", storefront: "br", title: "Outra"),
+            MusicSnapshot(kind: .station, title: "Rádio"),
+        ] {
+            #expect(references.resolve(other) == other)
         }
-        task.cancel()
-        #expect(await task.value.isEmpty)
-        #expect(fake.lookupCalls.isEmpty)
+        let detached = NoteMarkdownCards.MusicReferences(in: note(with: saved, text: "Só texto"))
+        let poor = MusicSnapshot(kind: .song, catalogID: "2", storefront: "br", title: "Faixa")
+        #expect(detached.resolve(poor) == poor)
     }
 
-    @Test("estoura o prazo e cai para o que o cartão tinha")
-    func deadlineFallsBack() async {
-        let poor = MusicSnapshot(kind: .song, catalogID: "2", title: "Faixa Inventada")
-        let fake = FakeMusic(arguments: [])
-        fake.lookupDelay = .milliseconds(400)
-        let result = await NoteMarkdownCards.completedMusic(in: note(with: poor), using: fake, limit: .milliseconds(30))
-        #expect(result.isEmpty)
-        #expect(fake.lookupCalls.count == 1)
+    @Test(
+        "O endereço sozinho identifica só o que ele informa",
+        arguments: [
+            ("song/faixa-inventada/2", "Faixa inventada"),
+            ("song/2", "Apple Music"),
+            ("album/disco-teste/1", "Disco teste"),
+            ("album/disco-teste/1?i=2", "Álbum · Disco teste"),
+            ("album/1?i=2", "Apple Music"),
+            ("playlist/lista-teste/pl.1", "Lista teste"),
+            ("station/radio-teste/ra.1", "Radio teste"),
+        ])
+    func standalone(path: String, label: String) throws {
+        let url = try #require(URL(string: "https://music.apple.com/br/" + path))
+        let source = try #require(AppleMusicLink.snapshot(from: url))
+        let references = NoteMarkdownCards.MusicReferences(in: BoardItem(kind: .text, title: "", text: url.absoluteString))
+        let result = references.standalone(source)
+        let line = NoteMarkdownCards.line(for: .music(result), title: result.title)
+        #expect(line.contains(label))
+        #expect(line.contains(url.absoluteString))
+        #expect(result.subtitle == nil)
+        if path.contains("?i=") { #expect(result.title == "Apple Music") }
     }
 
-    @Test("sem permissão concedida não consulta nem pede permissão")
-    func noPermissionNoLookup() async {
-        let poor = MusicSnapshot(kind: .song, catalogID: "2", title: "Faixa Inventada")
-        let fake = FakeMusic(arguments: ["-fakeMusicDenied"])
-        let result = await NoteMarkdownCards.completedMusic(in: note(with: poor), using: fake)
-        #expect(result.isEmpty)
-        #expect(fake.lookupCalls.isEmpty)
-        #expect(fake.requestAccessCount == 0)
-    }
-
-    @Test("estação não é consultada e id que o catálogo não tem deixa tudo como estava")
-    func stationAndUnknownID() async {
-        let station = MusicSnapshot(kind: .station, catalogID: "ra.1", title: "Rádio")
-        let unknown = MusicSnapshot(kind: .song, catalogID: "999", title: "Sumida")
-        let fake = FakeMusic(arguments: [])
-        #expect(await NoteMarkdownCards.completedMusic(in: note(with: station), using: fake).isEmpty)
-        #expect(await NoteMarkdownCards.completedMusic(in: note(with: unknown), using: fake).isEmpty)
+    @Test("Um link musical não publica credenciais nem rastreamento nos formatos de nota")
+    func privateMusicURL() throws {
+        let url = try #require(URL(string: "https://demo:sample@music.apple.com/br/album/1?i=2&utm_source=x"))
+        let card = EmbeddedCard.music(MusicSnapshot(kind: .song, url: url, title: "Faixa"))
+        for text in [parts(card).text, NoteMarkdownCards.line(for: card, title: "Faixa")] {
+            #expect(text.contains("https://music.apple.com/br/album/1?i=2"))
+            #expect(!text.contains("sample") && !text.contains("utm_source"))
+        }
     }
 
     @Test("título de lembrete começando por # ou > não vira título nem citação")
@@ -309,17 +298,5 @@ struct NoteMarkdownCardsTests {
         let quote = ReminderSnapshot(identifier: "1", title: "> nota")
         #expect(parts(.reminder(heading)).text == "\\# Plano")
         #expect(parts(.reminder(quote)).text == "\\> nota")
-    }
-
-    @Test("depois do teto total não começa consulta nova")
-    func totalLimitStopsNewLookups() async {
-        let text = (1...5).map { "https://music.apple.com/br/song/faixa/\($0)" }.joined(separator: "\n\n")
-        let item = BoardItem(kind: .text, title: "", text: text)
-        let fake = FakeMusic(arguments: [])
-        fake.lookupDelay = .milliseconds(120)
-        _ = await NoteMarkdownCards.completedMusic(
-            in: item, using: fake, limit: .seconds(2), totalLimit: .milliseconds(200))
-        #expect(fake.lookupCalls.count >= 1)
-        #expect(fake.lookupCalls.count < 5)
     }
 }

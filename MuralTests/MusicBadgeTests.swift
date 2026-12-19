@@ -11,4 +11,13 @@ struct MusicBadgeTests {
         let image = try #require(NSImage(named: "ListenOnAppleMusic"))
         #expect(abs(image.size.width / image.size.height - 139.62172 / 40) < 0.01)
     }
+
+    @Test("Cada idioma usa sua arte oficial", arguments: ["pt-BR", "en-US", "de-DE", "fr-FR", "es-ES"])
+    func localizedBadge(language: String) throws {
+        let name = MusicDetailContent.badgeName(for: Locale(identifier: language))
+        #expect(name == (language == "pt-BR" ? "ListenOnAppleMusic" : "ListenOnAppleMusic-" + language.prefix(2)))
+        let image = try #require(NSImage(named: name))
+        let ratio = language == "en-US" ? 140.62 / 41 : 139.622 / 40
+        #expect(abs(image.size.width / image.size.height - ratio) < 0.02)
+    }
 }

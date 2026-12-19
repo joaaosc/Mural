@@ -17,6 +17,14 @@ enum MusicOpener {
         case nothing
     }
 
+    /// O selo promete abrir o item mostrado. Um link genérico ou uma estação não têm esse selo.
+    static func showsListenBadge(for music: MusicSnapshot) -> Bool {
+        guard music.kind != .station, let url = music.url, ExternalURLPolicy.isAppleMusicWebLink(url),
+            WebLink.isCredentialFreeWebAddress(url), let linked = AppleMusicLink.snapshot(from: url), linked.kind == music.kind
+        else { return false }
+        return music.catalogID == nil || music.catalogID == linked.catalogID
+    }
+
     static func target(for music: MusicSnapshot, musicAppURL: URL?) -> Target {
         // O endereço pode vir de um .mural alheio: só um link do Apple Music é entregue ao app ou ao navegador.
         let url = music.url.flatMap { ExternalURLPolicy.isAppleMusicWebLink($0) ? $0 : nil }

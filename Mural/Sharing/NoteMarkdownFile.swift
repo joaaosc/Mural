@@ -34,25 +34,21 @@ enum NoteMarkdownFile {
                 comment: "Nome da subpasta de imagens criada junto com uma nota exportada em Markdown (sem barras nem dois-pontos)."))
     }
 
-    /// O texto Markdown de `item`, com as músicas pobres completadas pelo catálogo. Com `includingImages`, as imagens da nota viram
+    /// O texto Markdown de `item`, usando apenas os dados da nota. Com `includingImages`, as imagens da nota viram
     /// `<pasta de imagens>/<nome>` e entram em `images`; sem ele, só o texto alternativo (para copiar como texto).
     @MainActor
     static func output(
-        for item: BoardItem, model: BoardModel, music: any MusicProviding, includingImages: Bool,
-        imagesFolderName: String = NoteMarkdownFile.imagesFolderName, isAllowed: @escaping @MainActor () -> Bool = { true }
-    ) async -> NoteMarkdownOutput {
+        for item: BoardItem, model: BoardModel, includingImages: Bool,
+        imagesFolderName: String = NoteMarkdownFile.imagesFolderName
+    ) -> NoteMarkdownOutput {
         let folderName = BoardName.sanitized(imagesFolderName, fallback: NoteMarkdownFile.imagesFolderName)
-        let completed = await NoteMarkdownCards.completedMusic(in: item, using: music, isAllowed: isAllowed)
-        func resolved(_ card: EmbeddedCard) -> EmbeddedCard {
-            guard case .music(let snapshot) = card, let full = completed[snapshot] else { return card }
-            return .music(full)
-        }
+        let references = NoteMarkdownCards.MusicReferences(in: item)
         let allowedImages = Set(item.assetFileNames)
         var missingImage = false
         var images: [URL] = []
         let text = NoteMarkdownExport.markdown(
             for: item,
-            cardLine: { NoteMarkdownCards.line(for: resolved($0), title: $1) },
+            cardLine: { NoteMarkdownCards.line(for: references.resolve($0), title: $1) },
             imagePath: { name in
                 guard includingImages else { return nil }
                 guard allowedImages.contains(name), let url = model.noteImageURL(named: name) else {
@@ -63,10 +59,11 @@ enum NoteMarkdownFile {
                 return "\(folderName)/\(name)"
             },
             musicLine: { snapshot in
-                guard let full = completed[snapshot] else { return nil }
+                guard let url = snapshot.url, ExternalURLPolicy.isAppleMusicWebLink(url) else { return nil }
+                let full = references.standalone(snapshot)
                 return NoteMarkdownCards.line(for: .music(full), title: full.title)
             },
-            inlineCardText: { NoteMarkdownCards.inlineText(for: resolved($0), title: $1) })
+            inlineCardText: { NoteMarkdownCards.inlineText(for: references.resolve($0), title: $1) })
         return NoteMarkdownOutput(
             text: text, images: images, hasUnresolvedAttachments: missingImage || NoteMarkdownExport.hasUnresolvedAttachments(in: item),
             imagesFolderName: folderName)
