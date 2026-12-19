@@ -10,21 +10,39 @@ struct PlaceSearchModelTests {
     /// Provedor que responde na hora, para testar o modelo sem MapKit.
     final class Stub: PlaceSearchProviding {
         var onResults: ((Result<[PlaceSuggestion], PlaceSearchFailure>) -> Void)?
-        var resolution: Result<PlaceInfo, PlaceSearchFailure>?
+        var resolution: Result<MapResolution, PlaceSearchFailure>?
         /// Atraso por título, para forçar respostas fora de ordem.
         var delays: [String: Duration] = [:]
         var answersImmediately = false
         func update(query: String) {
             if answersImmediately { onResults?(.success([PlaceSuggestion(id: "A", title: "A", plainTitle: "A", subtitle: "")])) }
         }
-        func resolve(_ suggestion: PlaceSuggestion) async -> Result<PlaceInfo, PlaceSearchFailure> {
+        func resolve(_ suggestion: PlaceSuggestion) async -> Result<MapResolution, PlaceSearchFailure> {
             if let delay = delays[suggestion.id] { try? await Task.sleep(for: delay) }
-            return resolution ?? .success(PlaceInfo(latitude: -23.55, longitude: -46.63, name: suggestion.plainTitle))
+            return resolution ?? .success(MapResolution(place: PlaceInfo(latitude: -23.55, longitude: -46.63, name: suggestion.plainTitle)))
         }
     }
 
     private func suggestion(_ title: String) -> PlaceSuggestion {
         PlaceSuggestion(id: title, title: AttributedString(title), plainTitle: title, subtitle: "São Paulo, SP")
+    }
+
+    @Test("O ID da busca identifica o lugar no link sem expor endereço ou coordenadas")
+    func identifiedPlace() async throws {
+        let stub = Stub()
+        let place = PlaceInfo(latitude: 11, longitude: 22, name: "Praça", address: "Rua Teste")
+        stub.resolution = .success(MapResolution(place: place, placeID: "I123"))
+        let model = PlaceSearchModel(mode: .place, provider: stub, resolveDelay: .zero)
+        model.query = "Pra"
+        stub.onResults?(.success([suggestion("Praça")]))
+        await model.select("Praça")?.value
+        let snapshot = try #require(model.draft?.snapshot)
+        #expect(snapshot.url.absoluteString == "https://maps.apple.com/place?place-id=I123")
+        let reopened = try JSONDecoder().decode(AppLinkSnapshot.self, from: JSONEncoder().encode(snapshot))
+        #expect(reopened == snapshot)
+        #expect(reopened.place == place)
+        model.query = ""
+        #expect(model.draft == nil)
     }
 
     @Test("sugestões aparecem e escolher resolve o lugar")

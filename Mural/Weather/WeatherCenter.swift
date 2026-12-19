@@ -58,6 +58,8 @@ final class WeatherCenter {
     @ObservationIgnored private let loadImage: @Sendable (URL) async -> Data?
     @ObservationIgnored private let sleep: @Sendable (Duration) async -> Void
     @ObservationIgnored private var entries: [Key: WeatherCardData] = [:]
+    @ObservationIgnored private var expiration: Task<Void, Never>?
+    @ObservationIgnored private var nextExpiration: Date?
     @ObservationIgnored private var failures: [Key: Date] = [:]
     @ObservationIgnored private var inFlight: [Key: Task<FetchOutcome, Never>] = [:]
     @ObservationIgnored private var generations: [Key: Int] = [:]
@@ -87,6 +89,38 @@ final class WeatherCenter {
         let revision = PlaceRevision()
         revisions[key] = revision
         return revision
+    }
+
+    isolated deinit { expiration?.cancel() }
+
+    #if DEBUG
+    var cachedForecastCount: Int { entries.count }
+    #endif
+
+    // Um único prazo para o cache inteiro, mesmo sem cartões na tela. Limpar não renova a previsão.
+    private func scheduleExpiration() {
+        let deadline = entries.values.lazy.map(\.expires).min()
+        guard nextExpiration != deadline else { return }
+        expiration?.cancel()
+        expiration = nil
+        nextExpiration = deadline
+        guard let deadline else { return }
+        let delay = min(86_400, max(0, deadline.timeIntervalSince(now())))
+        expiration = Task { [weak self] in
+            do { try await Task.sleep(for: .seconds(delay)) } catch { return }
+            guard !Task.isCancelled, let self else { return }
+            self.nextExpiration = nil
+            let date = self.now()
+            for (key, data) in self.entries where data.expires <= date {
+                self.entries[key] = nil
+                self.revision(for: key).value += 1
+            }
+            self.scheduleExpiration()
+        }
+    }
+
+    private func usable(_ data: WeatherCardData) -> Bool {
+        data.expires > now() && data.attribution.httpsLegalURL != nil
     }
 
     /// A previsão guardada e ainda válida, sem rede.
@@ -122,6 +156,7 @@ final class WeatherCenter {
             inFlight.removeValue(forKey: key)?.cancel()
             failures[key] = nil
             entries[key] = nil
+            scheduleExpiration()
             revision(for: key).value += 1
             revision(for: key).refreshes += 1
             // A renovação do lugar recomeça do zero: a contagem de falhas e o sono longo não valem mais depois do pedido da pessoa.
@@ -140,10 +175,17 @@ final class WeatherCenter {
         guard place.hasValidCoordinates else { return nil }
         if let data = cached(for: place) { return data }
         let key = Key(place)
+        // A renovação pode acordar antes da tarefa de descarte.
+        if entries.removeValue(forKey: key) != nil {
+            scheduleExpiration()
+            revision(for: key).value += 1
+        }
         let generation = generations[key, default: 0]
         if let task = inFlight[key] {
             let outcome = await task.value
-            guard generations[key, default: 0] == generation, case .loaded(let data) = outcome else { return nil }
+            guard generations[key, default: 0] == generation, case .loaded(let data) = outcome,
+                usable(data)
+            else { return nil }
             return data
         }
         if let failed = failures[key], now().timeIntervalSince(failed) < Self.failureBackoff { return nil }
@@ -172,12 +214,13 @@ final class WeatherCenter {
         guard generations[key, default: 0] == generation else { return nil }
         inFlight[key] = nil
         switch outcome {
-        case .loaded(let data):
+        case .loaded(let data) where usable(data):
             entries[key] = data
+            if data.expires < (nextExpiration ?? .distantFuture) { scheduleExpiration() }
             failures[key] = nil
             revision(for: key).value += 1
             return data
-        case .failed:
+        case .loaded, .failed:
             failures[key] = now()
             revision(for: key).value += 1
             return nil

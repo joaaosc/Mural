@@ -12,13 +12,14 @@ struct AppLinkCard: View {
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.systemProviders) private var providers
+    @Environment(WeatherCenter.self) private var weather: WeatherCenter?
 
     var body: some View {
         switch snapshot.app {
         case .notes: notes
         case .shortcuts: shortcuts
         case .maps: MapPlaceCard(snapshot: snapshot, title: title, itemID: itemID, model: model)
-        case .weather: WeatherCard(snapshot: snapshot, title: title, itemID: itemID, model: model)
+        case .weather: WeatherCard(snapshot: snapshot, title: title, itemID: itemID, model: model, center: weather ?? .shared)
         case .calendar:
             if let event = snapshot.event {
                 CalendarEventCard(event: event, title: title, accessNotice: SystemAccessNotice.calendar(providers.calendar))

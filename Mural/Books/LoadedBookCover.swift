@@ -17,6 +17,7 @@ struct LoadedBookCover: View {
     let origin: Origin
     var width: CGFloat
     var showsShadow = true
+    var artwork: (any MusicArtworkFetching)?
 
     /// O mesmo tamanho que o `ThumbnailView` pede (e que a exportação da capa do mural pré-carrega): sem ele, a miniatura do
     /// livro não achava o que já estava em cache.
@@ -34,8 +35,10 @@ struct LoadedBookCover: View {
     var body: some View {
         // O cache primeiro: um cartão que reaparece (ou desenhado para a capa do mural) não passa por um quadro sem imagem.
         let cached = fileRequest.flatMap { ThumbnailCache.shared.cachedImage(for: $0) }
+        // A permissão pode mudar antes de a tarefa anterior limpar a imagem.
+        let visible = fileRequest != nil || remoteContentAllowed ? image ?? cached : nil
         BookCoverView(
-            title: title, author: author, cover: (image ?? cached).map { Image(decorative: $0, scale: 1) }, width: width,
+            title: title, author: author, cover: visible.map { Image(decorative: $0, scale: 1) }, width: width,
             showsShadow: showsShadow
         )
         .preference(key: CardTargetMissingKey.self, value: isFileMissing)
@@ -57,13 +60,15 @@ struct LoadedBookCover: View {
             image = BookCoverLoader.cached(url)
             // Nos testes de interface, o buscador falso (sem rede); é lido só aqui, quando a imagem falta de fato.
             if image == nil {
-                let loaded = await BookCoverLoader.load(url, using: LaunchConfiguration.musicArtworkFetcher())
+                let loaded = await BookCoverLoader.load(url, using: artwork ?? LaunchConfiguration.musicArtworkFetcher())
                 guard !Task.isCancelled, remoteContentAllowed else { return }
                 image = loaded
             }
         case .file(let url):
             guard let request = fileRequest else { return }
-            image = await ThumbnailCache.shared.image(for: request)
+            let loaded = await ThumbnailCache.shared.image(for: request)
+            guard !Task.isCancelled else { return }
+            image = loaded
             // Sem imagem não quer dizer sem arquivo: livro sem capa declarada só mostra o tecido.
             isFileMissing = image == nil && !FileManager.default.fileExists(atPath: url.path)
         }

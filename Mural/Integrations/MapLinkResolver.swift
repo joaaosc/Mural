@@ -7,6 +7,7 @@ import Observation
 /// O lugar que um link do Mapas acabou apontando.
 struct MapResolution: Equatable, Sendable {
     var place: PlaceInfo
+    var placeID: String?
 }
 
 /// O resultado de tentar localizar: só `.notFound` é definitivo (o link não aponta para lugar nenhum) e vira o aviso gravado no
@@ -241,6 +242,6 @@ enum MapKitLookup {
         let place = PlaceInfo(
             latitude: location.latitude, longitude: location.longitude, name: item.name,
             address: item.addressRepresentations?.fullAddress(includingRegion: false, singleLine: true))
-        return place.hasValidCoordinates ? MapResolution(place: place) : nil
+        return place.hasValidCoordinates ? MapResolution(place: place, placeID: item.identifier?.rawValue) : nil
     }
 }

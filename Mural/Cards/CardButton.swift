@@ -51,6 +51,7 @@ struct CardButton: View {
     @Environment(\.isOwnBoard) private var isOwnBoard
     @Environment(\.remoteContentAllowed) private var remoteContentAllowed
     @Environment(\.systemProviders) private var providers
+    @Environment(WeatherCenter.self) private var weather: WeatherCenter?
 
     /// Cartão solto nos tamanhos Grande ou Extra (dentro de pasta o tamanho é ignorado): só estes reagem ao ponteiro com a elevação (`CardPointerLift`).
     private var isEnlarged: Bool { item.parentID == nil && item.size != nil && BoardLayout.sizeStep(of: item) != .normal }
@@ -280,14 +281,14 @@ struct CardButton: View {
 
     private var weatherForecast: WeatherCardData? {
         guard remoteContentAllowed, let snapshot = item.appLink, snapshot.app == .weather, let place = snapshot.place else { return nil }
-        return WeatherCenter.shared.cached(for: place)
+        return (weather ?? .shared).cached(for: place)
     }
 
     private var weatherStatus: WeatherStatus {
         guard let snapshot = item.appLink, snapshot.app == .weather else { return .loading }
         return WeatherFormat.status(
             place: snapshot.place, subtitle: snapshot.subtitle, remoteAllowed: remoteContentAllowed,
-            failed: remoteContentAllowed && (snapshot.place.map { WeatherCenter.shared.failed(for: $0) } ?? false))
+            failed: remoteContentAllowed && (snapshot.place.map { (weather ?? .shared).failed(for: $0) } ?? false))
     }
 
     /// Com o seletor aberto (ou ⌘ segurado no clique), o clique marca o cartão em vez de abrir.

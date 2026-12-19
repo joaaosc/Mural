@@ -24,7 +24,7 @@ protocol PlaceSearchProviding: AnyObject {
     /// Chamado a cada resposta do completer (no ator principal).
     var onResults: ((Result<[PlaceSuggestion], PlaceSearchFailure>) -> Void)? { get set }
     func update(query: String)
-    func resolve(_ suggestion: PlaceSuggestion) async -> Result<PlaceInfo, PlaceSearchFailure>
+    func resolve(_ suggestion: PlaceSuggestion) async -> Result<MapResolution, PlaceSearchFailure>
 }
 
 /// Estado da folha de busca de lugar (Mapas) e de cidade (Tempo).
@@ -41,7 +41,8 @@ final class PlaceSearchModel {
         didSet { if selectedID != oldValue { startResolving() } }
     }
     private(set) var suggestions: [PlaceSuggestion] = []
-    private(set) var place: PlaceInfo?
+    private var resolution: MapResolution?
+    var place: PlaceInfo? { resolution?.place }
     private(set) var status: Status = .idle
     /// Falha ao resolver a sugestão escolhida (a lista não muda).
     private(set) var resolveStatus: Status = .idle
@@ -66,7 +67,14 @@ final class PlaceSearchModel {
         let name = place.name ?? selected?.plainTitle
         var info = place
         info.name = name
-        return Self.draft(for: info, mode: mode)
+        guard var draft = Self.draft(for: info, mode: mode) else { return nil }
+        // O link compartilhado identifica o lugar sem repetir o endereço ou as coordenadas.
+        if mode == .place, let id = resolution?.placeID, !id.isEmpty {
+            var components = URLComponents(string: "https://maps.apple.com/place")
+            components?.queryItems = [URLQueryItem(name: "place-id", value: id)]
+            if let url = components?.url { draft.url = url }
+        }
+        return draft
     }
 
     static func draft(for place: PlaceInfo, mode: Mode) -> AppLinkDraft? {
@@ -151,7 +159,7 @@ final class PlaceSearchModel {
 
     private func startResolving() {
         resolveTask?.cancel()
-        place = nil
+        resolution = nil
         resolveStatus = .idle
         guard let suggestion = selected else {
             resolveTask = nil
@@ -163,7 +171,7 @@ final class PlaceSearchModel {
             let result = await provider.resolve(suggestion)
             guard let self, !Task.isCancelled, selectedID == suggestion.id else { return }
             switch result {
-            case .success(let info): place = info
+            case .success(let info): resolution = info
             case .failure(let failure):
                 switch failure {
                 case .busy: resolveStatus = .busy
@@ -236,9 +244,9 @@ final class FakePlaceSearch: PlaceSearchProviding {
         onResults?(.success(list))
     }
 
-    func resolve(_ suggestion: PlaceSuggestion) async -> Result<PlaceInfo, PlaceSearchFailure> {
+    func resolve(_ suggestion: PlaceSuggestion) async -> Result<MapResolution, PlaceSearchFailure> {
         guard let index = Int(suggestion.id.dropFirst(5)), entries.indices.contains(index) else { return .failure(.notFound) }
-        return .success(entries[index].place)
+        return .success(MapResolution(place: entries[index].place))
     }
 }
 #endif
@@ -267,14 +275,14 @@ final class MapKitPlaceSearch: NSObject, PlaceSearchProviding {
         completer.queryFragment = query
     }
 
-    func resolve(_ suggestion: PlaceSuggestion) async -> Result<PlaceInfo, PlaceSearchFailure> {
+    func resolve(_ suggestion: PlaceSuggestion) async -> Result<MapResolution, PlaceSearchFailure> {
         guard let completion = completions[suggestion.id] else { return .failure(.notFound) }
         guard !Task.isCancelled else { return .failure(.failed) }
         let box = SearchBox(MKLocalSearch(request: MKLocalSearch.Request(completion: completion)))
         return await withTaskCancellationHandler {
             do {
                 let response = try await box.search.start()
-                guard let place = response.mapItems.first.flatMap({ MapKitLookup.resolution(from: $0) })?.place else {
+                guard let place = response.mapItems.first.flatMap({ MapKitLookup.resolution(from: $0) }) else {
                     return .failure(.notFound)
                 }
                 return .success(place)

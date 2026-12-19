@@ -12,10 +12,7 @@ struct AppLinkDetailView: View {
 
     @Environment(\.isOwnBoard) private var isOwnBoard
     @Environment(\.remoteContentAllowed) private var remoteContentAllowed
-    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.systemProviders) private var providers
-    @State private var mark: NSImage?
-    @State private var loadedMarkURL: URL?
 
     var body: some View {
         if let snapshot = item.appLink {
@@ -53,7 +50,7 @@ struct AppLinkDetailView: View {
                 if let subtitle = snapshot.subtitle {
                     Text(subtitle).foregroundStyle(.secondary).lineLimit(3)
                 }
-                if snapshot.app == .weather { weatherAttribution }
+                if snapshot.app == .weather, let place = snapshot.place { WeatherDetailAttribution(place: place, center: center) }
                 if snapshot.app == .calendar, let event = snapshot.event, !event.identifier.isEmpty {
                     // O cartão só mostra o último estado: o caminho para religar o acesso está aqui, como na página do lembrete.
                     SystemAccessPrompt(
@@ -85,10 +82,22 @@ struct AppLinkDetailView: View {
         }
     }
 
-    /// A atribuição exigida pela Apple: a marca Apple Weather (ou o nome em texto) e o link das fontes de dados.
-    @ViewBuilder
-    private var weatherAttribution: some View {
-        if remoteContentAllowed, let place = item.appLink?.place, let attribution = center.cached(for: place)?.attribution {
+    private func report(_ outcome: AppLinkOpener.Outcome) {
+        if case .failed(let message) = outcome { model.lastError = message }
+    }
+}
+
+/// Atribuição do Tempo separada do mapa ao vivo da página.
+struct WeatherDetailAttribution: View {
+    let place: PlaceInfo
+    let center: WeatherCenter
+    @Environment(\.remoteContentAllowed) private var remoteContentAllowed
+    @Environment(\.colorScheme) private var colorScheme
+    @State private var mark: NSImage?
+    @State private var loadedMarkURL: URL?
+
+    var body: some View {
+        if remoteContentAllowed, let attribution = center.cached(for: place)?.attribution {
             let url = colorScheme == .dark ? attribution.markDarkURL : attribution.markLightURL
             VStack(spacing: 4) {
                 if let mark, loadedMarkURL == url {
@@ -97,7 +106,7 @@ struct AppLinkDetailView: View {
                     Text(attribution.serviceName).font(.footnote.weight(.medium))
                 }
                 if let legal = attribution.httpsLegalURL {
-                    Link("Fontes de dados", destination: legal).font(.footnote)
+                    Link("Fontes de dados", destination: legal).font(.footnote).accessibilityIdentifier("weather-data-sources")
                 }
             }
             .task(id: url) {
@@ -108,9 +117,5 @@ struct AppLinkDetailView: View {
                 loadedMarkURL = image == nil ? nil : url
             }
         }
-    }
-
-    private func report(_ outcome: AppLinkOpener.Outcome) {
-        if case .failed(let message) = outcome { model.lastError = message }
     }
 }

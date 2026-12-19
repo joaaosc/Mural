@@ -19,7 +19,7 @@ struct WeatherKitService: WeatherProviding {
             low: today.lowTemperature,
             isDaylight: current.isDaylight,
             attribution: attribution,
-            expires: current.metadata.expirationDate)
+            expires: min(current.metadata.expirationDate, daily.metadata.expirationDate))
     }
 }
 
@@ -35,9 +35,12 @@ private actor AttributionStore {
         if let loading { return try await loading.value }
         let task = Task {
             let attribution = try await WeatherService.shared.attribution
-            return WeatherAttributionData(
+            let data = WeatherAttributionData(
                 markLightURL: attribution.combinedMarkLightURL, markDarkURL: attribution.combinedMarkDarkURL,
                 legalURL: attribution.legalPageURL, serviceName: attribution.serviceName)
+            // Uma falha de atribuição não deve envenenar o cache nas tentativas seguintes.
+            guard data.httpsLegalURL != nil else { throw URLError(.badURL) }
+            return data
         }
         loading = task
         defer { loading = nil }

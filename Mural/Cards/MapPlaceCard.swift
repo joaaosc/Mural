@@ -7,14 +7,15 @@ import SwiftUI
 /// aviso gravado se não deu.
 ///
 /// A imagem vem de `MapSnapshotCache`, não de um `Map` ao vivo: o `Map` do SwiftUI é AppKit por baixo e não desenha sob o filtro de
-/// esmaecer do mural, além de pesar por cartão. Sem imagem (offline, sem permissão), fica o pino de reserva. A capa do mural
-/// desenha o cartão sem a imagem quando ela não está no cache (aceito).
+/// esmaecer do mural, além de pesar por cartão. Sem imagem (offline, sem permissão), fica o pino de reserva. A capa e o PNG
+/// usam o pino, mesmo com o cache aquecido.
 struct MapPlaceCard: View {
     let snapshot: AppLinkSnapshot
     let title: String
     let itemID: UUID
     /// `nil` nas prévias: sem modelo não há como gravar o lugar.
     let model: BoardModel?
+    var snapshots: MapSnapshotCache = .shared
 
     @Environment(\.remoteContentAllowed) private var remoteContentAllowed
     @Environment(\.colorScheme) private var colorScheme
@@ -98,7 +99,7 @@ struct MapPlaceCard: View {
     private var mapArea: some View {
         ZStack {
             Rectangle().fill(.quaternary)
-            if let image {
+            if remoteContentAllowed, let image {
                 Image(nsImage: image).resizable().scaledToFill()
             } else {
                 Image(systemName: "mappin.and.ellipse")
@@ -131,17 +132,11 @@ struct MapPlaceCard: View {
             isDark: colorScheme == .dark, scale: displayScale)
     }
 
-    /// Mostra o que há no cache sempre; só vai à rede com permissão. A tarefa é cancelada quando o cartão sai ou o `id` muda,
-    /// e o cache cancela o render se ninguém mais espera por ele.
+    /// A permissão também vale para o cache compartilhado com outros murais.
     private func loadImage() async {
         image = nil
-        guard let key = snapshotKey else { return }
-        if let cached = MapSnapshotCache.shared.cachedImage(for: key) {
-            image = cached
-            return
-        }
-        guard remoteContentAllowed else { return }
-        let loaded = await MapSnapshotCache.shared.image(for: key)
+        guard !Task.isCancelled, remoteContentAllowed, let key = snapshotKey else { return }
+        let loaded = await snapshots.image(for: key)
         if !Task.isCancelled { image = loaded }
     }
 

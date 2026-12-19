@@ -65,6 +65,16 @@ final class MapSnapshotCache {
         cache.totalCostLimit = byteLimit
     }
 
+    #if DEBUG
+    func setCachedImage(_ image: NSImage?, for key: Key) {
+        if let image {
+            cache.setObject(image, forKey: key.cacheName, cost: key.byteCost)
+        } else {
+            cache.removeObject(forKey: key.cacheName)
+        }
+    }
+    #endif
+
     func cachedImage(for key: Key) -> NSImage? { cache.object(forKey: key.cacheName) }
 
     func image(for key: Key, now: Date = Date()) async -> NSImage? {

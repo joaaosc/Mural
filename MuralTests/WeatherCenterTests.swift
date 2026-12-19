@@ -36,6 +36,34 @@ struct WeatherCenterTests {
         #expect(await fake.calls == 2)
     }
 
+    @Test("Sem observadores, expirar um lugar preserva o outro e não chama a rede")
+    func idleExpiration() async throws {
+        let fake = FakeWeather()
+        let center = WeatherCenter(provider: fake)
+        let other = PlaceInfo(latitude: 1, longitude: 2)
+        _ = try #require(await center.forecast(for: other))
+        await fake.setLifetime(0.2)
+        _ = try #require(await center.forecast(for: saoPaulo))
+        #expect(center.cachedForecastCount == 2)
+        await waitUntil("descartar a previsão sem cartão", timeout: .seconds(3)) { center.cachedForecastCount == 1 }
+        #expect(center.cached(for: saoPaulo) == nil)
+        #expect(center.cached(for: other) != nil)
+        #expect(center.activeRenewalCount == 0)
+        #expect(await fake.calls == 2)
+    }
+
+    @Test("Resposta vencida não entra no cache e respeita o recuo")
+    func expiredOnArrival() async {
+        let fake = FakeWeather()
+        await fake.setLifetime(-1)
+        let center = WeatherCenter(provider: fake)
+        #expect(await center.forecast(for: saoPaulo) == nil)
+        #expect(await center.forecast(for: saoPaulo) == nil)
+        #expect(center.failed(for: saoPaulo))
+        #expect(center.cachedForecastCount == 0)
+        #expect(await fake.calls == 1)
+    }
+
     @Test("Coordenadas próximas dividem o cache")
     func nearby() async {
         let (center, fake, _) = make()
@@ -74,9 +102,12 @@ struct WeatherCenterTests {
         await fake.setFails(true)
         #expect(await center.forecast(for: saoPaulo) == nil, "não devolve a previsão vencida")
         #expect(center.failed(for: saoPaulo))
+        #expect(center.cachedForecastCount == 0)
         center.refresh(saoPaulo)
         #expect(!center.failed(for: saoPaulo))
         await fake.setFails(false)
+        // O provedor usa o relógio real, duas horas atrás do simulado.
+        await fake.setLifetime(3 * 3_600)
         #expect(await center.forecast(for: saoPaulo)?.attribution.serviceName == "Apple Weather")
     }
 
@@ -195,7 +226,8 @@ struct WeatherCenterTests {
         let insecure = PlaceInfo(latitude: 10, longitude: 10)
         _ = await center.forecast(for: saoPaulo)
         _ = await center.forecast(for: rio)
-        _ = await center.forecast(for: insecure)
+        #expect(await center.forecast(for: insecure) == nil)
+        #expect(center.failed(for: insecure))
         #expect(center.legalURL(for: saoPaulo)?.absoluteString == "https://example.invalid/sp")
         #expect(center.legalURL(for: rio)?.absoluteString == "https://example.invalid/rio")
         #expect(center.legalURL(for: nil) == nil)
@@ -481,4 +513,8 @@ private struct LegalByPlaceProvider: WeatherProviding {
         data.attribution.legalURL = URL(string: url)!
         return data
     }
+}
+
+extension FakeWeather {
+    fileprivate func setLifetime(_ seconds: TimeInterval) { validFor = seconds }
 }

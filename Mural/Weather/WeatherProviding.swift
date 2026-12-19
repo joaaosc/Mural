@@ -14,8 +14,10 @@ struct WeatherAttributionData: Equatable, Sendable {
     var legalURL: URL
     var serviceName: String
 
-    var httpsLegalURL: URL? {
-        guard legalURL.scheme?.lowercased() == "https", let host = legalURL.host(), !host.isEmpty else { return nil }
+    nonisolated var httpsLegalURL: URL? {
+        guard legalURL.scheme?.lowercased() == "https", let host = legalURL.host(), !host.isEmpty,
+            legalURL.user == nil, legalURL.password == nil
+        else { return nil }
         return legalURL
     }
 }
