@@ -1,4 +1,5 @@
 import Foundation
+import MuralEditorKit
 import MuralKit
 import StretchText
 import StretchTextUI
@@ -220,6 +221,29 @@ struct ReadingToolsNoteTests {
         #expect(tools.results.isEmpty)
         #expect(tools.query.isEmpty)
         #expect(tools.searchSummary.isEmpty)
+    }
+
+    @Test("A busca no fim de uma nota longa aponta para a parte visível do código e o sumário mantém o destino")
+    func largeNoteTargets() async throws {
+        let body = String(repeating: "print(123)\n", count: 20_000)
+        let text = "# Registro\n\n```swift\n" + body + "fimUnico\n```\n\n## Conclusão"
+        let item = BoardItem(kind: .text, title: "Registro", text: text)
+        let prepared = try await PreparedNote.load(item, folds: true)
+        let rows = try #require(prepared.rows)
+        let tools = ReadingTools()
+        let owner = NoteOwner()
+        tools.attachNote(itemID: item.id, result: try #require(prepared.result), rows: rows, owner: owner)
+        tools.search(for: "fimUnico")
+        let request = try #require(tools.note.scrollRequest)
+        let row = try #require(request.row)
+        #expect(row == rows.anchor(block: request.block, offset: body.count))
+        #expect(row != rows.anchor(block: request.block, offset: 0))
+        let heading = try #require(tools.note.headings.last)
+        tools.goToNoteHeading(heading.id)
+        #expect(tools.note.scrollRequest?.row?.block == heading.block)
+        tools.attachNote(itemID: item.id, result: Self.result(), owner: owner)
+        tools.goToNoteHeading(0)
+        #expect(tools.note.scrollRequest?.row == nil)
     }
 
     // MARK: Busca de conteúdo

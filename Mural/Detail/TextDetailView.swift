@@ -1,3 +1,4 @@
+import MuralEditorKit
 import MuralKit
 import StretchTextUI
 import SwiftUI
@@ -24,6 +25,9 @@ struct TextDetailView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private var comfort = ReadingComfortPreference()
     @State private var scaleAnchor = TextScaleAnchor()
+
+    @Environment(\.foldsNoteParagraphs) private var foldsByDefault
+    @State private var prepared: PreparedNote?
 
     var body: some View {
         if let session, session.editingItemID == item.id {
@@ -52,61 +56,85 @@ struct TextDetailView: View {
             .background(Theme.sticky(item.stickyColor), in: Theme.shape(for: .sticky))
             .cardShadow()
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-        } else {
-            ScrollViewReader { proxy in
-                ScrollView {
-                    NotePageContent(item: item, model: model, session: session)
-                        .environment(\.readingComfort, comfort.value)
-                        .frame(maxWidth: layout.noteWidth(scale: textScale), alignment: .leading)
-                        // A coluna inteira, medida pelos testes de interface (a largura acompanha a janela).
-                        .uiTestProbe("note-page-column")
-                        .padding(.top, 110)
-                        .padding(.bottom, 110)
-                        .padding(.horizontal, 40)
-                        .frame(maxWidth: .infinity)
+        } else if (item.text?.utf8.count ?? 0) > 32_768 {
+            let folds = session?.foldOverrides[item.id] ?? foldsByDefault
+            let key = PreparedNote.Key(item, folds: folds)
+            Group {
+                if let prepared, prepared.key.id == item.id {
+                    page(prepared)
+                        .disabled(prepared.key != key)
+                } else {
+                    ProgressView()
                 }
-                .scrollPosition($scrollPosition)
-                .discreetScrollIndicators()
-                .onScrollGeometryChange(for: DetailScrollMetrics.self) { geometry in
-                    DetailScrollMetrics(geometry)
-                } action: { oldMetrics, newMetrics in
-                    metrics = newMetrics
-                    publishProgress(newMetrics)
-                    if let targetY = scaleAnchor.update(
-                        scale: textScale, columnWidth: layout.noteWidth(scale: textScale), layoutKey: comfort.value.noteLayoutKey,
-                        oldVisibleMinY: oldMetrics.visibleRect.minY, oldContentHeight: oldMetrics.contentSize.height,
-                        newContentHeight: newMetrics.contentSize.height)
-                    {
-                        scrollPosition.scrollTo(y: targetY)
-                        capturePosition(visibleContentY: targetY, contentHeight: newMetrics.contentSize.height)
-                    }
-                    confirmRestoreIfPossible()
-                }
-                .onScrollPhaseChange { _, phase in
-                    // A pessoa tomou a rolagem: o título clicado no sumário não segura mais a marca do painel.
-                    if phase == .interacting || phase == .decelerating { reading?.note.userDidScroll() }
-                    guard phase == .idle else { return }
-                    capturePosition()
-                }
-                .task(id: item.id) { beginRestore() }
-                .allowsHitTesting(!restoring)
-                .readingRestoreTimeout(isRestoring: restoring) {
-                    restoring = false
-                    if let token = presentationToken { _ = session?.finishReadingRestore(token: token) }
-                }
-                .accessibilityHidden(restoring)
-                .onDisappear { zoom?.progress.withdraw(owner: item.id) }
-                // O sumário e a busca do painel de leitura mandam a página rolar até um título ou um achado.
-                .onChange(of: reading?.note.scrollRequest) { _, request in
-                    if let request { scroll(to: request, with: proxy) }
-                }
-                // Em que título se lê: os blocos à vista (cada bloco tem o `ReadingBlockAnchor` por id).
-                .onScrollTargetVisibilityChange(idType: ReadingBlockAnchor.self, threshold: 0.05) { anchors in
-                    reading?.note.visibleBlocksChanged(anchors.map(\.block))
-                }
-                // Resultado da busca de conteúdo que veio do texto desta nota: liga a busca interna no termo.
-                .task(id: tabs?.search?.pendingNoteSearch?.id) { await startPendingNoteSearch() }
             }
+            .task(id: key) {
+                guard prepared?.key != key else { return }
+                if let loaded = try? await PreparedNote.load(item, folds: folds), !Task.isCancelled {
+                    prepared = loaded
+                }
+            }
+        } else {
+            page(nil)
+        }
+    }
+
+    private func page(_ document: PreparedNote?) -> some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                NotePageContent(item: item, model: model, session: session, prepared: document)
+                    .environment(\.readingComfort, comfort.value)
+                    .frame(maxWidth: layout.noteWidth(scale: textScale), alignment: .leading)
+                    // A coluna inteira, medida pelos testes de interface (a largura acompanha a janela).
+                    .uiTestProbe("note-page-column")
+                    .padding(.top, 110)
+                    .padding(.bottom, 110)
+                    .padding(.horizontal, 40)
+                    .frame(maxWidth: .infinity)
+            }
+            .scrollPosition($scrollPosition)
+            .discreetScrollIndicators()
+            .onScrollGeometryChange(for: DetailScrollMetrics.self) { geometry in
+                DetailScrollMetrics(geometry)
+            } action: { oldMetrics, newMetrics in
+                metrics = newMetrics
+                publishProgress(newMetrics)
+                if let targetY = scaleAnchor.update(
+                    scale: textScale, columnWidth: layout.noteWidth(scale: textScale), layoutKey: comfort.value.noteLayoutKey,
+                    oldVisibleMinY: oldMetrics.visibleRect.minY, oldContentHeight: oldMetrics.contentSize.height,
+                    newContentHeight: newMetrics.contentSize.height)
+                {
+                    scrollPosition.scrollTo(y: targetY)
+                    capturePosition(visibleContentY: targetY, contentHeight: newMetrics.contentSize.height)
+                }
+                confirmRestoreIfPossible()
+            }
+            .onScrollPhaseChange { _, phase in
+                // A pessoa tomou a rolagem: o título clicado no sumário não segura mais a marca do painel.
+                if phase == .interacting || phase == .decelerating { reading?.note.userDidScroll() }
+                guard phase == .idle else { return }
+                capturePosition()
+            }
+            .task(id: item.id) { beginRestore() }
+            .allowsHitTesting(!restoring)
+            .readingRestoreTimeout(isRestoring: restoring) {
+                restoring = false
+                if let token = presentationToken { _ = session?.finishReadingRestore(token: token) }
+            }
+            .accessibilityHidden(restoring)
+            .onDisappear { zoom?.progress.withdraw(owner: item.id) }
+            // O sumário e a busca do painel de leitura mandam a página rolar até um título ou um achado.
+            .onChange(of: reading?.note.scrollRequest) { _, request in
+                if let request { scroll(to: request, with: proxy) }
+            }
+            // Em que título se lê: os blocos à vista (cada bloco tem o `ReadingBlockAnchor` por id).
+            .onScrollTargetVisibilityChange(idType: ReadingBlockAnchor.self, threshold: 0.05) { anchors in
+                reading?.note.visibleBlocksChanged(anchors.map(\.block))
+            }
+            .onScrollTargetVisibilityChange(idType: MarkdownRowID.self, threshold: 0.05) { anchors in
+                reading?.note.visibleBlocksChanged(anchors.map(\.block))
+            }
+            // Resultado da busca de conteúdo que veio do texto desta nota: liga a busca interna no termo.
+            .task(id: tabs?.search?.pendingNoteSearch?.id) { await startPendingNoteSearch() }
         }
     }
 
@@ -117,7 +145,11 @@ struct TextDetailView: View {
         let anchor = request.reason == .heading ? UnitPoint(x: 0.5, y: 0.14) : UnitPoint.center
         Task { @MainActor in
             withAnimation(reduceMotion ? nil : .smooth(duration: 0.25)) {
-                proxy.scrollTo(ReadingBlockAnchor(request.block), anchor: anchor)
+                if let row = request.row {
+                    proxy.scrollTo(row, anchor: anchor)
+                } else {
+                    proxy.scrollTo(ReadingBlockAnchor(request.block), anchor: anchor)
+                }
             }
         }
     }

@@ -1,3 +1,4 @@
+import MuralEditorKit
 import MuralKit
 import StretchText
 import StretchTextUI
@@ -16,12 +17,14 @@ struct FoldedTextView: View {
     let result: FoldResult
     let session: BoardWindowSession?
     let note: NoteReading?
+    let rows: MarkdownRows?
 
     @State private var state: StretchState
     /// Os trechos que a BUSCA abriu (e a pessoa não): os únicos que ela fecha de volta e que não entram na memória da sessão.
     @State private var searchOpened = SearchOpenedStretches()
 
-    init(itemID: UUID, result: FoldResult, session: BoardWindowSession?, note: NoteReading? = nil) {
+    init(itemID: UUID, result: FoldResult, session: BoardWindowSession?, note: NoteReading? = nil, rows: MarkdownRows? = nil) {
+        self.rows = rows
         self.itemID = itemID
         self.result = result
         self.session = session
@@ -29,11 +32,24 @@ struct FoldedTextView: View {
         _state = State(initialValue: Self.restoredState(itemID: itemID, result: result, session: session))
     }
 
+    @ViewBuilder
+    private var markdown: some View {
+        let marks = note?.highlights(isOpen: { state.isOpen($0) }) ?? []
+        if let rows {
+            LazyMarkdownView(
+                result: result, layout: rows, state: $state, highlights: marks,
+                toggleTask: session.map { session in
+                    { session.toggleNoteTask(itemID, segment: $0, source: result.segmentation.source) }
+                })
+        } else {
+            StretchMarkdownView(result: result, state: $state)
+                .stretchMarkdownHighlights(marks)
+        }
+    }
+
     var body: some View {
-        StretchMarkdownView(result: result, state: $state)
-            // A página mede os blocos à vista para saber em que título se lê (`TextDetailView`).
+        markdown
             .scrollTargetLayout(isEnabled: note != nil)
-            .stretchMarkdownHighlights(note?.highlights(isOpen: { state.isOpen($0) }) ?? [])
             .onChange(of: result) { old, new in
                 adopt(new, replacing: old)
             }

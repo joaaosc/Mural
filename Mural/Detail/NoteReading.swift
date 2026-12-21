@@ -1,4 +1,5 @@
 import Foundation
+import MuralEditorKit
 import MuralKit
 import Observation
 import StretchText
@@ -17,6 +18,7 @@ struct NoteScrollRequest: Equatable {
     let serial: Int
     let block: Int
     let reason: Reason
+    let row: MarkdownRowID?
 }
 
 /// O que o painel de leitura sabe da nota aberta na página: o sumário, o título em que se lê, os achados da busca e o pedido de
@@ -31,6 +33,7 @@ final class NoteReading {
     /// A nota que está na página; `nil` sem nota.
     private(set) var itemID: UUID?
     private(set) var index: NoteReadingIndex?
+    @ObservationIgnored private var rows: MarkdownRows?
 
     /// Os achados da busca em curso, na ordem do texto, e o selecionado.
     private(set) var matches: [ReadingMatch] = []
@@ -55,10 +58,11 @@ final class NoteReading {
 
     /// A página entrega o texto dobrado. Texto novo da MESMA nota (uma tarefa marcada, por exemplo) refaz o índice e mantém o
     /// título em que se lê; outra nota começa do zero.
-    func load(itemID: UUID, result: FoldResult) {
+    func load(itemID: UUID, result: FoldResult, rows: MarkdownRows?) {
+        self.rows = rows
         let isSameNote = self.itemID == itemID
         self.itemID = itemID
-        let index = NoteReadingIndex(result: result)
+        let index = rows?.index ?? NoteReadingIndex(result: result)
         if self.index != index { self.index = index }
         if !isSameNote {
             clearSearch()
@@ -75,6 +79,7 @@ final class NoteReading {
     func unload() {
         itemID = nil
         index = nil
+        rows = nil
         clearSearch()
         currentHeadingID = nil
         pinnedHeading = nil
@@ -138,7 +143,7 @@ final class NoteReading {
     func show(_ position: Int) {
         guard matches.indices.contains(position) else { return }
         current = position
-        request(block: matches[position].block, reason: .match)
+        request(block: matches[position].block, reason: .match, offset: matches[position].range.lowerBound)
     }
 
     /// Os realces a pintar na página. Um achado dentro de um parágrafo dobrado que a pessoa fechou de novo fica de fora: as
@@ -154,8 +159,9 @@ final class NoteReading {
     /// Como a lista de achados chama o que vem antes do primeiro título.
     static let startLabel = String(localized: "Início", comment: "Achado da busca na nota antes do primeiro título")
 
-    private func request(block: Int, reason: NoteScrollRequest.Reason) {
+    private func request(block: Int, reason: NoteScrollRequest.Reason, offset: Int = 0) {
         serial &+= 1
-        scrollRequest = NoteScrollRequest(serial: serial, block: block, reason: reason)
+        let row = rows?.anchor(block: block, offset: offset)
+        scrollRequest = NoteScrollRequest(serial: serial, block: block, reason: reason, row: row)
     }
 }

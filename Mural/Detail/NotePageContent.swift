@@ -1,7 +1,40 @@
+import MuralEditorKit
 import MuralKit
 import StretchText
 import StretchTextUI
 import SwiftUI
+
+/// Prepara a nota longa antes de montar a rolagem, para não restaurar a posição na altura de um indicador de espera.
+nonisolated struct PreparedNote: Sendable {
+    struct Key: Equatable, Sendable {
+        let id: UUID
+        let text: String?
+        let record: KeySentenceRecord?
+        let folds: Bool
+
+        init(_ item: BoardItem, folds: Bool) {
+            id = item.id
+            text = item.text
+            record = item.keySentences
+            self.folds = folds
+        }
+    }
+
+    let key: Key
+    let result: FoldResult?
+    let rows: MarkdownRows?
+
+    @concurrent
+    static func load(_ item: BoardItem, folds: Bool) async throws -> Self {
+        try Task.checkCancellation()
+        let result = NoteFolding.fold(for: item, folds: folds)
+        try Task.checkCancellation()
+        let rows = result.flatMap(MarkdownRows.init)
+        try Task.checkCancellation()
+        let key = Key(item, folds: folds)
+        return Self(key: key, result: result, rows: rows)
+    }
+}
 
 /// Título e corpo da nota na página de leitura, com o corpo em Markdown dobrado.
 ///
@@ -11,6 +44,7 @@ struct NotePageContent: View {
     let item: BoardItem
     let model: BoardModel?
     let session: BoardWindowSession?
+    var prepared: PreparedNote?
 
     @Environment(\.detailTextScale) private var textScale
     @Environment(\.readingComfort) private var comfort
@@ -22,8 +56,9 @@ struct NotePageContent: View {
     @State private var owner = PageOwner()
 
     var body: some View {
-        let folds = session?.foldOverrides[item.id] ?? foldsByDefault
-        let result = NoteFolding.fold(for: item, folds: folds)
+        let folds = prepared?.key.folds ?? session?.foldOverrides[item.id] ?? foldsByDefault
+        let result = prepared == nil ? NoteFolding.fold(for: item, folds: folds) : prepared?.result
+        let rows = prepared == nil ? result.flatMap(MarkdownRows.init) : prepared?.rows
         VStack(alignment: .leading, spacing: 18 * textScale) {
             HStack(alignment: .firstTextBaseline) {
                 Text(item.title)
@@ -45,7 +80,7 @@ struct NotePageContent: View {
                 }
             }
             if let result {
-                FoldedTextView(itemID: item.id, result: result, session: session, note: reading?.note)
+                FoldedTextView(itemID: item.id, result: result, session: session, note: reading?.note, rows: rows)
                     // Trocar a dobra com o mesmo texto remonta a view. Sem isso, o `replaceDocument` fecharia os abertos e
                     // gravaria a lista vazia por cima da memória dos parágrafos abertos.
                     .id(folds)
@@ -61,7 +96,7 @@ struct NotePageContent: View {
         .onChange(of: result, initial: true) { _, new in
             guard let reading else { return }
             if let new {
-                reading.attachNote(itemID: item.id, result: new, owner: owner)
+                reading.attachNote(itemID: item.id, result: new, rows: rows, owner: owner)
             } else {
                 reading.detachNote(owner: owner)
             }

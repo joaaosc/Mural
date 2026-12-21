@@ -1,5 +1,6 @@
 import CoreGraphics
 import Foundation
+import MuralEditorKit
 import MuralKit
 import StretchText
 import Testing
@@ -59,6 +60,30 @@ struct NoteTaskToggleSessionTests {
         session.toggleNoteTask(id, segment: 0, source: Self.body)
         #expect(session.model?.item(id: id)?.text == Self.marked)
         await session.handleWindowWillClose()
+    }
+
+    @Test("Marcar a última de vinte mil tarefas preserva todas as anteriores ao reabrir")
+    func lastTaskSurvivesReopening() async throws {
+        let directory = try root()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let (session, id) = try await makeSession(directory: directory)
+        let prefix = String(repeating: "- [ ] Revisar relatório 👩🏽‍💻\n", count: 19_999)
+        let source = prefix + "- [ ] Última"
+        let model = try #require(session.model)
+        model.updateNote(id, title: "Diário", text: source)
+        let note = try #require(model.item(id: id))
+        let prepared = try await PreparedNote.load(note, folds: true)
+        let target = try #require(prepared.rows?.index.blocks.last?.id)
+        session.toggleNoteTask(id, segment: target, source: source)
+        let expected = prefix + "- [x] Última"
+        #expect(model.item(id: id)?.text == expected)
+        await session.handleWindowWillClose()
+
+        let registry = BoardSessionRegistry(library: BoardLibrary(rootDirectory: directory))
+        let reopened = BoardWindowSession(route: session.route, registry: registry)
+        try await makeReady(reopened)
+        #expect(reopened.model?.item(id: id)?.text == expected)
+        await reopened.handleWindowWillClose()
     }
 
     @Test("Os parágrafos abertos passam a valer para o texto novo")

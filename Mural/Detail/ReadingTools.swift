@@ -1,4 +1,5 @@
 import Foundation
+import MuralEditorKit
 import Observation
 import StretchText
 
@@ -326,7 +327,7 @@ final class ReadingTools {
     /// A página de leitura de uma nota entrega o texto dobrado; o painel passa a mostrar o sumário e a busca dela. Chamado de novo
     /// com o texto novo da mesma nota (uma tarefa marcada), refaz o índice e a busca em curso. `owner` evita que a saída de uma
     /// nota antiga apague a nova.
-    func attachNote(itemID: UUID, result: FoldResult, owner: AnyObject) {
+    func attachNote(itemID: UUID, result: FoldResult, rows: MarkdownRows? = nil, owner: AnyObject) {
         let isSameNote = isNote && self.owner == ObjectIdentifier(owner) && note.itemID == itemID
         // A busca da nota anterior (ou do PDF) não vale para esta.
         if !isSameNote { clearSearch() }
@@ -344,7 +345,7 @@ final class ReadingTools {
             cancelSearch: { [weak self] in self?.note.clearSearch() },
             showResult: { [weak self] position in self?.note.show(position) })
         isNote = true
-        note.load(itemID: itemID, result: result)
+        note.load(itemID: itemID, result: result, rows: rows)
         if isSameNote, searchPhase != .idle { refreshNoteSearch() }
     }
 
