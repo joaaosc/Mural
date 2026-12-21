@@ -1,4 +1,5 @@
 import AppKit
+import MuralKit
 import StretchText
 import StretchTextUI
 import SwiftUI
@@ -16,8 +17,10 @@ public struct MarkdownPreview: View {
     }
 
     public var body: some View {
-        // `choices` vazio nunca falha; o `try?` só existe porque o tipo do erro é declarado.
-        if let result = try? StretchFolder.fold(TextSegmenter.segment(text), choices: [:]) {
+        let result = NoteFolding.unfolded(text)
+        if let layout = MarkdownRows(result) {
+            LazyMarkdownView(result: result, layout: layout)
+        } else {
             StretchMarkdownView(result: result, state: StretchState(document: result.document))
         }
     }
