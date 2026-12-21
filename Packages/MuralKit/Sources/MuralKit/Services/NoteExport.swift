@@ -60,9 +60,8 @@ public enum NoteExport {
     /// `.card` se a nota guarda o cartão, e senão um parágrafo com o título.
     private static func markdownBlocks(_ text: String, in item: BoardItem? = nil) -> [Block] {
         guard !isBlank(text) else { return [] }
-        let result = StretchFolder.foldWithFirstSentence(TextSegmenter.segment(text))
-        var state = StretchState(document: result.document)
-        for id in result.document.stretchIDs { _ = state.toggle(id) }
+        let result = NoteFolding.unfolded(text)
+        let state = StretchState(document: result.document)
         return ReadingBlock.blocks(for: result, state: state).map { block($0, in: item) }
     }
 

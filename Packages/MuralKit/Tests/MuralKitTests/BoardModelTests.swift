@@ -252,6 +252,27 @@ struct BoardModelTests {
         #expect(shortFolded.fold == model.foldedText(for: shortItem))
     }
 
+    @Test("O selo de uma nota longa acompanha título, largura e conteúdo no mesmo cartão")
+    func previewInvalidation() throws {
+        let model = BoardModel(store: makeStore(), seedIfEmpty: false)
+        var item = BoardItem(kind: .text, title: "", text: String(repeating: "- Texto de exemplo\n", count: 20_000))
+        let initial = try #require(model.foldedPreview(for: item, width: 160, height: 160))
+        #expect(model.foldedPreview(for: item, width: 160, height: 160) == initial)
+        item.title = "Título"
+        let titled = try #require(model.foldedPreview(for: item, width: 160, height: 160))
+        #expect(titled.hiddenLines > initial.hiddenLines)
+        let narrow = try #require(model.foldedPreview(for: item, width: 50, height: 160))
+        #expect(narrow.hiddenLines > titled.hiddenLines)
+        item.text = String(repeating: "Registro 🧑🏽‍💻\n", count: 20_000)
+        let log = try #require(model.foldedPreview(for: item, width: 160, height: 160))
+        #expect(log.isCut)
+        #expect(log.fold.segmentation.source.count < 20_000)
+        #expect(item.text?.hasPrefix(log.fold.segmentation.source) == true)
+        #expect(model.foldedText(for: item)?.segmentation.source == item.text)
+        item.text = "Curta."
+        #expect(model.foldedPreview(for: item, width: 50, height: 160)?.hiddenLines == 0)
+    }
+
     @Test("A prévia acompanha a dobra: ligada, desligada e ligada de novo, sem resultado velho da memória")
     func foldedPreviewFollowsTheFoldChoice() throws {
         let model = BoardModel(store: makeStore(), seedIfEmpty: false)

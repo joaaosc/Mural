@@ -98,10 +98,12 @@ public final class BoardModel {
         var full: FoldResult?
         /// Os blocos do texto, lidos uma vez, para medir a miniatura em qualquer quadro.
         var outline: NoteCardPreview.Outline?
+        /// O selo conta inclusive as linhas fora do quadro. Só recalcular quando a geometria ou o título mudar.
+        var preview: (title: String, width: Double, height: Double, value: NoteCardPreview.Folded)?
         /// Se as frases curtas valem para o texto inteiro (o hash é do texto todo).
         var recordMatchesText: Bool?
         /// A dobra só do começo de uma nota longa, com o número de blocos que ela cobre.
-        var head: (blocks: Int, result: FoldResult)?
+        var head: (blocks: Int, limited: Bool, result: FoldResult)?
     }
     @ObservationIgnored private var foldedTextCache: [UUID: FoldedTextEntry] = [:]
     @ObservationIgnored private var foldedTextCacheOrder: [UUID] = []
@@ -502,43 +504,47 @@ public final class BoardModel {
     public func foldedPreview(for item: BoardItem, width: Double, height: Double, folds: Bool = true) -> NoteCardPreview.Folded? {
         guard let source = NoteFolding.source(of: item) else { return nil }
         var entry = foldEntry(for: item, source: source, folds: folds)
-        // Só grava a entrada de volta quando algo foi calculado: a passagem comum (tudo em memória) não escreve nada.
-        var changed = false
+        if let preview = entry.preview, preview.width == width, preview.height == height, preview.title == item.title {
+            return preview.value
+        }
         let outline: NoteCardPreview.Outline
         if let cached = entry.outline {
             outline = cached
         } else {
             outline = NoteCardPreview.Outline(source, folds: folds)
             entry.outline = outline
-            changed = true
         }
         let measure = outline.measure(title: item.title, width: width, height: height, metrics: .miniature)
         // Em múltiplos de 4 blocos, para uma animação de tamanho não refazer a dobra a cada quadro.
         let blocks = min(outline.blocks.count, (measure.headBlocks + 3) / 4 * 4)
         let result: FoldResult
-        if blocks >= outline.blocks.count {
+        // Um log sem linhas em branco pode formar um único parágrafo de milhares de linhas.
+        let limit = 16_384
+        let limitPreview = measure.isCut && source.utf8.count > limit
+        if blocks >= outline.blocks.count && !limitPreview {
             if let full = entry.full {
                 result = full
             } else {
                 result = folds ? NoteFolding.fold(source, record: item.keySentences) : NoteFolding.unfolded(source)
                 foldComputations &+= 1
                 entry.full = result
-                changed = true
             }
-        } else if let head = entry.head, head.blocks == blocks {
+        } else if let head = entry.head, head.blocks == blocks, head.limited == limitPreview {
             result = head.result
         } else {
             let matches = entry.recordMatchesText ?? (item.keySentences?.matches(source) ?? false)
+            let head = outline.head(of: source, blocks: blocks)
             result = NoteCardPreview.foldHead(
-                outline.head(of: source, blocks: blocks), keySentences: item.keySentences, recordMatchesFullText: matches,
+                limitPreview ? String(head.prefix(limit)) : head, keySentences: item.keySentences, recordMatchesFullText: matches,
                 folds: folds)
             foldComputations &+= 1
             entry.recordMatchesText = matches
-            entry.head = (blocks, result)
-            changed = true
+            entry.head = (blocks, limitPreview, result)
         }
-        if changed { storeFoldEntry(entry, for: item.id) }
-        return NoteCardPreview.Folded(fold: result, hiddenLines: measure.hiddenLines)
+        let preview = NoteCardPreview.Folded(fold: result, hiddenLines: measure.hiddenLines)
+        entry.preview = (item.title, width, height, preview)
+        storeFoldEntry(entry, for: item.id)
+        return preview
     }
 
     /// A entrada guardada do cartão, se ainda vale para o texto, as frases e a dobra dele; senão, uma entrada nova e vazia.

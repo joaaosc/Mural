@@ -37,7 +37,10 @@ public enum NoteFolding {
 
     /// O texto sem nenhum trecho dobrado, todo à vista: o que a nota mostra com a dobra desligada (pelo ajuste ou só nela).
     public static func unfolded(_ source: String) -> FoldResult {
-        let segmentation = TextSegmenter.segment(source)
+        unfolded(TextSegmenter.segment(source))
+    }
+
+    static func unfolded(_ segmentation: Segmentation) -> FoldResult {
         // Sem escolhas nem falhas, `fold` não tem o que recusar; a dobra pela primeira frase é só a reserva para nunca falhar.
         return (try? StretchFolder.fold(segmentation, choices: [:])) ?? StretchFolder.foldWithFirstSentence(segmentation)
     }

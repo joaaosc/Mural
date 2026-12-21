@@ -53,18 +53,29 @@ public struct NoteReadingIndex: Sendable, Equatable {
     public let blocks: [ReadingBlock]
     public let headings: [Heading]
 
-    private let stretchIDs: [StretchID]
+    private let nestedIDs: [StretchID]
     /// O trecho (de primeiro nível) de cada bloco que foi dobrado.
     private let stretchByBlock: [Int: StretchID]
 
     public init(result: FoldResult) {
-        var state = StretchState(document: result.document)
         let ids = result.document.stretchIDs
-        // Em ordem de documento o pai abre antes dos filhos; a ordem é o que `toggle` exige.
-        for id in ids { state.toggle(id) }
-        let blocks = ReadingBlock.blocks(for: result, state: state)
+        nestedIDs = ids.filter { $0.depth > 1 }
+        let blocks: [ReadingBlock]
+        if ids.isEmpty || !nestedIDs.isEmpty {
+            var state = StretchState(document: result.document)
+            for id in ids { state.toggle(id) }
+            blocks = ReadingBlock.blocks(for: result, state: state)
+        } else {
+            // A forma longa é o parágrafo original. Abrir cada dobra por ID varreria o documento a cada consulta.
+            let full = NoteFolding.unfolded(result.segmentation)
+            blocks = ReadingBlock.blocks(for: full, state: StretchState(document: full.document)).map { block in
+                guard result.decisions.indices.contains(block.id),
+                    case .folded(_, let id, _) = result.decisions[block.id]
+                else { return block }
+                return ReadingBlock(id: block.id, kind: block.kind, text: block.text, stretch: id, isOpen: true)
+            }
+        }
         self.blocks = blocks
-        self.stretchIDs = ids
         self.stretchByBlock = Dictionary(
             blocks.compactMap { block in block.stretch.map { (block.id, $0) } }, uniquingKeysWith: { first, _ in first })
         self.headings = Self.headings(in: blocks)
@@ -168,7 +179,7 @@ public struct NoteReadingIndex: Sendable, Equatable {
         }
         var toOpen = tops
         for top in tops {
-            for id in stretchIDs where top.isAncestor(of: id) { toOpen.insert(id) }
+            for id in nestedIDs where top.isAncestor(of: id) { toOpen.insert(id) }
         }
         return SearchOutcome(hits: hits, isCapped: matches.count >= limit, stretchesToOpen: toOpen)
     }

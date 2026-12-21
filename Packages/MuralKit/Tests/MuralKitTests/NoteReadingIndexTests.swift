@@ -62,6 +62,26 @@ struct NoteReadingIndexTests {
         #expect(index.search("parede").hits.count == 2)
     }
 
+    @Test("A forma longa mantém blocos, dobras e identificadores do leitor")
+    func expandedBlocksMatchReader() {
+        let result = NoteFolding.fold(Self.source, record: nil)
+        var state = StretchState(document: result.document)
+        for id in result.document.stretchIDs { state.toggle(id) }
+        #expect(NoteReadingIndex(result: result).blocks == ReadingBlock.blocks(for: result, state: state))
+    }
+
+    @Test("A última frase de vinte mil linhas continua pesquisável e abre a dobra correta")
+    func lastOfTenThousandParagraphs() throws {
+        let source = String(repeating: "Primeira frase. Segunda frase.\n\n", count: 9_999) + "## Fim\nÚltima frase. Alvo 🎯."
+        let index = Self.index(source)
+        #expect(index.blocks.count == 10_001)
+        let hit = try #require(index.search("Alvo").hits.first)
+        #expect(hit.match.block == index.blocks.last?.id)
+        #expect(hit.sectionTitle == "Fim")
+        #expect(index.stretch(ofBlock: hit.match.block) == StretchID.root(9_999))
+        #expect(index.blocks.last?.text == "Última frase. Alvo 🎯.")
+    }
+
     // MARK: Sumário
 
     @Test("Os títulos viram linhas com o nível relativo e o texto sem a marcação")
