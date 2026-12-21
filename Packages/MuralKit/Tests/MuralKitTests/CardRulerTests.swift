@@ -16,6 +16,16 @@ struct CardRulerTests {
         #expect(BoardLayout.rulerWidths.contains(text.width) && BoardLayout.rulerHeights.contains(text.height))
     }
 
+    @Test("Atalhos usa um quadrado na tela e na pasta, sem mudar as outras fichas de app")
+    func shortcutTile() throws {
+        let url = try #require(URL(string: "shortcuts://run-shortcut?name=Bonsai"))
+        let draft = try #require(AppLinkClassifier.classify(url))
+        let shortcut = BoardItem(kind: .appLink, title: "Bonsai", appLink: draft.snapshot)
+        #expect(BoardLayout.size(of: shortcut) == (width: 120, height: 120))
+        #expect(BoardLayout.aspectRatio(for: shortcut) == 1)
+        #expect(BoardLayout.cardSize(for: .appLink) == (width: 240, height: 120))
+    }
+
     @Test("A foto segue a proporção do arquivo, com o lado maior de 240")
     func photoFollowsTheFileRatio() {
         func photo(_ width: Int, _ height: Int) -> BoardItem {

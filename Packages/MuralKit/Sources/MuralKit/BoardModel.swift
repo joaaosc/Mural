@@ -1596,6 +1596,13 @@ public final class BoardModel {
     func insertBatch(_ items: [BoardItem], anchor: BoardPoint? = nil) -> [BoardItem] {
         guard !items.isEmpty else { return [] }
         var placed = items
+        // Livros novos começam em Grande. Alterar o tamanho Normal também ampliaria capas em murais antigos.
+        for index in placed.indices where placed[index].size == nil {
+            let item = placed[index]
+            if item.kind == .book || (item.kind == .appLink && item.appLink?.app == .books) {
+                placed[index].size = BoardLayout.size(of: .large, for: item)
+            }
+        }
         if placed.contains(where: { $0.parentID != nil }) {
             // `uniquingKeysWith`: o mural lido de arquivo ou do iCloud pode trazer ids repetidos e `uniqueKeysWithValues` cai com eles.
             var byID = Dictionary((board.items + placed).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
@@ -1622,7 +1629,7 @@ public final class BoardModel {
         let rootIndices = placed.indices.filter { placed[$0].parentID == nil }
         if !rootIndices.isEmpty {
             let positions = BoardLayout.importPositions(
-                sizes: rootIndices.map { BoardLayout.cardSize(for: placed[$0]) }, anchor: anchor, avoiding: board.rootItems,
+                sizes: rootIndices.map { BoardLayout.size(of: placed[$0]) }, anchor: anchor, avoiding: board.rootItems,
                 alsoAvoiding: board.looseObstacles, within: anchor.flatMap { _ in visibleArea?() })
             for (index, position) in zip(rootIndices, positions) {
                 placed[index].position = position

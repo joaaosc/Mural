@@ -270,6 +270,29 @@ struct BookCardTests {
         }
     }
 
+    @Test("EPUB e Livros nascem em Grande, reservam a vaga real e preservam os tamanhos ao reabrir")
+    @MainActor
+    func newBooksUseLargeCovers() throws {
+        let root = try scratch()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let old = BoardItem(kind: .book, title: "Antigo", position: BoardPoint(x: 900, y: 0), fileName: "antigo.epub")
+        let model = BoardModel(board: Board(items: [old]), store: BoardStore(directory: root), persistence: .deferred)
+        let folder = try writeEpubFolder(in: root)
+        let file = try #require(model.importFiles([folder], at: BoardPoint(x: 300, y: 300)).first)
+        let draft = try #require(AppLinkClassifier.classify(URL(string: "https://books.apple.com/br/book/x/id123")!))
+        let id = try #require(model.importAppLinks([draft], at: BoardPoint(x: 300, y: 300)).first)
+        let store = try #require(model.item(id: id))
+        #expect(file.position == BoardPoint(x: 225, y: 188))
+        #expect(abs(store.position.x - file.position.x) >= 174 || abs(store.position.y - file.position.y) >= 249)
+        let data = try JSONEncoder().encode(model.board)
+        var reopened = try JSONDecoder().decode(Board.self, from: data)
+        #expect(reopened.items.map(\.size) == [nil, BoardSize(width: 150, height: 225), BoardSize(width: 150, height: 225)])
+        #expect(BoardLayout.size(of: reopened.items[0]) == (width: 120, height: 180))
+        let resized = reopened.resize(id: file.id, to: BoardLayout.size(of: .normal, for: file))
+        #expect(resized)
+        #expect(reopened.items[1].size == nil)
+    }
+
     // MARK: Pacote portátil
 
     @Test("Um pacote com cartão de livro é aceito: o arquivo .epub vale como livro")

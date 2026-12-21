@@ -58,6 +58,7 @@ public enum BoardLayout {
         case .maps where appLink.place != nil: return (240, 240)
         // A previsão empilha cabeçalho, cidade, temperatura, condição, máxima e mínima e a marca: não cabe em 120 pt de altura.
         case .weather: return (240, 240)
+        case .shortcuts: return (120, 120)
         case .books: return cardSize(for: .book)
         default: return cardSize(for: .appLink)
         }
@@ -406,7 +407,7 @@ public enum BoardLayout {
         importPositions(sizes: kinds.map { cardSize(for: $0) }, anchor: anchor, avoiding: items, within: visible, gap: gap)
     }
 
-    /// O mesmo de `importPositions(kinds:anchor:avoiding:gap:)` com o tamanho de cada cartão do lote (`cardSize(for:)` do item).
+    /// O mesmo de `importPositions(kinds:anchor:avoiding:gap:)` com o tamanho de cada cartão do lote (`size(of:)` do item).
     /// `extra` são outros elementos do mural que também ocupam lugar (textos livres, diagramas), com o canto e o tamanho de cada um.
     public static func importPositions(
         sizes: [(width: Double, height: Double)], anchor: BoardPoint?, avoiding items: [BoardItem],

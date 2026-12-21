@@ -11,6 +11,7 @@ struct AppLinkCard: View {
     var model: BoardModel?
 
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.canvasZoom) private var canvasZoom
     @Environment(\.systemProviders) private var providers
     @Environment(WeatherCenter.self) private var weather: WeatherCenter?
 
@@ -58,31 +59,31 @@ struct AppLinkCard: View {
         .accessibilityLabel(title)
     }
 
-    /// O Atalhos: ladrilho em degradê da cor do app, símbolo e nome em branco.
+    /// O canto inferior fica livre para o botão Rodar do cartão.
     private var shortcuts: some View {
-        ZStack(alignment: .topLeading) {
-            Theme.cardShape
-                .fill(
-                    LinearGradient(
-                        colors: [appleApp.tint, appleApp.tint.mix(with: .black, by: 0.4)], startPoint: .topLeading,
-                        endPoint: .bottomTrailing))
-            VStack(alignment: .leading, spacing: 6) {
-                AppLinkHeader(app: appleApp, foreground: .white, capsule: AppLinkHeader.onGradient)
-                Spacer(minLength: 0)
-                Image(systemName: "square.2.layers.3d")
-                    .font(.system(size: 20, weight: .semibold))
-                    .accessibilityHidden(true)
-                Text(title)
-                    .font(CardType.title)
-                    .lineLimit(2)
-            }
-            .foregroundStyle(.white)
-            .padding(10)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        VStack(alignment: .leading, spacing: 4) {
+            Image(systemName: appleApp.symbol)
+                .font(.system(size: 19, weight: .semibold))
+                .frame(height: 20)
+                .accessibilityHidden(true)
+            Text(title)
+                .font(CardType.title)
+                .lineLimit(3)
+        }
+        .foregroundStyle(.white)
+        .padding([.horizontal, .top], 10)
+        .padding(.bottom, max(34, 20 / canvasZoom + 8))
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background {
+            Theme.cardShape.fill(
+                LinearGradient(
+                    colors: [appleApp.tint.mix(with: .black, by: 0.25), appleApp.tint.mix(with: .black, by: 0.55)],
+                    startPoint: .topLeading, endPoint: .bottomTrailing))
         }
         .cardShadow()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(title)
+        .accessibilityValue(AppleAppCatalog.shared.displayName(for: appleApp))
     }
 
     /// O Calendário sem evento (link colado de fora): nome e subtítulo.
@@ -108,7 +109,7 @@ struct AppLinkCard: View {
 struct AppLinkHeader: View {
     let app: AppleApp
     var foreground: Color = .primary
-    /// Cor da cápsula; sem ela, a cor do app a 18 %. Sobre o degradê da própria cor do app (Atalhos, Tempo com previsão, texto
+    /// Cor da cápsula; sem ela, a cor do app a 18 %. Sobre o degradê da própria cor do app (Tempo com previsão, texto
     /// branco) a cápsula tingida some: ali vale `onGradient`.
     var capsule: Color?
 
@@ -143,7 +144,7 @@ struct AppLinkHeader: View {
             snapshot: AppLinkSnapshot(app: .shortcuts, url: URL(string: "shortcuts://run-shortcut?name=Resumo")!, title: "Resumo do dia"),
             title: "Resumo do dia"
         )
-        .frame(width: 240, height: 120)
+        .frame(width: 120, height: 120)
     }
     .padding(20)
 }
@@ -168,7 +169,7 @@ private struct WeatherBadgeOnGradient: View {
     }
 }
 
-/// Os cartões de app que levam o selo do app sobre o fundo (Calendário, Mapas com lugar, Tempo sem e com previsão e Atalhos), com o
+/// Os cartões de app que levam o selo do app sobre o fundo (Calendário, Mapas com lugar, Tempo sem e com previsão), com o
 /// destaque dado: 1 é o cartão normal; abaixo de 1 é como ele fica ao passar o ponteiro sobre uma pasta, pelo filtro de cor do mural.
 private struct AppLinkBadgesRow: View {
     var emphasis: Double
@@ -197,7 +198,7 @@ private struct AppLinkBadgesRow: View {
                     title: "São Paulo", itemID: UUID(), model: nil)
             }
             card(width: 240, height: 160) { WeatherBadgeOnGradient() }
-            card(width: 240, height: 120) {
+            card(width: 120, height: 120) {
                 AppLinkCard(
                     snapshot: AppLinkSnapshot(
                         app: .shortcuts, url: URL(string: "shortcuts://run-shortcut?name=Resumo")!, title: "Resumo do dia"),
