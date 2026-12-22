@@ -162,7 +162,7 @@ struct MuralWindowView: View {
         .fileImporter(
             isPresented: $isPackageImporterPresented,
             allowedContentTypes: [.muralPackage],
-            allowsMultipleSelection: false
+            allowsMultipleSelection: true
         ) { result in
             switch result {
             case .success(let urls):
