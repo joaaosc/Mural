@@ -4882,6 +4882,35 @@
         }
       }
     },
+    "%lld murais importados como cópias internas. Os arquivos originais não serão alterados." : {
+      "comment" : "Confirmação de importação de vários murais; o valor é o número de murais (sempre 2 ou mais)",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Boards wurden als interne Kopien importiert. Die Originaldateien bleiben unverändert."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld boards were imported as internal copies. The original files won’t be changed."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se importaron %lld tableros como copias internas. Los archivos originales no se modificarán."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld tableaux ont été importés en tant que copies internes. Les fichiers d’origine ne seront pas modifiés."
+          }
+        }
+      }
+    },
     "%lld murais não puderam ser lidos" : {
       "comment" : "Alerta de murais ilegíveis; boards é a quantidade",
       "localizations" : {
@@ -31285,6 +31314,64 @@
         }
       }
     },
+    "Não foi possível importar os murais" : {
+      "comment" : "Título de erro ao importar vários murais",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Boards konnten nicht importiert werden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t import boards"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se han podido importar los tableros"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible d’importer les tableaux"
+          }
+        }
+      }
+    },
+    "Não foi possível importar:\n%@" : {
+      "comment" : "Aviso, na importação de vários murais, dos arquivos que falharam; o valor tem uma linha por arquivo, com o nome e o motivo",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Import fehlgeschlagen:\n%@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t import:\n%@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo importar lo siguiente:\n%@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Échec de l’importation :\n%@"
+          }
+        }
+      }
+    },
     "Não foi possível ler os lembretes" : {
       "comment" : "Aviso falado quando a leitura dos lembretes falha",
       "localizations" : {
@@ -35623,6 +35710,35 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "L’adresse de cette carte ne correspond pas à une page web."
+          }
+        }
+      }
+    },
+    "O estado visual de %@ não pôde ser lido; a visualização padrão foi usada." : {
+      "comment" : "Aviso, na importação de vários murais, dos que abriram com a visualização padrão; o valor lista os nomes",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Ansicht von %@ konnte nicht geladen werden. Stattdessen wird die Standardansicht verwendet."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The saved view for %@ couldn’t be read. The default view was used."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se ha podido leer la vista guardada de %@. Se ha usado la vista predeterminada."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La vue enregistrée de %@ n’a pas pu être lue. La vue par défaut a été utilisée."
           }
         }
       }
