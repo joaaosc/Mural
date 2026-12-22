@@ -46,6 +46,14 @@ struct BoardFreeTextView: View {
         return ((bounds.height + 2 * inset + 2) / 4).rounded(.up) * 4
     }
 
+    static func symbol(for alignment: BoardFreeText.Alignment) -> String {
+        switch alignment {
+        case .leading: "text.alignleft"
+        case .center: "text.aligncenter"
+        case .trailing: "text.alignright"
+        }
+    }
+
     static var placeholder: String {
         String(localized: "Texto livre", comment: "Espaço reservado de um texto livre ainda vazio")
     }
@@ -86,12 +94,12 @@ struct BoardFreeTextView: View {
             Button("Editar", systemImage: "pencil", action: onEdit)
             if let onAlign {
                 Picker(
-                    "Alinhamento", systemImage: "text.aligncenter",
+                    "Alinhamento", systemImage: Self.symbol(for: freeText.alignment ?? .center),
                     selection: Binding(get: { freeText.alignment ?? .center }, set: onAlign)
                 ) {
-                    Label("Alinhar à Esquerda", systemImage: "text.alignleft").tag(BoardFreeText.Alignment.leading)
-                    Label("Centralizar", systemImage: "text.aligncenter").tag(BoardFreeText.Alignment.center)
-                    Label("Alinhar à Direita", systemImage: "text.alignright").tag(BoardFreeText.Alignment.trailing)
+                    Label("Alinhar à Esquerda", systemImage: Self.symbol(for: .leading)).tag(BoardFreeText.Alignment.leading)
+                    Label("Centralizar", systemImage: Self.symbol(for: .center)).tag(BoardFreeText.Alignment.center)
+                    Label("Alinhar à Direita", systemImage: Self.symbol(for: .trailing)).tag(BoardFreeText.Alignment.trailing)
                 }
             }
             if let onResize {
