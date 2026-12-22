@@ -95,8 +95,7 @@ private struct SharePopoverHost: View {
     }
 }
 
-/// O ícone do botão: o símbolo do estado e, quando há um problema, um selo laranja no canto. O tamanho é o do maior dos símbolos
-/// possíveis (cópias invisíveis, como o "250%" do zoom): trocar de estado não pode mudar a largura que a barra reservou.
+/// Reserva a mesma área nos dois estados e mantém o aviso dentro do botão.
 struct ShareButtonLabel: View {
     /// Os símbolos que `ShareDisplay.buttonSymbolName` escolhe; o teste confere que são os mesmos.
     static let symbolNames = ["person.crop.circle.badge.plus", "person.2.fill"]
@@ -105,23 +104,20 @@ struct ShareButtonLabel: View {
     let hasWarning: Bool
 
     var body: some View {
-        ZStack {
-            ForEach(Self.symbolNames, id: \.self) { icon($0).hidden() }
-            icon(symbolName)
-                .overlay(alignment: .topTrailing) {
-                    if hasWarning {
-                        Image(systemName: "exclamationmark.circle.fill")
-                            .font(.system(size: 9, weight: .semibold))
-                            .foregroundStyle(.orange)
-                            .offset(x: 3, y: -2)
-                            .accessibilityHidden(true)
-                    }
+        Label("Compartilhar", systemImage: symbolName)
+            .labelStyle(.iconOnly)
+            .font(.system(size: 16))
+            .overlay(alignment: .topTrailing) {
+                if hasWarning {
+                    Image(systemName: "exclamationmark.circle.fill")
+                        .font(.system(size: 9, weight: .semibold))
+                        .foregroundStyle(.orange)
+                        .offset(x: 3, y: -2)
+                        .accessibilityHidden(true)
                 }
-        }
-    }
-
-    private func icon(_ name: String) -> some View {
-        Label("Compartilhar", systemImage: name).labelStyle(.iconOnly)
+            }
+            .frame(width: WindowToolbar.shareLabelSide, height: WindowToolbar.shareLabelSide)
+            .contentShape(.rect)
     }
 }
 

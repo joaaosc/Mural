@@ -68,6 +68,11 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation, NS
         window.toolbar = toolbar
         window.toolbarStyle = .unified
         window.titleVisibility = .hidden
+        let identifiers = toolbar.items.map(\.itemIdentifier)
+        if let index = Self.newBoardIndexForPreviousDefault(identifiers) {
+            toolbar.removeItem(at: identifiers.count - 1)
+            toolbar.insertItem(withItemIdentifier: .newBoard, at: index)
+        }
         updateHomeAndGalleryItems()
         watchGalleryVisibility()
         if defaultsObserver == nil {
@@ -148,17 +153,24 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation, NS
 
     // MARK: Conjunto
 
-    /// A configuração que a pessoa grava (ordem e itens) vale mais do que o padrão: mudar `defaultIdentifiers` exige um número novo.
+    /// Mantém as configurações salvas. Só a ordem exata do padrão anterior é migrada.
     static let toolbarIdentifier = "mural.window.6"
+    static let shareLabelSide: CGFloat = 36
 
     /// O conjunto padrão, em seis grupos: lista | histórico | visão e mural | abas | informação e compartilhar | navegação e
-    /// criar. O `.space` separa as cápsulas; o duplo entre a lista e o histórico dá um vão visível entre o botão da lista e a
-    /// cápsula de desfazer. Mudar a ordem exige trocar o identificador da barra (a configuração gravada vence o padrão).
+    /// criar pastas. O `.space` separa as cápsulas; o duplo entre a lista e o histórico dá um vão antes de desfazer.
     static let defaultIdentifiers: [NSToolbarItem.Identifier] = [
         .sidebarEdge, .sidebar, .space, .space, .undo, .redo, .space, .zoom, .minimap, .theme, .favorite, .space,
-        .tabs, .space,
-        .info, .export, .help, .iCloudShare, .space, .home, .galleryGrid, .galleryList, .panel, .newBoardFolder, .newBoard,
+        .tabs, .newBoard, .space,
+        .info, .export, .help, .iCloudShare, .space, .home, .galleryGrid, .galleryList, .panel, .newBoardFolder,
     ]
+
+    /// O índice de destino se a barra ainda usar a ordem exata do padrão anterior.
+    static func newBoardIndexForPreviousDefault(_ identifiers: [NSToolbarItem.Identifier]) -> Int? {
+        let previous = defaultIdentifiers.filter { $0 != .newBoard } + [.newBoard]
+        guard identifiers == previous || identifiers == previous.filter({ $0 != .iCloudShare }) else { return nil }
+        return identifiers.firstIndex(of: .tabs).map { $0 + 1 }
+    }
 
     /// Os que ficam na paleta de personalização, fora do padrão.
     static let optionalIdentifiers: [NSToolbarItem.Identifier] = [

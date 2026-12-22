@@ -45,7 +45,9 @@ struct ShareExportToolbarMenu: View {
         // Hospedado na barra da janela (AppKit): sem borda própria, o vidro é o da barra.
         .menuStyle(.button)
         .buttonStyle(.borderless)
-        .fixedSize()
+        .controlSize(.large)
+        .frame(width: WindowToolbar.shareLabelSide, height: WindowToolbar.shareLabelSide)
+        .contentShape(.rect)
         .disabled(!Self.isEnabled(in: tabs))
         .help("Compartilhar ou exportar o mural")
         .accessibilityIdentifier("toolbar-share")

@@ -16,9 +16,19 @@ struct ShareButtonLabelTests {
     @Test("O rótulo mede o mesmo, e mais que zero, com os dois símbolos de estado e com o selo de aviso")
     func constantSize() {
         let invite = size("person.crop.circle.badge.plus")
-        #expect(invite.width > 0 && invite.height > 0)
+        #expect(invite == CGSize(width: WindowToolbar.shareLabelSide, height: WindowToolbar.shareLabelSide))
         #expect(size("person.2.fill") == invite, "trocar de estado não pode mexer na largura que a barra reservou")
         #expect(size("person.2.fill", hasWarning: true) == invite, "o selo é sobreposto e não ocupa lugar")
+    }
+
+    @Test("O menu de exportação ocupa o mesmo quadrado que os controles nativos da barra")
+    func exportMenuSize() throws {
+        let env = try SyncEnvironment()
+        defer { env.removeFiles() }
+        let bar = WindowToolbar(tabs: env.tabs, undoState: UndoState())
+        let item = try #require(bar.toolbar(bar.toolbar, itemForItemIdentifier: .export, willBeInsertedIntoToolbar: false))
+        let view = try #require(item.view)
+        #expect(view.fittingSize == CGSize(width: 36, height: 36))
     }
 
     @Test("O conteúdo hospedado na barra mede o mesmo sem mural salvo (item escondido) e com um mural salvo na aba")

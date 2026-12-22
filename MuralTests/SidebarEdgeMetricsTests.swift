@@ -63,10 +63,22 @@ struct SidebarEdgeMetricsTests {
                 [.sidebarEdge, .sidebar],
                 [.undo, .redo],
                 [.zoom, .minimap, .theme, .favorite],
-                [.tabs],
+                [.tabs, .newBoard],
                 [.info, .export, .help, .iCloudShare],
-                [.home, .galleryGrid, .galleryList, .panel, .newBoardFolder, .newBoard],
+                [.home, .galleryGrid, .galleryList, .panel, .newBoardFolder],
             ])
+    }
+
+    @Test("Só o padrão anterior move Novo Mural para depois das abas")
+    func newBoardPlacement() throws {
+        let current = WindowToolbar.defaultIdentifiers
+        let afterTabs = try #require(current.firstIndex(of: .tabs)) + 1
+        #expect(current[afterTabs] == .newBoard)
+        let previous = current.filter { $0 != .newBoard } + [.newBoard]
+        #expect(WindowToolbar.newBoardIndexForPreviousDefault(previous) == afterTabs)
+        #expect(WindowToolbar.newBoardIndexForPreviousDefault(previous.filter { $0 != .iCloudShare }) == afterTabs)
+        #expect(WindowToolbar.newBoardIndexForPreviousDefault(current) == nil)
+        #expect(WindowToolbar.newBoardIndexForPreviousDefault(previous.filter { $0 != .help }) == nil)
     }
 
     @Test("O minimapa está no padrão, junto do zoom, e não na paleta")
