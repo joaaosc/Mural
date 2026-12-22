@@ -39,6 +39,8 @@ struct BoardCanvasView: View {
     /// O mesmo de `onResizeFrame` para um texto livre.
     var onFreeTextResizeFrame: ((UUID, BoardSize?, BoardPoint) -> Void)? = nil
     var onFreeTextDelete: ((UUID) -> Void)? = nil
+    /// "Alinhamento" no menu de um texto livre.
+    var onFreeTextAlign: ((UUID, BoardFreeText.Alignment) -> Void)? = nil
     /// "Renomear…" no menu de qualquer cartão.
     var onRename: ((UUID) -> Void)? = nil
     /// "Adicionar/Editar legenda…" no menu de qualquer cartão.
@@ -278,7 +280,8 @@ struct BoardCanvasView: View {
                             onNudge: { delta in nudgeFreeText(freeText.id, by: delta) },
                             onResize: { size in
                                 withAnimation(reduceMotion ? nil : .smooth) { commitResize(.freeText(freeText.id), to: size) }
-                            }
+                            },
+                            onAlign: onFreeTextAlign.map { align in { align(freeText.id, $0) } }
                         )
                         // A alça vem antes do gesto: o arrasto que começa nela chega ao gesto do texto, que decide pelo canto.
                         .modifier(resizeHandle(for: .freeText(freeText.id)))

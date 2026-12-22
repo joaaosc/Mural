@@ -39,7 +39,7 @@ struct BoardExportView: View {
             ForEach(layout.freeTexts.indices, id: \.self) { index in
                 let freeText = layout.freeTexts[index]
                 let origin = origin(of: freeText.position)
-                ExportFreeText(text: freeText.text, size: layout.freeTextSizes[index])
+                ExportFreeText(text: freeText.text, size: layout.freeTextSizes[index], alignment: freeText.alignment)
                     .offset(x: origin.x, y: origin.y)
             }
             // A tinta por cima de tudo, como no mural, em tamanho real.
@@ -61,34 +61,22 @@ struct BoardExportView: View {
     }
 }
 
-/// Texto livre na imagem exportada. Como `CoverFreeText`, mas o papel e o texto seguem a aparência de quem pediu a imagem:
-/// o branco translúcido da capa (sempre clara) deixaria o texto branco da aparência escura ilegível.
+/// Texto livre na imagem exportada, como no mural (`FreeTextBody`); a cor das letras segue a aparência de quem pediu a imagem.
 struct ExportFreeText: View {
     let text: String
     let size: BoardSize
+    let alignment: BoardFreeText.Alignment?
 
     @Environment(\.colorScheme) private var colorScheme
 
-    /// Papel do texto: claro e translúcido na aparência clara, escuro na escura.
-    static func paper(for colorScheme: ColorScheme) -> Color {
-        colorScheme == .dark ? Color.black.opacity(0.45) : Color.white.opacity(0.55)
-    }
-
-    /// Cor das letras: escura sobre o papel claro, branca sobre o escuro.
+    /// Cor das letras: escura na aparência clara, branca na escura (a imagem é desenhada fora da janela).
     static func ink(for colorScheme: ColorScheme) -> Color {
         colorScheme == .dark ? .white : .black
     }
 
     var body: some View {
-        Text(text.isEmpty ? CoverFreeText.placeholder : text)
-            .font(.system(size: BoardFreeTextView.fontSize(for: size)))
+        FreeTextBody(text: text.isEmpty ? CoverFreeText.placeholder : text, size: size, alignment: alignment)
             .foregroundStyle(Self.ink(for: colorScheme))
-            .multilineTextAlignment(.center)
-            .lineLimit(10)
-            .minimumScaleFactor(0.65)
-            .frame(width: size.width, height: size.height)
-            .clipped()
-            .background(Self.paper(for: colorScheme), in: .rect(cornerRadius: 24))
     }
 }
 

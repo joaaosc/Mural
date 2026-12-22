@@ -160,6 +160,37 @@ struct BoardWindowSessionUndoTests {
         }
     }
 
+    @Test("Texto livre: alinhar entra no desfazer; texto longo e caixa estreita fazem a caixa crescer em altura, sem encolher a letra")
+    func freeTextAlignmentAndGrowth() async throws {
+        let fixture = try await makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        let id = fixture.freeText.id
+        expectRoundTrip(fixture, named: "Alinhamento") {
+            fixture.session.setFreeTextAlignment(id, .trailing)
+        }
+        #expect(fixture.model.freeText(id: id)?.alignment == .trailing)
+        #expect(fixture.model.freeText(id: id)?.size == nil, "texto curto na caixa padrão não grava tamanho")
+
+        // Um texto que não cabe nos 120 de altura da caixa padrão com a letra de 15 pontos, e que estreito cabe no teto da altura.
+        let long = String(repeating: "palavra ", count: 24).trimmingCharacters(in: .whitespaces)
+        try #require(BoardFreeTextView.fittedHeight(of: long, width: BoardLayout.freeTextSize.width) > BoardLayout.freeTextSize.height)
+        try #require(BoardFreeTextView.fittedHeight(of: long, width: 120) <= BoardLayout.maximumFreeTextSize.height)
+        fixture.session.updateFreeText(id, text: long)
+        let grown = BoardLayout.size(of: try #require(fixture.model.freeText(id: id)))
+        #expect(grown.width == BoardLayout.freeTextSize.width, "a largura escolhida não muda")
+        #expect(grown.height > BoardLayout.freeTextSize.height)
+        #expect(grown.height >= BoardFreeTextView.fittedHeight(of: long, width: grown.width))
+
+        // Estreitar pelo menu: a altura acompanha o texto, e desfazer devolve largura e altura de antes.
+        expectRoundTrip(fixture, named: "Mudar Tamanho") {
+            fixture.session.resizeFreeText(id, to: BoardSize(width: 120, height: 120))
+        }
+        let narrow = BoardLayout.size(of: try #require(fixture.model.freeText(id: id)))
+        #expect(narrow.width == 120)
+        #expect(narrow.height > grown.height)
+        #expect(narrow.height >= BoardFreeTextView.fittedHeight(of: long, width: 120))
+    }
+
     @Test("Cor de um cartão e da seleção voltam à de antes")
     func color() async throws {
         let fixture = try await makeFixture()

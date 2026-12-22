@@ -2,8 +2,8 @@ import AppKit
 import MuralKit
 import SwiftUI
 
-/// Texto livre desenhado como uma superfície independente dos cartões: um quadrado de 180 pontos ou o tamanho que a pessoa
-/// escolheu.
+/// Texto livre: uma anotação direto no mural, sem fundo, numa letra só. A caixa (padrão ou escolhida pela pessoa) decide onde as
+/// linhas quebram; ela cresce em altura quando o texto pede (`BoardWindowSession.growFreeTextToFit`), e a letra nunca encolhe.
 struct BoardFreeTextView: View {
     let freeText: BoardFreeText
     /// Tamanho mostrado agora, em pontos do mural: o do texto ou, durante o arrasto do canto, o que o arrasto dá a ele.
@@ -16,26 +16,38 @@ struct BoardFreeTextView: View {
     var onNudge: ((CGSize) -> Void)? = nil
     /// Muda o tamanho pelo menu; `nil` esconde a ação. Recebe `nil` para voltar ao quadrado padrão.
     var onResize: ((BoardSize?) -> Void)? = nil
+    /// Muda o alinhamento das linhas pelo menu; `nil` esconde a ação.
+    var onAlign: ((BoardFreeText.Alignment) -> Void)? = nil
 
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isConfirmingDelete = false
+    /// Sem fundo, a caixa só aparece com o ponteiro em cima: mostra onde o texto quebra e onde pegar o canto.
+    @State private var isHovering = false
 
-    /// Letra do texto na caixa padrão.
-    private static let standardFontSize: CGFloat = 20
+    /// Letra única do texto livre, em pontos do mural (o zoom do mural amplia como o resto). Um pouco acima do corpo dos cartões
+    /// (13 a 14): é texto solto, sem papel por trás.
+    static let fontSize: CGFloat = 15
+    /// Distância entre o texto e as bordas da caixa.
+    static let inset: CGFloat = 8
 
     /// O rótulo falado do texto livre: o próprio texto, ou "Texto livre vazio" quando não há nada escrito.
     static func accessibilityLabel(for freeText: BoardFreeText) -> String {
         freeText.text.isEmpty ? String(localized: "Texto livre vazio", comment: "Rótulo falado de um texto livre sem texto") : freeText.text
     }
 
-    /// Tamanho da letra de um texto livre mostrado em `size`: 20 pontos na caixa padrão e, a partir daí, proporcional ao tamanho
-    /// (`BoardLayout.contentScale`). A capa usa a mesma conta para desenhar o texto como o mural.
-    static func fontSize(for size: BoardSize) -> CGFloat {
-        standardFontSize
-            * BoardLayout.contentScale(
-                width: size.width, height: size.height,
-                defaultWidth: BoardLayout.freeTextSize.width, defaultHeight: BoardLayout.freeTextSize.height)
+    /// Altura que o texto pede numa caixa desta largura, com as margens, arredondada para cima em passos de 4 pontos (a folga
+    /// cobre a diferença entre esta medida e o desenho do SwiftUI). Vazio mede o texto de exemplo.
+    static func fittedHeight(of text: String, width: Double) -> Double {
+        let shown = text.isEmpty ? placeholder : text
+        let bounds = (shown as NSString).boundingRect(
+            with: CGSize(width: max(1, width - 2 * inset), height: .greatestFiniteMagnitude),
+            options: [.usesLineFragmentOrigin, .usesFontLeading],
+            attributes: [.font: NSFont.systemFont(ofSize: fontSize)])
+        return ((bounds.height + 2 * inset + 2) / 4).rounded(.up) * 4
+    }
+
+    static var placeholder: String {
+        String(localized: "Texto livre", comment: "Espaço reservado de um texto livre ainda vazio")
     }
 
     var body: some View {
@@ -52,31 +64,18 @@ struct BoardFreeTextView: View {
     }
 
     private var content: some View {
-        Text(
-            rendersContent
-                ? (freeText.text.isEmpty
-                    ? String(localized: "Texto livre", comment: "Espaço reservado de um texto livre ainda vazio") : freeText.text) : ""
+        FreeTextBody(
+            text: rendersContent ? (freeText.text.isEmpty ? Self.placeholder : freeText.text) : "", size: size,
+            alignment: freeText.alignment
         )
-        .font(.system(size: Self.fontSize(for: size), weight: .regular, design: .default))
-        .multilineTextAlignment(.center)
-        // O conteúdo continua limitado no domínio a 280 caracteres; o limite
-        // visual mantém a anotação dentro da caixa em vez de alterar
-        // sua proporção quando o texto é longo.
-        .lineLimit(10)
-        .minimumScaleFactor(0.65)
-        .frame(
-            width: size.width,
-            height: size.height,
-            alignment: .center
-        )
-        .clipped()
+        .foregroundStyle(freeText.text.isEmpty ? .secondary : .primary)
         .contentShape(Rectangle())
-        .background {
-            if rendersContent {
-                RoundedRectangle(cornerRadius: 24)
-                    .fill(reduceTransparency ? AnyShapeStyle(Color(nsColor: .windowBackgroundColor)) : AnyShapeStyle(.regularMaterial))
+        .overlay {
+            if isHovering && rendersContent {
+                RoundedRectangle(cornerRadius: 8).strokeBorder(.separator)
             }
         }
+        .onHover { isHovering = $0 }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Self.accessibilityLabel(for: freeText))
         .accessibilityHint("Clique duas vezes para editar.")
@@ -85,6 +84,16 @@ struct BoardFreeTextView: View {
         .onTapGesture(count: 2, perform: onEdit)
         .contextMenu {
             Button("Editar", systemImage: "pencil", action: onEdit)
+            if let onAlign {
+                Picker(
+                    "Alinhamento", systemImage: "text.aligncenter",
+                    selection: Binding(get: { freeText.alignment ?? .center }, set: onAlign)
+                ) {
+                    Label("Alinhar à Esquerda", systemImage: "text.alignleft").tag(BoardFreeText.Alignment.leading)
+                    Label("Centralizar", systemImage: "text.aligncenter").tag(BoardFreeText.Alignment.center)
+                    Label("Alinhar à Direita", systemImage: "text.alignright").tag(BoardFreeText.Alignment.trailing)
+                }
+            }
             if let onResize {
                 BoardSizeMenu(
                     sizes: BoardLayout.freeTextPresetSizes,
@@ -95,6 +104,40 @@ struct BoardFreeTextView: View {
             if onDelete != nil {
                 Button("Apagar…", systemImage: "trash", role: .destructive) { isConfirmingDelete = true }
             }
+        }
+    }
+}
+
+/// O texto livre como ele aparece: letra única, alinhamento escolhido e nenhum corte. O mural, a capa e a imagem exportada
+/// desenham por aqui, para a capa e a exportação mostrarem o que a pessoa vê no mural.
+struct FreeTextBody: View {
+    let text: String
+    let size: BoardSize
+    let alignment: BoardFreeText.Alignment?
+
+    var body: some View {
+        Text(text)
+            .font(.system(size: BoardFreeTextView.fontSize))
+            .multilineTextAlignment(textAlignment)
+            // Altura inteira do texto: num mural de uma versão anterior, um texto longo pode passar da caixa, mas não some.
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, BoardFreeTextView.inset)
+            .frame(width: size.width, height: size.height, alignment: Alignment(horizontal: horizontal, vertical: .center))
+    }
+
+    private var textAlignment: TextAlignment {
+        switch alignment {
+        case .leading: .leading
+        case .trailing: .trailing
+        case .center, nil: .center
+        }
+    }
+
+    private var horizontal: HorizontalAlignment {
+        switch alignment {
+        case .leading: .leading
+        case .trailing: .trailing
+        case .center, nil: .center
         }
     }
 }

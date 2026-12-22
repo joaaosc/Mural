@@ -187,6 +187,7 @@ private struct LoadedRootView: View {
             onFreeTextResize: session.resizeFreeText,
             onFreeTextResizeFrame: session.resizeFreeText,
             onFreeTextDelete: session.deleteFreeText,
+            onFreeTextAlign: session.setFreeTextAlignment,
             onRename: beginRenameCard,
             onEditCaption: beginEditingCaption,
             onEditTags: beginEditingTags,
