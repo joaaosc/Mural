@@ -40,8 +40,6 @@ struct CardContextMenu: View {
     let actions: CardMenuActions
     let offers: CardMenuOffers
     let musicPhase: MusicCardPhase
-    /// Tamanho já calculado pelo canvas, quando disponível (marca o preset padrão do submenu).
-    let isStandardSize: Bool?
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.linkPreviewCoordinator) private var linkPreviewCoordinator
@@ -221,10 +219,7 @@ struct CardContextMenu: View {
     @ViewBuilder
     private var sizeMenu: some View {
         if offers.resize, item.kind == .sticky {
-            BoardSizeMenu(
-                sides: BoardLayout.stickyPresetSides,
-                isStandard: isStandardSize ?? (BoardLayout.size(of: item) == BoardLayout.cardSize(for: item))
-            ) { size in
+            BoardSizeMenu(stickySize: item.size) { size in
                 withAnimation(reduceMotion ? nil : .smooth) { actions.resize?(item.id, size) }
             }
         } else if offers.resize, item.kind == .image {

@@ -14,11 +14,12 @@ struct BoardSizeMenu: View {
     /// Recebe o tamanho escolhido; `nil` devolve o elemento ao tamanho padrão.
     var onSelect: (BoardSize?) -> Void
 
-    /// Predefinições quadradas (post-it): cada lado vira um quadrado.
-    init(sides: [Double], isStandard: Bool, systemImage: String? = nil, onSelect: @escaping (BoardSize?) -> Void) {
+    /// No arquivo, nil representa 120 pt. O comando restaura o tamanho de criação atual.
+    init(stickySize: BoardSize?, onSelect: @escaping (BoardSize) -> Void) {
         self.init(
-            sizes: sides.map { BoardSize(width: $0, height: $0) }, isStandard: isStandard, systemImage: systemImage,
-            onSelect: onSelect)
+            sizes: BoardLayout.stickyPresetSides.map { BoardSize(width: $0, height: $0) },
+            isStandard: stickySize == BoardLayout.newStickySize,
+            onSelect: { onSelect($0 ?? BoardLayout.newStickySize) })
     }
 
     init(sizes: [BoardSize], isStandard: Bool, systemImage: String? = nil, onSelect: @escaping (BoardSize?) -> Void) {

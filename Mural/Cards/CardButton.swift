@@ -29,9 +29,6 @@ struct CardButton: View {
     /// Muda o tamanho de um post-it solto no mural (`nil` volta ao padrão); `nil` esconde o submenu "Tamanho". Pastas e prévias
     /// de pasta não passam: o post-it guardado numa pasta não muda de tamanho.
     var onResize: ((UUID, BoardSize?) -> Void)? = nil
-    /// Tamanho já calculado pelo canvas, quando disponível. Evita repetir o cálculo
-    /// de `BoardLayout.size(of:)` só para marcar o preset padrão do submenu.
-    var isStandardSize: Bool? = nil
     /// Marca ou reabre o lembrete; `nil` onde a bolinha não é clicável (a prévia de pasta).
     var onToggleReminder: ((UUID) -> Void)? = nil
     /// Toca ou pausa a música; `nil` onde o botão não aparece (a prévia de pasta).
@@ -154,8 +151,7 @@ struct CardButton: View {
         .onHover { if item.kind == .music || item.isBookCard || isEnlarged { isHovering = $0 } }
         .contextMenu {
             CardContextMenu(
-                item: item, model: model, actions: menuActions, offers: menuOffers, musicPhase: musicPhase,
-                isStandardSize: isStandardSize)
+                item: item, model: model, actions: menuActions, offers: menuOffers, musicPhase: musicPhase)
         }
         .modifier(CardPointerLift(isActive: isEnlarged, isHovering: isHovering))
         // Voltar a Normal esconde a elevação; sem zerar, ao voltar a Grande com o ponteiro já em outro lugar o cartão nasceria elevado.

@@ -67,3 +67,20 @@ struct StickyPlacementSessionTests {
         #expect(model.item(id: id)?.folderPosition == nil)
     }
 }
+
+@Suite("Tamanho do post-it no mural")
+@MainActor
+struct StickySizeMenuTests {
+    @Test("Tamanho padrão repõe o papel novo e mantém a opção Pequeno")
+    func resetStickySize() {
+        var chosen: BoardSize?
+        let menu = BoardSizeMenu(stickySize: nil) { chosen = $0 }
+        #expect(!menu.isStandard)
+        menu.onSelect(nil)
+        #expect(chosen == BoardLayout.newStickySize)
+        let restored = BoardSizeMenu(stickySize: chosen) { chosen = $0 }
+        #expect(restored.isStandard)
+        restored.onSelect(restored.sizes.first)
+        #expect(chosen == BoardSize(width: 120, height: 120))
+    }
+}

@@ -489,7 +489,7 @@ struct BoardCanvasView: View {
     ) -> some View {
         let size = cachedSize ?? displayedSize(of: item)
         if item.kind == .folder {
-            cardButton(item, open: [.collection(item.id)], size: size, rendersContent: rendersContent)
+            cardButton(item, open: [.collection(item.id)], rendersContent: rendersContent)
                 .frame(width: size.width, height: size.height)
                 .modifier(cardMoment(for: item))
                 .dropTargetHighlight(highlightState(of: item, focus: focus))
@@ -513,7 +513,7 @@ struct BoardCanvasView: View {
                             )
                         }))
         } else if BoardLayout.isResizable(item) {
-            cardButton(item, open: [.item(item.id)], size: size, rendersContent: rendersContent)
+            cardButton(item, open: [.item(item.id)], rendersContent: rendersContent)
                 .frame(width: size.width, height: size.height)
                 .modifier(cardMoment(for: item))
                 // A letra e a margem do post-it acompanham o tamanho mostrado, inclusive durante o arrasto do canto.
@@ -530,7 +530,7 @@ struct BoardCanvasView: View {
                 .onHover { inside in resizableHoverChanged(.item(item.id), inside: inside) }
                 .highPriorityGesture(moveGesture(for: item))
         } else {
-            cardButton(item, open: [.item(item.id)], size: size, rendersContent: rendersContent)
+            cardButton(item, open: [.item(item.id)], rendersContent: rendersContent)
                 .frame(width: size.width, height: size.height)
                 .modifier(cardMoment(for: item))
                 .highPriorityGesture(moveGesture(for: item))
@@ -548,7 +548,6 @@ struct BoardCanvasView: View {
     private func cardButton(
         _ item: BoardItem,
         open destinations: [Destination],
-        size: BoardSize? = nil,
         rendersContent: Bool = true
     ) -> some View {
         CardButton(
@@ -566,10 +565,6 @@ struct BoardCanvasView: View {
             onEditCaption: onEditCaption,
             onEditTags: onEditTags,
             onResize: { id, size in commitResize(.item(id), to: size) },
-            isStandardSize: size.map { displayedSize in
-                let standard = BoardLayout.cardSize(for: item)
-                return displayedSize.width == standard.width && displayedSize.height == standard.height
-            },
             onToggleReminder: onToggleReminder,
             onToggleMusic: onToggleMusic,
             musicPhase: item.kind == .music ? musicPhase?(item.id) ?? .idle : .idle,
