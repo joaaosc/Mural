@@ -113,7 +113,9 @@ enum Theme {
     }
 
     /// Texto escuro sobre post-it, legível em qualquer modo.
-    static let stickyInk = Color.black.opacity(0.78)
+    static let stickyInk = Color.black.opacity(0.9)
+    /// Nos papéis tingidos, a cor secundária do sistema perde contraste.
+    static let cardMetadata = Color.primary.opacity(0.85)
 }
 
 /// Fundo de cada nível: o mural deixa passar um pouco do material da janela (`MuralApp`), e as
@@ -257,19 +259,19 @@ extension Theme {
 }
 #endif
 
-/// A escala de letra da face de um cartão no tamanho Normal: três fichas só, para dois cartões lado a lado nunca terem letras sem
-/// relação entre si. Nada fica abaixo de `floor` (o mínimo da HIG no macOS). O tamanho Grande/Extra e o zoom do mural escalam a
-/// face inteira por cima; a escala própria do post-it multiplica a ficha de corpo.
+/// Escala a 100% de zoom. A nota tem um título próprio e o post-it adapta o corpo ao papel.
 enum CardType {
     /// Título do cartão (semibold).
-    static let titleSize: CGFloat = 11
+    static let titleSize: CGFloat = 14
     /// Corpo do texto.
-    static let bodySize: CGFloat = 10
+    static let bodySize: CGFloat = 13
     /// Legenda e metadado, em cor secundária.
-    static let captionSize: CGFloat = 10
+    static let captionSize: CGFloat = 11
     /// O menor tamanho de letra permitido numa face de cartão.
     static let floor: CGFloat = 10
 
+    static let noteTitleSize: CGFloat = 17
+    static var noteTitle: Font { .system(size: noteTitleSize, weight: .bold, design: .serif) }
     static var title: Font { .system(size: titleSize, weight: .semibold) }
     static var body: Font { .system(size: bodySize) }
     static var caption: Font { .system(size: captionSize) }

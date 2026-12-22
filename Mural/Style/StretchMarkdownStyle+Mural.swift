@@ -46,8 +46,7 @@ extension StretchMarkdownStyle {
             markColor: readingMark)
     }
 
-    /// Miniatura do cartão: fontes fixas, nas fichas de `CardType` (corpo de 10 pt, títulos de 11 pt), porque o cartão é uma
-    /// miniatura da página, não texto para leitura.
+    /// A estimativa de linhas em `NoteCardPreview.Metrics` acompanha esta escala.
     static let paperCard = StretchMarkdownStyle(
         body: CardType.body,
         headings: [CardType.title, CardType.title, CardType.title],

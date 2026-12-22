@@ -514,7 +514,7 @@ public final class BoardModel {
             outline = NoteCardPreview.Outline(source, folds: folds)
             entry.outline = outline
         }
-        let measure = outline.measure(title: item.title, width: width, height: height, metrics: .miniature)
+        let measure = outline.measure(title: item.title, width: width, height: height, metrics: .miniature, reserveSeal: true)
         // Em múltiplos de 4 blocos, para uma animação de tamanho não refazer a dobra a cada quadro.
         let blocks = min(outline.blocks.count, (measure.headBlocks + 3) / 4 * 4)
         let result: FoldResult

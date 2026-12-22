@@ -79,16 +79,18 @@ struct CardButton: View {
         let card = Button(action: activate) {
             ZStack(alignment: .bottomLeading) {
                 if rendersContent {
-                    CardView(item: item, model: model)
+                    CardView(item: item, model: model, showsNoteFooter: true)
                         .environment(\.hoverVideoPreviewEnabled, allowsHoverVideo)
                         .environment(\.cardIsHovered, isHovering)
                         .environment(\.weatherSourcesInCardButton, true)
-                    // A legenda e as etiquetas dividem o canto de baixo: as etiquetas ficam acima da legenda.
-                    VStack(alignment: .leading, spacing: 0) {
-                        CardTagsRow(tags: item.tags)
-                        CardCaptionView(title: item.shownMediaTitle, caption: item.caption)
+                    // A nota reserva o rodapé na própria folha para não cobrir as últimas linhas.
+                    if item.kind != .text {
+                        VStack(alignment: .leading, spacing: 0) {
+                            CardTagsRow(tags: item.tags)
+                            CardCaptionView(title: item.shownMediaTitle, caption: item.caption)
+                        }
+                        .padding(.bottom, forecast == nil ? 0 : WeatherCard.attributionInset + WeatherCard.attributionHeight)
                     }
-                    .padding(.bottom, forecast == nil ? 0 : WeatherCard.attributionInset + WeatherCard.attributionHeight)
                 } else {
                     Color.clear
                 }

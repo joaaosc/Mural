@@ -31,6 +31,22 @@ struct NoteCardPreviewTests {
         return sources
     }
 
+    @Test("O título e o filete reservam 32 pontos antes da primeira linha de corpo")
+    func titleAndDivider() {
+        #expect(Self.measure("Texto", height: 47).hiddenLines == 1)
+        #expect(Self.measure("Texto", height: 48).hiddenLines == 0)
+        #expect(Self.measure("Texto", title: "", height: 16).hiddenLines == 0)
+    }
+
+    @Test("Só uma nota cortada cede espaço ao selo, sem cobrir a última linha")
+    func sealSpace() {
+        let note = NoteCardPreview.Outline("a\nb\nc\nd", folds: false)
+        let full = note.measure(title: "", width: 100, height: 64, metrics: .miniature, reserveSeal: true)
+        let cut = note.measure(title: "", width: 100, height: 63, metrics: .miniature, reserveSeal: true)
+        #expect(full.visibleLines == 4 && full.hiddenLines == 0)
+        #expect(cut.visibleLines == 2 && cut.hiddenLines == 2)
+    }
+
     @Test("Nota curta mostra tudo e não tem selo")
     func shortNoteFitsWithoutSeal() {
         let measure = Self.measure("A visita é na segunda. Medir a parede norte.\n\nUma frase só.")
@@ -77,7 +93,7 @@ struct NoteCardPreviewTests {
     @Test("Imagem conta como um bloco de altura fixa")
     func imageIsAFixedHeightBlock() {
         let text = "![](a.png)\n\nTexto depois."
-        // Título (14 + 5) + imagem (96) + espaço entre blocos (5) + uma linha de corpo (13) = 133 pt: cabe em 150, não em 130.
+        // Título (21 + 11) + imagem (96) + espaço entre blocos (5) + uma linha de corpo (16) = 149 pt: cabe em 150, não em 130.
         let fits = Self.measure(text, height: 150)
         #expect(fits.totalBlocks == 2)
         #expect(fits.visibleBlocks == 2)
@@ -151,8 +167,8 @@ struct NoteCardPreviewTests {
         let whole = outline.measure(title: "", width: Self.width, height: Self.unlimited, metrics: .miniature)
         #expect(whole.visibleLines == 3)
         #expect(whole.hiddenLines == 0)
-        // Um quadro com lugar para uma linha de corpo (13 pt) deixa as outras duas para o selo "+2 linhas".
-        let one = outline.measure(title: "", width: Self.width, height: 13, metrics: .miniature)
+        // Um quadro com lugar para uma linha de corpo (16 pt) deixa as outras duas para o selo "+2 linhas".
+        let one = outline.measure(title: "", width: Self.width, height: 16, metrics: .miniature)
         #expect(one.visibleLines == 1)
         #expect(one.hiddenLines == 2)
         // Com a dobra, nada muda: as três linhas viram uma corrida só.

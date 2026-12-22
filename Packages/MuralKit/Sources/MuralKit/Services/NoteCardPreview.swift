@@ -13,13 +13,16 @@ import StretchText
 /// o selo diz. A miniatura mostra a forma curta dos parágrafos (`NoteFolding`), por isso um parágrafo de duas frases ou mais
 /// conta só a primeira frase; com a dobra desligada, conta o parágrafo inteiro, uma linha nova a cada quebra de linha.
 public enum NoteCardPreview {
+    /// Linha de 14 pt e dois pontos de margem em cima e embaixo.
+    public static let sealHeight = 18.0
+
     /// As medidas fixas da miniatura, em pontos. Fontes e espaços não acompanham o zoom nem o tamanho do texto do sistema.
     struct Metrics: Sendable, Equatable {
         /// Altura de uma linha do título e largura média de um caractere dele, com a quebra de linha já descontada.
         var titleLineHeight: Double
         var titleCharacterWidth: Double
         var titleMaximumLines: Int
-        /// Espaço entre o título e o corpo (o `spacing` do `VStack` do cartão).
+        /// Espaço entre o título e o corpo (espaços e filete).
         var titleSpacing: Double
         var bodyLineHeight: Double
         var bodyCharacterWidth: Double
@@ -36,13 +39,12 @@ public enum NoteCardPreview {
         /// Piso da altura da imagem encolhida: abaixo disso a miniatura deixa de ser legível.
         var minimumImageHeight: Double = 28
 
-        /// O desenho de `PaperCard` com `StretchMarkdownStyle.paperCard`: corpo de 10 pt (linha de 13 pt, medida no desenho),
-        /// título de 11 pt semibold (linha de 14 pt) com no máximo 2 linhas, títulos do texto também de 11 pt semibold.
-        /// A largura de caractere é a média medida em prosa, já com a perda de fim de linha: cerca de 0,64 em.
+        /// Linhas medidas no PaperCard com título serifado de 17 pt, corpo de 13 e subtítulos de 14.
+        /// O filete de 1 pt e os dois espaços de 5 pt separam título e corpo.
         static let miniature = Metrics(
-            titleLineHeight: 14, titleCharacterWidth: 7.2, titleMaximumLines: 2, titleSpacing: 5,
-            bodyLineHeight: 13, bodyCharacterWidth: 6.4,
-            headingLineHeight: 14, headingCharacterWidth: 7.2,
+            titleLineHeight: 21, titleCharacterWidth: 9.5, titleMaximumLines: 2, titleSpacing: 11,
+            bodyLineHeight: 16, bodyCharacterWidth: 7.1,
+            headingLineHeight: 17, headingCharacterWidth: 8,
             blockSpacing: 5, listItemSpacing: 2, listIndent: 16, imageHeight: 96)
     }
 
@@ -173,7 +175,7 @@ extension NoteCardPreview {
             return String(decoding: text.utf8.prefix(blocks[count - 1].endOffset), as: UTF8.self)
         }
 
-        func measure(title: String, width: Double, height: Double, metrics: Metrics) -> Measure {
+        func measure(title: String, width: Double, height: Double, metrics: Metrics, reserveSeal: Bool = false) -> Measure {
             let width = max(width, 0)
             var capacity = max(height, 0)
             let titleLines = NoteCardPreview.titleLines(of: title, width: width, metrics: metrics)
@@ -190,6 +192,10 @@ extension NoteCardPreview {
                 let room = capacity - used - gap
                 let fitting = room >= lineHeight ? min(lines, Int((room / lineHeight).rounded(.down))) : 0
                 guard fitting == lines else {
+                    // Só o início é medido de novo. O restante da nota é contado uma vez.
+                    if reserveSeal {
+                        return measure(title: title, width: width, height: height - NoteCardPreview.sealHeight, metrics: metrics)
+                    }
                     visibleBlocks = index + (fitting > 0 ? 1 : 0)
                     visibleLines += fitting
                     hiddenLines = lines - fitting

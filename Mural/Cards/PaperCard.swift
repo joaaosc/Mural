@@ -6,15 +6,14 @@ import SwiftUI
 /// Nota de texto em miniatura: uma folha com título e o resumo do corpo, em que
 /// cada parágrafo dobrado mostra só a frase curta.
 ///
-/// As fontes são fixas de propósito: o cartão é uma miniatura da página,
-/// não texto para leitura. O conteúdo legível fica na tela de detalhe.
-///
 /// O quadro é o que o layout dá ao cartão (no mural, na prévia de pasta, na pasta aberta e na capa): uma nota longa não vaza
 /// dele. Quando o texto não cabe, as últimas linhas esmaecem e um selo no canto diz quantas ficaram de fora.
 struct PaperCard: View {
     let title: String
     /// Cor da tag do cartão; tinge o papel sem deixá-lo transparente.
     var tint: TagColor? = nil
+    var tags: [String] = []
+    var caption: String?
     /// A dobra do corpo e as linhas que ficaram de fora dela, para a área do texto de tamanho dado; `nil` quando a nota não
     /// tem corpo. Recebe o tamanho porque quanto cabe depende do quadro, e só se dobra o começo que cabe nele.
     let preview: (CGSize) -> NoteCardPreview.Folded?
@@ -24,14 +23,32 @@ struct PaperCard: View {
     @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
 
     var body: some View {
+        VStack(spacing: 0) {
+            page.padding(3)
+            CardTagsRow(tags: tags)
+            CardCaptionView(caption: caption)
+        }
+        .paperSheet(tint: tint?.color)
+        .colorTagDot(differentiateWithoutColor ? tint : nil)
+    }
+
+    private var page: some View {
         GeometryReader { proxy in
             let folded = preview(proxy.size)
             VStack(alignment: .leading, spacing: 5) {
-                Text(title)
-                    .font(CardType.title)
-                    .lineLimit(2)
+                if !title.isEmpty {
+                    Text(title)
+                        .font(CardType.noteTitle)
+                        .lineLimit(2)
+                        .layoutPriority(1)
+                    if folded != nil {
+                        Rectangle().fill(.primary.opacity(0.22)).frame(height: 1)
+                            .accessibilityHidden(true)
+                    }
+                }
                 if let folded {
                     NoteBody(folded: folded)
+                        .padding(.bottom, folded.isCut ? NoteCardPreview.sealHeight : 0)
                 }
             }
             .frame(width: proxy.size.width, height: proxy.size.height, alignment: .topLeading)
@@ -41,8 +58,6 @@ struct PaperCard: View {
                 }
             }
         }
-        .paperSheet(tint: tint?.color)
-        .colorTagDot(differentiateWithoutColor ? tint : nil)
     }
 }
 
@@ -53,7 +68,7 @@ private struct NoteBody: View {
     var body: some View {
         StretchMarkdownView(result: folded.fold, state: StretchState(document: folded.fold.document))
             .stretchMarkdownStyle(.paperCard)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(.primary)
             .fixedSize(horizontal: false, vertical: true)
             // `minHeight: 0` deixa o quadro ser menor que o texto. Sem ele, o quadro cresce com o Markdown inteiro, o `clipped`
             // não tem o que cortar e a nota vaza do cartão.
@@ -68,8 +83,8 @@ private struct NoteBody: View {
 private struct BottomFade: ViewModifier {
     let isCut: Bool
 
-    /// Altura do degradê: as três últimas linhas do corpo de 10 pt (linha de 13).
-    private static let fadeHeight: CGFloat = 39
+    /// Uma linha de transição até o selo.
+    private static let fadeHeight: CGFloat = 16
 
     func body(content: Content) -> some View {
         if isCut {
@@ -86,7 +101,7 @@ private struct BottomFade: ViewModifier {
     }
 }
 
-/// O selo "+N linhas" no canto de uma nota cortada. O fundo é sólido, na cor do papel, e o texto é secundário: um material
+/// O selo "+N linhas" no canto de uma nota cortada. O fundo é sólido, na cor do papel, e o texto usa a tinta principal: um material
 /// poderia não desenhar sob o filtro que esmaece os cartões.
 private struct NoteMoreLinesSeal: View {
     let hiddenLines: Int
@@ -95,7 +110,7 @@ private struct NoteMoreLinesSeal: View {
     var body: some View {
         Text("+\(hiddenLines) linhas", comment: "Selo no canto de uma nota cortada; o valor é quantas linhas ficaram de fora")
             .font(CardType.caption.weight(.medium))
-            .foregroundStyle(.secondary)
+            .foregroundStyle(.primary)
             .padding(.horizontal, 6)
             .padding(.vertical, 2)
             .background {

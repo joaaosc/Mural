@@ -1,21 +1,22 @@
 import MuralKit
 import SwiftUI
 
-/// Post-it: texto curto em fonte monoespaçada sobre papel colorido.
-///
-/// A letra e a margem crescem com o tamanho que a pessoa deu ao post-it no mural (`boardContentScale`); com escala 1, o
-/// desenho é o de sempre, que é o das pastas e das prévias.
+/// A letra cresce menos que o papel para a nota ampliada mostrar mais texto.
 struct StickyCard: View {
     let text: String
     let color: StickyColor?
 
     @Environment(\.boardContentScale) private var contentScale
 
+    static func fontSize(scale: CGFloat) -> CGFloat {
+        min(16, max(CardType.captionSize, CardType.bodySize * scale.squareRoot()))
+    }
+
     var body: some View {
         Text(text)
-            .font(.system(size: CardType.bodySize * contentScale, design: .monospaced))
+            .font(.system(size: Self.fontSize(scale: contentScale), weight: .medium, design: .rounded))
             .foregroundStyle(Theme.stickyInk)
-            .padding(10 * contentScale)
+            .padding(min(14, 10 * contentScale))
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background(Theme.sticky(color), in: .rect(cornerRadius: Theme.stickyCorner))
             .cardShadow()
@@ -50,9 +51,9 @@ struct StickyCard: View {
         StickyCard(text: "Menor: 80 × 80, com a letra um pouco menor.", color: .yellow)
             .contentScaled(for: BoardItem(kind: .sticky, title: ""), width: 80, height: 80)
             .frame(width: 80, height: 80)
-        StickyCard(text: "Padrão: 110 × 110.", color: .pink)
-            .frame(width: 110, height: 110)
-        StickyCard(text: "Muito grande: 220 × 220, com a letra e a margem no dobro.", color: .green)
+        StickyCard(text: "Padrão: 120 × 120.", color: .pink)
+            .frame(width: 120, height: 120)
+        StickyCard(text: "Muito grande: 220 × 220, com mais espaço para o texto.", color: .green)
             .contentScaled(for: BoardItem(kind: .sticky, title: ""), width: 220, height: 220)
             .frame(width: 220, height: 220)
     }

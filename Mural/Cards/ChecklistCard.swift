@@ -7,13 +7,14 @@ struct ChecklistCard: View {
     /// Cor da tag do cartão; tinge o papel sem deixá-lo transparente.
     var tint: TagColor? = nil
 
-    /// Linhas mostradas num cartão de 240 pt de altura (o tamanho Normal): 10 pt de margem, título de 2 linhas e linhas de 12 pt
-    /// com vão de 3. Nos tamanhos Grande e Extra o cartão ganha espaço, e cabem mais linhas na mesma proporção: a letra não cresce.
-    private static let normalHeight: CGFloat = 240
-    private static let normalEntryCount = 11
+    /// Duas linhas de título, 6 pt de separação e entradas de 16 pt com vão de 3.
+    static func entryLimit(height: CGFloat) -> Int {
+        max(0, Int((height - 37) / 19))
+    }
 
     private func previewEntries(height: CGFloat) -> [ChecklistEntry] {
-        let limit = max(Self.normalEntryCount, Int(CGFloat(Self.normalEntryCount) * height / Self.normalHeight))
+        let limit = Self.entryLimit(height: height)
+        guard limit > 0 else { return [] }
         var entries: [ChecklistEntry] = []
         entries.reserveCapacity(limit)
         for section in document.sections {
@@ -40,13 +41,14 @@ struct ChecklistCard: View {
                             .frame(width: 7, height: 7)
                         Text(entry.text)
                             .font(CardType.body)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(entry.isDone ? Theme.cardMetadata : .primary)
                             .lineLimit(1)
                     }
                 }
                 Spacer(minLength: 0)
             }
             .frame(width: proxy.size.width, height: proxy.size.height, alignment: .topLeading)
+            .clipped()
         }
         .paperSheet(tint: tint?.color)
     }
