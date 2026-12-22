@@ -1,5 +1,6 @@
 import AVKit
 import Combine
+import MuralKit
 import SwiftUI
 
 /// Vídeo com os controles padrão do sistema. Ao sair da tela o player é liberado (o decodificador e os quadros em memória vão
@@ -9,6 +10,7 @@ struct VideoDetailView: View {
     let title: String
     /// Título dado pela pessoa (como na página da foto); `nil` quando o título é o automático do arquivo.
     var shownTitle: String? = nil
+    @Environment(\.readingLayout) private var layout
 
     @State private var player: AVPlayer?
     /// O arquivo existe, mas o sistema não conseguiu preparar o vídeo (corrompido ou formato sem suporte).
@@ -20,7 +22,7 @@ struct VideoDetailView: View {
                 Text(shownTitle)
                     .font(.title2.weight(.semibold))
                     .multilineTextAlignment(.center)
-                    .padding(.horizontal, 110)
+                    .padding(.horizontal, layout.centeredPageMargin)
                     .padding(.top, 40)
                     .accessibilityAddTraits(.isHeader)
             }
@@ -45,7 +47,7 @@ struct VideoDetailView: View {
             }
         }
         .clipShape(.rect(cornerRadius: Theme.mediaCorner))
-        .padding(.horizontal, 110)
+        .padding(.horizontal, layout.centeredPageMargin)
         .padding(.top, shownTitle == nil ? 70 : 16)
         .padding(.bottom, 80)
         .accessibilityLabel("Vídeo \(title)")

@@ -33,7 +33,7 @@ struct AppLinkDetailView: View {
                         Marker(place.name ?? item.title, coordinate: coordinate)
                     }
                     .mapControls { MapZoomStepper() }
-                    .frame(maxWidth: 560, minHeight: 200, maxHeight: 300)
+                    .frame(maxWidth: 560, minHeight: 200, idealHeight: 300, maxHeight: 300)
                     .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                 }
                 if snapshot.app == .books {
@@ -58,25 +58,13 @@ struct AppLinkDetailView: View {
                         deniedMessage: SystemAccessPrompt.calendarsDeniedMessage,
                         request: { _ = await providers.calendar.requestAccess() })
                 }
-                HStack {
-                    Button(AppLinkOpener.openingTitle(for: snapshot)) { report(AppLinkOpener.open(snapshot, ownBoard: isOwnBoard)) }
-                        .accessibilityIdentifier("app-link-open-in-app")
-                    if AppLinkOpener.canRun(snapshot, ownBoard: isOwnBoard) {
-                        Button("Rodar") { report(AppLinkOpener.run(snapshot, ownBoard: isOwnBoard)) }
-                            .accessibilityIdentifier("shortcut-run-detail")
-                    }
-                    if let address = snapshot.place?.address ?? snapshot.subtitle, snapshot.app == .maps {
-                        Button("Copiar Endereço") {
-                            NSPasteboard.general.clearContents()
-                            NSPasteboard.general.setString(address, forType: .string)
-                        }
-                    }
-                    Button("Copiar Link") { PasteboardExporter.copy(item, from: model) }
+                ViewThatFits(in: .horizontal) {
+                    HStack { buttons(for: snapshot) }
+                    VStack { buttons(for: snapshot) }
                 }
             }
             .multilineTextAlignment(.center)
-            .padding(.horizontal, 110)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .centeredDetailPage()
         } else {
             Text(item.title)
         }
@@ -84,6 +72,24 @@ struct AppLinkDetailView: View {
 
     private func report(_ outcome: AppLinkOpener.Outcome) {
         if case .failed(let message) = outcome { model.lastError = message }
+    }
+
+    /// Os botões numa linha e, se não couberem na largura (janela estreita, idioma de palavras longas), um embaixo do outro.
+    @ViewBuilder
+    private func buttons(for snapshot: AppLinkSnapshot) -> some View {
+        Button(AppLinkOpener.openingTitle(for: snapshot)) { report(AppLinkOpener.open(snapshot, ownBoard: isOwnBoard)) }
+            .accessibilityIdentifier("app-link-open-in-app")
+        if AppLinkOpener.canRun(snapshot, ownBoard: isOwnBoard) {
+            Button("Rodar") { report(AppLinkOpener.run(snapshot, ownBoard: isOwnBoard)) }
+                .accessibilityIdentifier("shortcut-run-detail")
+        }
+        if let address = snapshot.place?.address ?? snapshot.subtitle, snapshot.app == .maps {
+            Button("Copiar Endereço") {
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(address, forType: .string)
+            }
+        }
+        Button("Copiar Link") { PasteboardExporter.copy(item, from: model) }
     }
 }
 

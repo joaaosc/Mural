@@ -39,8 +39,7 @@ struct FileReferenceDetailView: View {
                 .disabled(!available)
             }
             .multilineTextAlignment(.center)
-            .padding(.horizontal, 110)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .centeredDetailPage()
         } else {
             Text(item.title)
         }

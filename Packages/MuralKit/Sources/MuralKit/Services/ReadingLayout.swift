@@ -159,6 +159,17 @@ public struct ReadingLayout: Equatable, Sendable {
         return CGSize(width: width, height: width / ratio)
     }
 
+    /// Margem lateral das páginas centradas (áudio, vídeo, arquivo, cartão de app): os 110 pt de antes numa página de 700 pt ou
+    /// mais e, abaixo disso, menos, até `sideMargin`: numa janela estreita o conteúdo cabe em vez de ser cortado. Sem medida,
+    /// os 110 de antes.
+    public var centeredPageMargin: CGFloat {
+        guard available.width > 0 else { return Self.centeredPageMaxMargin }
+        let page = available.width + 2 * Self.sideMargin
+        return Self.clamp((page - 480) / 2, Self.sideMargin, Self.centeredPageMaxMargin)
+    }
+
+    public static let centeredPageMaxMargin: CGFloat = 110
+
     /// A coluna de cada tipo de cartão, num lugar só.
     public func column(for kind: ItemKind) -> Column {
         switch kind {
