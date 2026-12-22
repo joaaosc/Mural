@@ -13,7 +13,6 @@ struct AppLinkCard: View {
     var shortcutCaption: String?
 
     @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.canvasZoom) private var canvasZoom
     @Environment(\.systemProviders) private var providers
     @Environment(WeatherCenter.self) private var weather: WeatherCenter?
 
@@ -69,8 +68,7 @@ struct AppLinkCard: View {
 
     /// A reserva acompanha o botão Rodar, inclusive quando o zoom diminui.
     private var shortcuts: some View {
-        let inset = Self.runButtonSide * Self.runButtonScale(zoom: canvasZoom) + 8
-        return VStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 4) {
                 Image(systemName: appleApp.symbol)
                     .font(.system(size: 19, weight: .semibold))
@@ -83,13 +81,8 @@ struct AppLinkCard: View {
             .foregroundStyle(.white)
             .padding([.horizontal, .top], 10)
             Spacer(minLength: 0)
-            VStack(spacing: 0) {
-                CardTagsRow(visibleCount: inset > 44 ? 0 : 1, tags: shortcutTags)
-                CardCaptionView(caption: shortcutCaption)
-            }
-            .padding(.trailing, inset)
-            .frame(minHeight: inset, alignment: .bottom)
-            .layoutPriority(1)
+            ShortcutsCardFooter(tags: shortcutTags, caption: shortcutCaption)
+                .layoutPriority(1)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background {
@@ -119,6 +112,25 @@ struct AppLinkCard: View {
         .paperSheet()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(title)
+    }
+}
+
+/// Etiquetas e legenda do Atalhos com a reserva do botão Rodar. O zoom é lido aqui, numa view-folha: na raiz do `AppLinkCard`,
+/// todo cartão de app seria refeito a cada zoom, e só este usa o valor.
+private struct ShortcutsCardFooter: View {
+    let tags: [String]
+    let caption: String?
+
+    @Environment(\.canvasZoom) private var canvasZoom
+
+    var body: some View {
+        let inset = AppLinkCard.runButtonSide * AppLinkCard.runButtonScale(zoom: canvasZoom) + 8
+        VStack(spacing: 0) {
+            CardTagsRow(visibleCount: inset > 44 ? 0 : 1, tags: tags)
+            CardCaptionView(caption: caption)
+        }
+        .padding(.trailing, inset)
+        .frame(minHeight: inset, alignment: .bottom)
     }
 }
 
