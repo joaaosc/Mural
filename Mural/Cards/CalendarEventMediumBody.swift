@@ -20,9 +20,9 @@ struct CalendarEventMediumBody: View {
                 .frame(width: 40)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title).font(.headline).lineLimit(2)
-                    Text(CalendarEventFormat.timeText(event)).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    Text(CalendarEventFormat.timeText(event)).font(.caption).foregroundStyle(Theme.cardMetadata).lineLimit(1)
                     if let place = event.location, !place.isEmpty {
-                        Text(place).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+                        Text(place).font(CardType.caption).foregroundStyle(Theme.cardMetadata).lineLimit(1)
                     }
                 }
                 Spacer(minLength: 0)

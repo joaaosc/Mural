@@ -51,7 +51,7 @@ struct AppLinkCard: View {
                         comment: "Legenda do cartão de um app da Apple. O valor é o nome do app, como Notas.")
             )
             .font(CardType.caption)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Theme.cardMetadata)
             .lineLimit(1)
         }
         .paperSheet(tint: colorScheme == .dark ? nil : Color(nsColor: .systemYellow))
@@ -95,7 +95,7 @@ struct AppLinkCard: View {
                 .font(CardType.title)
                 .lineLimit(2)
             if let subtitle = snapshot.subtitle {
-                Text(subtitle).font(CardType.caption).foregroundStyle(.secondary).lineLimit(2)
+                Text(subtitle).font(CardType.caption).foregroundStyle(Theme.cardMetadata).lineLimit(2)
             }
         }
         .paperSheet()
@@ -119,11 +119,11 @@ struct AppLinkHeader: View {
     var body: some View {
         HStack(spacing: 4) {
             Image(systemName: app.symbol)
-                .font(.caption2.weight(.medium))
+                .font(CardType.caption.weight(.medium))
                 .foregroundStyle(foreground)
                 .accessibilityHidden(true)
             Text(AppleAppCatalog.shared.displayName(for: app))
-                .font(.caption2.weight(.medium))
+                .font(CardType.caption.weight(.medium))
                 .foregroundStyle(foreground)
         }
         .padding(.horizontal, 7)

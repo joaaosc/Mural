@@ -37,9 +37,9 @@ struct CalendarEventTimelineView: View {
                 ForEach(labels.indices, id: \.self) { index in
                     let y = inset + CGFloat(index) * rowHeight
                     Text(labels[index])
-                        .font(.caption2)
+                        .font(CardType.caption)
                         .monospacedDigit()
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.cardMetadata)
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
                         .frame(width: labelWidth, height: labelHeight, alignment: .trailing)

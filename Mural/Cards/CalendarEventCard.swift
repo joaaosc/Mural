@@ -31,7 +31,7 @@ struct CalendarEventCard: View {
                 // Sem identificador o evento não está ligado ao Calendário (veio de um pacote): fica com o último estado.
                 Text("Importado")
                     .font(CardType.caption.weight(.medium))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.cardMetadata)
                     .padding(4)
             } else if let accessNotice {
                 // No tamanho pequeno o texto cobria o título: fica só o cadeado (o texto vai no rótulo e na dica).
@@ -43,7 +43,7 @@ struct CalendarEventCard: View {
                     }
                 }
                 .font(CardType.caption.weight(.medium))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.cardMetadata)
                 .padding(4)
             }
         }

@@ -27,7 +27,7 @@ struct ContactCard: View {
                         .font(CardType.title)
                         .lineLimit(2)
                     if let organization {
-                        Text(organization).font(CardType.caption).foregroundStyle(.secondary).lineLimit(1)
+                        Text(organization).font(CardType.caption).foregroundStyle(Theme.cardMetadata).lineLimit(1)
                     }
                 }
             }

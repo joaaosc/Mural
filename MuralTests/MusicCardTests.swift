@@ -63,6 +63,25 @@ struct MusicCardTests {
         #expect(Color(muralHex: "vermelho") == nil)
     }
 
+    @Test("O texto da capa exige contraste e usa as cores do tema sem fundo válido")
+    func artworkContrast() {
+        var album = music(.album)
+        album.primaryTextHex = "#ffffff"
+        album.secondaryTextHex = "#777777"
+        album.backgroundHex = "#ffffff"
+        #expect(album.primaryTextColor == .black)
+        #expect(album.secondaryTextColor == .black)
+        album.backgroundHex = "#808080"
+        #expect(album.primaryTextColor == .black)
+        album.backgroundHex = "#000000"
+        album.primaryTextHex = "#000000"
+        #expect(album.primaryTextColor == .white)
+        #expect(album.secondaryTextColor == Color(muralHex: "#777777"))
+        album.backgroundHex = "inválida"
+        #expect(album.primaryTextColor == .primary)
+        #expect(album.secondaryTextColor == Theme.cardMetadata)
+    }
+
     // MARK: Área de transferência
 
     private func makePasteboard() -> NSPasteboard {

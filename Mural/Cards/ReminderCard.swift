@@ -91,7 +91,7 @@ struct ReminderCard: View {
                 Text(reminder.title)
                     .font(CardType.title)
                     .strikethrough(reminder.isCompleted)
-                    .foregroundStyle(reminder.isCompleted ? .secondary : .primary)
+                    .foregroundStyle(reminder.isCompleted ? Theme.cardMetadata : .primary)
                     .lineLimit(2)
                 status
                 Spacer(minLength: 0)
@@ -119,13 +119,13 @@ struct ReminderCard: View {
     @ViewBuilder
     private var status: some View {
         if reminder.isMissing {
-            Text("Apagado no Lembretes").font(CardType.caption.weight(.medium)).foregroundStyle(.secondary)
+            Text("Apagado no Lembretes").font(CardType.caption.weight(.medium)).foregroundStyle(Theme.cardMetadata)
         } else if let accessNotice, !reminder.isDetached {
-            Label(accessNotice, systemImage: "lock.fill").font(CardType.caption.weight(.medium)).foregroundStyle(.secondary)
+            Label(accessNotice, systemImage: "lock.fill").font(CardType.caption.weight(.medium)).foregroundStyle(Theme.cardMetadata)
         } else {
             HStack(spacing: 3) {
                 if reminder.isDetached {
-                    Text("Importado").font(CardType.caption.weight(.medium)).foregroundStyle(.secondary)
+                    Text("Importado").font(CardType.caption.weight(.medium)).foregroundStyle(Theme.cardMetadata)
                 }
                 if let due = reminder.dueDescription(now: now) {
                     // O atraso é dito pelo ícone, não só pela cor: o vermelho sobre o papel não alcança o contraste.
@@ -133,7 +133,7 @@ struct ReminderCard: View {
                         if due.isOverdue {
                             Image(systemName: "exclamationmark.circle.fill").foregroundStyle(.red)
                         }
-                        Text(due.text).foregroundStyle(due.isOverdue ? .primary : .secondary)
+                        Text(due.text).foregroundStyle(due.isOverdue ? Color.primary : Theme.cardMetadata)
                     }
                     .font(CardType.caption.weight(.medium))
                 }
@@ -149,7 +149,7 @@ struct ReminderCard: View {
         if !reminder.listTitle.isEmpty {
             HStack(spacing: 3) {
                 Circle().fill(reminder.listColor).frame(width: 6, height: 6)
-                Text(reminder.listTitle).font(CardType.caption).foregroundStyle(.secondary).lineLimit(1)
+                Text(reminder.listTitle).font(CardType.caption).foregroundStyle(Theme.cardMetadata).lineLimit(1)
             }
         }
     }

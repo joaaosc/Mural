@@ -2,7 +2,7 @@ import AppKit
 import MuralKit
 import SwiftUI
 
-/// Cartão de lugar do Mapas. Com o lugar conhecido (300 × 300, quadrado): o mapa sem detalhes ocupa toda a largura no alto, com o pino,
+/// Cartão de lugar do Mapas. Com o lugar conhecido (240 × 240, quadrado): o mapa sem detalhes ocupa toda a largura no alto, com o pino,
 /// e embaixo ficam o nome, o endereço e o nome do app. Sem ele (240 × 120): "Localizando…" enquanto o `MapLinkResolver` trabalha, e o
 /// aviso gravado se não deu.
 ///
@@ -24,7 +24,7 @@ struct MapPlaceCard: View {
     /// A última tentativa de localizar não deu (falha passageira) ou foi adiada: sem spinner até a próxima aparição ou "Atualizar".
     @State private var gaveUp = false
 
-    private static let mapHeight: CGFloat = 140
+    private static let mapHeight: CGFloat = 136
     /// A largura do cartão no mural (`BoardLayout.cardSize`): o mapa vai de borda a borda. O teste confere que as duas contas não se separam.
     static let mapWidth: CGFloat = 240
     /// Recuo do texto embaixo do mapa: o mesmo do papel dos outros cartões.
@@ -48,7 +48,7 @@ struct MapPlaceCard: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(place.name ?? title).font(CardType.title).lineLimit(2)
                     if let address = place.address ?? snapshot.subtitle {
-                        Text(address).font(CardType.caption).foregroundStyle(.secondary).lineLimit(2)
+                        Text(address).font(CardType.caption).foregroundStyle(Theme.cardMetadata).lineLimit(2)
                     }
                     Spacer(minLength: 0)
                     appFooter
@@ -68,16 +68,16 @@ struct MapPlaceCard: View {
                 Text(title).font(CardType.title).lineLimit(2)
                 if snapshot.subtitle == MapLinkResolver.failureSubtitle {
                     // O mesmo texto de `MapLinkResolver.failureSubtitle`, que fica gravado no cartão: só a exibição é traduzida.
-                    Text("Não foi possível localizar").font(CardType.caption).foregroundStyle(.secondary)
+                    Text("Não foi possível localizar").font(CardType.caption).foregroundStyle(Theme.cardMetadata)
                 } else if needsResolution && !gaveUp {
                     HStack(spacing: 4) {
                         LoadingIndicator()
-                        Text("Localizando…").font(CardType.caption).foregroundStyle(.secondary)
+                        Text("Localizando…").font(CardType.caption).foregroundStyle(Theme.cardMetadata)
                     }
                 } else {
                     // Sem spinner quando nada está sendo feito: sem permissão, mural só leitura ou tentativa que não deu.
                     Text(remoteContentAllowed ? "Sem localização" : "Permita carregar conteúdo da web")
-                        .font(CardType.caption).foregroundStyle(.secondary)
+                        .font(CardType.caption).foregroundStyle(Theme.cardMetadata)
                 }
             }
             .paperSheet()
@@ -91,7 +91,7 @@ struct MapPlaceCard: View {
             Text(AppleAppCatalog.shared.displayName(for: app))
         }
         .font(.caption2)
-        .foregroundStyle(.secondary)
+        .foregroundStyle(Theme.cardMetadata)
         .accessibilityHidden(true)
     }
 
@@ -104,7 +104,7 @@ struct MapPlaceCard: View {
             } else {
                 Image(systemName: "mappin.and.ellipse")
                     .font(.system(size: 28))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.cardMetadata)
             }
         }
         .frame(height: Self.mapHeight)

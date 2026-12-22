@@ -5,7 +5,7 @@ import SwiftUI
 /// site) no topo e, abaixo, o site, o título e o resumo.
 ///
 /// Serve ao cartão solto (`LinkCard`) e ao link embutido numa nota (`EmbeddedCardView`); a busca da prévia fica com quem
-/// o usa. As fontes são fixas de propósito, como nas notas: o cartão é uma miniatura da página, não texto para leitura.
+/// o usa. As fontes seguem a escala compartilhada das notas.
 struct LinkCardContent: View {
     let link: LinkInfo
     let title: String
@@ -19,7 +19,7 @@ struct LinkCardContent: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             cover
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: 3) {
                 siteRow
                 Text(title)
                     .font(CardType.title)
@@ -27,7 +27,7 @@ struct LinkCardContent: View {
                 if let summary = link.summary, !summary.isEmpty {
                     Text(summary)
                         .font(CardType.body)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.cardMetadata)
                         .lineLimit(2)
                 }
                 Spacer(minLength: 0)
@@ -87,7 +87,7 @@ struct LinkCardContent: View {
             siteIcon
             Text(link.displaySiteName)
                 .font(CardType.caption.weight(.medium))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.cardMetadata)
                 .lineLimit(1)
         }
     }
@@ -102,7 +102,7 @@ struct LinkCardContent: View {
         } else {
             Image(systemName: "globe")
                 .font(CardType.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.cardMetadata)
                 .frame(width: 12, height: 12)
         }
     }

@@ -49,7 +49,7 @@ struct WeatherCard: View {
                     forecastBody(data)
                 } else {
                     Spacer(minLength: 0)
-                    Text(status.text).font(CardType.caption).foregroundStyle(.secondary)
+                    Text(status.text).font(CardType.caption).foregroundStyle(Theme.cardMetadata)
                     Spacer(minLength: 0)
                 }
             }

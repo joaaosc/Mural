@@ -21,11 +21,11 @@ struct CalendarEventDateBlock: View {
     var body: some View {
         VStack(alignment: alignment, spacing: 0) {
             Text(caption)
-                .font(.caption2.weight(.semibold))
-                .foregroundStyle(isPast ? Color.secondary : Color.primary)
+                .font(CardType.caption.weight(.semibold))
+                .foregroundStyle(isPast ? Theme.cardMetadata : Color.primary)
             Text(day)
                 .font(dayFont)
-                .foregroundStyle(isPast ? Color.secondary : Color.primary)
+                .foregroundStyle(isPast ? Theme.cardMetadata : Color.primary)
         }
     }
 }
@@ -42,7 +42,7 @@ struct CalendarEventHeader: View {
             if let name = event.calendarTitle, !name.isEmpty {
                 HStack(spacing: 3) {
                     Circle().fill(Color(hex: event.calendarColorHex)).frame(width: 6, height: 6)
-                    Text(name).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+                    Text(name).font(CardType.caption).foregroundStyle(Theme.cardMetadata).lineLimit(1)
                 }
                 .accessibilityHidden(true)
             }
@@ -72,7 +72,7 @@ struct CalendarEventBlock: View {
     var body: some View {
         let accent = event.accent(isPast: isPast)
         let shape = Self.shape(continues: continues)
-        let time = Text(CalendarEventFormat.timeText(event)).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+        let time = Text(CalendarEventFormat.timeText(event)).font(.caption).foregroundStyle(Theme.cardMetadata).lineLimit(1)
         ViewThatFits(in: .vertical) {
             VStack(alignment: .leading, spacing: 1) {
                 Text(title).font(titleFont).lineLimit(2)

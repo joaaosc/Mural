@@ -99,14 +99,14 @@ struct BookCoverView: View {
     private var fabricLabel: some View {
         VStack(spacing: width * 0.04) {
             Text(title)
-                .font(.system(size: max(9, width * 0.11), weight: .semibold, design: .serif))
+                .font(.system(size: max(13.5, width * 0.11), weight: .semibold, design: .serif))
                 .lineLimit(4)
                 .minimumScaleFactor(0.75)
             Rectangle().fill(.white.opacity(0.4)).frame(width: width * 0.16, height: 0.75)
             Spacer(minLength: 0)
             if let author, !author.isEmpty {
                 Text(author)
-                    .font(.system(size: max(7, width * 0.07), design: .serif))
+                    .font(.system(size: max(12.5, width * 0.07), design: .serif))
                     .lineLimit(2)
                     .minimumScaleFactor(0.8)
             }

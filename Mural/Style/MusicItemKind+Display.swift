@@ -69,23 +69,25 @@ extension MusicSnapshot {
     }
 }
 
-extension Color {
-    /// Branco ou preto, o que se lê melhor sobre a cor `#rrggbb`; `nil` se o texto não for uma cor válida.
-    static func readable(onHex text: String?) -> Color? {
+extension PaletteRGB {
+    fileprivate init?(muralHex text: String?) {
         guard let hex = MusicSnapshot.normalizedHex(text), let value = UInt32(hex.dropFirst(), radix: 16) else { return nil }
-        let red = Double(value >> 16 & 0xFF) / 255
-        let green = Double(value >> 8 & 0xFF) / 255
-        let blue = Double(value & 0xFF) / 255
-        return 0.2126 * red + 0.7152 * green + 0.0722 * blue > 0.55 ? .black : .white
+        self.init(Double(value >> 16 & 0xFF) / 255, Double(value >> 8 & 0xFF) / 255, Double(value & 0xFF) / 255)
+    }
+}
+
+extension Color {
+    /// A cor da capa só vale se houver contraste para texto pequeno.
+    static func readable(_ preferred: String?, onHex background: String?) -> Color? {
+        guard let paper = PaletteRGB(muralHex: background) else { return nil }
+        if let ink = PaletteRGB(muralHex: preferred), PaletteRGB.contrastRatio(ink, paper) >= 4.5 {
+            return ink.color()
+        }
+        return PaletteRGB.contrastRatio(.black, paper) >= PaletteRGB.contrastRatio(.white, paper) ? .black : .white
     }
 
-    /// Cor a partir de `#rrggbb` (com ou sem `#`); `nil` se o texto não for uma cor válida.
     init?(muralHex text: String?) {
-        guard let hex = MusicSnapshot.normalizedHex(text), let value = UInt32(hex.dropFirst(), radix: 16) else { return nil }
-        self.init(
-            .sRGB,
-            red: Double(value >> 16 & 0xFF) / 255,
-            green: Double(value >> 8 & 0xFF) / 255,
-            blue: Double(value & 0xFF) / 255)
+        guard let rgb = PaletteRGB(muralHex: text) else { return nil }
+        self = rgb.color()
     }
 }

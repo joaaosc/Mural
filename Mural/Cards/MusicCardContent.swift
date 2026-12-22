@@ -7,12 +7,12 @@ extension MusicSnapshot {
 
     /// O texto principal sobre a cor da capa.
     var primaryTextColor: Color {
-        Color(muralHex: primaryTextHex) ?? Color.readable(onHex: backgroundHex) ?? .primary
+        Color.readable(primaryTextHex, onHex: backgroundHex) ?? .primary
     }
 
     /// O texto secundário sobre a cor da capa.
     var secondaryTextColor: Color {
-        Color(muralHex: secondaryTextHex) ?? Color.readable(onHex: backgroundHex)?.opacity(0.7) ?? .secondary
+        Color.readable(secondaryTextHex, onHex: backgroundHex) ?? Theme.cardMetadata
     }
 }
 

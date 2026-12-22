@@ -18,7 +18,7 @@ struct CalendarEventSmallBody: View {
                 Circle().fill(event.accent(isPast: isPast)).frame(width: 8, height: 8).padding(.top, 2)
             }
             Spacer(minLength: 4)
-            Text(CalendarEventFormat.startTimeText(event)).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+            Text(CalendarEventFormat.startTimeText(event)).font(.caption).foregroundStyle(Theme.cardMetadata).lineLimit(1)
             Text(title).font(.headline).lineLimit(2)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

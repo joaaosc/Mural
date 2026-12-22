@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// O desenho do cartão de áudio (240 × 88): título e duração em cima e, embaixo, a forma de onda da gravação. Sem a forma de onda
+/// O desenho do cartão de áudio (240 × 120): título e duração em cima e, embaixo, a forma de onda da gravação. Sem a forma de onda
 /// (calculando, arquivo que não abre ou ausente) o símbolo vem ao lado do texto, como sempre foi.
 struct AudioCardFace: View {
     let title: String
@@ -26,20 +26,21 @@ struct AudioCardFace: View {
                     if let duration {
                         Text(NowPlayingTime.format(duration))
                             .font(CardType.caption.monospacedDigit())
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Theme.cardMetadata)
                     }
                 }
                 // Espaço do botão de tocar, que o `CardButton` põe por cima.
                 Spacer(minLength: 34)
             }
             if let peaks {
-                // Embaixo, na largura útil e sem passar sob o botão de tocar; com título de duas linhas ainda cabe nos 68 pt.
+                // Embaixo, na largura útil e sem passar sob o botão de tocar; com título de duas linhas ainda cabe nos 100 pt.
                 Spacer(minLength: 4)
                 AudioWaveformBars(peaks: peaks)
                     .frame(height: 20)
                     .padding(.trailing, 34)
             }
         }
+        .frame(maxHeight: .infinity)
         .paperSheet()
     }
 }

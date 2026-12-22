@@ -27,9 +27,7 @@ struct MusicArtwork: View {
             .overlay {
                 Image(systemName: music.kind.symbol)
                     .font(.system(size: 30, weight: .regular))
-                    .foregroundStyle(
-                        Color(muralHex: music.primaryTextHex) ?? Color.readable(onHex: music.backgroundHex) ?? .secondary
-                    )
+                    .foregroundStyle(music.primaryTextColor)
                     .accessibilityHidden(true)
             }
         }

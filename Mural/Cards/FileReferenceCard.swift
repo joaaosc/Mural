@@ -4,7 +4,7 @@ import MuralKit
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Referência a um arquivo ou pasta do Mac: ícone do tipo, nome, caminho abreviado e tamanho. Horizontal (280 × 72), como a
+/// Referência a um arquivo ou pasta do Mac: ícone do tipo, nome, caminho abreviado e tamanho. Horizontal (240 × 120), como a
 /// ficha de um arquivo; o estado "não encontrado" esmaece o cartão e reserva embaixo o espaço da faixa que o `CardButton` põe por cima.
 struct FileReferenceCard: View {
     let reference: FileReferenceInfo
@@ -18,12 +18,13 @@ struct FileReferenceCard: View {
             VStack(alignment: .leading, spacing: 1) {
                 Text(reference.displayName)
                     .font(CardType.title)
-                    .lineLimit(1)
+                    .lineLimit(2)
+                    .layoutPriority(1)
                     .truncationMode(.middle)
                 if let path = reference.path {
                     Text(Self.displayPath(path))
                         .font(CardType.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.cardMetadata)
                         .lineLimit(1)
                         .truncationMode(.middle)
                 }
@@ -31,12 +32,13 @@ struct FileReferenceCard: View {
                 if !reference.isMissing {
                     Text(Self.sizeText(for: reference))
                         .font(CardType.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.cardMetadata)
                         .lineLimit(1)
                 }
             }
             Spacer(minLength: 0)
         }
+        .frame(maxHeight: .infinity)
         // A faixa tem `MissingTargetStrip.height`; o `paperSheet` já deixa 10 pt de margem.
         .padding(.bottom, reference.isMissing ? MissingTargetStrip.height - 10 : 0)
         .paperSheet()

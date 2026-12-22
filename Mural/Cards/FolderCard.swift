@@ -86,13 +86,13 @@ struct FolderCard: View {
             Spacer(minLength: 0)
             Text(folder.tag ?? String(localized: "Pasta", comment: "Nome do tipo do cartão de pasta, quando ela não tem etiqueta"))
                 .font(CardType.caption.weight(.medium))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.cardMetadata)
             Text(folder.title)
                 .font(CardType.title)
                 .lineLimit(2)
             Text("\(itemCount) itens", comment: "Quantos itens há numa pasta; o valor é a contagem")
                 .font(CardType.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.cardMetadata)
         }
         // Quando a pasta tem etiquetas, `CardButton` as desenha sobre o canto de baixo: reserva o espaço para não cobrir a contagem.
         .padding(.bottom, folder.tags.isEmpty ? 0 : 18)

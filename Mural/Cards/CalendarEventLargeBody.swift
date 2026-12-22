@@ -13,7 +13,7 @@ struct CalendarEventLargeBody: View {
             CalendarEventHeader(event: event)
             Text(CalendarEventFormat.longDateText(event))
                 .font(.headline)
-                .foregroundStyle(isPast ? Color.secondary : Color(nsColor: .systemRed))
+                .foregroundStyle(isPast ? Theme.cardMetadata : Color(nsColor: .systemRed))
                 .lineLimit(1)
             if event.isAllDay {
                 CalendarEventBlock(event: event, title: title, isPast: isPast, titleFont: .title3.bold())
@@ -21,7 +21,7 @@ struct CalendarEventLargeBody: View {
                 CalendarEventTimelineView(event: event, title: title, isPast: isPast)
             }
             if let place = event.location, !place.isEmpty {
-                Label(place, systemImage: "mappin").font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                Label(place, systemImage: "mappin").font(.caption).foregroundStyle(Theme.cardMetadata).lineLimit(1)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
