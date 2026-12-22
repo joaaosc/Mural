@@ -148,14 +148,14 @@ struct BoardResizeTests {
 
     // MARK: Normalização
 
-    @Test("O tamanho de um post-it é arredondado e preso entre 60 × 60 e 480 × 240 pontos")
+    @Test("O tamanho de um post-it é arredondado e preso entre 60 × 60 e 480 × 360 pontos")
     func stickySizeIsRoundedAndClamped() {
         #expect(BoardLayout.normalizedSize(size(200.4, 199.6), for: .sticky) == square(200))
         #expect(BoardLayout.normalizedSize(size(300, 90), for: .sticky) == size(300, 90), "a proporção não precisa ser quadrada")
         #expect(BoardLayout.normalizedSize(size(10, 10), for: .sticky) == square(60))
-        #expect(BoardLayout.normalizedSize(size(5_000, 700), for: .sticky) == BoardLayout.maximumStickySize, "o teto tem metade da altura")
+        #expect(BoardLayout.normalizedSize(size(5_000, 700), for: .sticky) == BoardLayout.maximumStickySize, "teto ampliado")
         #expect(BoardLayout.normalizedSize(size(-50, 0), for: .sticky) == square(60))
-        #expect(BoardLayout.minimumStickySize == square(60) && BoardLayout.maximumStickySize == size(480, 240))
+        #expect(BoardLayout.minimumStickySize == square(60) && BoardLayout.maximumStickySize == size(480, 360))
     }
 
     @Test("O tamanho de um texto livre é arredondado e preso entre 100 × 60 e 720 × 540 pontos")
@@ -332,7 +332,7 @@ struct BoardResizeTests {
 
     @Test("As predefinições são crescentes, dentro dos limites e incluem o tamanho padrão")
     func presets() {
-        #expect(BoardLayout.stickyPresetSides == [120, 180, 240])
+        #expect(BoardLayout.stickyPresetSides == [120, 180, 240, 360])
         #expect(BoardLayout.freeTextPresetSizes == [size(120, 120), size(240, 120), size(360, 120)])
         let stickyDefault = BoardLayout.cardSize(for: .sticky).width
         let textDefault = BoardLayout.freeTextSize
@@ -486,7 +486,7 @@ struct BoardResizeTests {
         let tall = sticky(size: size(100, 200))
         #expect(
             BoardLayout.resizedSize(of: tall, deltaWidth: 500, deltaHeight: 0, keepingProportion: true)
-                == size(120, BoardLayout.maximumStickySize.height))
+                == size(180, BoardLayout.maximumStickySize.height))
         let wide = sticky(size: size(100, 200))
         #expect(BoardLayout.resizedSize(of: wide, deltaWidth: -500, deltaHeight: -500, keepingProportion: true) == size(60, 120))
     }

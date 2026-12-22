@@ -70,10 +70,8 @@ public enum BoardLayout {
     /// redimensionar passaria a cobrir o cartão inteiro.
     public static let minimumStickySize = BoardSize(width: 60, height: 60)
 
-    /// Maior tamanho de um post-it solto no mural (480 × 240 pontos): acima disso um único post-it passaria a ocupar boa parte
-    /// da janela e esconderia os vizinhos. A altura é metade da largura: um post-it alto demais vira uma coluna que esconde os
-    /// vizinhos.
-    public static let maximumStickySize = BoardSize(width: 480, height: 240)
+    /// Cabe um post-it quadrado de 360 pt ou um papel horizontal mais largo.
+    public static let maximumStickySize = BoardSize(width: 480, height: 360)
 
     public static let minimumImageSize = BoardSize(width: 60, height: 60)
     /// Maior tamanho de uma foto solta no mural (480 × 480 pontos, cerca de três cartões de largura): acima disso uma única foto
@@ -89,7 +87,7 @@ public enum BoardLayout {
 
     /// Lados dos tamanhos quadrados oferecidos para um post-it, do menor ao maior. O primeiro é o padrão (120).
     /// Os nomes mostrados na tela ficam no app.
-    public static let stickyPresetSides: [Double] = [120, 180, 240]
+    public static let stickyPresetSides: [Double] = [120, 180, 240, 360]
 
     /// Tamanhos oferecidos para um texto livre, do menor ao maior: larguras de 120, 240 e 360 pt, todos de 120 de altura (cabe
     /// o texto de partida). O segundo é o padrão. Os nomes mostrados na tela ficam no app.

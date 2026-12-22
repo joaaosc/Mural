@@ -903,7 +903,9 @@ public final class BoardModel {
     public func createSticky(
         into parentID: UUID? = nil, color: StickyColor = .yellow, at position: BoardPoint? = nil, anchor: BoardPoint? = nil
     ) -> BoardItem {
-        let sticky = BoardItem(kind: .sticky, title: "", parentID: parentID, stickyColor: color)
+        // A pasta tem grade própria. No mural, um papel médio dá espaço para escrever sem mover os anteriores.
+        let size = parentID == nil ? BoardSize(width: 180, height: 180) : nil
+        let sticky = BoardItem(kind: .sticky, title: "", parentID: parentID, stickyColor: color, size: size)
         guard !isReadOnly else { return refuseEdit(sticky) }
         let placed = insert(sticky, anchor: anchor)
         if parentID != nil, let position {

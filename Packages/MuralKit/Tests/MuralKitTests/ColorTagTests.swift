@@ -134,7 +134,9 @@ struct ColorTagTests {
         defer { try? FileManager.default.removeItem(at: directory) }
         let model = BoardModel(store: BoardStore(directory: directory), seedIfEmpty: false)
         let first = try #require(model.importText("Primeira", as: .text))
-        let second = model.createSticky()
+        // Isola a cor com um post-it sem tamanho gravado, como nas versões anteriores à 11.
+        let second = try #require(model.importText("Segunda", as: .sticky))
+        #expect(second.size == nil)
         #expect(model.board.requiredFormatVersion <= 2)
         #expect(model.board.formatVersion <= 2)
 

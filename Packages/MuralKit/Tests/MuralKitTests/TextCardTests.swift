@@ -71,6 +71,26 @@ struct TextCardTests {
         #expect(BoardItem(kind: .image, title: "").isBlank == false)
     }
 
+    @Test("Post-it novo nasce médio, aceita texto longo e reabre com a altura ampliada")
+    func stickyCapacity() throws {
+        let model = makeModel()
+        let sticky = model.createSticky()
+        let folder = model.createFolder(named: "Pasta")
+        let child = model.createSticky(into: folder.id)
+        #expect(BoardLayout.size(of: sticky) == (width: 180, height: 180))
+        #expect(child.size == nil)
+        #expect(BoardLayout.size(of: BoardItem(kind: .sticky, title: "Antigo")) == (width: 120, height: 120))
+        let body = String(repeating: "Ação 🧑🏽‍🎨 e anotações\n", count: 50) + "Fim"
+        model.updateSticky(sticky.id, text: body, color: .blue)
+        let changed = model.resize(sticky.id, to: BoardSize(width: 360, height: 360))
+        #expect(changed)
+        let board = try JSONDecoder().decode(Board.self, from: JSONEncoder().encode(model.board))
+        let saved = try #require(board.item(id: sticky.id))
+        #expect(saved.kind == .sticky && saved.text == body)
+        #expect(BoardLayout.size(of: saved) == (width: 360, height: 360))
+        #expect(saved.position == sticky.position)
+    }
+
     @Test("Editar a nota grava título e corpo; sem título, usa a primeira linha")
     func updateNote() throws {
         let model = makeModel()
