@@ -38,8 +38,11 @@ struct BoardGridTests {
         let anchor = BoardPoint(x: 183, y: 231)
         let aligned = BoardGrid.alignedCreationAnchor(anchor, for: kind)
         let occupied = BoardItem(kind: .sticky, title: "", position: BoardPoint(x: 60, y: 120))
-        let size = BoardLayout.cardSize(for: kind)
-        let position = try #require(BoardLayout.importPositions(kinds: [kind], anchor: aligned, avoiding: [occupied]).first)
+        // Como o cartão nasce de fato: o post-it solto no mural tem o papel novo, maior que o padrão do tipo.
+        let size =
+            kind == .sticky
+            ? (width: BoardLayout.newStickySize.width, height: BoardLayout.newStickySize.height) : BoardLayout.cardSize(for: kind)
+        let position = try #require(BoardLayout.importPositions(sizes: [size], anchor: aligned, avoiding: [occupied]).first)
         #expect(position != BoardPoint(x: aligned.x - size.width / 2, y: aligned.y - size.height / 2))
         #expect(position.x.truncatingRemainder(dividingBy: BoardGrid.subdivision) == 0)
         #expect(position.y.truncatingRemainder(dividingBy: BoardGrid.subdivision) == 0)

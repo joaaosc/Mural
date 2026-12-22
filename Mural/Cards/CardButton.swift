@@ -54,7 +54,10 @@ struct CardButton: View {
     @Environment(WeatherCenter.self) private var weather: WeatherCenter?
 
     /// Cartão solto nos tamanhos Grande ou Extra (dentro de pasta o tamanho é ignorado): só estes reagem ao ponteiro com a elevação (`CardPointerLift`).
-    private var isEnlarged: Bool { item.parentID == nil && item.size != nil && BoardLayout.sizeStep(of: item) != .normal }
+    private var isEnlarged: Bool {
+        // Só quem muda por degraus: um post-it de 180 (120 × 1,5) coincidiria com Extra e ganharia a elevação.
+        item.parentID == nil && item.size != nil && BoardLayout.supportsSizeSteps(item) && BoardLayout.sizeStep(of: item) != .normal
+    }
 
     private var isSelected: Bool { selection?.selected.contains(item.id) ?? false }
 

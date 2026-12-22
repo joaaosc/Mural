@@ -70,6 +70,10 @@ public enum BoardLayout {
     /// redimensionar passaria a cobrir o cartão inteiro.
     public static let minimumStickySize = BoardSize(width: 60, height: 60)
 
+    /// Papel de um post-it novo solto no mural: dá espaço para escrever. O padrão do tipo continua 120, o tamanho dos post-its
+    /// antigos sem dimensão gravada; a grade magnética alinha a criação por este tamanho.
+    public static let newStickySize = BoardSize(width: 180, height: 180)
+
     /// Cabe um post-it quadrado de 360 pt ou um papel horizontal mais largo.
     public static let maximumStickySize = BoardSize(width: 480, height: 360)
 

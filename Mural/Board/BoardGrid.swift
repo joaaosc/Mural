@@ -22,7 +22,10 @@ nonisolated enum BoardGrid {
 
     /// O domínio recebe o centro pretendido e procura uma vaga a partir do canto, em passos de 40 pontos.
     static func alignedCreationAnchor(_ anchor: BoardPoint, for kind: ItemKind) -> BoardPoint {
-        let size = BoardLayout.cardSize(for: kind)
+        // O post-it novo nasce maior que o padrão do tipo: o canto dele é que precisa cair na grade.
+        let size =
+            kind == .sticky
+            ? (width: BoardLayout.newStickySize.width, height: BoardLayout.newStickySize.height) : BoardLayout.cardSize(for: kind)
         return BoardPoint(
             x: nearestLine(to: anchor.x - size.width / 2) + size.width / 2,
             y: nearestLine(to: anchor.y - size.height / 2) + size.height / 2)
