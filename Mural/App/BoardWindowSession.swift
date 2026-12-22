@@ -1689,10 +1689,10 @@ final class BoardWindowSession {
         return folder.id
     }
 
-    /// Texto colado, no tipo escolhido no popup.
-    func importPastedText(_ paste: PendingPaste, as kind: ItemKind) {
+    /// Colar na janela mantém a pasta, a âncora e a entrada própria de desfazer.
+    func importPastedText(_ text: String, into folderID: UUID?, at anchor: BoardPoint? = nil) {
         guard canEdit, let model else { return }
-        if let item = model.importText(paste.text, as: kind, into: paste.folderID, at: paste.anchor) {
+        if let item = model.importText(text, into: folderID, at: anchor) {
             recordCreation("Colar no Mural", items: [item.id])
         } else {
             model.lastError = String(

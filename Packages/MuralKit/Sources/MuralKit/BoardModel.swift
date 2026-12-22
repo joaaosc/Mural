@@ -872,7 +872,7 @@ public final class BoardModel {
         }
     }
 
-    /// Texto colado no tipo que o usuário escolheu no popup.
+    /// Importação com tipo explícito para quem já conhece o formato do cartão.
     @discardableResult
     public func importText(
         _ text: String, as kind: ItemKind, into parentID: UUID? = nil, at anchor: BoardPoint? = nil

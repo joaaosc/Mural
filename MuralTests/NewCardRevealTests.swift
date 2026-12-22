@@ -109,8 +109,9 @@ struct NewCardRevealTests {
         check("texto livre", frame: model.freeText(id: freeText).map(SearchReveal.logicalFrame(of:)), scrolledBefore: before)
 
         before = session.zoom.scrollRequest
-        session.importPastedText(PendingPaste(text: "Colado", folderID: nil, anchor: session.visibleBoardAnchor), as: .sticky)
+        session.importPastedText("Colado", into: nil, at: session.visibleBoardAnchor)
         let pasted = model.rootItems.first { $0.title == "Colado" }
+        #expect(pasted?.kind == .text)
         check("colar", frame: pasted.map(SearchReveal.logicalFrame(of:)), scrolledBefore: before)
 
         before = session.zoom.scrollRequest

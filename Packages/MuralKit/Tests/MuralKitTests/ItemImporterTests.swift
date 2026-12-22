@@ -111,12 +111,16 @@ struct ItemImporterTests {
         #expect((try? FileManager.default.contentsOfDirectory(atPath: importer.itemsDirectory.path)) == nil)
     }
 
-    @Test("Texto colado vira post-it ou lista conforme o conteúdo")
+    @Test("Texto colado preserva o corpo e só muda de tipo com pedido explícito")
     func importsPastedText() throws {
         let importer = makeImporter()
-        let sticky = try importer.importText("Comprar tinta")
+        for text in ["Comprar tinta", "Obra\n- cimento\n- areia", "Só um item\n- pão", "1. a\n2. b"] {
+            let card = try importer.importText(text)
+            #expect(card.kind == .text && card.text == text)
+        }
+        let sticky = try importer.importText("Comprar tinta", as: .sticky)
         #expect(sticky.kind == .sticky && sticky.stickyColor == .yellow)
-        let list = try importer.importText("Obra\n- cimento\n- areia")
+        let list = try importer.importText("Obra\n- cimento\n- areia", as: .checklist)
         #expect(list.kind == .checklist)
         #expect(list.checklist?.sections.first?.entries.count == 2)
     }

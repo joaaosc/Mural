@@ -66,8 +66,6 @@ private struct LoadedRootView: View {
     @State private var isConfirmingSelectionDelete = false
     /// Espera curta antes de abrir o seletor ao segurar ⌘: some se o ⌘ era de um atalho.
     @State private var commandHoldTask: Task<Void, Never>?
-    /// Texto solto colado, esperando a escolha do tipo no popup.
-    @State private var pendingPaste: PendingPaste?
     @State private var linkPreviewCoordinator: LinkPreviewCoordinator?
     @State private var musicArtworkCoordinator: MusicArtworkCoordinator?
     /// Zoom da página aberta (texto, foto ou PDF): o menu Visualizar e a pílula do alto da página agem nele.
@@ -323,9 +321,6 @@ private struct LoadedRootView: View {
         .inkDialogs(session)
         .onPasteCommand(of: PasteboardImporter.acceptedTypes + MusicPasteboardReader.pasteTypes + ContactVCardReader.pasteTypes) { _ in
             handlePaste()
-        }
-        .sheet(item: $pendingPaste) { paste in
-            PasteChoiceSheet(paste: paste, onChoose: { kind in importPaste(paste, as: kind) }, onCancel: cancelPaste)
         }
         .dropDestination(for: URL.self) { urls, location in
             handleDrop(urls: urls, location: location)
@@ -657,7 +652,11 @@ private struct LoadedRootView: View {
         let content = PasteboardImporter.read()
         let folder = currentFolderID
         if case .text(let text) = content {
-            pendingPaste = PendingPaste(text: text, folderID: folder, anchor: session.visibleBoardAnchor)
+            guard session.acceptsNewContent else { return }
+            withAnimation(importAnimation) {
+                session.importPastedText(text, into: folder, at: session.visibleBoardAnchor)
+            }
+            isCanvasFocused = true
             return
         }
         let animation = importAnimation
@@ -1263,20 +1262,6 @@ private struct LoadedRootView: View {
             session.setNavigation(path: session.path + newLevels, filter: nil)
         }
         isFolderInfoPresented = false
-        isCanvasFocused = true
-    }
-
-    private func importPaste(_ paste: PendingPaste, as kind: ItemKind) {
-        pendingPaste = nil
-        guard session.acceptsNewContent else { return }
-        withAnimation(importAnimation) {
-            session.importPastedText(paste, as: kind)
-        }
-        isCanvasFocused = true
-    }
-
-    private func cancelPaste() {
-        pendingPaste = nil
         isCanvasFocused = true
     }
 

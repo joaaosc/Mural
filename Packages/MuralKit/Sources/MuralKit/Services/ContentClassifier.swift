@@ -4,9 +4,6 @@ import UniformTypeIdentifiers
 
 /// Decide que tipo de cartão um arquivo ou texto deve virar.
 public enum ContentClassifier {
-    /// Tamanho máximo de texto que ainda vira post-it.
-    public static let stickyLimit = 140
-
     /// O ponto único que liga o EPUB ao cartão de livro: o `.epub` vem como `.book` de `kind(for:)` e de `kind(forFileAt:)`, e
     /// `ItemImporter` o importa como livro (inclusive a pasta `.epub` do app Livros), lido no leitor da página do cartão.
     static let classifiesEpubAsBook = true
@@ -36,21 +33,6 @@ public enum ContentClassifier {
     public static func preferredFileExtension(for type: UTType) -> String? {
         guard kind(for: type) != nil else { return nil }
         return type.preferredFilenameExtension
-    }
-
-    /// Classifica texto colado: lista, post-it ou nota. Uma lista numerada (`1. `, `2) `) ou com `+ `, `◦ ` e `▪ ` também
-    /// vale como lista (`ChecklistParser.looksLikeChecklist`), no ⌘V como no painel.
-    public static func kind(forText text: String) -> ItemKind {
-        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        if ChecklistParser.looksLikeChecklist(trimmed) { return .checklist }
-        if trimmed.count <= stickyLimit { return .sticky }
-        return .text
-    }
-
-    /// Opções do popup de colar: a sugestão é a mesma classificação de `kind(forText:)`.
-    public static func pasteChoice(forText text: String) -> PasteChoice {
-        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        return PasteChoice(suggested: kind(forText: trimmed), offersChecklist: ChecklistParser.looksLikeChecklist(trimmed))
     }
 
     /// Nome padrão de uma nota sem nenhuma linha de texto no idioma atual.

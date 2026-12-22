@@ -1808,7 +1808,7 @@ final class MuralUITests: XCTestCase {
     }
 
     @MainActor
-    func testPastedTextBecomesStickyAndSurvivesRelaunch() throws {
+    func testPastedTextBecomesNoteAndSurvivesRelaunch() throws {
         let app = launch()
         XCTAssertTrue(app.buttons["The Cottage"].firstMatch.waitForExistence(timeout: 10))
 
@@ -1816,19 +1816,17 @@ final class MuralUITests: XCTestCase {
         pasteboard.clearContents()
         pasteboard.setString("Comprar tinta azul", forType: .string)
         app.typeKey("v", modifierFlags: .command)
-        // Texto solto pergunta o tipo; texto curto já vem com Post-it sugerido (Return).
-        let sheet = app.sheets.firstMatch
-        XCTAssertTrue(sheet.waitForExistence(timeout: 5), "⌘V com texto deveria abrir o popup")
-        XCTAssertTrue(sheet.buttons["Nota adesiva"].exists)
-        XCTAssertTrue(sheet.buttons["Nota"].exists)
-        XCTAssertFalse(sheet.buttons["Lista"].exists, "texto sem marcadores não oferece lista")
-        app.typeKey(.return, modifierFlags: [])
-        XCTAssertTrue(app.buttons["Comprar tinta azul"].waitForExistence(timeout: 5), "Return no popup deveria criar o post-it")
+        XCTAssertTrue(app.buttons["Comprar tinta azul"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.sheets.firstMatch.exists, "O texto entra no mural sem pedir o tipo")
+        let card = app.buttons["Comprar tinta azul"].firstMatch
+        card.rightClick()
+        XCTAssertTrue(app.menuItems["Dobrar Parágrafos"].firstMatch.waitForExistence(timeout: 5))
+        app.typeKey(.escape, modifierFlags: [])
 
         app.terminate()
         let reopened = launch("-uiTestingKeep")
         XCTAssertTrue(
-            reopened.buttons["Comprar tinta azul"].waitForExistence(timeout: 10), "o post-it colado deveria continuar após reabrir")
+            reopened.buttons["Comprar tinta azul"].waitForExistence(timeout: 10), "a nota colada deveria continuar após reabrir")
     }
 
     /// Colar como card de texto, abrir a nota e abrir um parágrafo dobrado no lugar.
@@ -1841,9 +1839,6 @@ final class MuralUITests: XCTestCase {
         pasteboard.clearContents()
         pasteboard.setString("# Visita\n\nA visita é na segunda. Medir a parede norte.", forType: .string)
         app.typeKey("v", modifierFlags: .command)
-        let sheet = app.sheets.firstMatch
-        XCTAssertTrue(sheet.waitForExistence(timeout: 5))
-        sheet.buttons["Nota"].click()
 
         let card = app.buttons["Visita"].firstMatch
         XCTAssertTrue(card.waitForExistence(timeout: 5), "o card de texto aparece no mural com o título do `#`")
@@ -1869,9 +1864,6 @@ final class MuralUITests: XCTestCase {
             "# Dobra por nota\n\nPrimeira frase da nota. Segunda frase da nota.\n\nTerceira frase da nota. Quarta frase da nota.",
             forType: .string)
         app.typeKey("v", modifierFlags: .command)
-        let sheet = app.sheets.firstMatch
-        XCTAssertTrue(sheet.waitForExistence(timeout: 5))
-        sheet.buttons["Nota"].click()
 
         let card = app.buttons["Dobra por nota"].firstMatch
         XCTAssertTrue(card.waitForExistence(timeout: 5), "o card de texto aparece no mural com o título do `#`")
@@ -2622,9 +2614,6 @@ final class MuralUITests: XCTestCase {
         pasteboard.clearContents()
         pasteboard.setString("Fechar sem perder", forType: .string)
         app.typeKey("v", modifierFlags: .command)
-        // Texto solto passa pelo popup; Return aceita a sugestão (post-it, para texto curto).
-        XCTAssertTrue(app.sheets.firstMatch.waitForExistence(timeout: 5), "⌘V com texto deveria abrir o popup")
-        app.typeKey(.return, modifierFlags: [])
         XCTAssertTrue(app.buttons["Fechar sem perder"].waitForExistence(timeout: 5))
         app.typeKey("w", modifierFlags: .command)
         XCTAssertTrue(app.buttons["The Cottage"].waitForNonExistence(timeout: 5), "⌘W fecha a última aba e a janela")

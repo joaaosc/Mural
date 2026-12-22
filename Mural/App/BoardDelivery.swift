@@ -96,13 +96,12 @@ final class BoardDelivery {
     // MARK: Entrega
 
     /// Põe o que foi copiado na raiz do mural, no ponto que a pessoa estava olhando.
-    /// - Parameter textKind: o tipo de cartão do texto colado; `nil` deixa o classificador escolher.
-    func deliver(_ content: ClipboardContent, textKind: ItemKind?, to entry: BoardLibraryEntry) async -> Outcome {
+    func deliver(_ content: ClipboardContent, to entry: BoardLibraryEntry) async -> Outcome {
         if case .pasted(.nothing) = content { return .failed(Self.nothingToPasteMessage) }
         let boardID = entry.manifest.id
         do {
             return try await withSession(for: entry.route) { [self] session, isDetached in
-                await deliver(content, textKind: textKind, into: session, isDetached: isDetached, boardID: boardID)
+                await deliver(content, into: session, isDetached: isDetached, boardID: boardID)
             }
         } catch {
             return .failed(ErrorMessage.message(for: error))
@@ -243,10 +242,10 @@ final class BoardDelivery {
     /// O corpo de uma entrega, já com a sessão certa. Numa sessão avulsa, grava, refaz a capa e deixa o fechamento para o
     /// roteamento. Sem cartão novo o mural não mudou: a capa gravada continua valendo.
     private func deliver(
-        _ content: ClipboardContent, textKind: ItemKind?, into session: BoardWindowSession, isDetached: Bool, boardID: BoardID
+        _ content: ClipboardContent, into session: BoardWindowSession, isDetached: Bool, boardID: BoardID
     ) async -> Outcome {
         guard let model = session.model else { return .failed(session.error ?? Self.unopenedMessage) }
-        var outcome = await apply(content, textKind: textKind, to: session, model: model)
+        var outcome = await apply(content, to: session, model: model)
         if case .delivered = outcome { lastWarning = model.lastError } else { lastWarning = nil }
         guard isDetached, case .delivered = outcome else { return outcome }
         await session.flushAndPrepareToLeave()
@@ -279,7 +278,7 @@ final class BoardDelivery {
     /// Põe o conteúdo na raiz do mural, no centro do que a pessoa via (ou onde parou, se a sessão nunca foi mostrada).
     /// Vale o que a sessão criou de fato: nenhum cartão novo é uma falha, com o último erro do modelo como motivo.
     private func apply(
-        _ content: ClipboardContent, textKind: ItemKind?, to session: BoardWindowSession, model: BoardModel
+        _ content: ClipboardContent, to session: BoardWindowSession, model: BoardModel
     ) async -> Outcome {
         // Uma sessão fechada não grava mais: o cartão ficaria só na memória.
         guard !session.isClosed else { return .failed(Self.closedMessage) }
@@ -295,8 +294,7 @@ final class BoardDelivery {
         case .pasted(.nothing):
             return .failed(Self.nothingToPasteMessage)
         case .pasted(.text(let text)):
-            let paste = PendingPaste(text: text, folderID: nil, anchor: anchor)
-            session.importPastedText(paste, as: textKind ?? ContentClassifier.kind(forText: text))
+            session.importPastedText(text, into: nil, at: anchor)
         case .pasted(let other):
             await session.importPasted(other, into: nil, anchor: anchor, animation: nil)
         }

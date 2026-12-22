@@ -291,7 +291,7 @@ struct BoardWindowSessionUndoTests {
         let fixture = try await makeFixture()
         defer { try? FileManager.default.removeItem(at: fixture.directory) }
         expectRoundTrip(fixture, named: "Colar no Mural") {
-            fixture.session.importPastedText(PendingPaste(text: "Texto colado", folderID: nil), as: .text)
+            fixture.session.importPastedText("Texto colado", into: nil)
         }
         expectRoundTrip(fixture, named: "Adicionar Lembretes") {
             fixture.session.addReminders([ReminderSnapshot(identifier: "um", title: "Comprar pão")])

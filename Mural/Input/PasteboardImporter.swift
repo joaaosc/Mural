@@ -28,7 +28,7 @@ enum PasteboardImporter {
     /// Texto só com espaços não conta.
     ///
     /// A imagem vem antes dos links: “Copiar Imagem” do Safari traz imagem e endereço e continua virando
-    /// imagem. Um texto que é só endereço (ou uma lista deles, um por linha) vira link sem passar pelo popup.
+    /// imagem. Um texto que é só endereço (ou uma lista deles, um por linha) vira link.
     /// A leitura pelo NSImage fica depois dos links porque ele também aceita um endereço e baixaria a página.
     static func read(from pasteboard: NSPasteboard = .general) -> Content {
         let fileOptions: [NSPasteboard.ReadingOptionKey: Any] = [.urlReadingFileURLsOnly: true]

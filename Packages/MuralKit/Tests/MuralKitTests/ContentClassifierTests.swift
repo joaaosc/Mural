@@ -25,12 +25,19 @@ struct ContentClassifierTests {
         #expect(ContentClassifier.kind(forFileAt: URL(fileURLWithPath: "/tmp/x.zip")) == nil, "zip vira referência, não cartão")
     }
 
-    @Test("Texto curto vira post-it, longo vira nota, com marcadores vira lista")
-    func classifiesText() {
-        #expect(ContentClassifier.kind(forText: "Ligar para o marceneiro") == .sticky)
-        #expect(ContentClassifier.kind(forText: String(repeating: "palavra ", count: 40)) == .text)
-        #expect(ContentClassifier.kind(forText: "Compras\n- pão\n- leite") == .checklist)
-        #expect(ContentClassifier.kind(forText: "Só um item\n- pão") == .sticky)
+    @Test("A extensão de texto prevalece para arquivos curtos e Markdown com tarefas")
+    func textFiles() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let importer = ItemImporter(itemsDirectory: dir)
+        for (name, text) in [("Oi.txt", "Oi"), ("Obra.md", "# Itens\n- [ ] Um\n- [x] Dois\n")] {
+            let url = dir.appendingPathComponent(name)
+            try text.write(to: url, atomically: true, encoding: .utf8)
+            let item = try importer.importFile(at: url)
+            #expect(item.kind == .text && item.text == text)
+            #expect(item.title == url.deletingPathExtension().lastPathComponent)
+        }
     }
 
     @Test("Título vem da primeira linha, sem marcadores e encurtado")

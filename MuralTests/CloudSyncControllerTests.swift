@@ -227,7 +227,7 @@ struct CloudSyncControllerTests {
         let entry = try #require(try await env.library.listSaved().first { $0.route == .saved(id) })
         try await remote.edit { Self.setText(Self.editedText, of: card.id, in: &$0) }
 
-        async let delivered = env.delivery.deliver(.pasted(.text("Colado")), textKind: .sticky, to: entry)
+        async let delivered = env.delivery.deliver(.pasted(.text("Colado")), to: entry)
         async let fetched: Void = env.controller.fetch()
         let outcome = await delivered
         await fetched

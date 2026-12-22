@@ -259,7 +259,7 @@ final class PasteDestinationModel {
 
     private func perform(_ request: PasteRequest) async -> Bool {
         let entry = request.entry
-        switch await delivery.deliver(.note(request.note), textKind: nil, to: entry) {
+        switch await delivery.deliver(.note(request.note), to: entry) {
         case .delivered:
             preferences.set(entry.manifest.id.rawValue.uuidString, forKey: Self.lastDestinationKey)
             covers.request([entry], from: .pasteGallery)

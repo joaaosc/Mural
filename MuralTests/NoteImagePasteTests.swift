@@ -269,7 +269,7 @@ struct NoteImagePasteTests {
         session.finishEditing()
         #expect(session.noteAcceptingPastedImages == id)
 
-        let sticky = try #require(session.model?.importText("Não é nota"))
+        let sticky = try #require(session.model?.importText("Não é nota", as: .sticky))
         session.setNavigation(path: [.item(sticky.id)], filter: nil)
         #expect(session.noteAcceptingPastedImages == nil)
     }

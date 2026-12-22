@@ -13,8 +13,8 @@ struct PasteFlowTests {
         NSPasteboard(name: NSPasteboard.Name("MuralTests-\(UUID().uuidString)"))
     }
 
-    @Test("Texto solto chega como texto, para o popup escolher o tipo")
-    func textWaitsForChoice() {
+    @Test("Texto solto mantém o conteúdo para a nota")
+    func plainText() {
         let pasteboard = makePasteboard()
         defer { pasteboard.releaseGlobally() }
         pasteboard.clearContents()
@@ -26,7 +26,7 @@ struct PasteFlowTests {
         #expect(text == "Ligar para o marceneiro")
     }
 
-    @Test("Só espaços não chega como texto, então não abre o popup")
+    @Test("Só espaços não criam cartão")
     func blankTextIsNothing() {
         let pasteboard = makePasteboard()
         defer { pasteboard.releaseGlobally() }
@@ -57,17 +57,23 @@ struct PasteFlowTests {
         #expect(kind == .image)
     }
 
-    @Test("Popup: a sugestão e as opções vêm do texto; a pasta aberta é guardada")
-    func pendingPaste() {
+    @Test("A colagem mantém listas e textos longos na nota, sem cortar o corpo")
+    func plainPasteKeepsText() throws {
+        let pasteboard = makePasteboard()
+        defer { pasteboard.releaseGlobally() }
+        let importer = ItemImporter(itemsDirectory: FileManager.default.temporaryDirectory)
         let folder = UUID()
-        let list = PendingPaste(text: "Compras\n- pão\n- leite", folderID: folder)
-        #expect(list.choice.suggested == .checklist)
-        #expect(list.choice.options == [.sticky, .text, .checklist])
-        #expect(list.folderID == folder)
-        let long = PendingPaste(text: String(repeating: "palavra ", count: 80), folderID: nil)
-        #expect(long.choice.options == [.sticky, .text])
-        #expect(long.preview.count == 401)
-        #expect(long.preview.hasSuffix("…"))
+        for body in ["Compras\n- pão\n- leite", String(repeating: "palavra ", count: 80) + "fim"] {
+            pasteboard.clearContents()
+            pasteboard.setString(body, forType: .string)
+            guard case .text(let text) = PasteboardImporter.read(from: pasteboard) else {
+                Issue.record("O texto não chegou à colagem")
+                return
+            }
+            let card = try importer.importText(text, parentID: folder)
+            #expect(card.kind == .text && card.parentID == folder)
+            #expect(card.text == body)
+        }
     }
 
     @Test("Nota copiada leva o título como `#` e volta igual ao colar")

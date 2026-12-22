@@ -60,7 +60,7 @@ struct ChecklistDocumentTests {
         var original = SampleBoard.thingsINeed
         original.toggle(entryID: original.sections[0].entries[0].id)
         let text = ChecklistParser.format(original)
-        #expect(ContentClassifier.kind(forText: text) == .checklist)
+        #expect(ChecklistParser.looksLikeChecklist(text))
         let parsed = ChecklistParser.parse(text)
         #expect(parsed.title == original.title)
         #expect(parsed.intro == original.intro)
@@ -114,9 +114,9 @@ struct ChecklistDocumentTests {
         #expect(entries.map(\.isDone) == [true, false, true, false])
     }
 
-    @Test("O ⌘V classifica a lista numerada como lista")
-    func orderedListIsAChecklistOnPaste() {
-        #expect(ContentClassifier.kind(forText: "1. a\n2. b") == .checklist)
+    @Test("O parser reconhece a lista numerada sem converter a colagem")
+    func orderedListIsRecognized() {
+        #expect(ChecklistParser.looksLikeChecklist("1. a\n2. b"))
     }
 
     @Test("Títulos de seção que parecem item vão com ## e voltam; item vazio volta item vazio")

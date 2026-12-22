@@ -25,7 +25,7 @@ struct BoardModelTests {
         let store = makeStore()
         let model = BoardModel(store: store)
         let item = try #require(model.importText("Comprar tinta azul"))
-        #expect(item.kind == .sticky)
+        #expect(item.kind == .text)
         let reopened = BoardModel(store: store)
         #expect(reopened.item(id: item.id)?.text == "Comprar tinta azul")
     }
@@ -444,7 +444,7 @@ struct BoardModelTests {
         let model = BoardModel(store: makeStore())
         let a = model.importText("Primeiro")!
         let b = model.importText("Segundo")!
-        let size = BoardLayout.cardSize(for: .sticky)
+        let size = BoardLayout.cardSize(for: .text)
         #expect(!BoardLayout.overlaps(a.position, size, b.position, size, gap: 0))
     }
 

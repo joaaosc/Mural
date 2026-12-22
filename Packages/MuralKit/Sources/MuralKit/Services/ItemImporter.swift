@@ -241,13 +241,13 @@ public struct ItemImporter: Sendable {
         var item = try importText(text, parentID: parentID)
         item.title = title
         // O título vem do arquivo. Um cabeçalho Markdown continua fazendo parte da nota.
-        if item.kind == .text { item.text = text }
+        item.text = text
         return item
     }
 
-    /// Transforma texto colado em post-it, lista ou nota, pelo classificador.
+    /// O texto colado mantém os marcadores e as quebras de linha na nota.
     public func importText(_ text: String, parentID: UUID? = nil) throws -> BoardItem {
-        try importText(text, as: ContentClassifier.kind(forText: text), parentID: parentID)
+        try importText(text, as: .text, parentID: parentID)
     }
 
     /// Transforma texto no tipo escolhido: `.sticky`, `.checklist` ou `.text` (nota em

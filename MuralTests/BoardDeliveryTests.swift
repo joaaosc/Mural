@@ -12,20 +12,20 @@ import Testing
 struct BoardDeliveryTests {
     // MARK: Mural fechado
 
-    @Test("Mural fechado: o texto vira post-it no disco, a capa é refeita e nenhuma sessão sobra")
+    @Test("Mural fechado: o texto vira nota no disco, a capa é refeita e nenhuma sessão sobra")
     func deliversToClosedBoard() async throws {
         let workspace = try DeliveryWorkspace()
         defer { workspace.removeFiles() }
         let entry = try await workspace.makeEntry("Fechado")
         let id = entry.manifest.id
 
-        let outcome = await workspace.delivery.deliver(.pasted(.text("Comprar leite")), textKind: .sticky, to: entry)
+        let outcome = await workspace.delivery.deliver(.pasted(.text("Comprar leite")), to: entry)
 
         #expect(outcome == .delivered(count: 1))
         let board = try await workspace.savedBoard(entry)
-        let sticky = try #require(board.items.first { $0.kind == .sticky })
-        #expect(sticky.text == "Comprar leite")
-        #expect(sticky.parentID == nil, "o cartão entra na raiz do mural")
+        let note = try #require(board.items.first { $0.kind == .text })
+        #expect(note.text == "Comprar leite")
+        #expect(note.parentID == nil, "o cartão entra na raiz do mural")
         #expect(workspace.delivery.detachedSession(for: id) == nil)
         #expect(workspace.liveSessions(of: id).isEmpty)
         #expect(await workspace.registry.ownerCount(for: id) == 0)
@@ -45,7 +45,7 @@ struct BoardDeliveryTests {
         let id = BoardID()
         let entry = BoardLibraryEntry(manifest: BoardManifest(id: id, name: "Fantasma"), route: .saved(id))
 
-        let outcome = await workspace.delivery.deliver(.pasted(.text("Nada")), textKind: .sticky, to: entry)
+        let outcome = await workspace.delivery.deliver(.pasted(.text("Nada")), to: entry)
 
         guard case .failed(let message) = outcome else {
             Issue.record("Esperava uma falha, veio \(outcome)")
@@ -67,7 +67,7 @@ struct BoardDeliveryTests {
         let card = EmbeddedCard.reminder(ReminderSnapshot(identifier: "", title: "Pagar a conta"))
         let note = PastedNote(text: "Hoje.\n\n\(NoteImageMarkup.cardLine(id: id, title: card.title))", embeds: [id: card])
 
-        let outcome = await workspace.delivery.deliver(.note(note), textKind: nil, to: entry)
+        let outcome = await workspace.delivery.deliver(.note(note), to: entry)
 
         #expect(outcome == .delivered(count: 1))
         let board = try await workspace.savedBoard(entry)
@@ -87,7 +87,7 @@ struct BoardDeliveryTests {
         let entry = try await workspace.makeEntry("Intocado")
         let id = entry.manifest.id
 
-        let outcome = await workspace.delivery.deliver(.pasted(.nothing), textKind: nil, to: entry)
+        let outcome = await workspace.delivery.deliver(.pasted(.nothing), to: entry)
 
         #expect(outcome == .failed("Não há nada para colar."))
         #expect(workspace.delivery.detachedSession(for: id) == nil)
@@ -104,11 +104,11 @@ struct BoardDeliveryTests {
         let delivery = workspace.delivery
 
         let link = LinkDraft(url: try #require(URL(string: "https://example.com/artigo")))
-        #expect(await delivery.deliver(.pasted(.links([link])), textKind: nil, to: entry) == .delivered(count: 1))
+        #expect(await delivery.deliver(.pasted(.links([link])), to: entry) == .delivered(count: 1))
 
         let png = try TestImage.png(width: 64, height: 48)
         let photo = ClipboardContent.pasted(.data(png, fileExtension: "png", kind: .image, title: "Imagem colada"))
-        #expect(await delivery.deliver(photo, textKind: nil, to: entry) == .delivered(count: 1))
+        #expect(await delivery.deliver(photo, to: entry) == .delivered(count: 1))
 
         let board = try await workspace.savedBoard(entry)
         #expect(board.items.first { $0.kind == .link }?.link?.url.absoluteString == "https://example.com/artigo")
@@ -133,8 +133,8 @@ struct BoardDeliveryTests {
         let far = try #require(try await workspace.library.listSaved().first { $0.route == route })
         let origin = try await workspace.makeEntry("Perto")
 
-        #expect(await workspace.delivery.deliver(.pasted(.text("Aqui")), textKind: .sticky, to: far) == .delivered(count: 1))
-        #expect(await workspace.delivery.deliver(.pasted(.text("Ali")), textKind: .sticky, to: origin) == .delivered(count: 1))
+        #expect(await workspace.delivery.deliver(.pasted(.text("Aqui")), to: far) == .delivered(count: 1))
+        #expect(await workspace.delivery.deliver(.pasted(.text("Ali")), to: origin) == .delivered(count: 1))
 
         let farCard = try #require(try await workspace.savedBoard(far).items.first)
         #expect(abs(farCard.position.x - 2000) < 600 && abs(farCard.position.y - 1500) < 600, "\(farCard.position)")
@@ -150,8 +150,8 @@ struct BoardDeliveryTests {
         let entry = try await workspace.makeEntry("Fila")
         let delivery = workspace.delivery
 
-        async let first = delivery.deliver(.pasted(.text("Primeiro")), textKind: .sticky, to: entry)
-        async let second = delivery.deliver(.pasted(.text("Segundo")), textKind: .sticky, to: entry)
+        async let first = delivery.deliver(.pasted(.text("Primeiro")), to: entry)
+        async let second = delivery.deliver(.pasted(.text("Segundo")), to: entry)
         let outcomes = await [first, second]
 
         #expect(outcomes == [.delivered(count: 1), .delivered(count: 1)])
@@ -172,7 +172,7 @@ struct BoardDeliveryTests {
         let tab = try #require(workspace.tabs.open(entry.route, title: "Aberto"))
         await waitUntil("a aba carregar") { tab.session.model != nil }
 
-        let outcome = await workspace.delivery.deliver(.pasted(.text("Na aba")), textKind: .sticky, to: entry)
+        let outcome = await workspace.delivery.deliver(.pasted(.text("Na aba")), to: entry)
 
         #expect(outcome == .delivered(count: 1))
         #expect(tab.session.model?.board.items.contains { $0.text == "Na aba" } == true)
@@ -201,7 +201,7 @@ struct BoardDeliveryTests {
 
         let data = try TestImage.png(width: 64, height: 48)
         let outcome = await workspace.delivery.deliver(
-            .pasted(.data(data, fileExtension: "png", kind: .image, title: "Imagem colada")), textKind: nil, to: entry)
+            .pasted(.data(data, fileExtension: "png", kind: .image, title: "Imagem colada")), to: entry)
 
         guard case .failed(let message) = outcome else {
             Issue.record("a entrega devia falhar: \(outcome)")
@@ -284,7 +284,7 @@ struct BoardDeliveryTests {
         await waitUntil("a aba da frente carregar") { workspace.tabs.selected?.session.model != nil }
         #expect(tab.session.model == nil, "a aba de fundo ainda não carregou")
 
-        let outcome = await workspace.delivery.deliver(.pasted(.text("No fundo")), textKind: .sticky, to: background)
+        let outcome = await workspace.delivery.deliver(.pasted(.text("No fundo")), to: background)
 
         #expect(outcome == .delivered(count: 1))
         let model = try #require(tab.session.model)
@@ -309,7 +309,7 @@ struct BoardDeliveryTests {
         let id = entry.manifest.id
 
         let delivering = Task {
-            await workspace.delivery.deliver(.pasted(.text("Chegou na aba")), textKind: .sticky, to: entry)
+            await workspace.delivery.deliver(.pasted(.text("Chegou na aba")), to: entry)
         }
         var polls = 0
         while workspace.delivery.detachedSession(for: id) == nil, polls < 20_000 {
@@ -351,7 +351,7 @@ struct BoardDeliveryTests {
         // A aba sai da lista na hora; a gravação e o fechamento da sessão seguem em segundo plano.
         workspace.tabs.close(tab.id)
         #expect(workspace.tabs.tab(for: id) == nil)
-        let outcome = await workspace.delivery.deliver(.pasted(.text("Depois do fechamento")), textKind: .sticky, to: entry)
+        let outcome = await workspace.delivery.deliver(.pasted(.text("Depois do fechamento")), to: entry)
 
         #expect(outcome == .delivered(count: 1))
         let board = try await workspace.savedBoard(entry)

@@ -122,26 +122,27 @@ struct TextEditorDocumentTests {
         #expect(document.text == "OLA MUNDO\nOUTRA LINHA")
     }
 
-    @Test("A sugestão espera a pausa na digitação e veta post-it e lista com cartões ou imagens")
+    @Test("A sugestão espera a pausa na digitação e preserva o texto de tarefas e cartões")
     func suggestionIsDebouncedAndVetoed() async throws {
         let document = TextEditorDocument(suggestionDelay: .milliseconds(40))
         document.text = "- a\n- b"
-        #expect(document.suggestion.options.isEmpty, "a sugestão ainda não foi recalculada")
-        try await settle { document.suggestion.suggested == .checklist }
-        #expect(document.suggestion.suggested == .checklist)
-
-        document.insertCards([music])
-        try await settle { document.suggestion.unavailable[.checklist] != nil }
+        #expect(document.suggestion.options.isEmpty)
+        try await settle { document.suggestion.options == [.text] }
         #expect(document.suggestion.suggested == .text)
-        #expect(document.suggestion.unavailable[.checklist] != nil && document.suggestion.unavailable[.sticky] != nil)
+        document.text = "https://example.com"
+        try await settle { document.suggestion.options == [.text, .links(count: 1)] }
+        document.insertCards([music])
+        try await settle { document.suggestion.options == [.text] }
+        #expect(document.suggestion.suggested == .text)
+        #expect(document.hasEmbeds)
     }
 
     @Test("Só a última de várias mudanças seguidas é calculada")
     func suggestionKeepsOnlyTheLastChange() async throws {
         let document = TextEditorDocument(suggestionDelay: .milliseconds(40))
-        for text in ["a", "- a\n- b", "Ligar para o marceneiro"] { document.text = text }
-        try await settle { document.suggestion.suggested == .sticky }
-        #expect(document.suggestion.suggested == .sticky)
+        for text in ["a", "https://example.com", "Ligar para o marceneiro"] { document.text = text }
+        try await settle { document.suggestion.options == [.text] }
+        #expect(document.suggestion.suggested == .text)
     }
 
     // MARK: Formatação com cartões

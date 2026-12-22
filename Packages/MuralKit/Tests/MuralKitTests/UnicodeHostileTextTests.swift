@@ -256,8 +256,8 @@ struct UnicodeExportTests {
         #expect(title.count <= 49, "\(sample.name): \(title.count) caracteres")
         #expect(!title.contains { $0.isNewline }, "\(sample.name)")
         #expect(!ContentClassifier.title(forText: sample.text, limit: 5).isEmpty, "\(sample.name)")
-        _ = ContentClassifier.kind(forText: sample.text)
-        _ = ContentClassifier.pasteChoice(forText: sample.text)
+        _ = PasteKindDetector.detect(text: sample.text, hasEmbeds: false, hasImages: false)
+        _ = ChecklistParser.looksLikeChecklist(sample.text)
     }
 
     @Test("só espaços e quebras não geram bloco de exportação nem título vazio", arguments: HostileText.blank)

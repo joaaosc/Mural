@@ -942,12 +942,12 @@ struct BoardWindowSessionTests {
         let delivery = BoardDelivery(registry: registry, covers: nil, openSessions: openSessions)
         let entry = try #require(try await library.listSaved().first)
 
-        let outcome = await delivery.deliver(.pasted(.text("Comprar leite")), textKind: .sticky, to: entry)
+        let outcome = await delivery.deliver(.pasted(.text("Comprar leite")), to: entry)
 
         #expect(outcome == .delivered(count: 1))
         let saved = try #require(await library.open(route))
         #expect(saved.board.items.first?.text == "Comprar leite")
-        #expect(saved.board.items.first?.kind == .sticky)
+        #expect(saved.board.items.first?.kind == .text)
         #expect(delivery.detachedSession(for: entry.manifest.id) == nil)
         #expect(await registry.ownerCount(for: entry.manifest.id) == 0)
     }
@@ -964,7 +964,7 @@ struct BoardWindowSessionTests {
         #expect(session.restorationPhase != .ready)
         model.isReadOnly = true
 
-        session.importPastedText(PendingPaste(text: "Não entra", folderID: nil), as: .sticky)
+        session.importPastedText("Não entra", into: nil)
         await session.importPasted(.text("Também não entra"), into: nil, animation: nil)
 
         #expect(model.board.items.isEmpty)

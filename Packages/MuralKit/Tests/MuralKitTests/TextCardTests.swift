@@ -12,16 +12,17 @@ struct TextCardTests {
         return BoardModel(store: BoardStore(directory: directory), seedIfEmpty: false)
     }
 
-    @Test("Popup de colar: sugestão pelo classificador; Lista só quando o texto parece lista")
-    func pasteChoice() {
-        #expect(
-            ContentClassifier.pasteChoice(forText: "Ligar para o marceneiro") == PasteChoice(suggested: .sticky, offersChecklist: false))
-        let long = String(repeating: "palavra ", count: 40)
-        #expect(ContentClassifier.pasteChoice(forText: long) == PasteChoice(suggested: .text, offersChecklist: false))
-        let list = ContentClassifier.pasteChoice(forText: "Compras\n- pão\n- leite")
-        #expect(list == PasteChoice(suggested: .checklist, offersChecklist: true))
-        #expect(list.options == [.sticky, .text, .checklist])
-        #expect(PasteChoice(suggested: .text, offersChecklist: false).options == [.sticky, .text])
+    @Test("Colar texto na pasta preserva o corpo e cria somente uma nota")
+    func pasteIntoFolder() throws {
+        let model = makeModel()
+        let folder = model.createFolder(named: "Pasta")
+        for text in ["Ligar para o marceneiro", String(repeating: "palavra ", count: 40) + "fim", "Compras\n- pão\n- leite"] {
+            let card = try #require(model.importText(text, into: folder.id))
+            #expect(card.kind == .text && card.text == text)
+            #expect(card.parentID == folder.id)
+            #expect(card.stickyColor == nil && card.checklist == nil)
+        }
+        #expect(model.children(of: folder.id).count == 3)
     }
 
     @Test("Texto curto escolhido como card vira nota, não post-it")
