@@ -36,6 +36,8 @@ struct MuralWindowView: View {
     @State private var isTutorialPresented = false
     @State private var isWelcomePresented = false
     @State private var alert: WindowAlert?
+    /// Uma importação de `.mural` em curso: a fila só é esvaziada por uma de cada vez.
+    @State private var isImportingPackages = false
     /// Quais murais importados de arquivo ainda não podem buscar na internet; `nil` fora do app.
     @Environment(RemoteContentConsent.self) private var remoteContent: RemoteContentConsent?
 
@@ -160,11 +162,11 @@ struct MuralWindowView: View {
         .fileImporter(
             isPresented: $isPackageImporterPresented,
             allowedContentTypes: [.muralPackage],
-            allowsMultipleSelection: false
+            allowsMultipleSelection: true
         ) { result in
             switch result {
             case .success(let urls):
-                if let source = urls.first { importPackage(from: source, allowOpenExisting: false) }
+                Task { await importPackages(urls, allowOpenExisting: false) }
             case .failure(let error):
                 if !error.isFileImporterCancellation {
                     alert = WindowAlert(
@@ -206,10 +208,8 @@ struct MuralWindowView: View {
         #endif
         .onChange(of: tabs.snapshot) { _, snapshot in storedTabs = snapshot.storage }
         .onChange(of: tabs.isSidebarVisible) { _, visible in storedSidebar = visible }
-        .onOpenURL { source in
-            guard source.isFileURL, source.pathExtension.lowercased() == "mural" else { return }
-            importPackage(from: source)
-        }
+        // Os `.mural` abertos pelo Finder chegam pelo delegate do app (`application(_:open:)`) e esperam aqui.
+        .onChange(of: tabs.pendingPackages) { _, _ in importPendingPackages() }
     }
 
     /// A galeria aparece: sem abas, sempre; com abas, quando a pessoa a liga.
@@ -267,6 +267,8 @@ struct MuralWindowView: View {
                 }
             }
             consumeRequest()
+            // Depois da restauração: abrir uma aba antes dela pularia as abas guardadas, e a próxima gravação as apagaria.
+            importPendingPackages()
             #if MURAL_PROFILING && !MURAL_TEST_SUPPORT
             if LaunchConfiguration.usesPerformanceFixture(), tabs.tabs.isEmpty,
                 let state = try? await tabs.registry.library.bootstrap(), state.lifecycle == .draft
@@ -363,27 +365,113 @@ struct MuralWindowView: View {
         }
     }
 
-    private func importPackage(from source: URL, allowOpenExisting: Bool = true) {
+    /// O resultado de abrir um `.mural`.
+    enum PackageOpenOutcome {
+        /// O mural já existia neste Mac: a aba dele abriu, sem cópia nova.
+        case openedExisting
+        case imported(name: String, status: BoardPortableWorkspaceStatus)
+        case failed(file: String, error: any Error)
+    }
+
+    /// Importa os `.mural` da fila, um lote de cada vez; o que chega durante a importação entra no lote seguinte.
+    private func importPendingPackages() {
+        guard role == .primary, !isImportingPackages, !tabs.pendingPackages.isEmpty else { return }
+        isImportingPackages = true
         Task {
-            if allowOpenExisting, await openExistingBoard(forPackageAt: source) { return }
-            let library = tabs.registry.library
-            do {
-                guard let remoteContent else { throw CocoaError(.fileWriteNoPermission) }
-                let result = try await MuralPackageImport.importAsCopy(from: source, using: library, consent: remoteContent)
-                let name =
-                    try await library.open(result.route)?.manifest.name
-                    ?? String(localized: "Mural", comment: "Nome de recuo quando o título de um mural importado não está disponível")
-                tabs.open(result.route, title: name)
-                tabs.libraryDidChange()
-                alert = WindowAlert(
-                    title: String(localized: "Importação concluída", comment: "Título de confirmação ao importar um mural"),
-                    message: Self.importMessage(name: name, status: result.workspaceStatus))
-            } catch {
-                // Uma falha ao reabrir não prova que o pacote sumiu. O bloqueio acompanha o mural até a exclusão.
-                alert = WindowAlert(
-                    title: String(localized: "Não foi possível importar o mural", comment: "Título de erro ao importar um mural"),
-                    message: ErrorMessage.message(for: error))
+            while !tabs.pendingPackages.isEmpty {
+                let batch = tabs.pendingPackages
+                tabs.pendingPackages = []
+                await importPackages(batch, allowOpenExisting: true)
             }
+            isImportingPackages = false
+        }
+    }
+
+    /// Abre ou importa os `.mural`, um de cada vez (em paralelo, os murais disputariam a biblioteca e os avisos se sobreporiam), e
+    /// mostra um aviso só no fim.
+    private func importPackages(_ sources: [URL], allowOpenExisting: Bool) async {
+        var outcomes: [PackageOpenOutcome] = []
+        for source in sources {
+            outcomes.append(await importPackage(from: source, allowOpenExisting: allowOpenExisting))
+        }
+        if let summary = Self.importAlert(for: outcomes) { alert = summary }
+    }
+
+    private func importPackage(from source: URL, allowOpenExisting: Bool) async -> PackageOpenOutcome {
+        if allowOpenExisting, await openExistingBoard(forPackageAt: source) { return .openedExisting }
+        let library = tabs.registry.library
+        do {
+            guard let remoteContent else { throw CocoaError(.fileWriteNoPermission) }
+            let result = try await MuralPackageImport.importAsCopy(from: source, using: library, consent: remoteContent)
+            let name =
+                try await library.open(result.route)?.manifest.name
+                ?? String(localized: "Mural", comment: "Nome de recuo quando o título de um mural importado não está disponível")
+            tabs.open(result.route, title: name)
+            tabs.libraryDidChange()
+            return .imported(name: name, status: result.workspaceStatus)
+        } catch {
+            // Uma falha ao reabrir não prova que o pacote sumiu. O bloqueio acompanha o mural até a exclusão.
+            return .failed(file: source.deletingPathExtension().lastPathComponent, error: error)
+        }
+    }
+
+    /// O aviso de um lote: com um arquivo só, o de sempre; com vários, um resumo. `nil` se todos eram murais que já existiam.
+    static func importAlert(for outcomes: [PackageOpenOutcome]) -> WindowAlert? {
+        var imported: [(name: String, status: BoardPortableWorkspaceStatus)] = []
+        var failures: [(file: String, error: any Error)] = []
+        for outcome in outcomes {
+            switch outcome {
+            case .openedExisting: break
+            case .imported(let name, let status): imported.append((name, status))
+            case .failed(let file, let error): failures.append((file, error))
+            }
+        }
+        let failureTitle = String(localized: "Não foi possível importar o mural", comment: "Título de erro ao importar um mural")
+        let successTitle = String(localized: "Importação concluída", comment: "Título de confirmação ao importar um mural")
+        switch (imported.count, failures.count) {
+        case (0, 0):
+            return nil
+        case (1, 0):
+            return WindowAlert(title: successTitle, message: importMessage(name: imported[0].name, status: imported[0].status))
+        case (0, 1):
+            return WindowAlert(title: failureTitle, message: ErrorMessage.message(for: failures[0].error))
+        default:
+            var lines: [String] = []
+            if imported.count == 1 {
+                lines.append(importMessage(name: imported[0].name, status: imported[0].status))
+            } else if imported.count > 1 {
+                lines.append(
+                    String(
+                        localized:
+                            "\(imported.count) murais importados como cópias internas. Os arquivos originais não serão alterados.",
+                        comment: "Confirmação de importação de vários murais; o valor é o número de murais (sempre 2 ou mais)"))
+                let fallbacks = imported.filter { if case .loaded = $0.status { false } else { true } }.map(\.name)
+                if !fallbacks.isEmpty {
+                    let names = fallbacks.formatted(.list(type: .and))
+                    lines.append(
+                        String(
+                            localized:
+                                "O estado visual de \(names) não pôde ser lido; a visualização padrão foi usada.",
+                            comment:
+                                "Aviso, na importação de vários murais, dos que abriram com a visualização padrão; o valor lista os nomes"
+                        ))
+                }
+            }
+            if !failures.isEmpty {
+                // Um motivo por arquivo: sem ele, a falha de um mural no meio do lote não deixa pista.
+                let details = failures.map { "\($0.file): \(ErrorMessage.message(for: $0.error))" }.joined(separator: "\n")
+                lines.append(
+                    String(
+                        localized: "Não foi possível importar:\n\(details)",
+                        comment:
+                            "Aviso, na importação de vários murais, dos arquivos que falharam; o valor tem uma linha por arquivo, com o nome e o motivo"
+                    ))
+            }
+            let title =
+                imported.isEmpty
+                ? String(localized: "Não foi possível importar os murais", comment: "Título de erro ao importar vários murais")
+                : successTitle
+            return WindowAlert(title: title, message: lines.joined(separator: "\n\n"))
         }
     }
 
@@ -429,7 +517,7 @@ struct MuralWindowView: View {
 }
 
 /// Aviso simples da janela (criar ou importar um mural, ou um aviso do iCloud).
-private struct WindowAlert: Identifiable {
+struct WindowAlert: Identifiable {
     let id = UUID()
     let title: String
     let message: String

@@ -1,6 +1,7 @@
 import AppKit
 import Foundation
 import MuralEditorKit
+import OSLog
 import Observation
 #if DEBUG
 import CloudKit
@@ -234,12 +235,23 @@ final class MainWindowOpener {
     }
 }
 
+/// Os `.mural` que o Finder manda abrir chegam ao delegate do app, que não conhece as abas: a montagem do app registra aqui quem
+/// os recebe, antes do primeiro evento do sistema.
+@MainActor
+final class PackageOpenRouter {
+    static let shared = PackageOpenRouter()
+
+    var deliver: (([URL]) -> Void)?
+}
+
 /// Segura o término do app até as janelas de mural gravarem e abre a janela quando o app é aberto,
 /// menos pelo início de sessão: aí o app fica só na barra de menus, sem janela e fora do Dock.
 @MainActor
 final class MuralAppDelegate: NSObject, NSApplicationDelegate {
     var openSessions = OpenBoardSessions.shared
     var windowOpener = MainWindowOpener.shared
+    var packageRouter = PackageOpenRouter.shared
+    private static let openLog = Logger(subsystem: "com.joaocosta.Mural", category: "AbrirArquivos")
     var flushTimeout: Duration = .seconds(10)
     /// Quanto a saída espera a limpeza dos arquivos que o desfazer segurava, depois de confirmada. É curta: só apaga arquivos.
     var undoCleanupTimeout: Duration = .seconds(2)
@@ -340,6 +352,16 @@ final class MuralAppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         guard !flag, !hasOpenWindow() else { return true }
         return !windowOpener.open()
+    }
+
+    /// O Finder (ou o Dock) manda abrir arquivos. Vários selecionados chegam juntos num pedido só, com o app aberto ou fechado.
+    /// Aqui, e não no `onOpenURL` da janela: aquele só existia na janela principal já montada (com o app fechado o arquivo podia
+    /// se perder) e cada arquivo virava uma importação solta, com o próprio aviso.
+    func application(_ application: NSApplication, open urls: [URL]) {
+        let packages = urls.filter { $0.isFileURL && $0.pathExtension.lowercased() == "mural" }
+        Self.openLog.notice("Abrir arquivos: \(urls.count, privacy: .public) recebidos, \(packages.count, privacy: .public) .mural")
+        guard !packages.isEmpty else { return }
+        packageRouter.deliver?(packages)
     }
 
     func openWindowIfNeeded() {
