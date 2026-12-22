@@ -19,11 +19,12 @@ struct CardView: View {
         case .text:
             let folds = boardActions?.foldsParagraphs(for: item.id, byDefault: foldsByDefault) ?? foldsByDefault
             // A dobra depende do quadro do cartão (uma nota longa só dobra o começo que cabe), que o `PaperCard` mede.
+            let preview = PaperCard.previewItem(item)
             PaperCard(
-                title: item.title, tint: item.colorTag, tags: showsFooter ? item.tags : [],
+                title: preview.title, tint: item.colorTag, tags: showsFooter ? item.tags : [],
                 caption: showsFooter ? item.caption : nil
             ) { size in
-                model.foldedPreview(for: item, width: size.width, height: size.height, folds: folds)
+                model.foldedPreview(for: preview, width: size.width, height: size.height, folds: folds)
             }
             .stretchMarkdownImage { NoteImageView(image: $0, item: item, model: model, maxPixelSize: 240) }
         case .sticky:

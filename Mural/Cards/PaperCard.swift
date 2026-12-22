@@ -3,6 +3,16 @@ import StretchText
 import StretchTextUI
 import SwiftUI
 
+extension BoardItem {
+    /// Só uma primeira linha inteira pode substituir um título automático.
+    var bodyAfterMatchingTitle: Substring? {
+        guard !title.isEmpty, !titleSetByUser, let text, text.hasPrefix(title) else { return nil }
+        let rest = text.dropFirst(title.count)
+        guard rest.isEmpty || rest.first?.isNewline == true else { return nil }
+        return rest
+    }
+}
+
 /// Nota de texto em miniatura: uma folha com título e o resumo do corpo, em que
 /// cada parágrafo dobrado mostra só a frase curta.
 ///
@@ -21,6 +31,19 @@ struct PaperCard: View {
     /// A cor do papel tingido só chega pela tinta: com "Diferenciar sem cor" entra a bolinha com o símbolo da cor (a dos outros
     /// cartões, `ColorTagDot`).
     @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
+
+    /// Evita mostrar a primeira linha duas vezes, sem editar a nota ou mudar a exportação.
+    static func previewItem(_ item: BoardItem) -> BoardItem {
+        guard let rest = item.bodyAfterMatchingTitle else { return item }
+        var preview = item
+        // Preserva os índices das frases e evita copiar uma nota longa a cada atualização do cartão.
+        if item.keySentences != nil || rest.utf8.count > 16_384 {
+            preview.title = ""
+        } else {
+            preview.text = rest.isEmpty ? nil : String(rest.drop(while: \.isNewline))
+        }
+        return preview
+    }
 
     var body: some View {
         VStack(spacing: 0) {

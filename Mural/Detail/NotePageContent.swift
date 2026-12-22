@@ -61,10 +61,13 @@ struct NotePageContent: View {
         let rows = prepared == nil ? result.flatMap(MarkdownRows.init) : prepared?.rows
         VStack(alignment: .leading, spacing: 18 * textScale) {
             HStack(alignment: .firstTextBaseline) {
-                Text(item.title)
-                    .detailFont(.largeTitle, weight: .bold)
-                    .accessibilityAddTraits(.isHeader)
-                    .textSelection(.enabled)
+                // Na leitura, o corpo inteiro mantém as posições da busca e das tarefas.
+                if result == nil || item.bodyAfterMatchingTitle == nil {
+                    Text(item.title)
+                        .detailFont(.largeTitle, weight: .bold)
+                        .accessibilityAddTraits(.isHeader)
+                        .textSelection(.enabled)
+                }
                 if let session, result != nil {
                     Spacer()
                     Button("Dobrar parágrafos", systemImage: folds ? "rectangle.compress.vertical" : "rectangle.expand.vertical") {

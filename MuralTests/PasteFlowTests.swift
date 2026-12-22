@@ -13,6 +13,28 @@ struct PasteFlowTests {
         NSPasteboard(name: NSPasteboard.Name("MuralTests-\(UUID().uuidString)"))
     }
 
+    @Test("A prévia não repete o título colado nem remove o início de outra palavra")
+    func previewTitle() throws {
+        let importer = ItemImporter(itemsDirectory: FileManager.default.temporaryDirectory)
+        let body = "Passeio de sábado\r\n- Feira\n- Café"
+        let note = try importer.importText(body)
+        let preview = PaperCard.previewItem(note)
+        #expect(preview.title == "Passeio de sábado")
+        #expect(preview.text == "- Feira\n- Café")
+        #expect(note.text == body)
+        var named = note
+        named.titleSetByUser = true
+        #expect(named.bodyAfterMatchingTitle == nil)
+        #expect(PaperCard.previewItem(named).text == body)
+        let short = try importer.importText("Café")
+        #expect(PaperCard.previewItem(short).text == nil)
+        let prefix = BoardItem(kind: .text, title: "Plano", text: "Planos de viagem")
+        #expect(PaperCard.previewItem(prefix).text == prefix.text)
+        let long = try importer.importText("Feira\n" + String(repeating: "a", count: 20_000))
+        #expect(PaperCard.previewItem(long).title.isEmpty)
+        #expect(PaperCard.previewItem(long).text == long.text)
+    }
+
     @Test("Texto solto mantém o conteúdo para a nota")
     func plainText() {
         let pasteboard = makePasteboard()
