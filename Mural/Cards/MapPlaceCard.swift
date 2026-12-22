@@ -24,7 +24,7 @@ struct MapPlaceCard: View {
     /// A última tentativa de localizar não deu (falha passageira) ou foi adiada: sem spinner até a próxima aparição ou "Atualizar".
     @State private var gaveUp = false
 
-    private static let mapHeight: CGFloat = 136
+    private static let mapHeight: CGFloat = 140
     /// A largura do cartão no mural (`BoardLayout.cardSize`): o mapa vai de borda a borda. O teste confere que as duas contas não se separam.
     static let mapWidth: CGFloat = 240
     /// Recuo do texto embaixo do mapa: o mesmo do papel dos outros cartões.
@@ -53,7 +53,8 @@ struct MapPlaceCard: View {
                     Spacer(minLength: 0)
                     appFooter
                 }
-                .padding(Self.textInset)
+                .padding(.horizontal, Self.textInset)
+                .padding(.vertical, 8)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
             // O papel e a sombra do `paperSheet`, sem o recuo dele: o mapa vai de borda a borda, e o recorte arredondado do cartão
