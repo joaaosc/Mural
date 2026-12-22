@@ -244,9 +244,18 @@ final class MuralTabs {
     var isSidebarShown: Bool { isSidebarVisible && canToggleSidebar }
     /// Pedido esperando a janela (que pode ainda não existir).
     var request: MuralWindowRequest?
-    /// Arquivos `.mural` abertos pelo Finder esperando a janela, na ordem em que chegaram. Fila, e não `request`: um segundo lote
-    /// que chega durante a importação do primeiro não pode tomar o lugar dele.
-    var pendingPackages: [URL] = []
+    /// A fila sobrevive à troca de janela e mantém a intenção de cada origem.
+    struct PackageBatch: Identifiable {
+        let id = UUID()
+        let urls: [URL]
+        let allowOpenExisting: Bool
+    }
+    private var pendingPackages: [PackageBatch] = []
+    private(set) var isImportingPackages = false
+    var packageNotice: WindowAlert?
+    var nextPackageActionID: UUID? {
+        isImportingPackages ? nil : packageNotice?.id ?? pendingPackages.first?.id
+    }
     /// O popover do Compartilhar (iCloud) aberto, pelo botão da barra ou por Arquivo › Compartilhar…. Fica no modelo porque o
     /// botão vive na barra da janela, em AppKit, fora da hierarquia SwiftUI da janela.
     #if DEBUG
@@ -636,9 +645,21 @@ final class MuralTabs {
 
     /// Abre os `.mural` que o Finder mandou abrir (um ou vários de uma vez). A janela os importa quando existir e tiver restaurado
     /// as abas guardadas.
-    func requestOpenPackages(_ urls: [URL]) {
-        pendingPackages += urls
-        showWindow()
+    func requestOpenPackages(_ urls: [URL], allowOpenExisting: Bool = true) {
+        guard !urls.isEmpty else { return }
+        pendingPackages.append(PackageBatch(urls: urls, allowOpenExisting: allowOpenExisting))
+        if allowOpenExisting { showWindow() }
+    }
+
+    func beginPackageBatch() -> PackageBatch? {
+        guard !isImportingPackages, packageNotice == nil, !pendingPackages.isEmpty, !isShowingSheet() else { return nil }
+        isImportingPackages = true
+        return pendingPackages.removeFirst()
+    }
+
+    func finishPackageBatch(_ notice: WindowAlert?) {
+        packageNotice = notice
+        isImportingPackages = false
     }
 
     #if DEBUG

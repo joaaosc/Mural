@@ -36,8 +36,6 @@ struct MuralWindowView: View {
     @State private var isTutorialPresented = false
     @State private var isWelcomePresented = false
     @State private var alert: WindowAlert?
-    /// Uma importação de `.mural` em curso: a fila só é esvaziada por uma de cada vez.
-    @State private var isImportingPackages = false
     /// Quais murais importados de arquivo ainda não podem buscar na internet; `nil` fora do app.
     @Environment(RemoteContentConsent.self) private var remoteContent: RemoteContentConsent?
 
@@ -166,7 +164,7 @@ struct MuralWindowView: View {
         ) { result in
             switch result {
             case .success(let urls):
-                Task { await importPackages(urls, allowOpenExisting: false) }
+                tabs.requestOpenPackages(urls, allowOpenExisting: false)
             case .failure(let error):
                 if !error.isFileImporterCancellation {
                     alert = WindowAlert(
@@ -208,8 +206,13 @@ struct MuralWindowView: View {
         #endif
         .onChange(of: tabs.snapshot) { _, snapshot in storedTabs = snapshot.storage }
         .onChange(of: tabs.isSidebarVisible) { _, visible in storedSidebar = visible }
-        // Os `.mural` abertos pelo Finder chegam pelo delegate do app (`application(_:open:)`) e esperam aqui.
-        .onChange(of: tabs.pendingPackages) { _, _ in importPendingPackages() }
+        .onChange(of: tabs.nextPackageActionID) { _, id in if id != nil { importPendingPackages() } }
+        .onChange(of: alert?.id) { _, id in if id == nil { importPendingPackages() } }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didEndSheetNotification)) { notification in
+            if let window = notification.object as? NSWindow, window === tabs.window {
+                Task { @MainActor in importPendingPackages() }
+            }
+        }
     }
 
     /// A galeria aparece: sem abas, sempre; com abas, quando a pessoa a liga.
@@ -290,6 +293,7 @@ struct MuralWindowView: View {
         let isAnotherSheetPresented =
             isNewBoardPresented || isNewFolderPresented || isPackageImporterPresented || isTutorialPresented
             || tabs.renameRequest != nil || tabs.deletionRequest != nil || alert != nil
+            || tabs.isImportingPackages || tabs.nextPackageActionID != nil
         if WelcomePolicy.shouldPresentOnLaunch(
             defaults: AppearancePreferences.appDefaults,
             isTesting: WelcomePolicy.isRunningTests, isAnotherSheetPresented: isAnotherSheetPresented)
@@ -373,28 +377,25 @@ struct MuralWindowView: View {
         case failed(file: String, error: any Error)
     }
 
-    /// Importa os `.mural` da fila, um lote de cada vez; o que chega durante a importação entra no lote seguinte.
+    /// Só troca a aba com a janela livre. Cada lote aguarda a confirmação do anterior.
     private func importPendingPackages() {
-        guard role == .primary, !isImportingPackages, !tabs.pendingPackages.isEmpty else { return }
-        isImportingPackages = true
+        guard role == .primary, let window = tabs.window, window.toolbar === windowToolbar?.toolbar,
+            alert == nil, !tabs.isShowingSheet()
+        else { return }
+        if let notice = tabs.packageNotice {
+            tabs.packageNotice = nil
+            alert = notice
+            return
+        }
+        guard let batch = tabs.beginPackageBatch() else { return }
         Task {
-            while !tabs.pendingPackages.isEmpty {
-                let batch = tabs.pendingPackages
-                tabs.pendingPackages = []
-                await importPackages(batch, allowOpenExisting: true)
+            var outcomes: [PackageOpenOutcome] = []
+            for source in batch.urls {
+                outcomes.append(await importPackage(from: source, allowOpenExisting: batch.allowOpenExisting))
             }
-            isImportingPackages = false
+            tabs.finishPackageBatch(Self.importAlert(for: outcomes))
+            importPendingPackages()
         }
-    }
-
-    /// Abre ou importa os `.mural`, um de cada vez (em paralelo, os murais disputariam a biblioteca e os avisos se sobreporiam), e
-    /// mostra um aviso só no fim.
-    private func importPackages(_ sources: [URL], allowOpenExisting: Bool) async {
-        var outcomes: [PackageOpenOutcome] = []
-        for source in sources {
-            outcomes.append(await importPackage(from: source, allowOpenExisting: allowOpenExisting))
-        }
-        if let summary = Self.importAlert(for: outcomes) { alert = summary }
     }
 
     private func importPackage(from source: URL, allowOpenExisting: Bool) async -> PackageOpenOutcome {
@@ -433,7 +434,7 @@ struct MuralWindowView: View {
             return nil
         case (1, 0):
             return WindowAlert(title: successTitle, message: importMessage(name: imported[0].name, status: imported[0].status))
-        case (0, 1):
+        case (0, 1) where outcomes.count == 1:
             return WindowAlert(title: failureTitle, message: ErrorMessage.message(for: failures[0].error))
         default:
             var lines: [String] = []
