@@ -1241,6 +1241,16 @@ public final class BoardModel {
         return true
     }
 
+    /// Muda o alinhamento das linhas de um texto livre.
+    /// - Returns: `false` quando o texto não existe ou já tinha esse alinhamento.
+    @discardableResult
+    public func setFreeTextAlignment(_ freeTextID: UUID, to alignment: BoardFreeText.Alignment) -> Bool {
+        guard !isReadOnly else { return refuseEdit(false) }
+        guard board.setFreeTextAlignment(id: freeTextID, to: alignment) else { return false }
+        persist()
+        return true
+    }
+
     /// Muda posição e tamanho de um texto livre numa só gravação (arrastar um canto que não é o de baixo à direita).
     /// - Returns: `false` quando o texto não existe ou já estava assim.
     @discardableResult

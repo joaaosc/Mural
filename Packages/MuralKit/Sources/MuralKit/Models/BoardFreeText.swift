@@ -12,19 +12,28 @@ public struct BoardFreeText: Codable, Identifiable, Hashable, Sendable {
     /// Tamanho que a pessoa escolheu para o texto no mural; `nil` usa o quadrado padrão (`BoardLayout.freeTextSize`).
     /// Murais antigos não têm o campo.
     public var size: BoardSize?
+    /// Alinhamento das linhas escolhido pela pessoa; `nil` é o centro, o de sempre (murais antigos e textos novos).
+    public var alignment: Alignment?
+
+    /// Esquerda ou direita. O centro não é guardado: um texto centralizado grava os mesmos bytes de antes.
+    public enum Alignment: String, Codable, CaseIterable, Sendable {
+        case leading, center, trailing
+    }
 
     public init(
         id: UUID = UUID(),
         text: String,
         position: BoardPoint = .zero,
         createdAt: Date = .now,
-        size: BoardSize? = nil
+        size: BoardSize? = nil,
+        alignment: Alignment? = nil
     ) {
         self.id = id
         self.text = Self.normalized(text)
         self.position = position
         self.createdAt = createdAt
         self.size = size
+        self.alignment = alignment == .center ? nil : alignment
     }
 
     /// Remove espaços vazios nas pontas e limita o valor sem dividir caracteres compostos.
@@ -34,7 +43,7 @@ public struct BoardFreeText: Codable, Identifiable, Hashable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, text, position, createdAt, size
+        case id, text, position, createdAt, size, alignment
     }
 
     public init(from decoder: any Decoder) throws {
@@ -44,7 +53,9 @@ public struct BoardFreeText: Codable, Identifiable, Hashable, Sendable {
             text: try container.decode(String.self, forKey: .text),
             position: try container.decode(BoardPoint.self, forKey: .position),
             createdAt: try container.decode(Date.self, forKey: .createdAt),
-            size: try container.decodeIfPresent(BoardSize.self, forKey: .size)
+            size: try container.decodeIfPresent(BoardSize.self, forKey: .size),
+            // Leitura tolerante: um valor desconhecido (de uma build mais nova) vale como o centro, sem recusar o mural.
+            alignment: try? container.decodeIfPresent(Alignment.self, forKey: .alignment)
         )
     }
 }

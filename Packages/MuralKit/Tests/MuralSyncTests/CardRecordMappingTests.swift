@@ -53,9 +53,9 @@ struct CardRecordMappingTests {
     func fullItemFillsEveryCardField() throws {
         let fields = try CardRecordMapping.fields(for: SyncFixtures.fullItem(kind: .image), layer: 1)
 
-        // Fora do cartão ficam as chaves só do mural (`name`), do arquivo de mídia (`file`, `cardID`) e da ligação.
+        // Fora do cartão ficam as chaves só do mural (`name`), do arquivo de mídia (`file`, `cardID`), da ligação e do texto livre.
         let cardKeys = Set(CloudSchema.Key.allCases.map(\.rawValue))
-            .subtracting(["name", "file", "cardID", "fromID", "toID", "head", "color", "diagram"])
+            .subtracting(["name", "file", "cardID", "fromID", "toID", "head", "color", "diagram", "alignment"])
         #expect(Set(fields.keys) == cardKeys)
         #expect(fields["parentID"] == .string("11111111-2222-3333-4444-555555555555"))
         #expect(fields["folderX"] == .double(-12) && fields["folderY"] == .double(48.5))
@@ -594,6 +594,33 @@ struct CardRecordMappingTests {
         #expect(fields["formatVersion"] == .int(11))
         let record = SyncFixtures.record(.freeText, name: freeText.id.uuidString, fields: fields)
         #expect(try CardRecordMapping.freeText(from: record) == .freeText(freeText))
+    }
+
+    @Test("Texto livre alinhado: o alinhamento viaja pelo nome e sobe o formato; o centro fica de fora e um nome desconhecido vale centro")
+    func freeTextAlignmentRoundTrips() throws {
+        let freeText = BoardFreeText(
+            text: "À direita", position: BoardPoint(x: 3, y: 4), createdAt: SyncFixtures.fractionalDate, alignment: .trailing)
+
+        let fields = CardRecordMapping.fields(for: freeText)
+
+        #expect(fields["alignment"] == .string("trailing"))
+        #expect(fields["formatVersion"] == .int(Int64(Board.freeTextAlignmentFormatVersion)))
+        let record = SyncFixtures.record(.freeText, name: freeText.id.uuidString, fields: fields)
+        #expect(try CardRecordMapping.freeText(from: record) == .freeText(freeText))
+        let centered = BoardFreeText(text: "Meio", position: BoardPoint(x: 3, y: 4), alignment: .center)
+        #expect(CardRecordMapping.fields(for: centered)["alignment"] == nil)
+        #expect(CardRecordMapping.fields(for: centered)["formatVersion"] == .int(7))
+
+        var unknown = fields
+        unknown["alignment"] = .string("justified")
+        guard
+            case .freeText(let decoded) = try CardRecordMapping.freeText(
+                from: SyncFixtures.record(.freeText, name: freeText.id.uuidString, fields: unknown))
+        else {
+            Issue.record("o texto livre com alinhamento desconhecido não foi lido")
+            return
+        }
+        #expect(decoded.alignment == nil)
     }
 
     @Test("Texto livre de versão futura não é suportado, e um sem a versão (gravado antes dela) é lido")

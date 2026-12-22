@@ -29,7 +29,9 @@ public struct Board: Codable, Equatable, Sendable {
     ///   antes de conferir a versão.
     /// - 19: destaques de texto nos cartões de PDF (`BoardItem.highlights`), cartão de livro (`ItemKind.book`) e cartão de app do
     ///   Livros (`AppLinkApp.books`); builds antigas recusam o mural com livro como ilegível, como na 14.
-    public static let currentFormatVersion = diagramsFormatVersion
+    /// - 20: diagramas (`Board.diagrams`).
+    /// - 21: alinhamento escolhido para o texto livre (`BoardFreeText.alignment`).
+    public static let currentFormatVersion = freeTextAlignmentFormatVersion
 
     /// A versão que as etiquetas com nome exigem. Fica num literal só, usado pela regra e pelos testes, porque outro trabalho em
     /// paralelo também sobe o formato: se ele entrar antes, este número vira 17 num lugar só.
@@ -47,6 +49,8 @@ public struct Board: Codable, Equatable, Sendable {
     static let highlightsFormatVersion = 19
     /// A versão que o diagrama exige.
     public static let diagramsFormatVersion = 20
+    /// A versão que o alinhamento do texto livre exige. Literal próprio, como os outros.
+    public static let freeTextAlignmentFormatVersion = 21
     /// Quantos diagramas um mural aceita, ao criar e ao receber do iCloud.
     public static let maximumDiagrams = 1_000
 
@@ -242,6 +246,7 @@ public struct Board: Codable, Equatable, Sendable {
         var version = minimumFormatVersion(for: items)
         if !freeTexts.isEmpty { version = max(version, 7) }
         if freeTexts.contains(where: { $0.size != nil }) { version = max(version, 11) }
+        if freeTexts.contains(where: { $0.alignment != nil }) { version = max(version, freeTextAlignmentFormatVersion) }
         if !ink.isEmpty { version = max(version, 15) }
         if !connectors.isEmpty { version = max(version, connectorsFormatVersion) }
         if !diagrams.isEmpty { version = max(version, diagramsFormatVersion) }
@@ -421,6 +426,7 @@ public struct Board: Codable, Equatable, Sendable {
         var placed = freeText
         placed.position = BoardLayout.clamped(placed.position)
         placed.size = BoardLayout.normalizedFreeTextSize(placed.size)
+        if placed.alignment == .center { placed.alignment = nil }
         freeTexts.append(placed)
         formatVersion = requiredFormatVersion
     }
@@ -431,6 +437,7 @@ public struct Board: Codable, Equatable, Sendable {
         updated.text = BoardFreeText.normalized(updated.text)
         updated.position = BoardLayout.clamped(updated.position)
         updated.size = BoardLayout.normalizedFreeTextSize(updated.size)
+        if updated.alignment == .center { updated.alignment = nil }
         freeTexts[index] = updated
         formatVersion = requiredFormatVersion
     }
@@ -460,6 +467,18 @@ public struct Board: Codable, Equatable, Sendable {
         let normalized = BoardLayout.normalizedFreeTextSize(size)
         guard freeTexts[index].size != normalized else { return false }
         freeTexts[index].size = normalized
+        formatVersion = requiredFormatVersion
+        return true
+    }
+
+    /// Muda o alinhamento das linhas de um texto livre; o centro volta a não ser guardado.
+    /// - Returns: `false`, sem alterar nada, se o texto não existe ou já estava assim.
+    @discardableResult
+    public mutating func setFreeTextAlignment(id: UUID, to alignment: BoardFreeText.Alignment) -> Bool {
+        guard let index = freeTexts.firstIndex(where: { $0.id == id }) else { return false }
+        let stored = alignment == .center ? nil : alignment
+        guard freeTexts[index].alignment != stored else { return false }
+        freeTexts[index].alignment = stored
         formatVersion = requiredFormatVersion
         return true
     }

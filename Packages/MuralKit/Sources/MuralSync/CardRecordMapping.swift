@@ -216,6 +216,7 @@ public enum CardRecordMapping {
         ]
         values[.width] = freeText.size.map { .double($0.width) }
         values[.height] = freeText.size.map { .double($0.height) }
+        values[.alignment] = freeText.alignment.map { .string($0.rawValue) }
         return rawFields(values)
     }
 
@@ -234,7 +235,8 @@ public enum CardRecordMapping {
                 position: BoardLayout.withinLimits(
                     BoardPoint(x: try reader.require(reader.double(.x), .x), y: try reader.require(reader.double(.y), .y))),
                 createdAt: date(try reader.require(reader.double(.createdAt), .createdAt)),
-                size: try size(from: reader)))
+                size: try size(from: reader),
+                alignment: try reader.string(.alignment).flatMap(BoardFreeText.Alignment.init(rawValue:))))
     }
 
     /// Data de um registro: NaN ou infinito, que só um registro corrompido traz, vira o marco zero, porque o `JSONEncoder` recusa
