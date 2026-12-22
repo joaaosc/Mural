@@ -59,8 +59,12 @@ struct NewCardRevealTests {
         session.visibleBoardRect ?? .zero
     }
 
-    @Test("Com 8 cartões em volta do centro, cada cartão novo (barra de criar, colar, pasta, texto) nasce na área útil, sem rolar")
-    func newCardsLandInsideTheUsableArea() async throws {
+    /// A nota nasce pela barra de criar ou por colar um texto (que também vira nota): com estes vizinhos só cabe uma nota de 240 na
+    /// área útil, então cada rodada cria uma só.
+    @Test(
+        "Com 8 cartões em volta do centro, cada cartão novo (nota pela barra ou colada, post-it, texto, pasta) nasce na área útil, sem rolar",
+        arguments: [false, true])
+    func newCardsLandInsideTheUsableArea(pastesTheNote: Bool) async throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent("MuralNewCard-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: directory) }
@@ -96,23 +100,24 @@ struct NewCardRevealTests {
             #expect(session.zoom.scrollRequest == scrolledBefore, "\(label): nasceu fora e o mural precisou rolar")
         }
 
-        for kind in [ItemKind.text, .sticky] {
-            let before = session.zoom.scrollRequest
+        var before = session.zoom.scrollRequest
+        if pastesTheNote {
+            session.importPastedText("Colado", into: nil, at: session.visibleBoardAnchor)
+            let pasted = model.rootItems.first { $0.title == "Colado" }
+            #expect(pasted?.kind == .text)
+            check("colar", frame: pasted.map(SearchReveal.logicalFrame(of:)), scrolledBefore: before)
+        }
+        for kind in pastesTheNote ? [ItemKind.sticky] : [.text, .sticky] {
+            before = session.zoom.scrollRequest
             let id = try #require(session.createCard(kind))
             session.setNoteDraft(NoteDraft(title: "Novo", text: "Escrito"), for: id)
             session.setNavigation(path: [], filter: nil)
             check("\(kind)", frame: model.item(id: id).map(SearchReveal.logicalFrame(of:)), scrolledBefore: before)
         }
 
-        var before = session.zoom.scrollRequest
+        before = session.zoom.scrollRequest
         let freeText = try #require(session.createFreeText())
         check("texto livre", frame: model.freeText(id: freeText).map(SearchReveal.logicalFrame(of:)), scrolledBefore: before)
-
-        before = session.zoom.scrollRequest
-        session.importPastedText("Colado", into: nil, at: session.visibleBoardAnchor)
-        let pasted = model.rootItems.first { $0.title == "Colado" }
-        #expect(pasted?.kind == .text)
-        check("colar", frame: pasted.map(SearchReveal.logicalFrame(of:)), scrolledBefore: before)
 
         before = session.zoom.scrollRequest
         let folder = try #require(session.createFolder(named: "Pasta nova"))

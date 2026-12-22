@@ -2625,7 +2625,7 @@ final class MuralUITests: XCTestCase {
         draftEntry.click()
         XCTAssertTrue(
             app.buttons["Fechar sem perder"].waitForExistence(timeout: 10),
-            "o post-it colado antes de fechar deveria voltar")
+            "a nota colada antes de fechar deveria voltar")
     }
 
     /// Barra de criação → Pasta: dá o nome, a pasta abre vazia e fica no mural ao voltar.

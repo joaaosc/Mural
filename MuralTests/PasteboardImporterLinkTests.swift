@@ -136,7 +136,7 @@ struct PasteboardImporterLinkTests {
                 == ["https://apple.com/mac", "https://swift.org", "https://example.com/pagina?x=1"])
     }
 
-    @Test("Frase com um endereço no meio continua sendo post-it, e parágrafo longo, nota")
+    @Test("Frase com um endereço no meio vira nota, como o parágrafo longo, e não link")
     func sentenceWithAddressStaysNote() async throws {
         let fixture = LinkImportFixture()
         defer { fixture.tearDown() }
@@ -145,10 +145,10 @@ struct PasteboardImporterLinkTests {
 
         await fixture.paste()
 
-        let sticky = try #require(fixture.model.board.items.first)
+        let note = try #require(fixture.model.board.items.first)
         #expect(fixture.model.board.items.count == 1)
-        #expect(sticky.kind == .sticky)
-        #expect(sticky.text == sentence)
+        #expect(note.kind == .text)
+        #expect(note.text == sentence)
 
         let paragraph = String(repeating: "Texto de uma reunião sobre o site https://apple.com/mac e outros assuntos. ", count: 4)
         fixture.pasteboard.clearContents()
@@ -183,7 +183,7 @@ struct PasteboardImporterLinkTests {
 
         let item = try #require(fixture.model.board.items.first)
         #expect(fixture.model.board.items.count == 1)
-        #expect(item.kind == .sticky)
+        #expect(item.kind == .text)
         #expect(item.text == "mailto:someone@example.com")
     }
 
@@ -288,10 +288,10 @@ struct PasteboardImporterLinkTests {
 
         await fixture.paste()
 
-        let sticky = try #require(fixture.model.board.items.first)
+        let note = try #require(fixture.model.board.items.first)
         #expect(fixture.model.board.items.count == 1)
-        #expect(sticky.kind == .sticky)
-        #expect(sticky.text == "lembrar de comprar café")
+        #expect(note.kind == .text)
+        #expect(note.text == "lembrar de comprar café")
     }
 
     // MARK: Favorito do Safari
