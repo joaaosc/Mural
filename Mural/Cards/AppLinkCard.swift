@@ -9,6 +9,8 @@ struct AppLinkCard: View {
     let title: String
     var itemID = UUID()
     var model: BoardModel?
+    var shortcutTags: [String] = []
+    var shortcutCaption: String?
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.canvasZoom) private var canvasZoom
@@ -59,20 +61,36 @@ struct AppLinkCard: View {
         .accessibilityLabel(title)
     }
 
-    /// O canto inferior fica livre para o botão Rodar do cartão.
+    static let runButtonSide: CGFloat = 26
+
+    static func runButtonScale(zoom: CGFloat) -> CGFloat {
+        max(1, 20 / (runButtonSide * zoom))
+    }
+
+    /// A reserva acompanha o botão Rodar, inclusive quando o zoom diminui.
     private var shortcuts: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Image(systemName: appleApp.symbol)
-                .font(.system(size: 19, weight: .semibold))
-                .frame(height: 20)
-                .accessibilityHidden(true)
-            Text(title)
-                .font(CardType.title)
-                .lineLimit(3)
+        let inset = Self.runButtonSide * Self.runButtonScale(zoom: canvasZoom) + 8
+        return VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 4) {
+                Image(systemName: appleApp.symbol)
+                    .font(.system(size: 19, weight: .semibold))
+                    .frame(height: 20)
+                    .accessibilityHidden(true)
+                Text(title)
+                    .font(CardType.title)
+                    .lineLimit(3)
+            }
+            .foregroundStyle(.white)
+            .padding([.horizontal, .top], 10)
+            Spacer(minLength: 0)
+            VStack(spacing: 0) {
+                CardTagsRow(visibleCount: inset > 44 ? 0 : 1, tags: shortcutTags)
+                CardCaptionView(caption: shortcutCaption)
+            }
+            .padding(.trailing, inset)
+            .frame(minHeight: inset, alignment: .bottom)
+            .layoutPriority(1)
         }
-        .foregroundStyle(.white)
-        .padding([.horizontal, .top], 10)
-        .padding(.bottom, max(34, 20 / canvasZoom + 8))
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background {
             Theme.cardShape.fill(

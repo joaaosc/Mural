@@ -79,12 +79,12 @@ struct CardButton: View {
         let card = Button(action: activate) {
             ZStack(alignment: .bottomLeading) {
                 if rendersContent {
-                    CardView(item: item, model: model, showsNoteFooter: true)
+                    CardView(item: item, model: model, showsFooter: true)
                         .environment(\.hoverVideoPreviewEnabled, allowsHoverVideo)
                         .environment(\.cardIsHovered, isHovering)
                         .environment(\.weatherSourcesInCardButton, true)
-                    // A nota reserva o rodapé na própria folha para não cobrir as últimas linhas.
-                    if item.kind != .text {
+                    // Notas e atalhos reservam o rodapé na própria face.
+                    if item.kind != .text && !(item.kind == .appLink && item.appLink?.app == .shortcuts) {
                         VStack(alignment: .leading, spacing: 0) {
                             CardTagsRow(tags: item.tags)
                             CardCaptionView(title: item.shownMediaTitle, caption: item.caption)
@@ -447,18 +447,18 @@ private struct ShortcutRunButton: View {
     let action: () -> Void
 
     @Environment(\.canvasZoom) private var canvasZoom
-    private static let side: CGFloat = 26
 
     var body: some View {
+        let side = AppLinkCard.runButtonSide
         Button(action: action) {
             Image(systemName: "play.fill")
                 .font(.system(size: 12, weight: .semibold))
-                .frame(width: Self.side, height: Self.side)
+                .frame(width: side, height: side)
                 .roundCardButtonBackground()
                 .contentShape(.circle)
         }
         .buttonStyle(.plain)
-        .scaleEffect(max(1, 20 / (Self.side * canvasZoom)), anchor: .bottomTrailing)
+        .scaleEffect(AppLinkCard.runButtonScale(zoom: canvasZoom), anchor: .bottomTrailing)
         .padding(6)
         .accessibilityLabel("Rodar \(title)")
         .accessibilityIdentifier("shortcut-run")

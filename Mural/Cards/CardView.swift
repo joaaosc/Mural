@@ -6,7 +6,7 @@ import SwiftUI
 struct CardView: View {
     let item: BoardItem
     let model: BoardModel
-    var showsNoteFooter = false
+    var showsFooter = false
 
     @Environment(\.linkPreviewFiles) private var linkPreviewFiles
     /// A escolha de dobra da nota vem do mural (`boardActions`); sem ele (capa, imagem do mural, boas-vindas), vale o ajuste global.
@@ -20,8 +20,8 @@ struct CardView: View {
             let folds = boardActions?.foldsParagraphs(for: item.id, byDefault: foldsByDefault) ?? foldsByDefault
             // A dobra depende do quadro do cartão (uma nota longa só dobra o começo que cabe), que o `PaperCard` mede.
             PaperCard(
-                title: item.title, tint: item.colorTag, tags: showsNoteFooter ? item.tags : [],
-                caption: showsNoteFooter ? item.caption : nil
+                title: item.title, tint: item.colorTag, tags: showsFooter ? item.tags : [],
+                caption: showsFooter ? item.caption : nil
             ) { size in
                 model.foldedPreview(for: item, width: size.width, height: size.height, folds: folds)
             }
@@ -56,8 +56,11 @@ struct CardView: View {
             }
         case .appLink:
             if let snapshot = item.appLink {
-                AppLinkCard(snapshot: snapshot, title: item.title, itemID: item.id, model: model)
-                    .colorTagDot(item.colorTag)
+                AppLinkCard(
+                    snapshot: snapshot, title: item.title, itemID: item.id, model: model,
+                    shortcutTags: showsFooter ? item.tags : [], shortcutCaption: showsFooter ? item.caption : nil
+                )
+                .colorTagDot(item.colorTag)
             } else {
                 CardTitleFallback(title: item.title)
             }

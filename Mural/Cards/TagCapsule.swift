@@ -31,9 +31,9 @@ struct TagCapsule: View {
 }
 
 /// A fileira de etiquetas no canto de baixo à esquerda do cartão do mural: até três cápsulas e "+N" para as demais. Sem
-/// etiqueta não desenha nada (nem espaço). A nota reserva espaço na folha. Nos demais cartões, fica sobre a face.
+/// etiqueta não desenha nada (nem espaço). Notas e atalhos reservam espaço no rodapé. Nos demais cartões, fica sobre a face.
 struct CardTagsRow: View {
-    static let visibleCount = 3
+    var visibleCount = 3
 
     let tags: [String]
     @Environment(\.tagColors) private var tagColors
@@ -41,11 +41,11 @@ struct CardTagsRow: View {
     var body: some View {
         if !tags.isEmpty {
             HStack(spacing: 3) {
-                ForEach(tags.prefix(Self.visibleCount), id: \.self) { name in
+                ForEach(tags.prefix(visibleCount), id: \.self) { name in
                     TagCapsule(name: name, color: tagColors.color(for: name))
                 }
-                if tags.count > Self.visibleCount {
-                    Text("+\(tags.count - Self.visibleCount)")
+                if tags.count > visibleCount {
+                    Text("+\(tags.count - visibleCount)")
                         .font(.caption2.weight(.medium))
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2)

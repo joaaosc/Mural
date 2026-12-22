@@ -10,6 +10,13 @@ import Testing
 @Suite("Cartão de app: rótulo e valor")
 @MainActor
 struct AppLinkCardTests {
+    @Test("Rodar ocupa o rodapé de 26 pt e mantém alvo mínimo de 20 pt no mural afastado")
+    func shortcutRunSize() {
+        #expect(AppLinkCard.runButtonSide == 26)
+        #expect(AppLinkCard.runButtonScale(zoom: 1) == 1)
+        #expect(AppLinkCard.runButtonSide * AppLinkCard.runButtonScale(zoom: 0.4) * 0.4 == 20)
+    }
+
     @Test("Cartão e detalhe do Tempo bloqueados ignoram o cache e não baixam a marca", arguments: [false, true])
     func blockedWeatherIgnoresCache(cached: Bool) async throws {
         let downloads = Mutex(0)
