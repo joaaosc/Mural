@@ -244,6 +244,9 @@ final class MuralTabs {
     var isSidebarShown: Bool { isSidebarVisible && canToggleSidebar }
     /// Pedido esperando a janela (que pode ainda não existir).
     var request: MuralWindowRequest?
+    /// Arquivos `.mural` abertos pelo Finder esperando a janela, na ordem em que chegaram. Fila, e não `request`: um segundo lote
+    /// que chega durante a importação do primeiro não pode tomar o lugar dele.
+    var pendingPackages: [URL] = []
     /// O popover do Compartilhar (iCloud) aberto, pelo botão da barra ou por Arquivo › Compartilhar…. Fica no modelo porque o
     /// botão vive na barra da janela, em AppKit, fora da hierarquia SwiftUI da janela.
     #if DEBUG
@@ -628,6 +631,13 @@ final class MuralTabs {
 
     func requestOpenPackage() {
         request = .openPackage
+        showWindow()
+    }
+
+    /// Abre os `.mural` que o Finder mandou abrir (um ou vários de uma vez). A janela os importa quando existir e tiver restaurado
+    /// as abas guardadas.
+    func requestOpenPackages(_ urls: [URL]) {
+        pendingPackages += urls
         showWindow()
     }
 
