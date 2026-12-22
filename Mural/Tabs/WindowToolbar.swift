@@ -68,10 +68,15 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation, NS
         window.toolbar = toolbar
         window.toolbarStyle = .unified
         window.titleVisibility = .hidden
-        let identifiers = toolbar.items.map(\.itemIdentifier)
-        if let index = Self.newBoardIndexForPreviousDefault(identifiers) {
-            toolbar.removeItem(at: identifiers.count - 1)
-            toolbar.insertItem(withItemIdentifier: .newBoard, at: index)
+        // Uma vez só: quem depois devolver o botão ao fim, na mesma ordem antiga, mantém a escolha.
+        let defaults = AppearancePreferences.appDefaults
+        if !defaults.bool(forKey: Self.newBoardMigrationKey) {
+            defaults.set(true, forKey: Self.newBoardMigrationKey)
+            let identifiers = toolbar.items.map(\.itemIdentifier)
+            if let index = Self.newBoardIndexForPreviousDefault(identifiers) {
+                toolbar.removeItem(at: identifiers.count - 1)
+                toolbar.insertItem(withItemIdentifier: .newBoard, at: index)
+            }
         }
         updateHomeAndGalleryItems()
         watchGalleryVisibility()
@@ -155,6 +160,8 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation, NS
 
     /// Mantém as configurações salvas. Só a ordem exata do padrão anterior é migrada.
     static let toolbarIdentifier = "mural.window.6"
+    /// Marca que a mudança do Novo Mural para junto das abas já foi conferida nesta conta.
+    static let newBoardMigrationKey = "mural.window.6.newBoardBesideTabs"
     static let shareLabelSide: CGFloat = 36
 
     /// O conjunto padrão, em seis grupos: lista | histórico | visão e mural | abas | informação e compartilhar | navegação e
