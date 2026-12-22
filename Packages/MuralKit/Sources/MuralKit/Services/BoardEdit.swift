@@ -331,6 +331,7 @@ extension BoardModel {
                 restore(\.position, of: &freeText, made: made.value, target: target.value)
                 restore(\.size, of: &freeText, made: made.value, target: target.value)
                 restore(\.text, of: &freeText, made: made.value, target: target.value)
+                restore(\.alignment, of: &freeText, made: made.value, target: target.value)
                 board.freeTexts[index] = freeText
             default:
                 continue
