@@ -27,8 +27,11 @@ struct CardView: View {
             }
             .stretchMarkdownImage { NoteImageView(image: $0, item: item, model: model, maxPixelSize: 240) }
         case .sticky:
-            StickyCard(text: item.displayText, color: item.stickyColor)
-                .colorTagDot(item.colorTag)
+            StickyCard(
+                text: item.displayText, color: item.stickyColor, tags: showsFooter ? item.tags : [],
+                caption: showsFooter ? item.caption : nil
+            )
+            .colorTagDot(item.colorTag)
         case .checklist:
             ChecklistCard(document: item.checklistDocument, tint: item.colorTag)
         case .link:

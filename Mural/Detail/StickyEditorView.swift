@@ -21,11 +21,12 @@ struct StickyEditorView: View {
     var body: some View {
         VStack(spacing: 22) {
             TextEditor(text: $draft.text)
-                .font(.detail(.title2, design: .monospaced, scale: textScale))
+                .font(.detail(.title3, design: .rounded, scale: textScale))
                 .foregroundStyle(Theme.stickyInk)
                 .scrollContentBackground(.hidden)
                 .focused($isFocused)
-                .padding(30)
+                .padding(.horizontal, 19)
+                .padding(.vertical, 24)
                 .frame(maxWidth: layout.stickySide, maxHeight: layout.stickySide)
                 .aspectRatio(1, contentMode: .fit)
                 .background(Theme.sticky(draft.color), in: Theme.shape(for: .sticky))

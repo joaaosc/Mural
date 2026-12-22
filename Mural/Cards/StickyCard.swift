@@ -5,6 +5,10 @@ import SwiftUI
 struct StickyCard: View {
     let text: String
     let color: StickyColor?
+    var tags: [String] = []
+    var caption: String?
+
+    @Environment(\.boardCardSize) private var cardSize
 
     @Environment(\.boardContentScale) private var contentScale
 
@@ -13,13 +17,27 @@ struct StickyCard: View {
     }
 
     var body: some View {
-        Text(text)
-            .font(.system(size: Self.fontSize(scale: contentScale), weight: .medium, design: .rounded))
-            .foregroundStyle(Theme.stickyInk)
-            .padding(min(14, 10 * contentScale))
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .background(Theme.sticky(color), in: .rect(cornerRadius: Theme.stickyCorner))
-            .cardShadow()
+        let size = Self.fontSize(scale: contentScale)
+        let inset = min(12, 8 * contentScale)
+        let width = cardSize?.width ?? 120
+        let height = cardSize?.height ?? 120
+        VStack(alignment: .leading, spacing: 0) {
+            Text(text)
+                .font(.system(size: size, weight: .medium, design: .rounded))
+                .minimumScaleFactor(CardType.captionSize / size)
+                .foregroundStyle(Theme.stickyInk)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .padding(inset)
+            CardTagsRow(visibleCount: width < 90 ? 0 : (width < 150 ? 1 : 3), tags: tags)
+            // Em papéis baixos, a legenda continua disponível na dica e na leitura de tela.
+            if height >= 90 || tags.isEmpty {
+                CardCaptionView(caption: caption)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .clipped()
+        .background(Theme.sticky(color), in: .rect(cornerRadius: Theme.stickyCorner))
+        .cardShadow()
     }
 }
 
@@ -51,9 +69,9 @@ struct StickyCard: View {
         StickyCard(text: "Menor: 80 × 80, com a letra um pouco menor.", color: .yellow)
             .contentScaled(for: BoardItem(kind: .sticky, title: ""), width: 80, height: 80)
             .frame(width: 80, height: 80)
-        StickyCard(text: "Padrão: 120 × 120.", color: .pink)
+        StickyCard(text: "Pequeno: 120 × 120.", color: .pink)
             .frame(width: 120, height: 120)
-        StickyCard(text: "Muito grande: 220 × 220, com mais espaço para o texto.", color: .green)
+        StickyCard(text: "Personalizado: 220 × 220, com mais espaço para o texto.", color: .green)
             .contentScaled(for: BoardItem(kind: .sticky, title: ""), width: 220, height: 220)
             .frame(width: 220, height: 220)
     }

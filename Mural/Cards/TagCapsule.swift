@@ -31,7 +31,7 @@ struct TagCapsule: View {
 }
 
 /// A fileira de etiquetas no canto de baixo à esquerda do cartão do mural: até três cápsulas e "+N" para as demais. Sem
-/// etiqueta não desenha nada (nem espaço). Notas e atalhos reservam espaço no rodapé. Nos demais cartões, fica sobre a face.
+/// etiqueta não desenha nada (nem espaço). Notas, post-its e atalhos reservam espaço no rodapé. Nos demais cartões, fica sobre a face.
 struct CardTagsRow: View {
     var visibleCount = 3
 

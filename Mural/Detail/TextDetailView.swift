@@ -45,11 +45,11 @@ struct TextDetailView: View {
         } else if item.kind == .sticky {
             ScrollView {
                 Text(item.displayText)
-                    .font(.system(.title2, design: .monospaced))
+                    .font(.detail(.title3, design: .rounded, scale: textScale))
                     .foregroundStyle(Theme.stickyInk)
                     .textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .topLeading)
-                    .padding(36)
+                    .padding(24)
             }
             .frame(maxWidth: layout.stickySide, maxHeight: layout.stickySide)
             .aspectRatio(1, contentMode: .fit)
