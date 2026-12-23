@@ -11337,6 +11337,40 @@
         }
       }
     },
+    "Apoiar o Buvard no Ko-fi" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buvard auf Ko-fi unterstützen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Support Buvard on Ko-fi"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apoyar a Buvard en Ko-fi"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Soutenir Buvard sur Ko-fi"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apoiar o Buvard no Ko-fi"
+          }
+        }
+      }
+    },
     "App Store" : {
       "localizations" : {
         "de" : {
@@ -11417,40 +11451,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Apps…"
-          }
-        }
-      }
-    },
-    "Apoiar o Buvard no Ko-fi" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Buvard auf Ko-fi unterstützen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Support Buvard on Ko-fi"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apoyar a Buvard en Ko-fi"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Soutenir Buvard sur Ko-fi"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apoiar o Buvard no Ko-fi"
           }
         }
       }
@@ -15392,6 +15392,7 @@
       }
     },
     "Colar texto como" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -33965,7 +33966,7 @@
       }
     },
     "Nota" : {
-      "comment" : "Nome sugerido para o arquivo de uma nota sem título ao exportá-la; «nota» é um tipo de cartão\nTipo de cartão, nos botões de criar e no popup de colar",
+      "comment" : "Nome sugerido para o arquivo de uma nota sem título ao exportá-la; «nota» é um tipo de cartão\nTipo de cartão, nos botões de criar",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -34677,40 +34678,6 @@
         }
       }
     },
-    "O apoio é opcional e abre no navegador. Todos os recursos são gratuitos." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Die Unterstützung ist freiwillig und erfolgt im Browser. Alle Funktionen sind kostenlos."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Support is optional and opens in your browser. All features are free."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El apoyo es opcional y se abre en el navegador. Todas las funciones son gratuitas."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le soutien est facultatif et se fait dans le navigateur. Toutes les fonctionnalités sont gratuites."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O apoio é opcional e abre no navegador. Todos os recursos são gratuitos."
-          }
-        }
-      }
-    },
     "O %@ não abriu este link." : {
       "comment" : "Erro ao abrir um link; o valor é o nome do app do sistema",
       "localizations" : {
@@ -34968,6 +34935,40 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "L’accès à Rappels est désactivé. Activez Buvard dans Réglages Système › Confidentialité et sécurité › Rappels."
+          }
+        }
+      }
+    },
+    "O apoio é opcional e abre no navegador. Todos os recursos são gratuitos." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Unterstützung ist freiwillig und erfolgt im Browser. Alle Funktionen sind kostenlos."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Support is optional and opens in your browser. All features are free."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El apoyo es opcional y se abre en el navegador. Todas las funciones son gratuitas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le soutien est facultatif et se fait dans le navigateur. Toutes les fonctionnalités sont gratuites."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O apoio é opcional e abre no navegador. Todos os recursos são gratuitos."
           }
         }
       }
@@ -45162,6 +45163,7 @@
       }
     },
     "Texto colado" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {

@@ -1673,6 +1673,7 @@
     },
     "Lista não guarda imagens nem cartões" : {
       "comment" : "Dica de uma opção desligada ao colar: uma lista de tarefas não aceita imagens nem cartões dentro dela.",
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -3328,6 +3329,7 @@
     },
     "Nota adesiva não guarda imagens nem cartões" : {
       "comment" : "Dica de uma opção desligada ao colar: uma nota adesiva não aceita imagens nem cartões dentro dela.",
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
