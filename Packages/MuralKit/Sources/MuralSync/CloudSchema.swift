@@ -72,6 +72,8 @@ public enum CloudSchema {
         // Cartão: o título foi dado pela pessoa (`1`). Fica de fora quando é automático. Não sobe o formato: um app que não conhece a
         // chave não a lê nem a apaga ao regravar o cartão (`CloudRecord.makeCKRecord` só apaga as chaves que conhece).
         case titleSetByUser
+        // Texto livre, desde o formato 21: o alinhamento das linhas (`BoardFreeText.Alignment`, pelo nome). Fica de fora no centro.
+        case alignment
     }
 }
 #endif

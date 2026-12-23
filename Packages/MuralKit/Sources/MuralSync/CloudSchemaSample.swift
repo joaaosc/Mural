@@ -18,7 +18,7 @@ public enum CloudSchemaSample {
         let fileName = mediaFile.lastPathComponent
         let freeText = BoardFreeText(
             text: "Texto livre de exemplo", position: BoardPoint(x: 40, y: 520), createdAt: baseDate.addingTimeInterval(10),
-            size: BoardSize(width: 240, height: 120))
+            size: BoardSize(width: 240, height: 120), alignment: .leading)
         let cards = items(imageID: imageID, imageFileName: fileName)
         // A cor preenche a chave opcional `color`, e a seta nas duas pontas é a que não é a padrão. Liga a nota ao post-it maior.
         let connector = BoardConnector(

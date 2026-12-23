@@ -22,6 +22,17 @@ struct ReadingLayoutTests {
         #expect(empty.imageSize(aspectRatio: 1.5) == .zero)
     }
 
+    @Test("Página centrada: 110 pt de margem em página larga, até 40 numa janela estreita, sem cortar o conteúdo")
+    func centeredPageMargin() {
+        #expect(layout(0).centeredPageMargin == 110, "sem medida, a margem de antes")
+        #expect(ReadingLayout(pageSize: CGSize(width: 1_200, height: 800)).centeredPageMargin == 110)
+        #expect(ReadingLayout(pageSize: CGSize(width: 700, height: 800)).centeredPageMargin == 110)
+        #expect(ReadingLayout(pageSize: CGSize(width: 600, height: 800)).centeredPageMargin == 60)
+        // A menor janela do app (520 pt): sobram 440 pt de conteúdo, e não 300.
+        #expect(ReadingLayout(pageSize: CGSize(width: 520, height: 800)).centeredPageMargin == 40)
+        #expect(ReadingLayout(pageSize: CGSize(width: 300, height: 800)).centeredPageMargin == 40)
+    }
+
     @Test("A medida da página é arredondada para baixo em degraus de 8 pt")
     func pageSizeIsStepped() {
         #expect(ReadingLayout.steppedPageSize(CGSize(width: 1240, height: 800)) == CGSize(width: 1240, height: 800))

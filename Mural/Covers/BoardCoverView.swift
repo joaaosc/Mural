@@ -46,7 +46,7 @@ struct BoardCoverView: View {
                 let freeText = layout.freeTexts[index]
                 let origin = layout.coverPoint(for: freeText.position)
                 let size = layout.freeTextSizes[index]
-                CoverFreeText(text: freeText.text, size: size)
+                CoverFreeText(text: freeText.text, size: size, alignment: freeText.alignment)
                     .scaleEffect(layout.scale, anchor: .topLeading)
                     .offset(x: origin.x, y: origin.y)
             }
@@ -68,12 +68,12 @@ struct BoardCoverView: View {
     }
 }
 
-/// Texto livre na capa: a mesma caixa (no tamanho do mural) e o mesmo texto do mural (`BoardFreeTextView`), com um branco
-/// translúcido no lugar do vidro.
+/// Texto livre na capa: a mesma caixa (no tamanho do mural) e o mesmo desenho do mural (`FreeTextBody`).
 struct CoverFreeText: View {
     let text: String
     /// Tamanho do texto no mural, em pontos do mural.
     let size: BoardSize
+    let alignment: BoardFreeText.Alignment?
 
     /// Texto mostrado enquanto o cartão de texto livre ainda está vazio.
     static var placeholder: String {
@@ -81,13 +81,6 @@ struct CoverFreeText: View {
     }
 
     var body: some View {
-        Text(text.isEmpty ? Self.placeholder : text)
-            .font(.system(size: BoardFreeTextView.fontSize(for: size)))
-            .multilineTextAlignment(.center)
-            .lineLimit(10)
-            .minimumScaleFactor(0.65)
-            .frame(width: size.width, height: size.height)
-            .clipped()
-            .background(.white.opacity(0.55), in: .rect(cornerRadius: 24))
+        FreeTextBody(text: text.isEmpty ? Self.placeholder : text, size: size, alignment: alignment)
     }
 }

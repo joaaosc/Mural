@@ -6,6 +6,12 @@ struct ReadingPanel: View {
     /// (incluindo "Surlignements" em francês e "Markierungen" em alemão) sem truncar.
     static let width: CGFloat = 336
 
+    /// A pílula de zoom, com as margens de 12 pt dos dois lados, cabe à esquerda do painel aberto numa área de `contentWidth`.
+    /// Numa janela estreita não cabe: ela fica no canto direito, por cima do painel, e o painel começa abaixo dela.
+    static func fitsZoomPillBeside(pillWidth: CGFloat, contentWidth: CGFloat) -> Bool {
+        contentWidth - width >= pillWidth + 24
+    }
+
     let tools: ReadingTools
     /// Altura da barra da janela: o painel começa logo abaixo dela.
     let topInset: CGFloat

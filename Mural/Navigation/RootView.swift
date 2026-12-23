@@ -30,6 +30,10 @@ private struct LoadedRootView: View {
     @State private var linkPreviewFiles: LinkPreviewFiles
     /// Altura da barra da janela sobre o mural, medida para recuar a barra de rolagem do canvas.
     @State private var toolbarInset: CGFloat = 0
+    /// Largura da área do mural e das páginas, e a borda de baixo da pílula de zoom (em coordenadas da janela): com o painel de
+    /// leitura aberto, decidem se a pílula cabe ao lado dele (`zoomPillFitsBesidePanel`).
+    @State private var contentWidth: CGFloat = 0
+    @State private var zoomPillBottom: CGFloat = 0
     /// O ajuste "Dobrar parágrafos longos nas notas", lido aqui, uma vez por janela, e passado pelo ambiente aos cartões e páginas.
     @AppStorage(FocusedBoardActions.foldsNoteParagraphsKey) private var foldsNoteParagraphs = true
 
@@ -187,6 +191,7 @@ private struct LoadedRootView: View {
             onFreeTextResize: session.resizeFreeText,
             onFreeTextResizeFrame: session.resizeFreeText,
             onFreeTextDelete: session.deleteFreeText,
+            onFreeTextAlign: session.setFreeTextAlignment,
             onRename: beginRenameCard,
             onEditCaption: beginEditingCaption,
             onEditTags: beginEditingTags,
@@ -240,6 +245,11 @@ private struct LoadedRootView: View {
                     $0.safeAreaInsets.top
                 } action: {
                     toolbarInset = $0
+                }
+                .onGeometryChange(for: CGFloat.self) {
+                    $0.size.width
+                } action: {
+                    contentWidth = $0
                 }
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
@@ -494,10 +504,19 @@ private struct LoadedRootView: View {
             // Some quando a página não tem o que ampliar (link, vídeo, música, post-it parado).
             DetailZoomPill(zoom: detailZoom, reading: readingTools)
                 .padding(12)
-                // Com o painel de leitura aberto, a página recua e a pílula acompanha a borda dela.
-                .padding(.trailing, hasReadingPanel && readingTools.isPanelOpen ? ReadingPanel.width : 0)
+                // Com o painel de leitura aberto, a página recua e a pílula acompanha a borda dela; numa janela estreita, em que ela
+                // passaria da borda esquerda, fica no canto e o painel começa abaixo dela (`readingPanelTopInset`).
+                .padding(
+                    .trailing,
+                    hasReadingPanel && readingTools.isPanelOpen && zoomPillFitsBesidePanel ? ReadingPanel.width : 0
+                )
                 .animation(reduceMotion ? nil : .smooth(duration: 0.25), value: readingTools.isPanelOpen)
                 .containerCornerOffset(.top)
+                .onGeometryChange(for: CGFloat.self) {
+                    $0.frame(in: .global).maxY
+                } action: {
+                    zoomPillBottom = $0
+                }
                 .disabled(session.restorationPhase != .ready)
                 .transition(.opacity)
         }
@@ -747,6 +766,15 @@ private struct LoadedRootView: View {
     /// A página aberta no topo da pilha tem painel de leitura (sumário e busca): o PDF, o livro e a nota. O livro só depois de aberto
     /// para leitura (`isBook`): recusado (DRM, layout fixo) ou ainda carregando, ele não tem sumário nem texto para buscar. A nota só
     /// em leitura com texto (`isNote`): em edição o editor tem a busca dele, e nota vazia não tem o que buscar.
+    private var zoomPillFitsBesidePanel: Bool {
+        ReadingPanel.fitsZoomPillBeside(pillWidth: detailZoom.pillWidth, contentWidth: contentWidth)
+    }
+
+    /// O painel começa abaixo da barra da janela e, quando a pílula de zoom não cabe ao lado dele e fica por cima, abaixo dela.
+    private var readingPanelTopInset: CGFloat {
+        detailZoom.target != .none && !zoomPillFitsBesidePanel ? max(toolbarInset, zoomPillBottom) : toolbarInset
+    }
+
     private var hasReadingPanel: Bool {
         guard case .item(let id)? = path.last, let kind = model.item(id: id)?.kind else { return false }
         return kind == .pdf || (kind == .book && readingTools.isBook) || (kind == .text && readingTools.isNote)
@@ -1241,7 +1269,7 @@ private struct LoadedRootView: View {
                 }
                 if item.kind == .pdf || item.kind == .book || item.kind == .text {
                     // O PDF, o livro e a nota ganham o painel de leitura à direita; a página recua na largura dele.
-                    ReadingPanelHost(tools: readingTools, topInset: toolbarInset) { page }
+                    ReadingPanelHost(tools: readingTools, topInset: readingPanelTopInset) { page }
                         .animation(reduceMotion ? nil : .smooth(duration: 0.25), value: readingTools.isPanelOpen)
                 } else {
                     page

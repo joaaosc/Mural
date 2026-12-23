@@ -1626,6 +1626,7 @@ final class BoardWindowSession {
     /// Grava o texto. O primeiro texto de um texto livre novo é o que põe a criação no desfazer, já com ele.
     func updateFreeText(_ freeTextID: UUID, text: String) {
         guard !isClosed, model?.updateFreeText(freeTextID, text: text) == true else { return }
+        growFreeTextToFit(freeTextID)
         if newFreeTextIDs.remove(freeTextID) != nil {
             recordCreation("Novo Texto", freeTexts: [freeTextID], reveals: false)
         }
@@ -1638,10 +1639,15 @@ final class BoardWindowSession {
         captureBoardIfNeeded()
     }
 
-    /// Grava o tamanho de um texto livre; `nil` devolve o quadrado padrão.
+    /// Grava o tamanho de um texto livre; `nil` devolve o quadrado padrão. A altura nunca fica menor que a do texto.
     func resizeFreeText(_ freeTextID: UUID, to size: BoardSize?) {
         guard !isClosed,
-            recordUndo("Mudar Tamanho", freeTexts: [freeTextID], { model?.resizeFreeText(freeTextID, to: size) == true })
+            recordUndo(
+                "Mudar Tamanho", freeTexts: [freeTextID],
+                {
+                    let resized = model?.resizeFreeText(freeTextID, to: size) == true
+                    return growFreeTextToFit(freeTextID) || resized
+                })
         else { return }
         captureBoardIfNeeded()
     }
@@ -1649,9 +1655,33 @@ final class BoardWindowSession {
     /// Grava posição e tamanho de um texto livre numa só alteração, quando a pessoa arrasta um canto que não é o de baixo à direita.
     func resizeFreeText(_ freeTextID: UUID, to size: BoardSize?, at origin: BoardPoint) {
         guard !isClosed,
-            recordUndo("Mudar Tamanho", freeTexts: [freeTextID], { model?.resizeFreeText(freeTextID, to: size, at: origin) == true })
+            recordUndo(
+                "Mudar Tamanho", freeTexts: [freeTextID],
+                {
+                    let resized = model?.resizeFreeText(freeTextID, to: size, at: origin) == true
+                    return growFreeTextToFit(freeTextID) || resized
+                })
         else { return }
         captureBoardIfNeeded()
+    }
+
+    /// Alinha as linhas de um texto livre à esquerda, ao centro ou à direita, com desfazer.
+    func setFreeTextAlignment(_ freeTextID: UUID, _ alignment: BoardFreeText.Alignment) {
+        guard !isClosed,
+            recordUndo("Alinhamento", freeTexts: [freeTextID], { model?.setFreeTextAlignment(freeTextID, to: alignment) == true })
+        else { return }
+        captureBoardIfNeeded()
+    }
+
+    /// A letra do texto livre não encolhe: se o texto pede mais altura que a caixa, a caixa cresce para baixo, sem mudar a largura.
+    /// Nunca diminui sozinha (a altura a mais é escolha da pessoa).
+    @discardableResult
+    private func growFreeTextToFit(_ freeTextID: UUID) -> Bool {
+        guard let model, let freeText = model.freeText(id: freeTextID) else { return false }
+        let shown = BoardLayout.size(of: freeText)
+        let needed = min(BoardFreeTextView.fittedHeight(of: freeText.text, width: shown.width), BoardLayout.maximumFreeTextSize.height)
+        guard needed > shown.height else { return false }
+        return model.resizeFreeText(freeTextID, to: BoardSize(width: shown.width, height: needed))
     }
 
     func placeInFolder(_ itemID: UUID, at position: BoardPoint) {

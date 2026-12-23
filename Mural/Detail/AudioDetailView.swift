@@ -48,8 +48,7 @@ struct AudioDetailView: View {
                 .accessibilityLabel(player.isPlaying(itemID) ? "Pausar" : "Tocar")
                 .accessibilityIdentifier("audio-detail-toggle")
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .padding(.horizontal, 110)
+            .centeredDetailPage()
             .task(id: url) { await load() }
         }
     }
