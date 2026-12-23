@@ -1,7 +1,8 @@
 # Textos da página do Buvard na Mac App Store
 
 Campos de App Store Connect › o app › Distribuição › a versão (e Informações do App, para nome e subtítulo).
-Cada bloco abaixo é o texto a colar no campo, sem as marcas de bloco. Contagens em caracteres; as palavras-chave
+**Use a [ficha de lançamento](ficha-lancamento.html) para campos vazios.** Preserve qualquer Description já salva no portal. As descrições abaixo são referências anteriores.
+Copie os demais campos sem as marcas de bloco. Contagens em caracteres; as palavras-chave
 também em bytes UTF-8, porque a Apple mede esse campo em bytes e cada letra acentuada conta 2.
 
 Limites conferidos na ajuda do App Store Connect:
@@ -34,13 +35,13 @@ Buvard
 Suas referências num só mural
 ```
 
-### Texto promocional (limite 170) — 169 caracteres
+### Texto promocional (limite 170) — 163 caracteres
 
 ```text
-Cole, arraste ou importe imagens, vídeos, PDFs, notas e links e organize tudo em murais, com pastas, cores e filtros. Compra única, sem conta no Buvard e sem assinatura.
+Cole, arraste ou importe imagens, vídeos, PDFs, notas e links e organize tudo em murais, com pastas, cores e filtros. Grátis, sem conta no Buvard e sem assinatura.
 ```
 
-### Descrição (limite 4 000) — 2573 caracteres
+### Descrição (limite 4 000) — 2592 caracteres
 
 ```text
 O Buvard reúne num mural o que você junta para um projeto, um estudo ou uma viagem: imagens, vídeos, PDFs, notas, notas adesivas, listas, links e músicas. Cole com ⌘V, arraste para a janela ou importe arquivos: cada coisa vira um cartão e fica salva no seu Mac.
@@ -77,7 +78,7 @@ CÓPIAS DE MURAIS
 • Salve uma cópia do mural em formato .mural ou envie uma cópia pelo menu de compartilhamento do macOS.
 
 PRIVACIDADE
-Compra única. O Buvard dispensa conta própria e assinatura do app. O desenvolvedor não coleta dados, e o app não exibe anúncios. Seus murais ficam no seu Mac.
+Gratuito e sem compras internas. O Buvard dispensa conta própria e assinatura do app. O desenvolvedor não coleta dados, e o app não exibe anúncios. Seus murais ficam no seu Mac.
 
 Disponível em português do Brasil, inglês, espanhol, alemão e francês. Requer macOS 27 ou mais novo.
 ```
@@ -104,19 +105,19 @@ Primeira versão do Buvard na Mac App Store.
 Buvard
 ```
 
-### Subtitle (limit 30) — 28 caracteres
+### Subtitle (limit 30) — 30 caracteres
 
 ```text
-Your references on one board
+Your references, effortlessly.
 ```
 
-### Promotional text (limit 170) — 168 caracteres
+### Promotional text (limit 170) — 164 caracteres
 
 ```text
-Paste, drag or import images, videos, PDFs, notes and links. Organize them on boards with folders, colors and filters. Buy once, with no Buvard account or subscription.
+Paste, drag or import images, videos, PDFs, notes and links. Organize them on boards with folders, colors and filters. Free, with no Buvard account or subscription.
 ```
 
-### Description (limit 4 000) — 2505 caracteres
+### Description (limit 4 000) — 2517 caracteres
 
 ```text
 Buvard gathers on a board what you collect for a project, a study or a trip: images, videos, PDFs, notes, sticky notes, lists, links and music. Paste with Command-V, drag onto the window or import files: each item becomes a card and is saved on your Mac.
@@ -153,7 +154,7 @@ BOARD COPIES
 • Save a copy of a board as a .mural file or send one through the macOS share menu.
 
 PRIVACY
-One-time purchase. Buvard requires no separate account or app subscription. The developer collects no data, and the app shows no ads. Your boards stay on your Mac.
+Free with no in-app purchases. Buvard requires no separate account or app subscription. The developer collects no data, and the app shows no ads. Your boards stay on your Mac.
 
 Available in English, Brazilian Portuguese, Spanish, German and French. Requires macOS 27 or later.
 ```
@@ -186,13 +187,13 @@ Buvard
 Tus referencias en un tablero
 ```
 
-### Texto promocional (límite 170) — 170 caracteres
+### Texto promocional (límite 170) — 164 caracteres
 
 ```text
-Pega, arrastra o importa imágenes, vídeos, PDF, notas y enlaces. Ordénalos en tableros con carpetas, colores y filtros. Compra única, sin cuenta de Buvard ni suscripción.
+Pega, arrastra o importa imágenes, vídeos, PDF, notas y enlaces. Ordénalos en tableros con carpetas, colores y filtros. Gratis, sin cuenta de Buvard ni suscripción.
 ```
 
-### Descripción (límite 4 000) — 2969 caracteres
+### Descripción (límite 4 000) — 2988 caracteres
 
 ```text
 Reúne en un tablero las imágenes, los vídeos, los PDF, las notas, las notas adhesivas, las listas de tareas, los enlaces y la música que guardas para un proyecto, tus estudios o un viaje. Pega con ⌘V, arrastra contenido a la ventana o importa archivos. Cada elemento se convierte en una tarjeta y se guarda en tu Mac.
@@ -229,7 +230,7 @@ COPIAS DE TABLEROS
 • Guarda una copia del tablero como archivo .mural o envíala desde el menú Compartir de macOS.
 
 PRIVACIDAD
-Compra única. Buvard no requiere una cuenta propia ni una suscripción a la app. El desarrollador no recopila datos y la app no muestra anuncios. Tus tableros se guardan en tu Mac.
+Gratis y sin compras integradas. Buvard no requiere una cuenta propia ni una suscripción a la app. El desarrollador no recopila datos y la app no muestra anuncios. Tus tableros se guardan en tu Mac.
 
 La interfaz está disponible en español, alemán, francés, inglés y portugués de Brasil. Requiere macOS 27 o posterior.
 ```
@@ -262,13 +263,13 @@ Buvard
 Deine Sammlung auf einem Board
 ```
 
-### Werbetext (Limit 170) — 166 Zeichen
+### Werbetext (Limit 170) — 162 Zeichen
 
 ```text
-Füge Bilder, Videos, PDFs, Notizen und Links ein oder importiere sie. Ordne sie auf Boards mit Ordnern, Farben und Filtern. Einmal kaufen, ohne Buvard-Konto oder Abo.
+Füge Bilder, Videos, PDFs, Notizen und Links ein oder importiere sie. Ordne sie auf Boards mit Ordnern, Farben und Filtern. Kostenlos, ohne Buvard-Konto oder Abo.
 ```
 
-### Beschreibung (Limit 4 000) — 3065 Zeichen
+### Beschreibung (Limit 4 000) — 3081 Zeichen
 
 ```text
 Sammle Bilder, Videos, PDFs, Notizen, Haftnotizen, Checklisten, Links und Musik für dein Projekt, dein Studium oder deine Reise auf einem Board. Füge Inhalte mit ⌘V ein, ziehe sie ins Fenster oder importiere Dateien. Jeder Inhalt wird zu einer Karte und bleibt auf deinem Mac gespeichert.
@@ -305,7 +306,7 @@ BOARD-KOPIEN
 • Speichere eine Kopie des Boards als .mural-Datei oder sende sie über das Teilen-Menü von macOS.
 
 DATENSCHUTZ
-Einmaliger Kauf. Für Buvard brauchst du weder ein eigenes Buvard-Konto noch ein App-Abonnement. Der Entwickler erhebt keine Daten und die App zeigt keine Werbung. Deine Boards bleiben auf deinem Mac.
+Kostenlos und ohne In-App-Käufe. Für Buvard brauchst du weder ein eigenes Buvard-Konto noch ein App-Abonnement. Der Entwickler erhebt keine Daten und die App zeigt keine Werbung. Deine Boards bleiben auf deinem Mac.
 
 Die Oberfläche ist auf Deutsch, Englisch, Französisch, Spanisch und brasilianischem Portugiesisch verfügbar. Erfordert macOS 27 oder neuer.
 ```
@@ -338,13 +339,13 @@ Buvard
 Vos références sur un tableau
 ```
 
-### Texte promotionnel (limite 170) — 166 caractères
+### Texte promotionnel (limite 170) — 161 caractères
 
 ```text
-Collez ou importez des images, vidéos, PDF, notes et liens. Organisez vos tableaux avec dossiers, couleurs et filtres. Achat unique, sans compte Buvard ni abonnement.
+Collez ou importez des images, vidéos, PDF, notes et liens. Organisez vos tableaux avec dossiers, couleurs et filtres. Gratuit, sans compte Buvard ni abonnement.
 ```
 
-### Description (limite 4 000) — 3285 caractères
+### Description (limite 4 000) — 3302 caractères
 
 ```text
 Rassemblez vos images, vidéos, PDF, notes, notes adhésives, listes de tâches, liens et musique sur un tableau pour un projet, des études ou un voyage. Collez avec ⌘V, faites glisser du contenu dans la fenêtre ou importez des fichiers. Chaque élément devient une carte enregistrée sur votre Mac.
@@ -381,7 +382,7 @@ COPIES DE TABLEAUX
 • Enregistrez une copie du tableau au format .mural ou envoyez-la avec le menu de partage de macOS.
 
 CONFIDENTIALITÉ
-Achat unique. Buvard ne nécessite ni compte propre ni abonnement à l’app. Le développeur ne collecte aucune donnée et l’app n’affiche pas de publicité. Vos tableaux restent sur votre Mac.
+Gratuit, sans achats intégrés. Buvard ne nécessite ni compte propre ni abonnement à l’app. Le développeur ne collecte aucune donnée et l’app n’affiche pas de publicité. Vos tableaux restent sur votre Mac.
 
 L’interface est disponible en français, allemand, anglais, espagnol et portugais du Brésil. Nécessite macOS 27 ou version ultérieure.
 ```
@@ -421,17 +422,14 @@ Première version de Buvard sur le Mac App Store.
 | URL de marketing (opcional), de | `https://buvard.pages.dev/de/` |
 | URL de marketing (opcional), fr | `https://buvard.pages.dev/fr/` |
 | Categoria principal | Produtividade (igual a `LSApplicationCategoryType` = `public.app-category.productivity` no projeto) |
-| Categoria secundária | Nenhuma (decisão de quem publica) |
+| Categoria secundária | Utilities (Utilitários) |
 | Classificação etária | 16+ (ver `classificacao-etaria.md`) |
 | Direitos de conteúdo | Ver a pergunta abaixo |
 
 Os textos-fonte das páginas públicas estão em `Docs/site/` e a publicação ativa fica em `https://buvard.pages.dev/`.
 
-**Direitos de conteúdo** (Informações do App, "Content Rights"): o app mostra conteúdo de terceiros (páginas e prévias
-de links que a própria pessoa cola, capas e catálogo do Apple Music pelo MusicKit, mapas e previsão do tempo da Apple).
-Resposta proposta: "Sim, contém, mostra ou acessa conteúdo de terceiros" e confirmar que há os direitos ou a
-permissão para isso (as APIs da Apple são usadas nos termos delas; o conteúdo dos links é trazido a pedido da pessoa,
-como num navegador). Decisão final de quem publica.
+**Content Rights** — O campo está salvo como Yes. Antes de enviar,
+resolva os pontos de Mapas, MusicKit, Apple Books e prévias descritos na [auditoria de direitos](content-rights.md).
 
 O copyright configurado no app e no Editor do Buvard é `© 2026 João Pedro Costa`. No campo comum da loja,
 o valor a informar é `2026 João Pedro Costa`.

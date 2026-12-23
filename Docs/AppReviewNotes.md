@@ -1,50 +1,133 @@
 # Notas para a revisão da Apple
 
-O bloco em inglês é o texto proposto para o campo **Notes** no App Store Connect. O bloco em português
-é a versão equivalente. Os nomes de menu refletem a interface real do Buvard em cada idioma.
+Cole apenas o bloco do idioma escolhido no campo **Notes** do App Store Connect. Inclua o parágrafo sobre o apoio opcional somente se o destino Ko-fi estiver ativo na build enviada. Confira o rótulo do botão na build antes de copiar as notas.
 
 ## English (U.S.)
 
 ```text
-Buvard is a paid Mac board app in English, Brazilian Portuguese, Spanish, German and French, with no sign-in, demo account, ads, developer server or subscriptions, plus one optional consumable developer tip (`com.joaocosta.Mural.tip.developer`, $4.00 USD).
+Buvard is a free Mac app for organizing boards, available in English, Brazilian Portuguese, Spanish, German and French. It requires no sign-in or demo account and has no ads, developer server, subscriptions or in-app purchases. Boards are stored on the Mac.
 
-To test:
-1. Choose File › New Board…, name the board and paste text or a web address with Command-V. Press Return if a choice appears. Open a link card to browse in a non-persistent WebKit view. “Open in Browser” and “Copy Link” are in the link view. Open web access gives a proposed 16+ rating.
-2. Use “Photos…” on the creation bar to open the system photo picker. File › “Add from Reminders…” and “Add from Calendar…” use EventKit. Access is requested from the relevant view with “Allow Access”. Checking a reminder updates Reminders. Deleting its card keeps the original reminder. File references use read-only, app-scoped bookmarks on the original Mac.
-3. Click the menu bar icon to open the editor by default. To change the click action, use Settings › Panel. The configurable Control-Option-Command-M shortcut and Window › Open Boards Panel open the boards panel. Closing the last window keeps the icon. Choose Quit Buvard or press Command-Q to quit. Open at Login is opt-in via SMAppService.mainApp.
-4. Open the editor from the menu bar or Window › Open Text Editor. The sandboxed Buvard Editor (com.joaocosta.Mural.Editor, Contents/Helpers) opens on request, saves drafts and quits with Buvard. Paste to Board… (Command-Return) uses the App Group and mural://paste to add a Note to a selected board, with an optional title. In either editor mode, File › Export as Markdown… writes a .md file or a folder containing the text and images to a chosen destination, then offers to save a Note to a board. The helper has read/write access to user-selected locations for explicit export. Settings › General lets you open the editor inside Buvard.
-5. Choose File › “Save a Copy…” to export a .mural file. Use File › “Open Board…” to import it. “Send Copy…” opens the macOS share menu. Boards are stored on the Mac.
+Review steps
 
-Apple integrations:
-- File › Add from App › “Add from Shortcuts…” offers “Allow Access” to list shortcut names, subtitles, colors and folders through Shortcuts Events (com.apple.shortcuts.events, access group com.apple.shortcuts.run). Buvard uses Apple Events only to read this list. “Run” opens shortcuts://run-shortcut only for eligible shortcuts on owned, non-imported boards. Shortcuts also offers Buvard’s “Open Board” and “New Board”.
-- WeatherKit uses the chosen coordinates. “Data Sources” credits Apple Weather. Forecasts stay in memory and use no device location. MusicKit playback requires Apple Music authorization and a subscription. “Open in Music” opens Music. Buvard stores no audio from Apple Music.
+1. Choose File › New Board…, name the board, and paste text or a web address with Command-V. Press Return if a choice appears. Open a link card to browse in a non-persistent WebKit view with “Open in Browser” and “Copy Link”. Open web access is the basis for the proposed 16+ rating.
+2. Use “Photos…” in the creation bar to open the system picker. File › “Add from Reminders…” and “Add from Calendar…” use EventKit. Select “Allow Access” in the relevant view. Completing a reminder updates it in Reminders. Deleting its card preserves the original. File references use read-only, app-scoped bookmarks on the original Mac.
+3. Click the menu bar icon to open the editor by default. Change the action in Settings › Panel. The configurable Control-Option-Command-M shortcut and Window › Open Boards Panel open the boards panel. The icon stays after the last window closes. Use Quit Buvard or Command-Q to quit. Open at Login is opt-in via SMAppService.mainApp.
+4. Open the editor from the menu bar or Window › Open Text Editor. The sandboxed Buvard Editor (com.joaocosta.Mural.Editor, Contents/Helpers) launches on request, saves drafts and quits with Buvard. “Paste to Board…” (Command-Return) uses the App Group and mural://paste to add a Note with an optional title to a selected board. In either editor mode, File › “Export as Markdown…” writes a .md file or a folder with text and images to a chosen location, then offers to save a Note to a board. The helper has read/write access to the location selected for export. Settings › General lets you use the editor inside Buvard.
+5. File › “Save a Copy…” exports a .mural file. File › “Open Board…” imports it. “Send Copy…” opens the macOS share menu.
 
-Privacy and purchase verification:
-- The app fetches link previews without cookies or cache and checks for local network addresses before each request and redirect. Imported boards need permission to load remote content.
-- Buvard checks AppTransaction at launch and keeps the original app version and purchase date in memory only. If verification returns an unverified or revoked purchase, “Verify App Store Purchase…” appears in Settings… › General. Boards remain available even when StoreKit is offline.
-- Optional tip (`com.joaocosta.Mural.tip.developer`, Consumable, $4.00 USD): in the sidebar footer heart button next to Settings and in Settings… › General › “Support Buvard”. Uses StoreKit 2 (Product, PurchaseAction, launch Transaction.updates/unfinished) and unlocks no extra features.
-- Data Not Collected. Policies: https://buvard.pages.dev/en/privacy/ (pt-BR: /privacidade/, es: /es/privacidad/, de: /de/datenschutz/, fr: /fr/confidentialite/).
+Apple integrations
+
+- File › Add from App › “Add from Shortcuts…” offers “Allow Access” to read shortcut names, subtitles, colors and folders through Shortcuts Events (com.apple.shortcuts.events, access group com.apple.shortcuts.run). Apple Events is used only to read this list. “Run” opens shortcuts://run-shortcut for eligible shortcuts on owned, non-imported boards. Shortcuts also offers “Open Board” and “New Board”.
+- WeatherKit uses chosen coordinates, keeps forecasts in memory and uses no device location. “Data Sources” credits Apple Weather. MusicKit playback requires Apple Music authorization and a subscription. “Open in Music” opens Music. Buvard stores no Apple Music audio.
+
+Privacy and optional support
+
+- Link preview requests use no cookies or HTTP cache. Buvard saves previews locally and can include images and icons in shared copies. Imported boards require permission to load remote content.
+- StoreKit 2 AppTransaction is checked at launch for information only. The original app version and purchase date stay in memory. If verification reports an unverified or revoked transaction, “Verify App Store Purchase…” appears in Settings › General. Boards stay available even when StoreKit is offline.
+- On the U.S. App Store storefront only, choose Settings › General › “Support Buvard on Ko-fi” to open Ko-fi in the default web browser. StoreKit Storefront determines eligibility. Contributions are voluntary and provide no benefits, content or feature unlocks. Buvard does not process payments.
+- Data Not Collected. Privacy policy available in the app and at https://buvard.pages.dev/en/privacy/.
 ```
 
 ## Português (Brasil)
 
 ```text
-O Buvard é um app de murais para Mac em português do Brasil, inglês, espanhol, alemão e francês, compra única, sem login, anúncios, servidor próprio ou assinaturas, e uma contribuição consumível opcional ao desenvolvedor (`com.joaocosta.Mural.tip.developer`, US$ 4,00).
+O Buvard é um app gratuito de murais para Mac em português do Brasil, inglês, espanhol, alemão e francês. Dispensa login e conta de teste e não tem anúncios, servidor próprio, assinaturas ou compras dentro do app. Os murais ficam no Mac.
 
-Como testar:
-1. Em Arquivo › Novo Mural…, dê um nome e cole texto ou link com ⌘V (pressione Return se surgir escolha). Abra um cartão de link para navegar em uma WebKit não persistente, com “Abrir no navegador” e “Copiar link”. O acesso à web aberta sustenta a proposta 16+.
-2. Use “Fotos…” na barra de criação para o seletor do sistema. Arquivo › “Adicionar do app Lembretes…” e “Adicionar do app Calendário…” usam EventKit, com pedido em “Permitir acesso”. Marcar um lembrete o atualiza no Lembretes; apagar o cartão preserva o lembrete. Referências a arquivos usam permissões de leitura vinculadas ao app no Mac de origem.
-3. Clique no ícone da barra de menus para abrir o editor por padrão. Altere a ação em Ajustes › Painel. O atalho configurável ⌃⌥⌘M e Janela › Abrir Painel de Murais abrem o painel. Fechar a última janela mantém o ícone. Use Sair do Buvard ou ⌘Q para encerrar. Abrir ao Iniciar Sessão é opcional (SMAppService.mainApp).
-4. Abra o editor pela barra de menus ou em Janela › Abrir Editor de Texto. O Editor do Buvard (com.joaocosta.Mural.Editor, Contents/Helpers) roda em sandbox a pedido, guarda rascunhos e sai com o Buvard. Colar no Mural… (⌘↩) usa o App Group e mural://paste para criar uma Nota num mural escolhido, com título opcional. Nos dois modos, Arquivo › Exportar como Markdown… salva um .md ou uma pasta com texto e imagens no destino escolhido. Ao concluir, oferece salvar uma Nota no mural. O auxiliar usa acesso de leitura e escrita ao destino escolhido para a exportação explícita. Ajustes › Geral permite abrir o editor no próprio Buvard.
-5. Em Arquivo › “Salvar uma Cópia…”, exporte um arquivo .mural. Use Arquivo › “Abrir Mural…” para importá-lo. “Enviar Cópia…” abre o menu de compartilhamento do macOS. Os murais ficam no Mac.
+Como testar
 
-Integrações com a Apple:
-- Arquivo › Adicionar de App › “Adicionar do app Atalhos…” pede “Permitir acesso” para ler nomes, subtítulos, cores e pastas via Shortcuts Events (com.apple.shortcuts.events, grupo com.apple.shortcuts.run). Apple Events só lê essa lista. “Rodar” abre shortcuts://run-shortcut para atalhos compatíveis em murais próprios não importados. O Atalhos traz “Abrir Mural” e “Novo Mural”.
-- WeatherKit usa coordenadas escolhidas, atribui ao Tempo da Apple em “Fontes de dados”, mantém previsões em memória e não usa localização do Mac. MusicKit exige autorização e assinatura do Apple Music; “Abrir no Música” abre o app Música e o Buvard não guarda áudio.
+1. Em Arquivo › Novo Mural…, dê um nome ao mural e cole texto ou endereço com ⌘V. Pressione Return se surgir uma escolha. Abra um cartão de link para navegar em uma visualização WebKit não persistente, com “Abrir no navegador” e “Copiar link”. O acesso à web aberta fundamenta a classificação proposta de 16+.
+2. Use “Fotos…” na barra de criação para abrir o seletor do sistema. Arquivo › “Adicionar do app Lembretes…” e “Adicionar do app Calendário…” usam EventKit. Escolha “Permitir acesso” na tela correspondente. Concluir um lembrete o atualiza no Lembretes. Apagar seu cartão preserva o original. Referências a arquivos usam marcadores de leitura vinculados ao app no Mac de origem.
+3. Clique no ícone da barra de menus para abrir o editor por padrão. Mude a ação em Ajustes › Painel. O atalho configurável ⌃⌥⌘M e Janela › Abrir Painel de Murais abrem o painel. Fechar a última janela mantém o ícone. Use Sair do Buvard ou ⌘Q para encerrar. Abrir ao Iniciar Sessão é opcional (SMAppService.mainApp).
+4. Abra o editor pela barra de menus ou Janela › Abrir Editor de Texto. O Editor do Buvard (com.joaocosta.Mural.Editor, Contents/Helpers) roda em sandbox a pedido, guarda rascunhos e sai com o Buvard. “Colar no Mural…” (⌘↩) usa o App Group e mural://paste para criar uma Nota com título opcional no mural escolhido. Nos dois modos, Arquivo › “Exportar como Markdown…” grava um .md ou uma pasta com texto e imagens no destino escolhido. Ao concluir, oferece salvar uma Nota no mural. O auxiliar tem acesso de leitura e escrita ao destino escolhido para exportação. Ajustes › Geral permite abrir o editor dentro do Buvard.
+5. Arquivo › “Salvar uma Cópia…” exporta um .mural. Arquivo › “Abrir Mural…” importa o arquivo. “Enviar Cópia…” abre o menu de compartilhamento do macOS.
 
-Privacidade e compra:
-- O Buvard busca prévias sem cookies ou cache e verifica os endereços de rede local antes de cada pedido e redirecionamento. Murais importados pedem permissão para carregar conteúdo remoto.
-- O Buvard consulta AppTransaction ao abrir e mantém a versão original do app e a data da compra apenas em memória. Se a verificação indicar compra não validada ou revogada, “Verificar Compra na App Store…” aparece em Ajustes… › Geral. Os murais continuam disponíveis mesmo sem conexão.
-- Apoio opcional (`com.joaocosta.Mural.tip.developer`, consumível, US$ 4,00): no botão de coração ao lado de Ajustes na barra lateral e em Ajustes… › Geral › “Apoiar o Buvard”. Usa StoreKit 2 (Product, PurchaseAction, Transaction.updates/unfinished ao abrir) e não altera recursos.
-- Dados não coletados. Políticas: https://buvard.pages.dev/privacidade/ (en: /en/privacy/, es: /es/privacidad/, de: /de/datenschutz/, fr: /fr/confidentialite/).
+Integrações da Apple
+
+- Arquivo › Adicionar de App › “Adicionar do app Atalhos…” oferece “Permitir acesso” para ler nomes, subtítulos, cores e pastas via Shortcuts Events (com.apple.shortcuts.events, grupo com.apple.shortcuts.run). Apple Events só lê essa lista. “Rodar” abre shortcuts://run-shortcut para atalhos compatíveis em murais próprios não importados. O Atalhos também oferece “Abrir Mural” e “Novo Mural”.
+- WeatherKit usa coordenadas escolhidas, mantém previsões em memória e dispensa a localização do Mac. “Fontes de dados” atribui ao Tempo da Apple. Reproduzir com MusicKit exige autorização e assinatura do Apple Music. “Abrir no Música” abre o app Música. O Buvard não guarda áudio do Apple Music.
+
+Privacidade e apoio opcional
+
+- Pedidos de prévia dispensam cookies e cache HTTP. O Buvard salva prévias no Mac e pode incluir imagens e ícones nas cópias. Murais importados pedem autorização para carregar conteúdo remoto.
+- Na abertura, o Buvard consulta AppTransaction do StoreKit 2 para fins informativos. A versão original do app e a data da compra ficam só em memória. Se a transação não for validada ou tiver sido revogada, “Verificar Compra na App Store…” aparece em Ajustes › Geral. Os murais ficam disponíveis mesmo sem conexão com o StoreKit.
+- Apenas na loja dos EUA, Ajustes › Geral › “Apoiar o Buvard no Ko-fi” abre o Ko-fi no navegador padrão. O Storefront do StoreKit determina a disponibilidade. O apoio é voluntário, sem benefícios, conteúdo ou desbloqueios. O Buvard não processa pagamentos.
+- Dados não coletados. Política de privacidade no app e em https://buvard.pages.dev/privacidade/.
+```
+
+## Español
+
+```text
+Buvard es una app gratuita de tableros para Mac en español, inglés, portugués de Brasil, alemán y francés. No tiene inicio de sesión, cuenta de prueba, publicidad, servidor propio, suscripciones ni compras dentro de la app. Los tableros se guardan en el Mac.
+
+Pasos para la revisión
+
+1. Elige Archivo › Nuevo tablero…, asígnale un nombre y pega texto o una dirección web con ⌘V. Pulsa Retorno si aparece una opción. Abre una tarjeta de enlace para navegar en una vista WebKit no persistente con “Abrir en el navegador” y “Copiar enlace”. El acceso a la web abierta fundamenta la clasificación propuesta de 16+.
+2. “Fotos…” en la barra de creación abre el selector del sistema. Archivo › “Añadir desde la app Recordatorios…” y “Añadir desde la app Calendario…” usan EventKit. Elige “Permitir acceso”. Completar un recordatorio lo actualiza en Recordatorios. Borrar la tarjeta conserva el original. Las referencias a archivos usan marcadores de solo lectura vinculados a la app en el Mac de origen.
+3. El icono de la barra de menús abre el editor por omisión. Cambia la acción en Ajustes › Panel. Abre el panel con ⌃⌥⌘M (configurable) o Ventana › Abrir panel de tableros. Cerrar la última ventana conserva el icono. Usa Salir de Buvard o ⌘Q para salir. Abrir al iniciar sesión es opcional (SMAppService.mainApp).
+4. Abre el editor desde la barra de menús o Ventana › Abrir editor de texto. El Editor de Buvard (com.joaocosta.Mural.Editor, Contents/Helpers) se ejecuta en un entorno aislado a petición, guarda borradores y se cierra con Buvard. “Pegar en tablero…” (⌘↩) usa el App Group y mural://paste para crear una Nota con título opcional en el tablero elegido. En ambos modos, Archivo › “Exportar como Markdown…” guarda un .md o una carpeta con texto e imágenes y después ofrece guardar una Nota en un tablero. El auxiliar puede leer y escribir en el destino elegido para exportar. Ajustes › General permite abrir el editor dentro de Buvard.
+5. Archivo › “Guardar una copia…” exporta un .mural. Archivo › “Abrir tablero…” lo importa. “Enviar copia…” abre el menú para compartir de macOS.
+
+Integraciones de Apple
+
+- Archivo › Añadir desde una app › “Añadir desde la app Atajos…” ofrece “Permitir acceso” para leer nombres, subtítulos, colores y carpetas mediante Shortcuts Events (com.apple.shortcuts.events, grupo com.apple.shortcuts.run). Apple Events solo lee esa lista. “Ejecutar” abre shortcuts://run-shortcut para los atajos compatibles en tableros propios que no se hayan importado. Atajos ofrece “Abrir tablero” y “Nuevo tablero”.
+- WeatherKit usa las coordenadas elegidas y guarda las previsiones en memoria. “Fuentes de datos” atribuye los datos a Tiempo de Apple. No se usa la ubicación del Mac. MusicKit requiere autorización y una suscripción a Apple Music para reproducir. “Abrir en Música” abre Música. Buvard no guarda audio de Apple Music.
+
+Privacidad y apoyo opcional
+
+- Las solicitudes de vista previa no usan cookies ni caché HTTP. Las copias pueden incluir imágenes e iconos guardados en el Mac. El contenido remoto de tableros importados requiere permiso.
+- Al iniciar la app, StoreKit 2 consulta AppTransaction con fines informativos. La versión original de la app y la fecha de compra quedan solo en memoria. Si la transacción no se verifica o se ha revocado, aparece “Verificar compra en App Store…” en Ajustes › General. Los tableros siguen accesibles sin conexión.
+- Solo en la tienda de EE. UU., Ajustes › General › “Apoyar a Buvard en Ko-fi” abre Ko-fi en el navegador predeterminado. Storefront de StoreKit determina la disponibilidad. El apoyo es voluntario, sin ventajas, contenido ni funciones adicionales. Buvard no procesa pagos.
+- No se recopilan datos. Política de privacidad en la app y en https://buvard.pages.dev/es/privacidad/.
+```
+
+## Deutsch
+
+```text
+Buvard ist eine kostenlose Mac-App für Boards auf Deutsch, Englisch, brasilianischem Portugiesisch, Spanisch und Französisch. Ohne Anmeldung, Testkonto, Werbung, eigenen Server, Abos oder In-App-Käufe. Die Boards bleiben auf dem Mac.
+
+So testen Sie die App
+
+1. Wählen Sie Datei › Neues Board…, benennen Sie das Board und fügen Sie Text oder eine Webadresse mit ⌘V ein. Bestätigen Sie eine Auswahl mit der Eingabetaste. Linkkarten öffnen Webseiten in einer nicht persistenten WebKit-Ansicht mit „Im Browser öffnen“ und „Link kopieren“. Der offene Webzugriff begründet die vorgeschlagene Einstufung 16+.
+2. „Fotos…“ in der Erstellungsleiste öffnet die Systemauswahl. Datei › „Aus Erinnerungen hinzufügen…“ und „Aus Kalender hinzufügen…“ nutzen EventKit. Wählen Sie „Zugriff erlauben“. Abhaken aktualisiert den Eintrag in Erinnerungen. Löschen der Karte bewahrt das Original. Dateiverweise nutzen schreibgeschützte, appgebundene Lesezeichen auf dem ursprünglichen Mac.
+3. Das Menüleistensymbol öffnet standardmäßig den Editor. Die Aktion ist unter Einstellungen › Panel änderbar. Fenster › Board-Panel öffnen oder ⌃⌥⌘M (anpassbar) zeigt das Panel. Das Symbol bleibt nach dem Schließen des letzten Fensters. Beenden über „Buvard beenden“ oder ⌘Q. „Bei der Anmeldung öffnen“ ist optional (SMAppService.mainApp).
+4. Öffnen Sie den Editor über die Menüleiste oder Fenster › Texteditor öffnen. Der Buvard-Editor (com.joaocosta.Mural.Editor, Contents/Helpers) startet auf Wunsch in der Sandbox, speichert Entwürfe und endet mit Buvard. „In Board einfügen…“ (⌘↩) nutzt die App-Gruppe und mural://paste, um im gewählten Board eine Notiz mit optionalem Titel zu erstellen. Datei › „Als Markdown exportieren …“ speichert in beiden Editormodi eine .md-Datei oder einen Ordner mit Text und Bildern und bietet anschließend an, eine Notiz im Board zu speichern. Der Editor hat Lese- und Schreibzugriff auf den gewählten Exportort. Den internen Editor wählen Sie unter Einstellungen › Allgemein.
+5. Datei › „Kopie sichern…“ exportiert eine .mural-Datei. Datei › „Board öffnen…“ importiert sie. „Kopie senden…“ öffnet das Teilen-Menü von macOS.
+
+Apple-Integrationen
+
+- Datei › Aus App hinzufügen › „Aus Kurzbefehle hinzufügen…“ bietet „Zugriff erlauben“, um Namen, Untertitel, Farben und Ordner über Shortcuts Events (com.apple.shortcuts.events, Gruppe com.apple.shortcuts.run) zu lesen. Apple Events liest nur diese Liste. „Ausführen“ öffnet shortcuts://run-shortcut für geeignete Kurzbefehle auf eigenen, nicht importierten Boards. Kurzbefehle bietet „Board öffnen“ und „Neues Board“.
+- WeatherKit nutzt gewählte Koordinaten und hält Vorhersagen im Arbeitsspeicher. „Datenquellen“ weist Apple Wetter aus. Kein Zugriff auf den Mac-Standort. MusicKit-Wiedergabe benötigt Autorisierung und ein Apple-Music-Abo. „In Musik öffnen“ öffnet Musik. Buvard speichert kein Apple-Music-Audio.
+
+Datenschutz und freiwillige Unterstützung
+
+- Linkvorschauen nutzen weder Cookies noch HTTP-Cache. Kopien können lokal gespeicherte Bilder und Symbole enthalten. Externe Inhalte importierter Boards erfordern Zustimmung.
+- AppTransaction in StoreKit 2 dient beim Start nur zur Information. Ursprüngliche App-Version und Kaufdatum bleiben im Arbeitsspeicher. Bei nicht verifizierter oder widerrufener Transaktion erscheint „Kauf im App Store überprüfen…“ unter Einstellungen › Allgemein. Boards bleiben zugänglich.
+- Nur im US-App-Store öffnet Einstellungen › Allgemein › „Buvard auf Ko-fi unterstützen“ Ko-fi im Standardbrowser. StoreKit Storefront bestimmt die Verfügbarkeit. Die Unterstützung ist freiwillig, ohne Vorteile, Inhalte oder Freischaltungen. Buvard verarbeitet keine Zahlungen.
+- Keine Datenerfassung. Datenschutzerklärung in der App und unter https://buvard.pages.dev/de/datenschutz/.
+```
+
+## Français
+
+```text
+Buvard est une app Mac gratuite de tableaux en français, anglais, portugais du Brésil, espagnol et allemand. Sans compte, identifiants de test, publicité, serveur propre, abonnement ni achat intégré. Les tableaux restent sur le Mac.
+
+Étapes de vérification
+
+1. Dans Fichier › Nouveau tableau…, nommez le tableau puis collez un texte ou une adresse web (⌘V). Validez un choix avec Retour. Une carte de lien ouvre une vue WebKit non persistante avec « Ouvrir dans le navigateur » et « Copier le lien ». L’accès au web motive la proposition 16+.
+2. « Photos… » dans la barre de création ouvre le sélecteur système. Fichier › « Ajouter depuis l’app Rappels… » et « Ajouter depuis l’app Calendrier… » utilisent EventKit. Choisissez « Autoriser l’accès ». Rappels suit la validation de la tâche et conserve l’original si sa carte est supprimée. Les références de fichiers utilisent des signets de lecture propres à l’app sur le Mac d’origine.
+3. L’icône de la barre des menus ouvre l’éditeur par défaut (modifiable dans Réglages › Panneau). Ouvrez le panneau avec ⌃⌥⌘M (réglable) ou Fenêtre › Ouvrir le panneau des tableaux. L’icône reste après fermeture de la dernière fenêtre. Pour quitter, choisissez Quitter Buvard ou ⌘Q. Ouvrir à l’ouverture de session est facultatif (SMAppService.mainApp).
+4. Ouvrez l’éditeur depuis la barre des menus ou Fenêtre › Ouvrir l’éditeur de texte. L’Éditeur Buvard (com.joaocosta.Mural.Editor, Contents/Helpers) se lance sur demande en bac à sable, garde les brouillons et quitte avec Buvard. « Coller dans le tableau… » (⌘↩) utilise l’App Group et mural://paste pour créer une Note avec titre facultatif dans le tableau choisi. Dans les deux modes, Fichier › « Exporter au format Markdown… » enregistre un .md ou un dossier avec texte et images, puis propose de créer une Note. L’éditeur lit et écrit à l’emplacement d’export choisi. Réglages › Général permet d’utiliser l’éditeur interne.
+5. Fichier › « Enregistrer une copie… » exporte un .mural. Fichier › « Ouvrir un tableau… » l’importe. « Envoyer une copie… » ouvre le menu de partage de macOS.
+
+Intégrations Apple
+
+- Fichier › Ajouter depuis une app › « Ajouter depuis l’app Raccourcis… » propose « Autoriser l’accès » pour lire noms, sous-titres, couleurs et dossiers via Shortcuts Events (com.apple.shortcuts.events, groupe com.apple.shortcuts.run). Apple Events lit uniquement cette liste. « Exécuter » ouvre shortcuts://run-shortcut pour les raccourcis compatibles sur ses propres tableaux non importés. Raccourcis propose « Ouvrir un tableau » et « Nouveau tableau ».
+- WeatherKit utilise les coordonnées choisies, sans localiser le Mac, et garde les prévisions en mémoire. « Sources de données » crédite Météo d’Apple. MusicKit exige une autorisation et un abonnement Apple Music. « Ouvrir dans Musique » ouvre Musique. Aucun audio Apple Music n’est conservé.
+
+Confidentialité et soutien facultatif
+
+- Les aperçus sont chargés sans cookies ni cache HTTP. Les copies peuvent inclure des images et icônes enregistrées sur le Mac. Les contenus distants importés nécessitent votre accord.
+- StoreKit 2 vérifie AppTransaction au démarrage à titre informatif. Version d’origine et date d’achat restent en mémoire. Si la transaction est non vérifiée ou révoquée, « Vérifier l’achat sur l’App Store… » apparaît dans Réglages › Général. Les tableaux restent accessibles.
+- Aux États-Unis (boutique US), Réglages › Général › « Soutenir Buvard sur Ko-fi » ouvre Ko-fi dans le navigateur par défaut. StoreKit Storefront détermine la disponibilité. Soutien libre, sans contrepartie. Aucun paiement dans Buvard.
+- Aucune donnée collectée. Politique de confidentialité dans l’app et à https://buvard.pages.dev/fr/confidentialite/.
 ```
