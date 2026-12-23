@@ -4,7 +4,7 @@
 #
 # O comportamento não tem terminal, então tudo é por janelas do macOS: pergunta a versão (com a próxima já sugerida),
 # confere a regra do Xcode Cloud, mostra quantos commits vão subir e pede a confirmação antes de enviar. O trabalho de
-# verdade é do scripts/release.sh; o que ele escreveu fica em $TMPDIR/mural-release.log.
+# verdade é do release.sh, na raiz; o que ele escreveu fica em $TMPDIR/mural-release.log.
 #
 # Os textos das janelas vão para o AppleScript como argumentos, e não dentro do código dele: assim os acentos chegam
 # certos, seja qual for a codificação que o osascript supõe para o código.
@@ -42,7 +42,7 @@ current="$(mural_project_version "$root")" || {
     alert "O release não começou" "Não deu para ler a versão em Config/Project.xcconfig."
     exit 1
 }
-# A sugestão é o patch seguinte; a pessoa troca na própria janela.
+# A sugestão é o patch seguinte; a pessoa troca na própria janela. "1.1.0-rc" faz uma candidata, com o número seguinte.
 parts=("${(@s:.:)current}")
 suggested="${parts[1]}.${parts[2]}.$(( parts[3] + 1 ))"
 
@@ -61,7 +61,7 @@ flags=()
 [[ "$button" == "Release estável" ]] && flags+=(--stable)
 
 # 2. Confere tudo sem mudar nada e mostra o que vai acontecer.
-if ! summary="$(scripts/release.sh "$version" "${flags[@]}" --check 2>&1)"; then
+if ! summary="$(./release.sh "$version" "${flags[@]}" --check 2>&1)"; then
     alert "O release não começou" "$summary"
     exit 1
 fi
@@ -78,7 +78,7 @@ end run
 APPLESCRIPT
 
 # 3. O release, sem perguntas: a confirmação já foi feita acima.
-if scripts/release.sh "$version" "${flags[@]}" --yes >"$log" 2>&1; then
+if ./release.sh "$version" "${flags[@]}" --yes >"$log" 2>&1; then
     notify "$(tail -n 1 "$log")"
 else
     alert "O release falhou" "$(tail -n 12 "$log")"

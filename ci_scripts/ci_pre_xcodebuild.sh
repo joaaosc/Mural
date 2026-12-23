@@ -7,7 +7,7 @@ if [[ "${CI_XCODE_CLOUD:-}" != "TRUE" && "${CI_XCODE_CLOUD:-}" != "true" ]]; the
     exit 0
 fi
 
-# The version rules live in one file, shared with the local release script (scripts/release.sh).
+# The version rules live in one file, shared with the local release script (scripts/release-check.sh).
 source "${0:A:h}/release_rules.sh"
 
 tag="${CI_TAG:-}"

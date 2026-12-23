@@ -277,17 +277,22 @@ swift test --package-path Packages/MuralKit
 swift test --package-path Packages/MuralEditorKit   # editor de texto, rascunho e caixa de saída
 xcodebuild -project Buvard.xcodeproj -scheme Buvard -destination 'platform=macOS' build
 swift format -i -r Mural MuralTests MuralUITests Packages/MuralKit/Sources Packages/MuralKit/Tests
-scripts/release.sh 1.1.0             # release: versão, tag e envio da main com a tag (pergunta antes de enviar)
-scripts/release.sh 1.0.6 --stable    # tag terminada em -stable; --check só confere, --no-push não envia
+./release.sh               # release: pergunta a versão e se é candidata (RC), cria a tag e envia a main com ela
+./release.sh 1.1.0 --rc    # candidata: v1.1.0-rc1, depois rc2…; --check só confere, --no-push não envia
 ```
 
 ## Release
 
-- **Um comando**: `scripts/release.sh <versão>` sobe `CLOUD_MARKETING_VERSION` em `Config/Project.xcconfig`, faz o
-  commit, cria a tag e envia a `main` e a tag juntas (`git push --atomic`); o Xcode Cloud faz a build de release ao
-  receber a tag, com o número de build dele.
+- **Um comando**: `./release.sh` sobe `CLOUD_MARKETING_VERSION` e `CLOUD_BUILD_NUMBER` em `Config/Project.xcconfig`, faz
+  o commit, cria a tag e envia a `main` e a tag juntas (`git push --atomic`); o Xcode Cloud faz a build de release ao
+  receber a tag, com o número de build dele. Quem faz o trabalho é o comando geral `release`, da pasta
+  `~/Projects/mac-scripts` (outro caminho: variável `RELEASE_TOOL`); as regras do Buvard ficam em
+  `scripts/release-check.sh`.
+- **Candidatas (RC)**: a tag é `v0.3.0-rc1`, `-rc2`…, com o número seguinte escolhido sozinho; a versão da build
+  continua `0.3.0`, porque a App Store não aceita letras nela. A final é `v0.3.0-stable`.
 - **Qual tag vira release** (a mesma regra no script e no Xcode Cloud, em `ci_scripts/release_rules.sh`): `vX.Y.Z` que
-  sobe o major ou o minor, que tem o patch 5 ou que termina em `-stable`. O script recusa as outras antes de enviar.
+  sobe o major ou o minor ou que tem o patch 5, uma candidata `-rcN` ou uma tag terminada em `-stable`. O script recusa
+  as outras antes de enviar.
 - **Pelo Xcode**: Xcode › Ajustes › Comportamentos › **+**, dê um nome (e um atalho, se quiser) e marque "Executar" com
   `scripts/xcode-release.sh`. Ele pergunta a versão numa janela, mostra quantos commits vão subir, pede a confirmação e
   avisa o resultado numa notificação; o registro fica em `$TMPDIR/mural-release.log`.

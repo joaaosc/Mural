@@ -1,10 +1,11 @@
-# Regras de versão do Buvard, num lugar só: o Xcode Cloud (ci_pre_xcodebuild.sh) e o release local (scripts/release.sh)
+# Regras de versão do Buvard, num lugar só: o Xcode Cloud (ci_pre_xcodebuild.sh) e o release local (scripts/release-check.sh)
 # usam estas funções, para as duas pontas nunca discordarem sobre qual tag vira build de release.
 #
 # Arquivo para `source` em zsh; não é um dos scripts que o Xcode Cloud roda sozinho (esses têm nome fixo).
 #
 # Uma tag vira build de release quando tem o formato vX.Y.Z (o "v" é opcional) e ainda:
 #   - termina em -stable (v1.0.5-stable, v1.0.2-beta-stable); ou
+#   - é uma candidata, terminada em -rc e um número (v1.0.0-rc1): a versão da build fica 1.0.0; ou
 #   - tem o patch 5 (v1.0.5); ou
 #   - sobe o major ou o minor em relação à maior tag anterior (v1.1.0 depois de v1.0.x).
 # Fora disso (v1.0.2 depois de v1.0.1, por exemplo), a build de release é recusada.
@@ -27,19 +28,19 @@ mural_project_version() {
 mural_release_tag_version() {
     local tag="${1#refs/tags/}"
     local root="$2"
-    local major minor patch stable
-    if [[ "$tag" =~ '^v?([0-9]+)\.([0-9]+)\.([0-9]+)(-[A-Za-z0-9][A-Za-z0-9.-]*-stable|-stable)?$' ]]; then
+    local major minor patch suffix
+    if [[ "$tag" =~ '^v?([0-9]+)\.([0-9]+)\.([0-9]+)(-[A-Za-z0-9][A-Za-z0-9.-]*-stable|-stable|-rc[1-9][0-9]*)?$' ]]; then
         major="${match[1]}"
         minor="${match[2]}"
         patch="${match[3]}"
-        stable="${match[4]:-}"
+        suffix="${match[4]:-}"
     else
-        echo "A tag $tag não serve para release: use vX.Y.Z ou uma tag terminada em -stable." >&2
+        echo "A tag $tag não serve para release: use vX.Y.Z, vX.Y.Z-rcN ou uma tag terminada em -stable." >&2
         return 1
     fi
     local version="${major}.${minor}.${patch}"
 
-    if [[ "$stable" == *-stable || "$patch" == "5" ]]; then
+    if [[ -n "$suffix" || "$patch" == "5" ]]; then
         print -r -- "$version"
         return 0
     fi
