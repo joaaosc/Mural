@@ -95,7 +95,7 @@ struct BoardFreeTextView: View {
             if let onAlign {
                 Picker(
                     "Alinhamento", systemImage: Self.symbol(for: freeText.alignment ?? .center),
-                    selection: Binding(get: { freeText.alignment ?? .center }, set: onAlign)
+                    selection: Binding(get: { freeText.alignment ?? .center }, set: { onAlign($0) })
                 ) {
                     Label("Alinhar à Esquerda", systemImage: Self.symbol(for: .leading)).tag(BoardFreeText.Alignment.leading)
                     Label("Centralizar", systemImage: Self.symbol(for: .center)).tag(BoardFreeText.Alignment.center)
