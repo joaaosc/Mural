@@ -68,6 +68,22 @@ extension SupporterPurchaseTests {
         try form.capture("apoio-nada-a-restaurar")
     }
 
+    @Test("Os textos do apoio existem nos cinco idiomas", arguments: ["pt-BR", "en", "es", "de", "fr"])
+    func localized(language: String) throws {
+        let url = try #require(
+            Bundle.main.url(forResource: "Localizable", withExtension: "strings", subdirectory: nil, localization: language))
+        let table = try #require(NSDictionary(contentsOf: url) as? [String: String])
+        for text in [
+            "Você apoia o Buvard. Obrigado!", "O apoio não está disponível agora.", "Tentar de novo", "Restaurar compras",
+            "O apoio é opcional e não libera recursos.", "Nenhuma compra para restaurar nesta conta da App Store.",
+            "Não foi possível consultar a App Store. Tente de novo mais tarde.",
+            "Não foi possível concluir a compra. Tente de novo mais tarde.",
+            "A compra aguarda aprovação. O selo aparece aqui quando ela for aprovada.",
+        ] {
+            #expect(table[text] != nil, "falta “\(text)” em \(language)")
+        }
+    }
+
     /// Os Ajustes › Geral numa janela que nunca aparece na tela, rolados até a seção do apoio.
     @MainActor
     private final class SettingsForm {

@@ -10,27 +10,27 @@
       "internalID" : "6750000001",
       "localizations" : [
         {
-          "description" : "Compra única e opcional. Não libera recursos.",
+          "description" : "Compra única para apoiar o desenvolvimento.",
           "displayName" : "Apoiador do Buvard",
           "locale" : "pt_BR"
         },
         {
-          "description" : "Optional one-time purchase. Unlocks no features.",
+          "description" : "One-time purchase to support development.",
           "displayName" : "Buvard Supporter",
           "locale" : "en_US"
         },
         {
-          "description" : "Compra única y opcional. No desbloquea funciones.",
+          "description" : "Compra única para apoyar el desarrollo.",
           "displayName" : "Apoyo a Buvard",
           "locale" : "es_ES"
         },
         {
-          "description" : "Freiwilliger Einmalkauf. Schaltet nichts frei.",
-          "displayName" : "Buvard-Förderung",
+          "description" : "Einmaliger Kauf für die Weiterentwicklung.",
+          "displayName" : "Buvard unterstützen",
           "locale" : "de_DE"
         },
         {
-          "description" : "Achat unique et facultatif, sans fonction en plus.",
+          "description" : "Achat unique pour soutenir le développement.",
           "displayName" : "Soutien à Buvard",
           "locale" : "fr_FR"
         }
