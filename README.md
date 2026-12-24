@@ -288,8 +288,8 @@ swift format -i -r Mural MuralTests MuralUITests Packages/MuralKit/Sources Packa
   receber a tag, com o número de build dele. Quem faz o trabalho é o comando geral `release`, da pasta
   `~/Projects/mac-scripts` (outro caminho: variável `RELEASE_TOOL`); as regras do Buvard ficam em
   `scripts/release-check.sh`.
-- **Candidatas (RC)**: a tag é `v0.3.0-rc1`, `-rc2`…, com o número seguinte escolhido sozinho; a versão da build
-  continua `0.3.0`, porque a App Store não aceita letras nela. A final é `v0.3.0-stable`.
+- **Candidatas (RC)**: a tag é `v0.4.0-rc1`, `-rc2`…, com o número seguinte escolhido sozinho; a versão da build
+  continua `0.4.0`, porque a App Store não aceita letras nela. A final é `v0.4.0-stable`.
 - **Qual tag vira release** (a mesma regra no script e no Xcode Cloud, em `ci_scripts/release_rules.sh`): `vX.Y.Z` que
   sobe o major ou o minor ou que tem o patch 5, uma candidata `-rcN` ou uma tag terminada em `-stable`. O script recusa
   as outras antes de enviar.
