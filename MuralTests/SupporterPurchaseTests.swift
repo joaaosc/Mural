@@ -40,8 +40,8 @@ final class SupporterPurchaseTests {
         defer { observer.cancel() }
         #expect(!status.isSupporter)
         try await session.buyProduct(identifier: SupporterStatus.productID)
-        await waitUntil("o apoio aparecer", timeout: .seconds(5)) { status.isSupporter }
-        await waitUntil("a transação ser encerrada", timeout: .seconds(5)) { await self.unfinished().isEmpty }
+        await waitUntil("o apoio aparecer") { status.isSupporter }
+        await waitUntil("a transação ser encerrada") { await self.unfinished().isEmpty }
     }
 
     @Test("Ao reabrir o app, uma compra já encerrada volta sem nenhum aviso novo")
@@ -50,7 +50,7 @@ final class SupporterPurchaseTests {
         await bought.finish()
         let (status, observer) = try await observing()
         defer { observer.cancel() }
-        await waitUntil("o apoio voltar", timeout: .seconds(5)) { status.isSupporter }
+        await waitUntil("o apoio voltar") { status.isSupporter }
     }
 
     @Test("O reembolso tira o apoio, e uma leitura atrasada da compra antiga não o devolve")
@@ -58,11 +58,11 @@ final class SupporterPurchaseTests {
         let (status, observer) = try await observing()
         defer { observer.cancel() }
         let bought = try await session.buyProduct(identifier: SupporterStatus.productID)
-        await waitUntil("o apoio aparecer", timeout: .seconds(5)) { status.isSupporter }
-        let stale = try #require(await Transaction.latest(for: SupporterStatus.productID))
+        await waitUntil("o apoio aparecer") { status.isSupporter }
+        let stale = try await latest(SupporterStatus.productID)
 
         try session.refundTransaction(identifier: UInt(bought.id))
-        await waitUntil("o apoio sair", timeout: .seconds(5)) { !status.isSupporter }
+        await waitUntil("o apoio sair") { !status.isSupporter }
         await status.apply(stale)
         #expect(!status.isSupporter)
     }
@@ -77,7 +77,7 @@ final class SupporterPurchaseTests {
         #expect(!status.isSupporter)
         let pending = try #require(session.allTransactions().first)
         try session.approveAskToBuyTransaction(identifier: pending.identifier)
-        await waitUntil("o apoio aparecer", timeout: .seconds(5)) { status.isSupporter }
+        await waitUntil("o apoio aparecer") { status.isSupporter }
     }
 
     @Test("A resposta à compra: silêncio para quem compra ou cancela, aviso para quem não conseguiu")
@@ -97,7 +97,7 @@ final class SupporterPurchaseTests {
     func otherProduct() async throws {
         let status = SupporterStatus()
         let other = try await session.buyProduct(identifier: Self.otherID)
-        await status.apply(try #require(await Transaction.latest(for: other.productID)))
+        await status.apply(try await latest(other.productID))
         #expect(!status.isSupporter)
         #expect(await unfinished() == [Self.otherID])
     }
@@ -107,7 +107,7 @@ final class SupporterPurchaseTests {
         try await session.setSimulatedError(.verification(.invalidSignature), forAPI: .verification)
         try await session.buyProduct(identifier: SupporterStatus.productID)
         let status = SupporterStatus()
-        let forged = try #require(await Transaction.latest(for: SupporterStatus.productID))
+        let forged = try await latest(SupporterStatus.productID)
         #expect(await status.purchaseCompleted(.success(.success(forged))) == .purchaseFailed)
         #expect(!status.isSupporter)
     }
@@ -120,7 +120,7 @@ final class SupporterPurchaseTests {
         try await session.setSimulatedError(.generic(offline), forAPI: .appStoreSync)
         let (status, observer) = try await observing()
         defer { observer.cancel() }
-        await waitUntil("o apoio voltar", timeout: .seconds(5)) { status.isSupporter }
+        await waitUntil("o apoio voltar") { status.isSupporter }
         #expect(await status.restore() == .unavailable)
         #expect(status.isSupporter)
     }
@@ -153,13 +153,23 @@ final class SupporterPurchaseTests {
     private func buyAndWaitForEntitlement() async throws -> Transaction {
         try await session.buyProduct(identifier: SupporterStatus.productID)
         var owned: Transaction?
-        await waitUntil("a compra virar direito", timeout: .seconds(5)) {
+        await waitUntil("a compra virar direito") {
             for await case .verified(let transaction) in Transaction.currentEntitlements(for: SupporterStatus.productID) {
                 owned = transaction
             }
             return owned != nil
         }
         return try #require(owned)
+    }
+
+    /// `Transaction.latest` também pode levar um instante para ver a compra que `buyProduct` acabou de devolver.
+    private func latest(_ id: String) async throws -> VerificationResult<Transaction> {
+        var found: VerificationResult<Transaction>?
+        await waitUntil("a transação aparecer") {
+            found = await Transaction.latest(for: id)
+            return found != nil
+        }
+        return try #require(found)
     }
 
     private func unfinished() async -> [String] {
