@@ -328,12 +328,14 @@ enum LaunchConfiguration {
         return SystemMusicArtworkFetcher()
     }
 
-    /// Quem busca livros na loja: nos testes de interface, a busca falsa, sem rede; no resto, a da loja do Livros.
+    /// Quem busca livros: nos testes de interface, a busca falsa sem rede; em desenvolvimento com `-bookSearchAppleStore`,
+    /// a loja da Apple (Rota A, preservada); no restante, o catálogo aberto Open Library (Rota B, metadados CC0).
     static func bookSearch(arguments: [String] = ProcessInfo.processInfo.arguments) -> any BookSearchProviding {
         #if DEBUG
         if arguments.contains("-uiTesting") || arguments.contains("-uiTestingKeep") { return FakeBookSearch() }
+        if arguments.contains("-bookSearchAppleStore") { return ITunesBookSearch() }
         #endif
-        return ITunesBookSearch()
+        return OpenLibraryBookSearch()
     }
 
     #if DEBUG

@@ -31,7 +31,9 @@ public struct Board: Codable, Equatable, Sendable {
     ///   Livros (`AppLinkApp.books`); builds antigas recusam o mural com livro como ilegível, como na 14.
     /// - 20: diagramas (`Board.diagrams`).
     /// - 21: alinhamento escolhido para o texto livre (`BoardFreeText.alignment`).
-    public static let currentFormatVersion = freeTextAlignmentFormatVersion
+    /// - 22: cartão de livro com referência da Open Library (`openlibrary.org` em `AppLinkApp.books`); builds antigas só
+    ///   reconheciam `books.apple.com` para `.books` e recusariam o cartão como corrompido.
+    public static let currentFormatVersion = openLibraryBooksFormatVersion
 
     /// A versão que as etiquetas com nome exigem. Fica num literal só, usado pela regra e pelos testes, porque outro trabalho em
     /// paralelo também sobe o formato: se ele entrar antes, este número vira 17 num lugar só.
@@ -59,6 +61,9 @@ public struct Board: Codable, Equatable, Sendable {
 
     /// A versão que o cartão do app Livros (`AppLinkApp.books`) exige. Literal próprio, como os outros.
     static let booksAppFormatVersion = 19
+
+    /// A versão que um cartão de livro com endereço da Open Library exige.
+    static let openLibraryBooksFormatVersion = 22
 
     /// Quantos níveis de pasta podem ficar uns dentro dos outros. Uma pasta solta no mural é o nível 1;
     /// uma pasta nunca fica abaixo do nível 8. Cartões que não são pasta cabem em qualquer pasta.
@@ -236,6 +241,12 @@ public struct Board: Codable, Equatable, Sendable {
         if items.contains(where: { !$0.highlights.isEmpty }) { version = max(version, highlightsFormatVersion) }
         if items.contains(where: { $0.kind == .book }) { version = max(version, booksFormatVersion) }
         if items.contains(where: { $0.appLink?.app == .books }) { version = max(version, booksAppFormatVersion) }
+        if items.contains(where: { item in
+            guard let link = item.appLink, link.app == .books else { return false }
+            return AppLinkClassifier.isOpenLibraryBookURL(link.url)
+        }) {
+            version = max(version, openLibraryBooksFormatVersion)
+        }
         return version
     }
 

@@ -38,6 +38,11 @@ enum AppLinkOpener {
         if snapshot.app == .weather {
             return String(localized: "Abrir link", comment: "Abre o endereço web já associado ao cartão.")
         }
+        if snapshot.app == .books, AppLinkClassifier.isOpenLibraryBookURL(snapshot.url) {
+            return String(
+                localized: "Abrir na Open Library",
+                comment: "Botão que abre a ficha de um livro na Open Library no navegador.")
+        }
         return String(localized: "Abrir no \(name)", comment: "Legenda do cartão de um app da Apple. O valor é o nome do app, como Notas.")
     }
 
@@ -80,6 +85,12 @@ enum AppLinkOpener {
     ) -> Outcome {
         guard ExternalURLPolicy.allowsOpeningAppLink(url, ownBoard: ownBoard) else { return .refused }
         if opener(url) { return .opened }
+        if snapshot.app == .books, AppLinkClassifier.isOpenLibraryBookURL(snapshot.url) {
+            return .failed(
+                message: String(
+                    localized: "Não foi possível abrir este livro na Open Library.",
+                    comment: "Erro ao abrir uma referência de livro na Open Library."))
+        }
         let app = AppleApp(snapshot.app)
         let name = AppleAppCatalog.shared.displayName(for: app)
         guard launchApp(app) else { return missingApp(named: name) }

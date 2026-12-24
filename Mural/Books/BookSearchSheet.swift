@@ -1,11 +1,12 @@
 import SwiftUI
 
-/// Folha de busca de livros na loja do Livros: resultados à esquerda, prévia do escolhido (capa dura, dados e descrição) à
-/// direita. Não cria cartão: devolve o livro escolhido por `onAdd`.
+/// Folha de busca de livros: resultados à esquerda, prévia do escolhido (capa dura e dados) à direita.
+/// Suporta tanto a Rota B (catálogo aberto Open Library, metadados CC0 com capa de tecido editável) quanto a Rota A
+/// (loja Apple Books, preservada). Não cria cartão: devolve o livro escolhido por `onAdd`.
 struct BookSearchSheet: View {
     /// Recebe o livro escolhido. Devolve uma mensagem de erro, ou `nil` quando deu certo (a folha então fecha).
     let onAdd: (BookSearchResult) -> String?
-    var provider: any BookSearchProviding = ITunesBookSearch()
+    var provider: any BookSearchProviding = OpenLibraryBookSearch()
     var artwork: any MusicArtworkFetching = SystemMusicArtworkFetcher()
 
     /// Criado uma vez: o modelo guarda a busca em andamento, e uma reavaliação do pai não pode recriá-lo.
@@ -31,17 +32,34 @@ private struct BookSearchContent: View {
     @Environment(\.dismiss) private var dismiss
     @State private var errorMessage: String?
     @State private var isAdding = false
+    @State private var editedTitle = ""
+    @State private var editedAuthor = ""
     @FocusState private var isListFocused: Bool
+
+    private var isOpenLibrary: Bool { model.source == .openLibrary }
+
+    private var sheetTitle: String {
+        if isOpenLibrary {
+            return String(localized: "Adicionar livro", comment: "Título da folha de busca de livros na Open Library")
+        }
+        return String(
+            localized: "Adicionar do app Livros",
+            comment: "Título da folha de busca de livros. Livros é o app da Apple: use o nome dele no seu idioma.")
+    }
+
+    private var sheetSubtitle: String {
+        if isOpenLibrary {
+            return String(
+                localized: "Busque pelo título, autor ou ISBN. Metadados da Open Library (CC0).",
+                comment: "Subtítulo da folha de busca de livros na Open Library")
+        }
+        return String(
+            localized: "Busque um livro e veja a capa antes de adicionar.", comment: "Subtítulo da folha de busca de livros")
+    }
 
     var body: some View {
         VStack(spacing: 0) {
-            IntegrationSheetHeader(
-                symbol: "books.vertical",
-                title: String(
-                    localized: "Adicionar do app Livros",
-                    comment: "Título da folha de busca de livros. Livros é o app da Apple: use o nome dele no seu idioma."),
-                subtitle: String(
-                    localized: "Busque um livro e veja a capa antes de adicionar.", comment: "Subtítulo da folha de busca de livros"))
+            IntegrationSheetHeader(symbol: "books.vertical", title: sheetTitle, subtitle: sheetSubtitle)
             Divider()
             HStack(spacing: 0) {
                 // A coluna de busca acompanha a folha: parte de 260 pt e cresce até 380 pt; o resto vai para a capa.
@@ -63,7 +81,10 @@ private struct BookSearchContent: View {
                 canAdd: model.selected != nil, onCancel: { dismiss() },
                 onAdd: { if let book = model.selected { add(book) } })
         }
-        .onChange(of: model.selectedID) { errorMessage = nil }
+        .onChange(of: model.selectedID) {
+            errorMessage = nil
+            syncEditedFields(with: model.selected)
+        }
         .onChange(of: model.statusMessage) { _, message in
             if let message { AccessibilityNotification.Announcement(message).post() }
         }
@@ -101,7 +122,13 @@ private struct BookSearchContent: View {
                 Color.clear
             case .idle, .results:
                 ContentUnavailableView(
-                    "Busque um livro", systemImage: "books.vertical", description: Text("Digite o título ou o autor."))
+                    "Busque um livro", systemImage: "books.vertical",
+                    description: Text(
+                        isOpenLibrary
+                            ? String(
+                                localized: "Digite o título, o autor ou o ISBN.",
+                                comment: "Instrução inicial na folha de busca de livros na Open Library")
+                            : String(localized: "Digite o título ou o autor.", comment: "Instrução inicial na folha de busca de livros")))
             }
         } else {
             List(selection: $model.selectedID) {
@@ -115,7 +142,10 @@ private struct BookSearchContent: View {
             } primaryAction: { ids in
                 // Duplo clique e Return numa linha: escolhe e adiciona (todos os dados já vieram na lista).
                 model.selectedID = ids.first
-                if let book = model.selected { add(book) }
+                if let book = model.selected {
+                    syncEditedFields(with: book)
+                    add(book)
+                }
             }
             .accessibilityIdentifier("book-search-list")
         }
@@ -126,8 +156,11 @@ private struct BookSearchContent: View {
     @ViewBuilder
     private var preview: some View {
         if let book = model.selected {
-            BookPreview(book: book, artwork: artwork, onOpen: { open(book) })
-                .id(book.id)
+            BookPreview(
+                book: book, artwork: artwork, editedTitle: $editedTitle, editedAuthor: $editedAuthor,
+                onOpen: { open(book) }
+            )
+            .id(book.id)
         } else {
             Text("Escolha um livro")
                 .foregroundStyle(.secondary)
@@ -137,11 +170,17 @@ private struct BookSearchContent: View {
 
     // MARK: Ações
 
+    private func syncEditedFields(with book: BookSearchResult?) {
+        editedTitle = book?.title ?? ""
+        editedAuthor = book?.author ?? ""
+    }
+
     private func add(_ book: BookSearchResult) {
         // Return no campo, duplo clique e o botão padrão podem disparar juntos: só o primeiro vale.
         guard !isAdding else { return }
         isAdding = true
-        if let message = onAdd(book) {
+        let finalBook = book.source == .openLibrary ? book.withEdited(title: editedTitle, author: editedAuthor) : book
+        if let message = onAdd(finalBook) {
             isAdding = false
             errorMessage = message
             AccessibilityNotification.Announcement(message).post()
@@ -152,9 +191,14 @@ private struct BookSearchContent: View {
 
     private func open(_ book: BookSearchResult) {
         guard !BooksOpener.open(book.storeURL) else { return }
-        let message = String(
-            localized: "Não foi possível abrir este livro no Livros.",
-            comment: "Erro ao abrir o livro na loja. Livros é o app da Apple: use o nome dele no seu idioma.")
+        let message =
+            book.source == .openLibrary
+            ? String(
+                localized: "Não foi possível abrir este livro na Open Library.",
+                comment: "Erro ao abrir uma referência de livro na Open Library.")
+            : String(
+                localized: "Não foi possível abrir este livro no Livros.",
+                comment: "Erro ao abrir o livro na loja. Livros é o app da Apple: use o nome dele no seu idioma.")
         errorMessage = message
         AccessibilityNotification.Announcement(message).post()
     }
@@ -182,11 +226,27 @@ private struct BookResultRow: View {
     }
 }
 
-/// A capa dura grande, os dados do livro e o começo da descrição.
+/// A capa dura grande, os dados do livro e, na Rota B, campos para ajustar título e autor antes de criar o cartão.
 private struct BookPreview: View {
     let book: BookSearchResult
     let artwork: any MusicArtworkFetching
+    @Binding var editedTitle: String
+    @Binding var editedAuthor: String
     let onOpen: () -> Void
+
+    private static let maximumFieldLength = 300
+
+    private var isOpenLibrary: Bool { book.source == .openLibrary }
+
+    private var liveTitle: String {
+        let trimmed = editedTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? book.title : trimmed
+    }
+
+    private var liveAuthor: String? {
+        let trimmed = editedAuthor.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? nil : trimmed
+    }
 
     /// Gênero e ano numa linha só. O ano vai como texto: `Text("\(2012)")` o escreveria com separador de milhar ("2.012").
     private var details: String? {
@@ -197,13 +257,40 @@ private struct BookPreview: View {
     var body: some View {
         ScrollView {
             HStack(alignment: .top, spacing: 18) {
-                RemoteBookCover(book: book, size: .large, width: 150, fetcher: artwork)
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(book.title)
-                        .font(.system(.title3, design: .serif, weight: .semibold))
-                        .fixedSize(horizontal: false, vertical: true)
-                    if let author = book.author {
-                        Text(author).foregroundStyle(.secondary)
+                if isOpenLibrary {
+                    BookCoverView(title: liveTitle, author: liveAuthor, width: 150)
+                } else {
+                    RemoteBookCover(book: book, size: .large, width: 150, fetcher: artwork)
+                }
+                VStack(alignment: .leading, spacing: 8) {
+                    if isOpenLibrary {
+                        TextField("Título", text: $editedTitle)
+                            .textFieldStyle(.bordered)
+                            .textInputBorderShape(.roundedRectangle)
+                            .accessibilityLabel(String(localized: "Título do livro", comment: "Rótulo acessível do campo de título"))
+                            .accessibilityIdentifier("book-search-edit-title")
+                            .onChange(of: editedTitle) { _, newValue in
+                                if newValue.count > Self.maximumFieldLength {
+                                    editedTitle = String(newValue.prefix(Self.maximumFieldLength))
+                                }
+                            }
+                        TextField("Autor", text: $editedAuthor)
+                            .textFieldStyle(.bordered)
+                            .textInputBorderShape(.roundedRectangle)
+                            .accessibilityLabel(String(localized: "Autor do livro", comment: "Rótulo acessível do campo de autor"))
+                            .accessibilityIdentifier("book-search-edit-author")
+                            .onChange(of: editedAuthor) { _, newValue in
+                                if newValue.count > Self.maximumFieldLength {
+                                    editedAuthor = String(newValue.prefix(Self.maximumFieldLength))
+                                }
+                            }
+                    } else {
+                        Text(book.title)
+                            .font(.system(.title3, design: .serif, weight: .semibold))
+                            .fixedSize(horizontal: false, vertical: true)
+                        if let author = book.author {
+                            Text(author).foregroundStyle(.secondary)
+                        }
                     }
                     if let details {
                         Text(details).font(.callout).foregroundStyle(.secondary)
@@ -211,9 +298,22 @@ private struct BookPreview: View {
                     if let summary = book.summary {
                         Text(summary).font(.callout).lineLimit(6).padding(.top, 4)
                     }
-                    Button("Abrir no Livros…", action: onOpen)
-                        .padding(.top, 8)
-                        .accessibilityIdentifier("book-search-open")
+                    Button(
+                        isOpenLibrary
+                            ? String(
+                                localized: "Abrir na Open Library…",
+                                comment: "Botão na folha de busca que abre o livro na Open Library no navegador")
+                            : String(localized: "Abrir no Livros…", comment: "Botão na folha de busca que abre o livro no app Livros"),
+                        action: onOpen
+                    )
+                    .padding(.top, 4)
+                    .accessibilityIdentifier("book-search-open")
+                    if isOpenLibrary {
+                        Text("Metadados bibliográficos: Open Library (CC0)")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .padding(.top, 4)
+                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -223,7 +323,14 @@ private struct BookPreview: View {
 }
 
 #if DEBUG
-#Preview("Folha de livros") {
+#Preview("Folha de livros (Open Library)") {
+    BookSearchSheet(
+        onAdd: { _ in nil },
+        provider: FakeBookSearch(results: FakeBookSearch.openLibrarySamples, source: .openLibrary),
+        artwork: FixtureMusicArtworkFetcher())
+}
+
+#Preview("Folha de livros (Apple Books)") {
     BookSearchSheet(onAdd: { _ in nil }, provider: FakeBookSearch(), artwork: FixtureMusicArtworkFetcher())
 }
 #endif

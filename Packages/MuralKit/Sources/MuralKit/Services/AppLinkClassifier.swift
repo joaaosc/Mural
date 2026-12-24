@@ -76,9 +76,35 @@ public enum AppLinkClassifier {
             return weather(url, query: query, title: title)
         case "books.apple.com":
             return books(url, path: path, title: title)
+        case "openlibrary.org", "www.openlibrary.org":
+            return openLibraryBook(url, title: title)
         default:
             return nil
         }
+    }
+
+    /// Indica se o endereço é uma página pública de obra (`/works/OL…W`) ou edição (`/books/OL…M`) na Open Library, em `https`,
+    /// sem usuário nem porta.
+    public static func isOpenLibraryBookURL(_ url: URL) -> Bool {
+        guard let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
+            components.scheme?.lowercased() == "https",
+            let host = components.host?.lowercased(),
+            host == "openlibrary.org" || host == "www.openlibrary.org",
+            components.user == nil, components.password == nil, components.port == nil
+        else { return false }
+        let segments = components.path.split(separator: "/")
+        guard segments.count >= 2 else { return false }
+        let kind = segments[0].lowercased()
+        let expectedSuffix: Character
+        switch kind {
+        case "works": expectedSuffix = "W"
+        case "books": expectedSuffix = "M"
+        default: return false
+        }
+        let identifier = segments[1]
+        guard identifier.hasPrefix("OL"), identifier.last == expectedSuffix else { return false }
+        let digits = identifier.dropFirst(2).dropLast()
+        return (1...20).contains(digits.utf8.count) && digits.utf8.allSatisfy { (0x30...0x39).contains($0) }
     }
 
     /// Formato unificado (`/place?coordinate=…&name=…&address=…`, macOS 15.4+) e os antigos (`?ll=`, `?q=`, `?address=`).
@@ -100,6 +126,13 @@ public enum AppLinkClassifier {
         return AppLinkDraft(
             app: .books, url: url, title: title ?? AppLinkApp.books.displayName,
             book: storeID.map { AppLinkBook(storeID: $0) })
+    }
+
+    /// Referência bibliográfica da Open Library (`/works/OL…W` ou `/books/OL…M`): só a obra ou edição vira cartão de livro;
+    /// outras páginas do site seguem como links comuns da web.
+    private static func openLibraryBook(_ url: URL, title: String?) -> AppLinkDraft? {
+        guard isOpenLibraryBookURL(url) else { return nil }
+        return AppLinkDraft(app: .books, url: url, title: title ?? AppLinkApp.books.displayName)
     }
 
     private static func weather(_ url: URL, query: [String: String], title: String?) -> AppLinkDraft {

@@ -127,6 +127,35 @@ struct AppLinkClassifierTests {
         #expect(try classify(text) == nil)
     }
 
+    @Test("Referência da Open Library: obra e edição viram cartão de livro")
+    func openLibraryBooks() throws {
+        let work = try #require(try classify("https://openlibrary.org/works/OL1003040W", title: "Dom Casmurro"))
+        #expect(work.app == .books && work.title == "Dom Casmurro" && work.book == nil)
+        #expect(AppLinkClassifier.isOpenLibraryBookURL(work.url))
+
+        let slugged = try #require(try classify("https://www.openlibrary.org/works/OL1003040W/Dom_Casmurro"))
+        #expect(slugged.app == .books && slugged.title == "Livros")
+
+        let edition = try #require(try classify("https://openlibrary.org/books/OL123456M"))
+        #expect(edition.app == .books)
+        #expect(AppLinkClassifier.isOpenLibraryBookURL(edition.url))
+    }
+
+    @Test(
+        "Open Library só classifica páginas válidas de obra ou edição em https",
+        arguments: [
+            "http://openlibrary.org/works/OL1003040W", "https://openlibrary.org/account/login",
+            "https://openlibrary.org/works/OL1003040M", "https://openlibrary.org/books/OL1003040W",
+            "https://openlibrary.org/works/OLabcW", "https://openlibrary.org/works/OLW",
+            "https://openlibrary.org:8443/works/OL1003040W", "https://u:p@openlibrary.org/works/OL1003040W",
+            "https://openlibrary.org.evil.test/works/OL1003040W",
+        ])
+    func openLibraryRejects(_ text: String) throws {
+        let url = try #require(URL(string: text))
+        #expect(!AppLinkClassifier.isOpenLibraryBookURL(url))
+        #expect(try classify(text) == nil)
+    }
+
     // MARK: Recusas e tetos
 
     @Test(
