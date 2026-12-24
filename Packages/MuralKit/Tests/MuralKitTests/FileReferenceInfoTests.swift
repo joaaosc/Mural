@@ -125,7 +125,7 @@ struct FileReferenceInfoTests {
         #expect(normalized.displayName == "Relatório.zip")
 
         let exported = try #require(
-            try BoardShareExporter.sharedItem(board.items[0], embedded: [], sizes: [:], now: Self.date).fileReference)
+            try BoardShareExporter.sharedItem(board.items[0], sizes: [:]).fileReference)
         #expect(exported.bookmark == nil && exported.path == nil && !exported.isMissing)
         #expect(exported.byteCount == 1_234)
     }

@@ -53,6 +53,8 @@ struct BoardExportView: View {
         .environment(\.remoteContentAllowed, false)
         // A capa do Apple Music só aparece dentro do app (decisão de 27/11): na imagem fica o título sobre a cor dela.
         .environment(\.showsMusicArtwork, false)
+        // Imagens, ícones e resumos raspados de sites de terceiros também ficam fora do PNG exportado (Guideline 5.2.2).
+        .environment(\.showsLinkPreviews, false)
     }
 
     /// Onde um ponto do mural cai na imagem: o canto do conteúdo vai para a margem.
@@ -167,7 +169,8 @@ enum BoardImageExporter {
             for: board, coverWidth: 1, coverHeight: 1, maximumItems: Int.max)
         let (size, scale) = geometry(for: layout)
         let requests = BoardCoverRenderer.thumbnailRequests(
-            for: layout, model: model, linkPreviewFiles: linkPreviewFiles, includingMusicArtwork: false)
+            for: layout, model: model, linkPreviewFiles: linkPreviewFiles, includingMusicArtwork: false,
+            includingLinkPreviews: false)
         let warmed = await BoardCoverRenderer.warm(requests)
         // Sem nada suspenso daqui até o `cgImage`: as miniaturas aquecidas valem pelo `withPinned`. O que faltar sairá cinza.
         let missing = requests.contains { warmed[$0] == nil }

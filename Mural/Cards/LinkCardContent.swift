@@ -13,6 +13,7 @@ struct LinkCardContent: View {
     var imageMaxPixelSize = LinkCard.imageMaxPixelSize
 
     @Environment(\.linkPreviewFiles) private var files
+    @Environment(\.showsLinkPreviews) private var showsLinkPreviews
 
     private var host: String { link.displayHost }
 
@@ -24,7 +25,7 @@ struct LinkCardContent: View {
                 Text(title)
                     .font(CardType.title)
                     .lineLimit(2)
-                if let summary = link.summary, !summary.isEmpty {
+                if showsLinkPreviews, let summary = link.summary, !summary.isEmpty {
                     Text(summary)
                         .font(CardType.body)
                         .foregroundStyle(Theme.cardMetadata)
@@ -57,10 +58,10 @@ struct LinkCardContent: View {
             .fixedSize(horizontal: false, vertical: true)
     }
 
-    /// A imagem de prévia, se o arquivo está na pasta; sem ele (a pasta pode não acompanhar o mural), o monograma.
+    /// A imagem de prévia, se o arquivo está na pasta e permitido nesta superfície; sem ele, o monograma.
     @ViewBuilder
     private var coverContent: some View {
-        if let name = link.previewImageFile, let url = files?.existingURL(for: name) {
+        if showsLinkPreviews, let name = link.previewImageFile, let url = files?.existingURL(for: name) {
             ThumbnailView(url: url, kind: .image, maxPixelSize: imageMaxPixelSize)
         } else {
             monogram
@@ -92,10 +93,10 @@ struct LinkCardContent: View {
         }
     }
 
-    /// O ícone do site, se o arquivo está na pasta; sem ele, um globo.
+    /// O ícone do site, se o arquivo está na pasta e permitido nesta superfície; sem ele, um globo.
     @ViewBuilder
     private var siteIcon: some View {
-        if let name = link.iconFile, let url = files?.existingURL(for: name) {
+        if showsLinkPreviews, let name = link.iconFile, let url = files?.existingURL(for: name) {
             ThumbnailView(url: url, kind: .image, maxPixelSize: LinkCard.iconMaxPixelSize, contentMode: .fit)
                 .frame(width: 12, height: 12)
                 .clipShape(.rect(cornerRadius: Theme.iconCorner))
@@ -106,4 +107,9 @@ struct LinkCardContent: View {
                 .frame(width: 12, height: 12)
         }
     }
+}
+
+extension EnvironmentValues {
+    /// Falso na imagem PNG exportada do mural: prévias raspadas de sites de terceiros (`og:image`, favicon, resumo) não saem na exportação.
+    @Entry var showsLinkPreviews = true
 }

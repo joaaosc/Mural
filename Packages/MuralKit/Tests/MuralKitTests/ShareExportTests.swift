@@ -414,73 +414,59 @@ struct ShareExportTests {
         }
         #expect(sharedReminder.identifier == "" && sharedReminder.externalIdentifier == nil && sharedReminder.title == "Lembrar")
         #expect(sharedLink.url.absoluteString == "https://exemplo.test/p?id=7#secao")
-        #expect(sharedLink.remoteImageURL?.absoluteString == "https://exemplo.test/thumb.png")
+        #expect(sharedLink.remoteImageURL == nil && sharedLink.summary == nil)
         #expect(sharedLink.previewImageFile == nil && sharedLink.iconFile == nil && sharedLink.preview == .pending)
         #expect(board.formatVersion == 13)
     }
 
-    @Test("As prévias dos links vão em Previews/ sem atributos, a capa do Apple Music não vai e o cartão de música sai sem ela")
-    func previewsAreEmbedded() async throws {
+    @Test("Cópia compartilhada não embute Previews/ de sites nem capa do Apple Music; links ficam pendentes para o destinatário")
+    func previewsAreNotEmbeddedInSharedCopy() async throws {
         let fixture = try await makeFixture()
         defer { try? FileManager.default.removeItem(at: fixture.root) }
         setAttribute(locationKey, on: fixture.previews.appendingPathComponent("link-image.png"))
-        // Um arquivo que nenhum cartão cita não vai.
         try writeImage(fixture.previews.appendingPathComponent("sobra.png"), type: .png, withIdentifyingMetadata: false)
 
         let package = try await fixture.library.exportPackage(
             fixture.route, profile: .share(includeLocation: false), previewsDirectory: fixture.previews)
-        let embedded = try FileManager.default.contentsOfDirectory(atPath: package.appendingPathComponent("Previews").path).sorted()
-        #expect(embedded == ["link-icon.png", "link-image.png"])
-        #expect(
-            attributeNames(of: package.appendingPathComponent("Previews/link-image.png")).filter { !$0.hasPrefix("com.apple.provenance") }
-                .isEmpty
-        )
+        #expect(!FileManager.default.fileExists(atPath: package.appendingPathComponent("Previews").path))
         #expect(attributeNames(of: fixture.previews.appendingPathComponent("link-image.png")).contains(locationKey))
 
         let manifest = try decodeJSON(BoardManifest.self, at: package.appendingPathComponent("manifest.json"))
-        #expect(manifest.schemaVersion == 3 && manifest.previewsIncluded == true && manifest.cloud == nil)
+        #expect(manifest.schemaVersion == 1 && manifest.previewsIncluded == nil && manifest.cloud == nil)
         let board = try decodeJSON(Board.self, at: package.appendingPathComponent("board.json"))
         let link = try #require(board.items.first { $0.id == fixture.linkItem }?.link)
-        #expect(link.previewImageFile == "link-image.png" && link.iconFile == "link-icon.png")
-        #expect(link.preview == .ready(fetchedAt: Date(timeIntervalSince1970: 5)))
+        #expect(link.previewImageFile == nil && link.iconFile == nil && link.remoteImageURL == nil && link.summary == nil)
+        #expect(link.preview == .pending)
         #expect(board.items.first { $0.id == fixture.musicItem }?.music?.artworkFile == nil)
         #expect(board.items.first { $0.id == fixture.musicItem }?.music?.catalogID == "1")
     }
 
-    @Test("Sem pasta de prévias, ou com arquivos ausentes, nada é embutido e o link volta a pendente")
+    @Test("Com ou sem pasta de prévias, a cópia compartilhada nunca redistribui arquivos de prévia e deixa o link pendente")
     func noPreviewsMeansPending() async throws {
         let fixture = try await makeFixture(previewFiles: ["link-icon.png"])
         defer { try? FileManager.default.removeItem(at: fixture.root) }
 
-        let withoutDirectory = try await fixture.library.exportPackage(fixture.route, profile: .share(includeLocation: false))
-        #expect(!FileManager.default.fileExists(atPath: withoutDirectory.appendingPathComponent("Previews").path))
-        var manifest = try decodeJSON(BoardManifest.self, at: withoutDirectory.appendingPathComponent("manifest.json"))
-        #expect(manifest.schemaVersion == 1 && manifest.previewsIncluded == nil)
-        var board = try decodeJSON(Board.self, at: withoutDirectory.appendingPathComponent("board.json"))
-        var link = try #require(board.items.first { $0.id == fixture.linkItem }?.link)
-        #expect(link.previewImageFile == nil && link.iconFile == nil && link.preview == .pending)
-
-        // Só o ícone existe: vai, e o link passa a contar como buscado.
-        let partial = try await fixture.library.exportPackage(
-            fixture.route, profile: .share(includeLocation: false), previewsDirectory: fixture.previews)
-        manifest = try decodeJSON(BoardManifest.self, at: partial.appendingPathComponent("manifest.json"))
-        #expect(manifest.schemaVersion == 3)
-        board = try decodeJSON(Board.self, at: partial.appendingPathComponent("board.json"))
-        link = try #require(board.items.first { $0.id == fixture.linkItem }?.link)
-        #expect(link.previewImageFile == nil && link.iconFile == "link-icon.png")
-        #expect(link.preview == .ready(fetchedAt: Date(timeIntervalSince1970: 5)))
-        #expect(board.items.first { $0.id == fixture.musicItem }?.music?.artworkFile == nil)
+        for directory in [nil, fixture.previews] {
+            let package = try await fixture.library.exportPackage(
+                fixture.route, profile: .share(includeLocation: false), previewsDirectory: directory)
+            #expect(!FileManager.default.fileExists(atPath: package.appendingPathComponent("Previews").path))
+            let manifest = try decodeJSON(BoardManifest.self, at: package.appendingPathComponent("manifest.json"))
+            #expect(manifest.schemaVersion == 1 && manifest.previewsIncluded == nil)
+            let board = try decodeJSON(Board.self, at: package.appendingPathComponent("board.json"))
+            let link = try #require(board.items.first { $0.id == fixture.linkItem }?.link)
+            #expect(link.previewImageFile == nil && link.iconFile == nil && link.summary == nil && link.preview == .pending)
+            #expect(board.items.first { $0.id == fixture.musicItem }?.music?.artworkFile == nil)
+        }
     }
 
-    @Test("Uma prévia grande demais não vai, e a exportação não falha por causa dela")
+    @Test("Uma prévia grande na pasta local não impede a exportação compartilhada")
     func oversizedPreviewIsLeftOut() async throws {
         let fixture = try await makeFixture()
         defer { try? FileManager.default.removeItem(at: fixture.root) }
         try Data(count: LinkPreviewFiles.maximumEmbeddedBytes + 1).write(to: fixture.previews.appendingPathComponent("capa.png"))
         let package = try await fixture.library.exportPackage(
             fixture.route, profile: .share(includeLocation: false), previewsDirectory: fixture.previews)
-        let embedded = try FileManager.default.contentsOfDirectory(atPath: package.appendingPathComponent("Previews").path).sorted()
-        #expect(embedded == ["link-icon.png", "link-image.png"])
+        #expect(!FileManager.default.fileExists(atPath: package.appendingPathComponent("Previews").path))
     }
 
     @Test("O perfil espelho continua igual: GPS e atributos mantidos, sem Previews, formato 1 e estado de tela completo")
@@ -511,12 +497,48 @@ struct ShareExportTests {
 
     // MARK: Importação
 
-    @Test("Importar com previewsDirectory copia as prévias para a pasta do id novo e o mural importado volta ao formato 1")
+    /// Simula um pacote `.mural` compartilhado por uma build antiga (30–40) que ainda embutia `Previews/` de links web,
+    /// para continuar exercitando a importação retroativa e a defesa contra entradas malformadas.
+    private func addLegacyWebPreviews(to package: URL, fixture: Fixture) throws {
+        let previews = package.appendingPathComponent("Previews", isDirectory: true)
+        try FileManager.default.createDirectory(at: previews, withIntermediateDirectories: true)
+        for name in ["link-image.png", "link-icon.png"] {
+            let source = fixture.previews.appendingPathComponent(name)
+            if FileManager.default.fileExists(atPath: source.path) {
+                try FileManager.default.copyItem(at: source, to: previews.appendingPathComponent(name))
+            }
+        }
+        var manifest = try decodeJSON(BoardManifest.self, at: package.appendingPathComponent("manifest.json"))
+        manifest.previewsIncluded = true
+        try encodeJSON(manifest).write(to: package.appendingPathComponent("manifest.json"), options: .atomic)
+
+        var board = try decodeJSON(Board.self, at: package.appendingPathComponent("board.json"))
+        if let index = board.items.firstIndex(where: { $0.id == fixture.linkItem }), var link = board.items[index].link {
+            link.previewImageFile = "link-image.png"
+            link.iconFile = "link-icon.png"
+            link.preview = .ready(fetchedAt: Date(timeIntervalSince1970: 5))
+            board.items[index].link = link
+            try encodeJSON(board).write(to: package.appendingPathComponent("board.json"), options: .atomic)
+        }
+    }
+
+    private func encodeJSON<T: Encodable>(_ value: T) throws -> Data {
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .custom { date, encoder in
+            var container = encoder.singleValueContainer()
+            try container.encode(date.timeIntervalSinceReferenceDate)
+        }
+        encoder.outputFormatting = .sortedKeys
+        return try encoder.encode(value)
+    }
+
+    @Test("Importar com previewsDirectory copia as prévias legadas para a pasta do id novo e o mural importado volta ao formato 1")
     func importCopiesPreviews() async throws {
         let fixture = try await makeFixture()
         defer { try? FileManager.default.removeItem(at: fixture.root) }
         let package = try await fixture.library.exportPackage(
             fixture.route, profile: .share(includeLocation: false), previewsDirectory: fixture.previews)
+        try addLegacyWebPreviews(to: package, fixture: fixture)
 
         let target = fixture.root.appendingPathComponent("PrevewsImportadas", isDirectory: true)
         let result = try await fixture.library.importPackageWithReport(
@@ -541,6 +563,7 @@ struct ShareExportTests {
         defer { try? FileManager.default.removeItem(at: fixture.root) }
         let package = try await fixture.library.exportPackage(
             fixture.route, profile: .share(includeLocation: false), previewsDirectory: fixture.previews)
+        try addLegacyWebPreviews(to: package, fixture: fixture)
         let previews = package.appendingPathComponent("Previews")
         // Não é imagem, nome citado por um cartão.
         try Data("não sou imagem".utf8).write(to: previews.appendingPathComponent("link-image.png"))
@@ -572,6 +595,7 @@ struct ShareExportTests {
         defer { try? FileManager.default.removeItem(at: fixture.root) }
         let package = try await fixture.library.exportPackage(
             fixture.route, profile: .share(includeLocation: false), previewsDirectory: fixture.previews)
+        try addLegacyWebPreviews(to: package, fixture: fixture)
         let route = try await fixture.library.importPackage(from: package)
         let snapshot = try #require(await fixture.library.open(route))
         let link = try #require(snapshot.board.items.first { $0.link != nil }?.link)
@@ -584,6 +608,7 @@ struct ShareExportTests {
         defer { try? FileManager.default.removeItem(at: fixture.root) }
         let package = try await fixture.library.exportPackage(
             fixture.route, profile: .share(includeLocation: false), previewsDirectory: fixture.previews)
+        try addLegacyWebPreviews(to: package, fixture: fixture)
         let previews = package.appendingPathComponent("Previews")
         try FileManager.default.createDirectory(at: previews.appendingPathComponent("subpasta"), withIntermediateDirectories: true)
         let service = BoardPortablePackageService()
@@ -763,9 +788,9 @@ struct ShareFormatTests {
             kind: .appLink, title: "Mapa",
             appLink: AppLinkSnapshot(app: .maps, url: URL(string: "https://ana:segredo@maps.apple.com/?q=x")!, title: "Mapa"))
 
-        let sharedReminder = try BoardShareExporter.sharedItem(reminder, embedded: [], sizes: [:], now: .now)
-        let sharedMusic = try BoardShareExporter.sharedItem(music, embedded: [], sizes: [:], now: .now)
-        let sharedAppLink = try BoardShareExporter.sharedItem(appLink, embedded: [], sizes: [:], now: .now)
+        let sharedReminder = try BoardShareExporter.sharedItem(reminder, sizes: [:])
+        let sharedMusic = try BoardShareExporter.sharedItem(music, sizes: [:])
+        let sharedAppLink = try BoardShareExporter.sharedItem(appLink, sizes: [:])
 
         #expect(sharedReminder.reminder?.url?.absoluteString == "https://example.test/r")
         #expect(sharedMusic.music?.url?.absoluteString == "https://music.apple.com/br/song/1")

@@ -57,6 +57,8 @@ struct FolderPeekTile: View {
     let size: CGSize
     /// Falso na imagem exportada do mural: a capa do Apple Music só aparece dentro do app.
     @Environment(\.showsMusicArtwork) private var showsMusicArtwork
+    /// Falso na imagem exportada do mural: prévias raspadas de sites de terceiros ficam de fora do PNG.
+    @Environment(\.showsLinkPreviews) private var showsLinkPreviews
 
     var body: some View {
         content
@@ -78,7 +80,7 @@ struct FolderPeekTile: View {
         case .sticky:
             label(ink: Theme.stickyInk, design: .monospaced)
                 .background(Theme.sticky(item.stickyColor))
-        case .link where item.fileURL != nil, .music where item.fileURL != nil && showsMusicArtwork:
+        case .link where item.fileURL != nil && showsLinkPreviews, .music where item.fileURL != nil && showsMusicArtwork:
             ThumbnailView(url: item.fileURL, kind: .image, maxPixelSize: 240)
         case .text, .checklist, .folder, .link, .reminder, .music, .contact, .audio, .fileReference, .appLink:
             label(ink: .secondary, design: .default)

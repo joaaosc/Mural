@@ -98,15 +98,9 @@ struct ContentExportTests {
             let board = try read("board.json", as: Board.self)
             let manifest = try read("manifest.json", as: BoardManifest.self)
             let workspace = try read("view-state.json", as: BoardWorkspaceState.self)
-            #expect(manifest.previewsIncluded == true && manifest.cloud == nil)
+            #expect(manifest.previewsIncluded == nil && manifest.cloud == nil)
             #expect(workspace.readingPositions.isEmpty && workspace.path.isEmpty)
-            let contents = try files.contentsOfDirectory(atPath: package.appendingPathComponent("Previews").path)
-            #expect(contents.sorted() == ["icone.png", "pagina.png"])
-            let quarantine = "com.apple.quarantine"
-            if getxattr(previews.appendingPathComponent("pagina.png").path, quarantine, nil, 0, 0, XATTR_NOFOLLOW) >= 0 {
-                let exported = package.appendingPathComponent("Previews/pagina.png")
-                #expect(getxattr(exported.path, quarantine, nil, 0, 0, XATTR_NOFOLLOW) >= 0)
-            }
+            #expect(!files.fileExists(atPath: package.appendingPathComponent("Previews").path))
             let items = package.appendingPathComponent("Items")
             if files.fileExists(atPath: items.path) {
                 #expect(try files.contentsOfDirectory(atPath: items.path).isEmpty)
@@ -118,7 +112,9 @@ struct ContentExportTests {
             #expect(board.items.contains { $0.appLink?.app == .weather && $0.appLink?.place?.latitude == 12.25 })
             #expect(board.items.contains { $0.appLink?.book?.author == "Autor01" })
             let json = try String(contentsOf: package.appendingPathComponent("board.json"), encoding: .utf8)
-            for marker in ["Sinopse01", "LIB01", "arte.png", "utm_source"] { #expect(!json.contains(marker)) }
+            for marker in ["Sinopse01", "Resumo01", "LIB01", "arte.png", "pagina.png", "icone.png", "utm_source"] {
+                #expect(!json.contains(marker))
+            }
             let imported = try await library.importPackageWithReport(
                 from: package, previewsDirectory: { root.appendingPathComponent($0.rawValue.uuidString) },
                 beforePublishing: { id in try await consent.blockStrictly(id) })
