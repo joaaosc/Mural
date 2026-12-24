@@ -41,7 +41,7 @@ Suas referências num só mural
 Cole, arraste ou importe imagens, vídeos, PDFs, notas e links e organize tudo em murais, com pastas, cores e filtros. Grátis, sem conta no Buvard e sem assinatura.
 ```
 
-### Descrição (limite 4 000) — 2592 caracteres
+### Descrição (limite 4 000) — 2657 caracteres
 
 ```text
 O Buvard reúne num mural o que você junta para um projeto, um estudo ou uma viagem: imagens, vídeos, PDFs, notas, notas adesivas, listas, links e músicas. Cole com ⌘V, arraste para a janela ou importe arquivos: cada coisa vira um cartão e fica salva no seu Mac.
@@ -78,7 +78,7 @@ CÓPIAS DE MURAIS
 • Salve uma cópia do mural em formato .mural ou envie uma cópia pelo menu de compartilhamento do macOS.
 
 PRIVACIDADE
-Gratuito e sem compras internas. O Buvard dispensa conta própria e assinatura do app. O desenvolvedor não coleta dados, e o app não exibe anúncios. Seus murais ficam no seu Mac.
+Gratuito. A única compra no app é um apoio opcional, de pagamento único, que não libera recursos. O Buvard dispensa conta própria e assinatura do app. O desenvolvedor não coleta dados, e o app não exibe anúncios. Seus murais ficam no seu Mac.
 
 Disponível em português do Brasil, inglês, espanhol, alemão e francês. Requer macOS 27 ou mais novo.
 ```
@@ -117,7 +117,7 @@ Your references, effortlessly.
 Paste, drag or import images, videos, PDFs, notes and links. Organize them on boards with folders, colors and filters. Free, with no Buvard account or subscription.
 ```
 
-### Description (limit 4 000) — 2517 caracteres
+### Description (limit 4 000) — 2580 caracteres
 
 ```text
 Buvard gathers on a board what you collect for a project, a study or a trip: images, videos, PDFs, notes, sticky notes, lists, links and music. Paste with Command-V, drag onto the window or import files: each item becomes a card and is saved on your Mac.
@@ -154,7 +154,7 @@ BOARD COPIES
 • Save a copy of a board as a .mural file or send one through the macOS share menu.
 
 PRIVACY
-Free with no in-app purchases. Buvard requires no separate account or app subscription. The developer collects no data, and the app shows no ads. Your boards stay on your Mac.
+Free. The only in-app purchase is an optional one-time contribution that unlocks no features. Buvard requires no separate account or app subscription. The developer collects no data, and the app shows no ads. Your boards stay on your Mac.
 
 Available in English, Brazilian Portuguese, Spanish, German and French. Requires macOS 27 or later.
 ```
@@ -193,7 +193,7 @@ Tus referencias en un tablero
 Pega, arrastra o importa imágenes, vídeos, PDF, notas y enlaces. Ordénalos en tableros con carpetas, colores y filtros. Gratis, sin cuenta de Buvard ni suscripción.
 ```
 
-### Descripción (límite 4 000) — 2988 caracteres
+### Descripción (límite 4 000) — 3060 caracteres
 
 ```text
 Reúne en un tablero las imágenes, los vídeos, los PDF, las notas, las notas adhesivas, las listas de tareas, los enlaces y la música que guardas para un proyecto, tus estudios o un viaje. Pega con ⌘V, arrastra contenido a la ventana o importa archivos. Cada elemento se convierte en una tarjeta y se guarda en tu Mac.
@@ -230,7 +230,7 @@ COPIAS DE TABLEROS
 • Guarda una copia del tablero como archivo .mural o envíala desde el menú Compartir de macOS.
 
 PRIVACIDAD
-Gratis y sin compras integradas. Buvard no requiere una cuenta propia ni una suscripción a la app. El desarrollador no recopila datos y la app no muestra anuncios. Tus tableros se guardan en tu Mac.
+Gratis. La única compra dentro de la app es un apoyo opcional de pago único que no desbloquea funciones. Buvard no requiere una cuenta propia ni una suscripción a la app. El desarrollador no recopila datos y la app no muestra anuncios. Tus tableros se guardan en tu Mac.
 
 La interfaz está disponible en español, alemán, francés, inglés y portugués de Brasil. Requiere macOS 27 o posterior.
 ```
@@ -269,7 +269,7 @@ Deine Sammlung auf einem Board
 Füge Bilder, Videos, PDFs, Notizen und Links ein oder importiere sie. Ordne sie auf Boards mit Ordnern, Farben und Filtern. Kostenlos, ohne Buvard-Konto oder Abo.
 ```
 
-### Beschreibung (Limit 4 000) — 3081 Zeichen
+### Beschreibung (Limit 4 000) — 3165 Zeichen
 
 ```text
 Sammle Bilder, Videos, PDFs, Notizen, Haftnotizen, Checklisten, Links und Musik für dein Projekt, dein Studium oder deine Reise auf einem Board. Füge Inhalte mit ⌘V ein, ziehe sie ins Fenster oder importiere Dateien. Jeder Inhalt wird zu einer Karte und bleibt auf deinem Mac gespeichert.
@@ -306,7 +306,7 @@ BOARD-KOPIEN
 • Speichere eine Kopie des Boards als .mural-Datei oder sende sie über das Teilen-Menü von macOS.
 
 DATENSCHUTZ
-Kostenlos und ohne In-App-Käufe. Für Buvard brauchst du weder ein eigenes Buvard-Konto noch ein App-Abonnement. Der Entwickler erhebt keine Daten und die App zeigt keine Werbung. Deine Boards bleiben auf deinem Mac.
+Kostenlos. Der einzige In-App-Kauf ist eine freiwillige, einmalige Unterstützung, die keine Funktionen freischaltet. Für Buvard brauchst du weder ein eigenes Buvard-Konto noch ein App-Abonnement. Der Entwickler erhebt keine Daten und die App zeigt keine Werbung. Deine Boards bleiben auf deinem Mac.
 
 Die Oberfläche ist auf Deutsch, Englisch, Französisch, Spanisch und brasilianischem Portugiesisch verfügbar. Erfordert macOS 27 oder neuer.
 ```
@@ -345,7 +345,7 @@ Vos références sur un tableau
 Collez ou importez des images, vidéos, PDF, notes et liens. Organisez vos tableaux avec dossiers, couleurs et filtres. Gratuit, sans compte Buvard ni abonnement.
 ```
 
-### Description (limite 4 000) — 3302 caractères
+### Description (limite 4 000) — 3389 caractères
 
 ```text
 Rassemblez vos images, vidéos, PDF, notes, notes adhésives, listes de tâches, liens et musique sur un tableau pour un projet, des études ou un voyage. Collez avec ⌘V, faites glisser du contenu dans la fenêtre ou importez des fichiers. Chaque élément devient une carte enregistrée sur votre Mac.
@@ -382,7 +382,7 @@ COPIES DE TABLEAUX
 • Enregistrez une copie du tableau au format .mural ou envoyez-la avec le menu de partage de macOS.
 
 CONFIDENTIALITÉ
-Gratuit, sans achats intégrés. Buvard ne nécessite ni compte propre ni abonnement à l’app. Le développeur ne collecte aucune donnée et l’app n’affiche pas de publicité. Vos tableaux restent sur votre Mac.
+Gratuit. Le seul achat intégré est un soutien facultatif, payé une seule fois, qui ne débloque aucune fonctionnalité. Buvard ne nécessite ni compte propre ni abonnement à l’app. Le développeur ne collecte aucune donnée et l’app n’affiche pas de publicité. Vos tableaux restent sur votre Mac.
 
 L’interface est disponible en français, allemand, anglais, espagnol et portugais du Brésil. Nécessite macOS 27 ou version ultérieure.
 ```
@@ -398,6 +398,29 @@ moodboard,collage,inspiration,note,adhésive,dossier,image,pdf,projet,organiser,
 ```text
 Première version de Buvard sur le Mac App Store.
 ```
+
+---
+
+## Compra no app: apoio
+
+Textos propostos, a confirmar antes de criar o produto. Limites da Apple para a
+[compra no app](https://developer.apple.com/help/app-store-connect/reference/in-app-purchases-and-subscriptions/in-app-purchase-information/):
+nome de 2 a 30 caracteres, descrição até 45. O app mostra o nome, a descrição e o preço que estiverem na App Store.
+
+| Campo | Valor |
+|---|---|
+| Tipo | Não consumível (Non-Consumable) |
+| Product ID | `com.joaocosta.Mural.supporter` (não pode ser trocado nem reaproveitado depois de salvo) |
+| Reference Name | `Apoiador do Buvard` |
+| Captura para a revisão | Ajustes › Geral com o preço e “Restaurar compras” à vista |
+
+| Idioma | Nome | Descrição |
+|---|---|---|
+| Português (Brasil) | Apoiador do Buvard (18) | Compra única para apoiar o desenvolvimento. (43) |
+| English (U.S.) | Buvard Supporter (16) | One-time purchase to support development. (41) |
+| Español (España) | Apoyo a Buvard (14) | Compra única para apoyar el desarrollo. (39) |
+| Deutsch | Buvard unterstützen (19) | Einmaliger Kauf für die Weiterentwicklung. (42) |
+| Français | Soutien à Buvard (16) | Achat unique pour soutenir le développement. (44) |
 
 ---
 

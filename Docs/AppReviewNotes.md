@@ -1,11 +1,11 @@
 # Notas para a revisão da Apple
 
-Cole apenas o bloco do idioma escolhido no campo **Notes** do App Store Connect. Inclua o parágrafo sobre o apoio opcional somente se o destino Ko-fi estiver ativo na build enviada. Confira o rótulo do botão na build antes de copiar as notas.
+Cole apenas o bloco do idioma escolhido no campo **Notes** do App Store Connect. O parágrafo sobre o apoio vale para a build com a compra `com.joaocosta.Mural.supporter`, enviada à revisão junto com o produto. Confira o rótulo dos botões na build antes de copiar as notas.
 
 ## English (U.S.)
 
 ```text
-Buvard is a free Mac app for organizing boards, available in English, Brazilian Portuguese, Spanish, German and French. It requires no sign-in or demo account and has no ads, developer server, subscriptions or in-app purchases. Boards are stored on the Mac.
+Buvard is a free Mac app for organizing boards, available in English, Brazilian Portuguese, Spanish, German and French. It requires no sign-in or demo account and has no ads, developer server or subscriptions. The only in-app purchase is an optional contribution. Boards are stored on the Mac.
 
 Review steps
 
@@ -24,14 +24,14 @@ Privacy and optional support
 
 - Link preview requests use no cookies or HTTP cache. Buvard saves previews locally and can include images and icons in shared copies. Imported boards require permission to load remote content.
 - StoreKit 2 AppTransaction is checked at launch for information only. The original app version and purchase date stay in memory. If verification reports an unverified or revoked transaction, “Verify App Store Purchase…” appears in Settings › General. Boards stay available even when StoreKit is offline.
-- On the U.S. App Store storefront only, choose Settings › General › “Support Buvard on Ko-fi” to open Ko-fi in the default web browser. StoreKit Storefront determines eligibility. Contributions are voluntary and provide no benefits, content or feature unlocks. Buvard does not process payments.
+- The purchase (com.joaocosta.Mural.supporter, non-consumable) is voluntary and unlocks no features or content. In Settings › General, scroll to the supporter section and click the price. A thank-you badge replaces the offer. “Restore Purchases”, in the same section, brings it back on another Mac with the same account. The app has no external payment links.
 - Data Not Collected. Privacy policy available in the app and at https://buvard.pages.dev/en/privacy/.
 ```
 
 ## Português (Brasil)
 
 ```text
-O Buvard é um app gratuito de murais para Mac em português do Brasil, inglês, espanhol, alemão e francês. Dispensa login e conta de teste e não tem anúncios, servidor próprio, assinaturas ou compras dentro do app. Os murais ficam no Mac.
+O Buvard é um app gratuito de murais para Mac em português do Brasil, inglês, espanhol, alemão e francês. Dispensa login e conta de teste e não tem anúncios, servidor próprio ou assinaturas. A única compra no app é um apoio opcional. Os murais ficam no Mac.
 
 Como testar
 
@@ -50,14 +50,14 @@ Privacidade e apoio opcional
 
 - Pedidos de prévia dispensam cookies e cache HTTP. O Buvard salva prévias no Mac e pode incluir imagens e ícones nas cópias. Murais importados pedem autorização para carregar conteúdo remoto.
 - Na abertura, o Buvard consulta AppTransaction do StoreKit 2 para fins informativos. A versão original do app e a data da compra ficam só em memória. Se a transação não for validada ou tiver sido revogada, “Verificar Compra na App Store…” aparece em Ajustes › Geral. Os murais ficam disponíveis mesmo sem conexão com o StoreKit.
-- Apenas na loja dos EUA, Ajustes › Geral › “Apoiar o Buvard no Ko-fi” abre o Ko-fi no navegador padrão. O Storefront do StoreKit determina a disponibilidade. O apoio é voluntário, sem benefícios, conteúdo ou desbloqueios. O Buvard não processa pagamentos.
+- A compra (com.joaocosta.Mural.supporter, não consumível) é voluntária e não libera recursos nem conteúdo. Em Ajustes › Geral, role até a seção do apoio e clique no preço. Um selo de agradecimento substitui a oferta. “Restaurar compras”, na mesma seção, recupera o apoio em outro Mac com a mesma conta. O app não tem links de pagamento externo.
 - Dados não coletados. Política de privacidade no app e em https://buvard.pages.dev/privacidade/.
 ```
 
 ## Español
 
 ```text
-Buvard es una app gratuita de tableros para Mac en español, inglés, portugués de Brasil, alemán y francés. No tiene inicio de sesión, cuenta de prueba, publicidad, servidor propio, suscripciones ni compras dentro de la app. Los tableros se guardan en el Mac.
+Buvard es una app gratuita de tableros para Mac en español, inglés, portugués de Brasil, alemán y francés. No tiene inicio de sesión, cuenta de prueba, publicidad, servidor propio ni suscripciones. La única compra dentro de la app es un apoyo opcional. Los tableros se guardan en el Mac.
 
 Pasos para la revisión
 
@@ -76,14 +76,14 @@ Privacidad y apoyo opcional
 
 - Las solicitudes de vista previa no usan cookies ni caché HTTP. Las copias pueden incluir imágenes e iconos guardados en el Mac. El contenido remoto de tableros importados requiere permiso.
 - Al iniciar la app, StoreKit 2 consulta AppTransaction con fines informativos. La versión original de la app y la fecha de compra quedan solo en memoria. Si la transacción no se verifica o se ha revocado, aparece “Verificar compra en App Store…” en Ajustes › General. Los tableros siguen accesibles sin conexión.
-- Solo en la tienda de EE. UU., Ajustes › General › “Apoyar a Buvard en Ko-fi” abre Ko-fi en el navegador predeterminado. Storefront de StoreKit determina la disponibilidad. El apoyo es voluntario, sin ventajas, contenido ni funciones adicionales. Buvard no procesa pagos.
+- La compra (com.joaocosta.Mural.supporter, no consumible) es voluntaria y no desbloquea nada. En Ajustes › General, sección del apoyo, haz clic en el precio. Una insignia sustituye la oferta. “Restaurar compras”, justo debajo, la recupera en otro Mac. Sin enlaces de pago externos.
 - No se recopilan datos. Política de privacidad en la app y en https://buvard.pages.dev/es/privacidad/.
 ```
 
 ## Deutsch
 
 ```text
-Buvard ist eine kostenlose Mac-App für Boards auf Deutsch, Englisch, brasilianischem Portugiesisch, Spanisch und Französisch. Ohne Anmeldung, Testkonto, Werbung, eigenen Server, Abos oder In-App-Käufe. Die Boards bleiben auf dem Mac.
+Buvard ist eine kostenlose Mac-App für Boards auf Deutsch, Englisch, brasilianischem Portugiesisch, Spanisch und Französisch. Ohne Anmeldung, Testkonto, Werbung, eigenen Server oder Abos. Einziger In-App-Kauf ist eine freiwillige Unterstützung. Die Boards bleiben auf dem Mac.
 
 So testen Sie die App
 
@@ -102,14 +102,14 @@ Datenschutz und freiwillige Unterstützung
 
 - Linkvorschauen nutzen weder Cookies noch HTTP-Cache. Kopien können lokal gespeicherte Bilder und Symbole enthalten. Externe Inhalte importierter Boards erfordern Zustimmung.
 - AppTransaction in StoreKit 2 dient beim Start nur zur Information. Ursprüngliche App-Version und Kaufdatum bleiben im Arbeitsspeicher. Bei nicht verifizierter oder widerrufener Transaktion erscheint „Kauf im App Store überprüfen…“ unter Einstellungen › Allgemein. Boards bleiben zugänglich.
-- Nur im US-App-Store öffnet Einstellungen › Allgemein › „Buvard auf Ko-fi unterstützen“ Ko-fi im Standardbrowser. StoreKit Storefront bestimmt die Verfügbarkeit. Die Unterstützung ist freiwillig, ohne Vorteile, Inhalte oder Freischaltungen. Buvard verarbeitet keine Zahlungen.
+- Der Kauf (com.joaocosta.Mural.supporter, nicht verbrauchbar) schaltet nichts frei. Klicken Sie unter Einstellungen › Allgemein auf den Preis. Ein Abzeichen ersetzt das Angebot. „Käufe wiederherstellen“ gilt für weitere Macs. Keine externen Zahlungslinks.
 - Keine Datenerfassung. Datenschutzerklärung in der App und unter https://buvard.pages.dev/de/datenschutz/.
 ```
 
 ## Français
 
 ```text
-Buvard est une app Mac gratuite de tableaux en français, anglais, portugais du Brésil, espagnol et allemand. Sans compte, identifiants de test, publicité, serveur propre, abonnement ni achat intégré. Les tableaux restent sur le Mac.
+Buvard est une app Mac gratuite de tableaux en français, anglais, portugais du Brésil, espagnol et allemand. Sans compte, identifiants de test, publicité, serveur propre ni abonnement. Le seul achat intégré est un soutien facultatif. Les tableaux restent sur le Mac.
 
 Étapes de vérification
 
@@ -128,6 +128,6 @@ Confidentialité et soutien facultatif
 
 - Les aperçus sont chargés sans cookies ni cache HTTP. Les copies peuvent inclure des images et icônes enregistrées sur le Mac. Les contenus distants importés nécessitent votre accord.
 - StoreKit 2 vérifie AppTransaction au démarrage à titre informatif. Version d’origine et date d’achat restent en mémoire. Si la transaction est non vérifiée ou révoquée, « Vérifier l’achat sur l’App Store… » apparaît dans Réglages › Général. Les tableaux restent accessibles.
-- Aux États-Unis (boutique US), Réglages › Général › « Soutenir Buvard sur Ko-fi » ouvre Ko-fi dans le navigateur par défaut. StoreKit Storefront détermine la disponibilité. Soutien libre, sans contrepartie. Aucun paiement dans Buvard.
+- L’achat (com.joaocosta.Mural.supporter, non consommable) ne débloque rien. Dans Réglages › Général, cliquez sur le prix. Un badge remplace l’offre. « Restaurer les achats » le rétablit sur un autre Mac. Aucun lien de paiement externe.
 - Aucune donnée collectée. Politique de confidentialité dans l’app et à https://buvard.pages.dev/fr/confidentialite/.
 ```
