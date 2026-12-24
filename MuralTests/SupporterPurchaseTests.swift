@@ -5,43 +5,152 @@ import Testing
 
 @testable import Mural
 
-/// Existe um só ambiente de testes da StoreKit por processo: os testes que mexem nele rodam em fila.
+/// Existe um só ambiente de testes da StoreKit: tudo o que mexe nele fica nesta suíte, em fila (suítes diferentes correm juntas).
 @Suite("Compra do apoio no ambiente de testes", .serialized)
 @MainActor
-struct SupporterPurchaseTests {
-    private static let supporterID = "com.joaocosta.Mural.supporter"
+final class SupporterPurchaseTests {
+    let session: SKTestSession
+    private static let otherID = "com.joaocosta.Mural.teste.outro"
+
+    init() throws {
+        let url = try #require(Bundle(for: Self.self).url(forResource: "Buvard", withExtension: "storekit"))
+        session = try SKTestSession(contentsOf: url)
+        session.resetToDefaultState()
+        session.disableDialogs = true
+        session.clearTransactions()
+    }
+
+    deinit {
+        session.resetToDefaultState()
+        session.clearTransactions()
+    }
 
     @Test("A compra simulada aparece para o app como direito verificado")
     func purchaseReachesEntitlements() async throws {
-        let session = try Self.session()
-        defer { session.clearTransactions() }
-
-        let product = try #require(try await Product.products(for: [Self.supporterID]).first)
+        let product = try #require(try await Product.products(for: [SupporterStatus.productID]).first)
         #expect(product.type == .nonConsumable)
+        let bought = try await buyAndWaitForEntitlement()
+        #expect(bought.productID == SupporterStatus.productID)
+        #expect(bought.environment == .xcode)
+    }
 
-        let bought = try await session.buyProduct(identifier: Self.supporterID)
-        #expect(bought.productID == Self.supporterID)
+    @Test("A compra feita com o app aberto mostra o apoio e é encerrada")
+    func purchaseWhileObserving() async throws {
+        let (status, observer) = observing()
+        defer { observer.cancel() }
+        #expect(!status.isSupporter)
+        try await session.buyProduct(identifier: SupporterStatus.productID)
+        await waitUntil("o apoio aparecer", timeout: .seconds(5)) { status.isSupporter }
+        await waitUntil("a transação ser encerrada", timeout: .seconds(5)) { await self.unfinished().isEmpty }
+    }
 
-        // A lista de direitos demora perto de 1 s para mostrar a compra, mesmo com a transação já entregue: espera-se a condição.
+    @Test("Ao reabrir o app, uma compra já encerrada volta sem nenhum aviso novo")
+    func reopening() async throws {
+        let bought = try await buyAndWaitForEntitlement()
+        await bought.finish()
+        let (status, observer) = observing()
+        defer { observer.cancel() }
+        await waitUntil("o apoio voltar", timeout: .seconds(5)) { status.isSupporter }
+    }
+
+    @Test("O reembolso tira o apoio, e uma leitura atrasada da compra antiga não o devolve")
+    func refund() async throws {
+        let (status, observer) = observing()
+        defer { observer.cancel() }
+        let bought = try await session.buyProduct(identifier: SupporterStatus.productID)
+        await waitUntil("o apoio aparecer", timeout: .seconds(5)) { status.isSupporter }
+        let stale = try #require(await Transaction.latest(for: SupporterStatus.productID))
+
+        try session.refundTransaction(identifier: UInt(bought.id))
+        await waitUntil("o apoio sair", timeout: .seconds(5)) { !status.isSupporter }
+        await status.apply(stale)
+        #expect(!status.isSupporter)
+    }
+
+    @Test("A compra que depende de aprovação só vale depois de aprovada")
+    func askToBuy() async throws {
+        let (status, observer) = observing()
+        defer { observer.cancel() }
+        session.askToBuyEnabled = true
+        let product = try #require(try await Product.products(for: [SupporterStatus.productID]).first)
+        guard case .pending = try await product.purchase() else {
+            Issue.record("A compra deveria ficar pendente")
+            return
+        }
+        #expect(!status.isSupporter)
+        let pending = try #require(session.allTransactions().first)
+        try session.approveAskToBuyTransaction(identifier: pending.identifier)
+        await waitUntil("o apoio aparecer", timeout: .seconds(5)) { status.isSupporter }
+    }
+
+    @Test("Outro produto não vale como apoio nem é encerrado por esta classe")
+    func otherProduct() async throws {
+        let status = SupporterStatus()
+        let other = try await session.buyProduct(identifier: Self.otherID)
+        await status.apply(try #require(await Transaction.latest(for: other.productID)))
+        #expect(!status.isSupporter)
+        #expect(await unfinished() == [Self.otherID])
+    }
+
+    @Test("Transação que não passa na verificação não vale como apoio")
+    func unverified() async throws {
+        try await session.setSimulatedError(.verification(.invalidSignature), forAPI: .verification)
+        try await session.buyProduct(identifier: SupporterStatus.productID)
+        let status = SupporterStatus()
+        await status.apply(try #require(await Transaction.latest(for: SupporterStatus.productID)))
+        #expect(!status.isSupporter)
+    }
+
+    @Test("Sem rede o apoio continua, inclusive ao reabrir e depois de uma restauração que falhou")
+    func offline() async throws {
+        try await buyAndWaitForEntitlement()
+        let offline = StoreKitError.networkError(URLError(.notConnectedToInternet))
+        try await session.setSimulatedError(.generic(offline), forAPI: .loadProducts)
+        try await session.setSimulatedError(.generic(offline), forAPI: .appStoreSync)
+        let (status, observer) = observing()
+        defer { observer.cancel() }
+        await waitUntil("o apoio voltar", timeout: .seconds(5)) { status.isSupporter }
+        #expect(await status.restore() == .unavailable)
+        #expect(status.isSupporter)
+    }
+
+    @Test("Restaurar acha a compra, avisa quando não há nenhuma e cala quando a pessoa desiste da senha")
+    func restore() async throws {
+        let status = SupporterStatus()
+        #expect(await status.restore() == .nothingFound)
+        try await session.setSimulatedError(.generic(.userCancelled), forAPI: .appStoreSync)
+        #expect(await status.restore() == nil)
+        #expect(!status.isSupporter)
+
+        try await session.setSimulatedError(nil, forAPI: .appStoreSync)
+        try await buyAndWaitForEntitlement()
+        #expect(await status.restore() == nil)
+        #expect(status.isSupporter)
+    }
+
+    /// Um estado novo já escutando, como o app faz ao abrir.
+    func observing() -> (SupporterStatus, Task<Void, Never>) {
+        let status = SupporterStatus()
+        return (status, Task { await status.observe() })
+    }
+
+    /// A lista de direitos demora perto de 1 s para mostrar a compra, mesmo com a transação já entregue: espera-se a condição.
+    @discardableResult
+    private func buyAndWaitForEntitlement() async throws -> Transaction {
+        try await session.buyProduct(identifier: SupporterStatus.productID)
         var owned: Transaction?
         await waitUntil("a compra virar direito", timeout: .seconds(5)) {
-            for await case .verified(let transaction) in Transaction.currentEntitlements(for: Self.supporterID) {
+            for await case .verified(let transaction) in Transaction.currentEntitlements(for: SupporterStatus.productID) {
                 owned = transaction
             }
             return owned != nil
         }
-        #expect(owned?.productID == Self.supporterID)
-        #expect(owned?.environment == .xcode)
+        return try #require(owned)
     }
 
-    private static func session() throws -> SKTestSession {
-        let url = try #require(Bundle(for: BundleToken.self).url(forResource: "Buvard", withExtension: "storekit"))
-        let session = try SKTestSession(contentsOf: url)
-        session.resetToDefaultState()
-        session.disableDialogs = true
-        session.clearTransactions()
-        return session
+    private func unfinished() async -> [String] {
+        var ids: [String] = []
+        for await item in Transaction.unfinished { ids.append(item.unsafePayloadValue.productID) }
+        return ids
     }
-
-    private final class BundleToken {}
 }
