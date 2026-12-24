@@ -614,15 +614,18 @@ public actor BoardLibrary {
             let itemsDirectory = staging.appendingPathComponent("Items", isDirectory: true)
             // Só o que vem de fora é normalizado; o mural interno é carregado como está.
             var board = try BoardImportNormalizer.normalize(loaded.snapshot.board, itemsURL: itemsDirectory)
-            // As imagens são copiadas antes de o mural ser salvo, para o cartão só citar o que de fato chegou; se salvar falhar,
-            // a pasta de prévias do id novo sai junto.
+            // As imagens de prévias de links são copiadas antes de o mural ser salvo, para o cartão só citar o que de fato chegou;
+            // capas musicais legadas de pacotes antigos nunca são copiadas para o disco local.
+            let allowedPreviewNames = Set(
+                board.items.flatMap { [$0.link?.previewImageFile, $0.link?.iconFile].compactMap { $0 } })
+            let previewNamesToCopy = loaded.previewNames.filter { allowedPreviewNames.contains($0) }
             var copiedPreviews = Set<String>()
             var previewTarget: URL?
-            if let previewsDirectory, !loaded.previewNames.isEmpty {
+            if let previewsDirectory, !previewNamesToCopy.isEmpty {
                 let target = previewsDirectory(newID)
                 previewTarget = target
                 copiedPreviews = Self.copyPreviews(
-                    named: loaded.previewNames, from: staging.appendingPathComponent("Previews", isDirectory: true), to: target)
+                    named: previewNamesToCopy, from: staging.appendingPathComponent("Previews", isDirectory: true), to: target)
             }
             board = Self.droppingMissingPreviews(board, keeping: copiedPreviews)
             let snapshot = BoardRepositorySnapshot(manifest: manifest, board: board, workspace: workspace)
@@ -672,7 +675,7 @@ public actor BoardLibrary {
                 if hadFiles, link.previewImageFile == nil, link.iconFile == nil { link.preview = .pending }
                 result.items[index].link = link
             }
-            if var music = result.items[index].music, let name = music.artworkFile, !kept.contains(name) {
+            if var music = result.items[index].music, music.artworkFile != nil {
                 music.artworkFile = nil
                 result.items[index].music = music
             }

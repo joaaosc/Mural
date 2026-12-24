@@ -89,7 +89,7 @@ struct AppleMusicPasteboardPayloadTests {
 
     // MARK: JSON do item genérico
 
-    @Test("Álbum completo mapeia todos os campos")
+    @Test("Álbum completo extrai apenas a referência e o título, sem metadados nem URLs de capa do catálogo")
     func fullAlbum() throws {
         let result = AppleMusicPasteboardPayload.snapshots(fromGenericItemJSON: try json(albumObject()))
 
@@ -98,14 +98,11 @@ struct AppleMusicPasteboardPayloadTests {
                 MusicSnapshot(
                     kind: .album, catalogID: "1000000001", storefront: "br",
                     url: URL(string: "https://music.apple.com/br/album/disco-inventado-single/1000000001"),
-                    title: "Disco Inventado - Single", subtitle: "Banda Inventada & Convidada",
-                    artworkTemplate: "https://exemplo.test/image/thumb/capa.jpg/{w}x{h}bb.{f}",
-                    backgroundHex: "#f1e9dd", primaryTextHex: "#020201", secondaryTextHex: "#232321",
-                    trackCount: 1, releaseDate: "2026-01-15")
+                    title: "Disco Inventado - Single")
             ])
     }
 
-    @Test("Faixa com duração em milissegundos e nome do álbum")
+    @Test("Faixa extrai apenas identidade e link oficial, sem artista, álbum ou duração")
     func song() throws {
         let object: [String: Any] = [
             "attributes": [
@@ -119,12 +116,11 @@ struct AppleMusicPasteboardPayloadTests {
         let snapshot = try #require(AppleMusicPasteboardPayload.snapshots(fromGenericItemJSON: try json(object)).first)
         #expect(snapshot.kind == .song)
         #expect(snapshot.catalogID == "2000000002")
-        #expect(snapshot.albumTitle == "Álbum Y")
-        #expect(snapshot.duration == 215.5)
+        #expect(snapshot.subtitle == nil && snapshot.albumTitle == nil && snapshot.duration == nil)
         #expect(snapshot.url?.absoluteString == "https://music.apple.com/br/album/album-y/2000000001?i=2000000002")
     }
 
-    @Test("Playlist do catálogo usa o curador como subtítulo")
+    @Test("Playlist do catálogo extrai apenas identidade, loja e título")
     func catalogPlaylist() throws {
         let object: [String: Any] = [
             "attributes": [
@@ -138,7 +134,7 @@ struct AppleMusicPasteboardPayloadTests {
         #expect(snapshot.kind == .playlist)
         #expect(snapshot.catalogID == "pl.abc")
         #expect(snapshot.storefront == "us")
-        #expect(snapshot.subtitle == "Curadoria Fictícia")
+        #expect(snapshot.subtitle == nil)
         #expect(snapshot.libraryPlaylistName == nil)
     }
 
@@ -247,7 +243,7 @@ struct AppleMusicPasteboardPayloadTests {
 
     // MARK: Metadados de faixa
 
-    @Test("Faixa do plist mapeia todos os campos e não copia ids locais")
+    @Test("Faixa do plist extrai apenas identidade, link oficial e título, sem metadados nem ids locais")
     func fullTrack() throws {
         let root = library(
             tracks: [trackEntry(id: 101, store: "itmss://itunes.com/album?p=1000000001&i=1000000002")],
@@ -259,18 +255,10 @@ struct AppleMusicPasteboardPayloadTests {
                 MusicSnapshot(
                     kind: .song, catalogID: "1000000002",
                     url: URL(string: "https://music.apple.com/album/1000000001?i=1000000002"),
-                    title: "Faixa Um", subtitle: "Artista Inventado", albumTitle: "Álbum Inventado",
-                    releaseDate: "1988-01-01", duration: 246.293)
+                    title: "Faixa Um")
             ])
         #expect(result[0].libraryID == nil)
-    }
-
-    @Test("A data de lançamento sai em UTC")
-    func releaseDateUTC() throws {
-        var entry = trackEntry(id: 1)
-        entry["Release Date"] = Date(timeIntervalSince1970: 567_993_599)  // 1987-12-31T23:59:59Z
-        let result = AppleMusicPasteboardPayload.snapshots(fromTrackMetadata: try roundTrip(library(tracks: [entry])))
-        #expect(result.first?.releaseDate == "1987-12-31")
+        #expect(result[0].subtitle == nil && result[0].albumTitle == nil && result[0].releaseDate == nil && result[0].duration == nil)
     }
 
     @Test("Ordem: itens da playlist primeiro, depois disco, faixa e id")

@@ -120,9 +120,9 @@ struct EmbeddedCardViewTests {
         }
     }
 
-    @Test("A tira diz o artista, a lista, o site e a organização; sem nada a dizer, fica só o título")
+    @Test("A tira diz o tipo da música, a lista, o site e a organização; sem nada a dizer, fica só o título")
     func stripDetail() {
-        #expect(EmbeddedCardWording.detail(for: Self.cards[0]) == "The Beatles")
+        #expect(EmbeddedCardWording.detail(for: Self.cards[0]) == "Álbum")
         #expect(EmbeddedCardWording.detail(for: Self.cards[1]) == "Casa")
         #expect(EmbeddedCardWording.detail(for: Self.cards[2]) == "Apple")
         #expect(EmbeddedCardWording.detail(for: Self.cards[3]) == "Empresa")
@@ -169,7 +169,7 @@ struct EmbeddedCardViewTests {
             secondaryTextHex: "#c9d6e8", trackCount: 17)
         let musicItem = BoardItem(kind: .music, title: "Abbey Road", music: music)
         let loose = try bitmap(MusicCard(item: musicItem), size: size)
-        let content = try bitmap(MusicCardContent(music: music, title: "Abbey Road"), size: size)
+        let content = try bitmap(MusicCardContent(music: music, title: "Abbey Road", seedID: musicItem.id), size: size)
         #expect(differingFraction(loose, content) <= 0.001)
 
         let link = LinkInfo(url: URL(string: "https://www.apple.com/br/mac")!, pageTitle: "Mac", siteName: "Apple", summary: "Resumo")

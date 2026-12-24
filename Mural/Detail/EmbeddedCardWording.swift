@@ -24,7 +24,7 @@ enum EmbeddedCardWording {
     static func detail(for card: EmbeddedCard, now: Date = .now) -> String? {
         switch card {
         case .music(let music):
-            return music.subtitle.flatMap { $0.isEmpty ? nil : $0 } ?? music.detailLine
+            return music.kind.displayName
         case .reminder(let reminder):
             if reminder.isMissing {
                 return String(localized: "Apagado no Lembretes", comment: "Cartão embutido: o lembrete foi apagado no app Lembretes")

@@ -47,16 +47,15 @@ struct NotePDFRendererTests {
         #expect(text.contains("Parágrafo número 300 da nota."))
     }
 
-    @Test("O PDF usa o artista salvo e distingue a faixa do nome do disco no endereço")
+    @Test("O PDF exporta apenas título e link do cartão de música e mantém URLs soltas intactas")
     func musicLine() async throws {
         let song = MusicSnapshot(kind: .song, catalogID: "1", title: "Faixa F01", subtitle: "Grupo G01")
         let item = noteWithCard(.music(song), text: "https://music.apple.com/br/album/disco-teste/4?i=5\n\n")
         let text = try await document(item).string ?? ""
         #expect(text.contains("Cartões"))
         #expect(text.contains("Faixa F01"))
-        #expect(text.contains("Grupo G01"))
-        #expect(text.contains("Disco teste"))
-        #expect(text.contains("i=5"))
+        #expect(!text.contains("Grupo G01"))
+        #expect(text.contains("https://music.apple.com/br/album/disco-teste/4?i=5"))
     }
 
     @Test("imagem mais alta que a página não trava e a nota termina")

@@ -50,9 +50,9 @@ enum PasteboardExporter {
         }
     }
 
-    /// Título e artista da música, um por linha (sem linha vazia quando falta o artista).
+    /// Apenas o título do cartão de música (sem metadados legados de catálogo).
     static func text(of music: MusicSnapshot, title: String) -> String {
-        [title, music.subtitle].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: "\n")
+        title
     }
 
     /// Título do lembrete e, se houver, a data, uma por linha.

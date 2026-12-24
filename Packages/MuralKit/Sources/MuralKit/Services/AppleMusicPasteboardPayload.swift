@@ -65,20 +65,6 @@ public enum AppleMusicPasteboardPayload {
         if kind == .playlist, isLibrary, snapshot.catalogID == nil {
             snapshot.libraryPlaylistName = title
         }
-
-        snapshot.subtitle = trimmed(attributes["artistName"]) ?? trimmed(attributes["curatorName"])
-        snapshot.albumTitle = trimmed(attributes["albumName"])
-        if let artwork = attributes["artwork"] as? [String: Any] {
-            if let template = artwork["url"] as? String, template.contains("{w}") {
-                snapshot.artworkTemplate = template
-            }
-            snapshot.backgroundHex = MusicSnapshot.normalizedHex(artwork["bgColor"] as? String)
-            snapshot.primaryTextHex = MusicSnapshot.normalizedHex(artwork["textColor1"] as? String)
-            snapshot.secondaryTextHex = MusicSnapshot.normalizedHex(artwork["textColor2"] as? String)
-        }
-        snapshot.trackCount = integer(attributes["trackCount"])
-        snapshot.releaseDate = trimmed(attributes["releaseDate"])
-        if let millis = double(attributes["durationInMillis"]) { snapshot.duration = millis / 1000 }
         return snapshot
     }
 
@@ -137,18 +123,7 @@ public enum AppleMusicPasteboardPayload {
             snapshot.catalogID = link.catalogID
             snapshot.url = link.url
         }
-        snapshot.subtitle = trimmed(track["Artist"])
-        snapshot.albumTitle = trimmed(track["Album"])
-        if let millis = double(track["Total Time"]) { snapshot.duration = millis / 1000 }
-        if let date = track["Release Date"] as? Date { snapshot.releaseDate = isoDay(date) }
         return snapshot
-    }
-
-    private static func isoDay(_ date: Date) -> String {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(identifier: "UTC") ?? .gmt
-        let parts = calendar.dateComponents([.year, .month, .day], from: date)
-        return String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
     }
 
     // MARK: com.apple.music.playlist.name

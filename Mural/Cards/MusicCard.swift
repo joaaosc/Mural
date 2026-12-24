@@ -1,91 +1,75 @@
 import MuralKit
+import MusicKit
 import SwiftUI
 
-/// Capa de um item do Apple Music: o arquivo guardado, se está na pasta de prévias; sem ele, a cor da capa
-/// (ou um papel um pouco mais escuro) com o símbolo do tipo no centro. Preenche o espaço que recebe, recortando.
+/// Capa de um item do Apple Music: quando permitido e carregado em RAM pelo MusicKit, usa `ArtworkImage` oficial;
+/// offline, bloqueado, em capas de mural ou no PNG exportado, usa `MusicEditorialCover` em vetor puro.
 struct MusicArtwork: View {
     let music: MusicSnapshot
-    var maxPixelSize = 480
+    var seedID: UUID? = nil
+    var colorTag: TagColor? = nil
+    var symbolSize: CGFloat = 30
 
-    @Environment(\.linkPreviewFiles) private var files
     @Environment(\.showsMusicArtwork) private var showsArtwork
+    @Environment(\.remoteContentAllowed) private var remoteContentAllowed
 
     var body: some View {
+        let liveBox = MusicLiveSessionStore.shared.box(for: music.dedupeKey)
         Color.clear
-            .overlay { content }
+            .overlay {
+                if showsArtwork, remoteContentAllowed, let artwork = liveBox.metadata?.artwork {
+                    GeometryReader { proxy in
+                        ArtworkImage(artwork, width: max(proxy.size.width, 1), height: max(proxy.size.height, 1))
+                            .frame(width: proxy.size.width, height: proxy.size.height)
+                    }
+                } else {
+                    MusicEditorialCover(
+                        kind: music.kind,
+                        tone: MusicEditorialPalette.tone(for: colorTag, seedID: seedID, fallbackKey: music.dedupeKey),
+                        symbolSize: symbolSize)
+                }
+            }
             .clipped()
     }
-
-    @ViewBuilder
-    private var content: some View {
-        if showsArtwork, let name = music.artworkFile, let url = files?.existingURL(for: name) {
-            ThumbnailView(url: url, kind: .image, maxPixelSize: maxPixelSize)
-        } else {
-            Group {
-                if let background = Color(muralHex: music.backgroundHex) { background } else { MusicFallbackPaper() }
-            }
-            .overlay {
-                Image(systemName: music.kind.symbol)
-                    .font(.system(size: 30, weight: .regular))
-                    .foregroundStyle(music.primaryTextColor)
-                    .accessibilityHidden(true)
-            }
-        }
-    }
 }
 
-/// O papel um pouco mais escuro de quando a música não traz cor. É uma folha para a mudança de tema refazer só ela, e não a
-/// capa (ver `ThemeFill`).
-private struct MusicFallbackPaper: View {
-    var body: some View { Theme.paper.mix(with: .black, by: 0.08) }
-}
-
-/// Cartão de música em miniatura: a capa quadrada no topo e, abaixo, o tipo, o título e o artista.
-///
-/// Desenhado só pelo estado guardado no cartão (`MusicCardContent`); aqui ficam o pedido da capa e a janela de cada cartão.
+/// Cartão de música em miniatura: a capa quadrada no topo e, abaixo, o tipo, o título e (quando ao vivo) o artista.
 struct MusicCard: View {
     let item: BoardItem
 
-    @Environment(\.musicArtworkCoordinator) private var artwork
     @Environment(\.remoteContentAllowed) private var remoteContentAllowed
-    @Environment(\.linkPreviewFiles) private var files
+    @Environment(\.showsMusicArtwork) private var showsMusicArtwork
 
     var body: some View {
         if let music = item.music {
-            MusicCardContent(music: music, title: item.title)
-                // Sem a capa na pasta (cartão novo, pasta apagada), pede ao coordenador da janela.
-                .task(id: ArtworkTrigger(file: music.artworkFile, isAllowed: remoteContentAllowed)) {
-                    guard music.artworkFile.flatMap({ files?.existingURL(for: $0) }) == nil else { return }
-                    artwork?.request([item.id])
+            MusicCardContent(music: music, title: item.title, seedID: item.id, colorTag: item.colorTag)
+                .task(id: LiveTrigger(key: music.dedupeKey, isAllowed: remoteContentAllowed && showsMusicArtwork)) {
+                    MusicLiveSessionStore.shared.request(music, remoteContentAllowed: remoteContentAllowed && showsMusicArtwork)
                 }
         } else {
             CardTitleFallback(title: item.title)
         }
     }
 
-    /// Refaz o pedido quando a capa muda ou quando a pessoa permite buscar na internet.
-    private struct ArtworkTrigger: Equatable {
-        let file: String?
+    private struct LiveTrigger: Equatable {
+        let key: String
         let isAllowed: Bool
     }
 }
 
 #if DEBUG
-/// Álbum com cores, faixa sem capa e playlist só com nome, no claro e no escuro.
+/// Amostras editoriais offline, no claro e no escuro.
 private struct MusicCardSamples: View {
     var body: some View {
         HStack(spacing: 16) {
-            sample(
-                MusicSnapshot(
-                    kind: .album, title: "Abbey Road", subtitle: "The Beatles", backgroundHex: "#1f3a5f",
-                    primaryTextHex: "#ffffff", secondaryTextHex: "#c9d6e8", trackCount: 17))
-            sample(MusicSnapshot(kind: .song, title: "Something", subtitle: "The Beatles", duration: 183))
-            sample(MusicSnapshot(kind: .playlist, title: "Para ouvir de manhã"))
+            sample(MusicSnapshot(kind: .album, title: "Abbey Road"), color: .blue)
+            sample(MusicSnapshot(kind: .song, title: "Something"), color: .green)
+            sample(MusicSnapshot(kind: .playlist, title: "Para ouvir de manhã"), color: nil)
         }
     }
 
-    private func sample(_ music: MusicSnapshot) -> some View {
-        MusicCard(item: BoardItem(kind: .music, title: music.title, music: music))
+    private func sample(_ music: MusicSnapshot, color: TagColor?) -> some View {
+        MusicCard(item: BoardItem(kind: .music, title: music.title, music: music, colorTag: color))
             .frame(width: 150, height: 210)
     }
 }
@@ -100,6 +84,6 @@ private struct MusicCardSamples: View {
 #endif
 
 extension EnvironmentValues {
-    /// Falso na imagem exportada do mural: a capa do Apple Music só aparece dentro do app (decisão de 27/11).
+    /// Falso na capa do mural e na imagem PNG exportada: a capa e os metadados do Apple Music só aparecem ao vivo dentro do app.
     @Entry var showsMusicArtwork = true
 }

@@ -349,25 +349,30 @@ final class MusicKitService: MusicProviding {
                 var request = MusicCatalogResourceRequest<Album>(matching: \.id, equalTo: id)
                 request.options = [.findEquivalents]
                 guard let found = try await request.response().items.first else { throw MusicPlaybackError.notFound }
+                MusicLiveSessionStore.shared.record(album: found, key: snapshot.dedupeKey)
                 item = .album(found)
             case .song:
                 var request = MusicCatalogResourceRequest<Song>(matching: \.id, equalTo: id)
                 request.options = [.findEquivalents]
                 guard let found = try await request.response().items.first else { throw MusicPlaybackError.notFound }
+                MusicLiveSessionStore.shared.record(song: found, key: snapshot.dedupeKey)
                 item = .song(found)
             case .playlist:
                 // A API da Apple documenta equivalência de catálogo para álbuns, músicas e videoclipes; playlists vão na consulta direta.
                 let request = MusicCatalogResourceRequest<Playlist>(matching: \.id, equalTo: id)
                 guard let found = try await request.response().items.first else { throw MusicPlaybackError.notFound }
+                MusicLiveSessionStore.shared.record(playlist: found, key: snapshot.dedupeKey)
                 item = .playlist(found)
             case .station:
                 let request = MusicCatalogResourceRequest<Station>(matching: \.id, equalTo: id)
                 guard let found = try await request.response().items.first else { throw MusicPlaybackError.notFound }
+                MusicLiveSessionStore.shared.record(station: found, key: snapshot.dedupeKey)
                 item = .station(found)
             }
         } else if snapshot.kind == .playlist, snapshot.libraryID != nil || snapshot.libraryPlaylistName != nil {
             let playlist = try await libraryPlaylist(for: snapshot, isAllowed: isAllowed)
             snapshot.libraryID = playlist.id.rawValue
+            MusicLiveSessionStore.shared.record(playlist: playlist, key: snapshot.dedupeKey)
             item = .playlist(playlist)
         } else {
             throw MusicPlaybackError.notPlayable
@@ -437,38 +442,9 @@ final class MusicKitService: MusicProviding {
         }
     }
 
-    func catalogArtwork(for snapshot: MusicSnapshot) async -> MusicCatalogArtwork? {
-        guard snapshot.catalogID != nil, let item = try? await resolve(snapshot).0 else { return nil }
-        let artwork: Artwork?
-        switch item {
-        case .album(let value): artwork = value.artwork
-        case .song(let value): artwork = value.artwork
-        case .playlist(let value): artwork = value.artwork
-        case .station(let value): artwork = value.artwork
-        }
-        guard let artwork, let url = artwork.url(width: 600, height: 600),
-            let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https"
-        else { return nil }
-        return MusicCatalogArtwork(
-            url: url, backgroundHex: Self.hex(artwork.backgroundColor),
-            primaryTextHex: Self.hex(artwork.primaryTextColor),
-            secondaryTextHex: Self.hex(artwork.secondaryTextColor))
-    }
-
     // MARK: Busca
 
-    /// A busca do catálogo é a mesma do Editor do Buvard (`MusicCatalogSearch`, no pacote do editor).
     func search(term: String) async throws -> [MusicSnapshot] {
         try await MusicCatalogSearch.search(term: term)
-    }
-
-    func lookup(_ snapshot: MusicSnapshot) async throws -> MusicSnapshot? {
-        guard access == .granted else { return nil }
-        return try await MusicCatalogSearch.lookup(snapshot)
-    }
-
-    /// `#rrggbb` em sRGB; `nil` sem cor ou sem como converter.
-    private static func hex(_ color: CGColor?) -> String? {
-        MusicCatalogSearch.hex(color)
     }
 }

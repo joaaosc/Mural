@@ -35,14 +35,43 @@ public enum SharedFieldPolicy {
     /// Chaves do JSON de `LinkInfo` que vão para as outras pessoas: o endereço e o que a página declara.
     public static let sharedLinkKeys: Set<String> = ["url", "pageTitle", "siteName", "summary", "remoteImageURL"]
 
-    /// Chaves do JSON de `MusicSnapshot` que são de cada Mac: o arquivo da capa e o id da playlist na biblioteca daquele Mac.
-    public static let localMusicKeys: Set<String> = ["artworkFile", "libraryID"]
+    /// Chaves do JSON de `MusicSnapshot` que são de cada Mac: o id da playlist na biblioteca daquele Mac.
+    public static let localMusicKeys: Set<String> = ["libraryID"]
 
-    /// Chaves do JSON de `MusicSnapshot` que vão para as outras pessoas.
+    /// Chaves do JSON de `MusicSnapshot` que vão para as outras pessoas: apenas a referência ao item e o título do cartão.
     public static let sharedMusicKeys: Set<String> = [
-        "kind", "catalogID", "storefront", "libraryPlaylistName", "url", "title", "subtitle", "albumTitle", "artworkTemplate",
-        "backgroundHex", "primaryTextHex", "secondaryTextHex", "trackCount", "releaseDate", "duration",
+        "kind", "catalogID", "storefront", "libraryPlaylistName", "url", "title",
     ]
+
+    /// Chaves legadas de catálogo/capa que existiam em versões anteriores (2.1.5 build 30–40) e são descartadas ao sincronizar,
+    /// importar ou compartilhar: capas e metadados do Apple Music vivem apenas em RAM via MusicKit.
+    public static let strippedLegacyMusicKeys: Set<String> = [
+        "artworkFile", "artworkTemplate", "backgroundHex", "primaryTextHex", "secondaryTextHex",
+        "subtitle", "albumTitle", "trackCount", "releaseDate", "duration",
+    ]
+
+    /// Remove os campos legados de catálogo/capa, preservando a identidade do item e o `libraryID` local.
+    public static func strippingLegacyCatalogMetadata(from music: MusicSnapshot) -> MusicSnapshot {
+        var copy = music
+        copy.artworkFile = nil
+        copy.artworkTemplate = nil
+        copy.backgroundHex = nil
+        copy.primaryTextHex = nil
+        copy.secondaryTextHex = nil
+        copy.subtitle = nil
+        copy.albumTitle = nil
+        copy.trackCount = nil
+        copy.releaseDate = nil
+        copy.duration = nil
+        return copy
+    }
+
+    /// Forma compartilhável/normalizada de `MusicSnapshot`: sem campos legados de catálogo e sem `libraryID` local.
+    static func sharedMusic(_ music: MusicSnapshot) -> MusicSnapshot {
+        var copy = strippingLegacyCatalogMetadata(from: music)
+        copy.libraryID = nil
+        return copy
+    }
 
     /// Chaves do JSON de `ContactSnapshot` que são de cada Mac: o arquivo da foto reduzida.
     public static let localContactKeys: Set<String> = ["thumbnailFile"]
@@ -76,10 +105,8 @@ public enum SharedFieldPolicy {
             link.iconFile = nil
             link.preview = .pending
             return .link(link)
-        case .music(var music):
-            music.artworkFile = nil
-            music.libraryID = nil
-            return .music(music)
+        case .music(let music):
+            return .music(sharedMusic(music))
         case .contact(var contact):
             contact.thumbnailFile = nil
             return .contact(contact)
@@ -100,10 +127,10 @@ public enum SharedFieldPolicy {
         case (.contact(let localContact), .contact(var contact)) where localContact.dedupeKey == contact.dedupeKey:
             contact.thumbnailFile = localContact.thumbnailFile
             return .contact(contact)
-        case (.music(let localMusic), .music(var music)) where isSameItem(localMusic, music):
-            music.artworkFile = localMusic.artworkFile
-            music.libraryID = localMusic.libraryID
-            return .music(music)
+        case (.music(let localMusic), .music(let music)) where isSameItem(localMusic, music):
+            var result = sharedMusic(music)
+            result.libraryID = localMusic.libraryID
+            return .music(result)
         default:
             return incoming
         }
@@ -131,10 +158,8 @@ public enum SharedFieldPolicy {
             contact.thumbnailFile = nil
             copy.contact = contact
         }
-        if var music = copy.music {
-            music.artworkFile = nil
-            music.libraryID = nil
-            copy.music = music
+        if let music = copy.music {
+            copy.music = sharedMusic(music)
         }
         if var reference = copy.fileReference {
             reference.bookmark = nil
@@ -174,7 +199,6 @@ public enum SharedFieldPolicy {
             result.contact = contact
         }
         if let localMusic = local.music, var music = result.music, isSameItem(localMusic, music) {
-            music.artworkFile = localMusic.artworkFile
             music.libraryID = localMusic.libraryID
             result.music = music
         }

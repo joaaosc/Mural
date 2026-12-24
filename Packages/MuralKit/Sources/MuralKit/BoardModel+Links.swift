@@ -54,9 +54,6 @@ extension BoardModel {
             if let thumbnail = item.contact?.thumbnailFile {
                 names.insert(thumbnail)
             }
-            if let artwork = item.music?.artworkFile {
-                names.insert(artwork)
-            }
         }
         return names
     }

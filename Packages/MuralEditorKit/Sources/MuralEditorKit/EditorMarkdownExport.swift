@@ -102,10 +102,6 @@ nonisolated struct EditorMarkdownExport: Sendable {
         } else {
             text += caption
         }
-        // Contatos saem só pelo nome, sem telefone ou e-mail.
-        if case .music(let music) = card, let artist = music.subtitle, !artist.isEmpty {
-            text += " — " + NoteMarkdownExport.escaped(artist)
-        }
         return text
     }
 }

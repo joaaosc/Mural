@@ -19,7 +19,6 @@ final class FakeMusic: MusicProviding {
     var trackRows: [MusicTrackRow] = (1...3).map {
         MusicTrackRow(id: "faixa-\($0)", number: $0, title: "Faixa \($0)", artist: "Artista", duration: 180)
     }
-    var artwork: MusicCatalogArtwork?
     /// Faz `tracks(for:)` falhar.
     var tracksError: (any Error)?
     /// Faixas e espera por título de cartão, para simular respostas fora de ordem; sem entrada, vale `trackRows`.
@@ -196,33 +195,17 @@ final class FakeMusic: MusicProviding {
         return tracksByTitle[snapshot.title] ?? trackRows
     }
 
-    func catalogArtwork(for snapshot: MusicSnapshot) async -> MusicCatalogArtwork? { artwork }
-
-    /// O catálogo simulado da busca.
+    /// O catálogo simulado da busca (enxuto, sem metadados de catálogo persistidos).
     var catalog: [MusicSnapshot] = [
-        MusicSnapshot(kind: .album, catalogID: "1", title: "Disco Inventado", subtitle: "Artista", trackCount: 12),
-        MusicSnapshot(kind: .song, catalogID: "2", title: "Faixa Inventada", subtitle: "Artista", duration: 180),
+        MusicSnapshot(kind: .album, catalogID: "1", title: "Disco Inventado"),
+        MusicSnapshot(kind: .song, catalogID: "2", title: "Faixa Inventada"),
     ]
     /// Faz `search(term:)` falhar.
     var searchError: MusicPlaybackError?
-    /// Espera dentro de `lookup`, para simular a rede lenta.
-    var lookupDelay: Duration?
-    private(set) var lookupCalls: [MusicSnapshot] = []
 
     func search(term: String) async throws -> [MusicSnapshot] {
         if let searchError { throw searchError }
         return catalog.filter { $0.title.localizedStandardContains(term) }
-    }
-
-    func lookup(_ snapshot: MusicSnapshot) async throws -> MusicSnapshot? {
-        lookupCalls.append(snapshot)
-        if let lookupDelay { try await Task.sleep(for: lookupDelay) }
-        guard access == .granted, snapshot.kind != .station, let id = snapshot.catalogID,
-            var found = catalog.first(where: { $0.catalogID == id && $0.kind == snapshot.kind })
-        else { return nil }
-        found.url = snapshot.url ?? found.url
-        found.storefront = snapshot.storefront
-        return found
     }
 }
 #endif

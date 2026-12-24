@@ -33,14 +33,14 @@ struct EmbeddedCardView: View {
                 .accessibilityLabel(EmbeddedCardWording.label(for: card, title: title))
         } else if let action {
             Button(action: action) {
-                EmbeddedCardStrip(card: card, title: title, phase: phase)
+                EmbeddedCardStrip(card: card, title: title, cardID: cardID, phase: phase)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(EmbeddedCardWording.label(for: card, title: title))
             .accessibilityValue(EmbeddedCardWording.playbackValue(for: phase))
             .accessibilityHint(EmbeddedCardWording.hint(for: card) ?? "")
         } else {
-            EmbeddedCardStrip(card: card, title: title)
+            EmbeddedCardStrip(card: card, title: title, cardID: cardID)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(EmbeddedCardWording.label(for: card, title: title))
         }

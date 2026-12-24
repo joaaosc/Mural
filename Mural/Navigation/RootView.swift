@@ -71,7 +71,6 @@ private struct LoadedRootView: View {
     /// Espera curta antes de abrir o seletor ao segurar ⌘: some se o ⌘ era de um atalho.
     @State private var commandHoldTask: Task<Void, Never>?
     @State private var linkPreviewCoordinator: LinkPreviewCoordinator?
-    @State private var musicArtworkCoordinator: MusicArtworkCoordinator?
     /// Zoom da página aberta (texto, foto ou PDF): o menu Visualizar e a pílula do alto da página agem nele.
     @State private var detailZoom = DetailZoomController()
     /// Painel de leitura da página de PDF (sumário, busca e duas páginas): o menu Visualizar, a pílula do alto da página e o painel
@@ -230,7 +229,6 @@ private struct LoadedRootView: View {
         }
         .environment(\.linkPreviewFiles, linkPreviewFiles)
         .environment(\.linkPreviewCoordinator, linkPreviewCoordinator)
-        .environment(\.musicArtworkCoordinator, musicArtworkCoordinator)
         .modifier(trustEnvironment)
         .environment(\.canvasIndicatorTopInset, toolbarInset)
         .environment(detailZoom)
@@ -377,11 +375,11 @@ private struct LoadedRootView: View {
         .task {
             setupPreviewCoordinators()
         }
-        // Revogar o consentimento do mural interrompe imediatamente as buscas de prévias, capas e a reprodução do Apple Music.
+        // Revogar o consentimento do mural interrompe imediatamente as buscas de prévias, expurga RAM e para a reprodução do Apple Music.
         .onChange(of: isRemoteContentBlocked) { _, blocked in
             if blocked {
                 linkPreviewCoordinator?.cancelAll()
-                musicArtworkCoordinator?.cancelAll()
+                MusicLiveSessionStore.shared.purgeAll()
                 session.musicPlayback.stop(boardID: session.boardID)
             }
         }
@@ -392,7 +390,6 @@ private struct LoadedRootView: View {
             // O painel de cores do sistema não pode continuar mirando a caixa de ferramentas de um mural que saiu da janela.
             InkColorPanel.shared.detach(from: session.ink)
             linkPreviewCoordinator?.cancelAll()
-            musicArtworkCoordinator?.cancelAll()
         }
     }
 
@@ -571,11 +568,6 @@ private struct LoadedRootView: View {
                 model: model, files: files, fetcher: LaunchConfiguration.linkPreviewFetcher(),
                 isAllowed: { [consent, boardID = session.boardID] in !(consent?.isBlocked(boardID) ?? false) })
         }
-        if musicArtworkCoordinator == nil {
-            musicArtworkCoordinator = MusicArtworkCoordinator(
-                model: model, files: files, fetcher: LaunchConfiguration.musicArtworkFetcher(),
-                isAllowed: { [consent, boardID = session.boardID] in !(consent?.isBlocked(boardID) ?? false) })
-        }
     }
 
     private func restoreCanvasFocus(afterEditing itemID: UUID?) {
@@ -686,9 +678,7 @@ private struct LoadedRootView: View {
     private func importMusic(
         _ drafts: [MusicDraft], into folderID: UUID?, anchor: BoardPoint?, animation: Animation?
     ) {
-        let ids = session.importMusic(
-            drafts, into: folderID, at: anchor, artwork: musicArtworkCoordinator, animation: animation)
-        musicArtworkCoordinator?.request(ids)
+        session.importMusic(drafts, into: folderID, at: anchor, animation: animation)
     }
 
     private func handleEscape() -> KeyPress.Result {
@@ -807,7 +797,6 @@ private struct LoadedRootView: View {
     private func toggleMusic(_ id: UUID) {
         Task {
             await session.toggleMusic(id)
-            await session.completeMusicArtwork(id, artwork: musicArtworkCoordinator)
         }
     }
 

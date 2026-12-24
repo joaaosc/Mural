@@ -43,6 +43,8 @@ final class RemoteContentConsent {
 
     /// Mural recém-importado de um arquivo ou recém-recebido por convite: sem permissão até a pessoa dar.
     func block(_ id: BoardID) {
+        MusicLiveSessionStore.shared.purgeAll()
+        MusicPlayback.shared.stop(boardID: id)
         do {
             try blockStrictly(id)
         } catch {
@@ -53,6 +55,8 @@ final class RemoteContentConsent {
 
     /// Registra e persiste o bloqueio antes de publicar um mural importado; falha se o arquivo não puder ser gravado.
     func blockStrictly(_ id: BoardID) throws {
+        MusicLiveSessionStore.shared.purgeAll()
+        MusicPlayback.shared.stop(boardID: id)
         try store.blockStrictly(id)
         temporaryBlocks.remove(id)
         revision &+= 1

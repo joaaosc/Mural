@@ -35,7 +35,7 @@ extension EditorMusicCatalog {
     }
 }
 
-/// A linha padrão dos resultados da busca de música: a cor da capa com o símbolo do tipo, o título e o artista.
+/// A linha padrão dos resultados da busca de música: o símbolo do tipo editorial e o título.
 struct EditorMusicRow: View {
     let music: MusicSnapshot
 
@@ -44,29 +44,21 @@ struct EditorMusicRow: View {
             EditorMusicTile(music: music)
                 .frame(width: 32, height: 32)
                 .clipShape(.rect(cornerRadius: 5))
-            VStack(alignment: .leading, spacing: 1) {
-                Text(music.title).lineLimit(1)
-                if let subtitle = music.subtitle, !subtitle.isEmpty {
-                    Text(subtitle)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                }
-            }
+            Text(music.title).lineLimit(1)
         }
         .accessibilityElement(children: .combine)
     }
 }
 
-/// A capa que o pacote sabe desenhar sem buscar nada: a cor de fundo do catálogo com o símbolo do tipo.
+/// A capa editorial padrão do pacote (sem rede nem campos legados do catálogo): cor neutra com o símbolo do tipo.
 struct EditorMusicTile: View {
     let music: MusicSnapshot
 
     var body: some View {
-        (EditorColor.color(hex: music.backgroundHex) ?? Color.secondary.opacity(0.25))
+        Color.secondary.opacity(0.22)
             .overlay {
                 Image(systemName: EditorSymbols.symbol(of: music.kind))
-                    .foregroundStyle(EditorColor.color(hex: music.primaryTextHex) ?? .secondary)
+                    .foregroundStyle(.secondary)
                     .accessibilityHidden(true)
             }
     }

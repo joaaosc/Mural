@@ -113,11 +113,11 @@ nonisolated enum EditorCardWording {
         )
     }
 
-    /// A segunda linha da tira: o artista, a lista do lembrete, o site, a organização ou o contato da pessoa. `nil` sem o que dizer.
+    /// A segunda linha da tira: a lista do lembrete, o site, a organização ou o contato da pessoa. `nil` sem o que dizer.
     static func detail(for card: EmbeddedCard) -> String? {
         switch card {
-        case .music(let music):
-            return music.subtitle.flatMap { $0.isEmpty ? nil : $0 }
+        case .music:
+            return nil
         case .reminder(let reminder):
             return reminder.listTitle.isEmpty ? nil : reminder.listTitle
         case .link(let link):

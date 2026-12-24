@@ -254,7 +254,7 @@ struct CardRecordMappingTests {
         let music = try jsonObject(fields["music"])
         #expect(music["artworkFile"] == nil && music["libraryID"] == nil)
         #expect(music["catalogID"] as? String == "1234" && music["libraryPlaylistName"] as? String == "Minha lista")
-        #expect(music["artworkTemplate"] as? String == "https://example.com/{w}x{h}.{f}")
+        #expect(music["artworkTemplate"] == nil && music["subtitle"] == nil && music["albumTitle"] == nil && music["duration"] == nil)
 
         // Nem a data da última busca da prévia: o estado dela volta ao neutro.
         if case .data(let bytes)? = fields["link"] {
@@ -267,7 +267,7 @@ struct CardRecordMappingTests {
         #expect(decoded.link?.previewImageFile == nil && decoded.link?.iconFile == nil)
         #expect(decoded.link?.url == item.link?.url && decoded.link?.pageTitle == "Página de exemplo")
         #expect(decoded.music?.artworkFile == nil && decoded.music?.libraryID == nil)
-        #expect(decoded.music?.catalogID == "1234" && decoded.music?.duration == 215.123_456)
+        #expect(decoded.music?.catalogID == "1234" && decoded.music?.duration == nil && decoded.music?.subtitle == nil)
     }
 
     @Test("Passar o cartão já na forma compartilhada ou deixar a função aplicá-la dá os mesmos campos")

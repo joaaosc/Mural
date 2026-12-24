@@ -10,18 +10,16 @@ public enum NoteMarkdownExport {
     ///     "use só o título". O título vem sem escape: quem monta a linha escapa.
     ///   - imagePath: recebe o nome do anexo (`<UUID>.png`) e devolve o caminho a escrever (`imagens/<UUID>.png`), ou `nil` quando o
     ///     arquivo não vai junto (sobra o texto alternativo).
-    ///   - musicLine: resolve um endereço avulso do Apple Music. Se devolver `nil`, a URL original fica intacta.
     ///   - inlineCardText: texto do cartão dentro de outro bloco, sem marcador de lista ou de citação.
     public static func markdown(
         for item: BoardItem, cardLine: (EmbeddedCard, String) -> String?, imagePath: (String) -> String?,
-        musicLine: ((MusicSnapshot) -> String?)? = nil, inlineCardText: ((EmbeddedCard, String) -> String?)? = nil
+        inlineCardText: ((EmbeddedCard, String) -> String?)? = nil
     ) -> String {
         let result: String
         switch item.kind {
         case .text:
             let body = rewritten(
-                item.text ?? "", in: item, cardLine: cardLine, imagePath: imagePath,
-                musicLine: musicLine, inlineCardText: inlineCardText)
+                item.text ?? "", in: item, cardLine: cardLine, imagePath: imagePath, inlineCardText: inlineCardText)
             result = heading(for: item, body: item.text ?? "") + metadata(for: item) + body
         case .sticky:
             result = metadata(for: item) + (item.text ?? "")
@@ -35,16 +33,13 @@ public enum NoteMarkdownExport {
         return last.isNewline ? broken : broken + "\n"
     }
 
-    /// As músicas que a exportação pode mostrar: as dos cartões embutidos e as dos parágrafos que são só um endereço do Apple Music,
-    /// na ordem do texto e sem repetição. O app completa as pobres (sem artista) antes de exportar.
+    /// Os cartões de música embutidos na nota, na ordem do texto e sem repetição. Usado para detectar conteúdo remoto em notas
+    /// importadas; links soltos do Apple Music permanecem texto comum.
     public static func musicSnapshots(in item: BoardItem) -> [MusicSnapshot] {
         guard item.kind == .text else { return [] }
         var found: [MusicSnapshot] = []
         var seen: Set<MusicSnapshot> = []
         for segment in TextSegmenter.segment(item.text ?? "").segments {
-            if segment.kind == .paragraph, let music = musicLink(inParagraph: segment.text), seen.insert(music).inserted {
-                found.append(music)
-            }
             for (_, image) in references(in: segment) {
                 guard let id = NoteImageMarkup.cardID(inSource: image.source),
                     case .music(let music)? = item.embeddedCard(id: id), seen.insert(music).inserted
@@ -272,7 +267,7 @@ public enum NoteMarkdownExport {
 
     private static func rewritten(
         _ text: String, in item: BoardItem, cardLine: (EmbeddedCard, String) -> String?, imagePath: (String) -> String?,
-        musicLine: ((MusicSnapshot) -> String?)?, inlineCardText: ((EmbeddedCard, String) -> String?)?
+        inlineCardText: ((EmbeddedCard, String) -> String?)?
     ) -> String {
         var result = ""
         // Depois de tirar uma linha, as quebras que a seguiam saem junto, para não sobrar linha em branco a mais.
@@ -296,15 +291,7 @@ public enum NoteMarkdownExport {
                     }
                 }
             case .paragraph, .listItem, .blockQuote, .table, .heading:
-                if segment.kind == .paragraph, let music = musicLink(inParagraph: piece) {
-                    let line = if let musicLine { musicLine(music) } else { cardLine(.music(music), music.title) }
-                    if let line {
-                        piece = NoteImageMarkup.insertion(
-                            of: [line], after: Substring(result), before: remainder(of: text, from: segment.utf8Range.upperBound))
-                    }
-                } else {
-                    piece = replacingInternalReferences(in: segment, item: item, inlineCardText: inlineCardText, imagePath: imagePath)
-                }
+                piece = replacingInternalReferences(in: segment, item: item, inlineCardText: inlineCardText, imagePath: imagePath)
             case .blank:
                 switch dropBlank {
                 case .none: break
@@ -391,13 +378,6 @@ public enum NoteMarkdownExport {
         let utf8 = text.utf8
         guard let index = utf8.index(utf8.startIndex, offsetBy: offset, limitedBy: utf8.endIndex) else { return "" }
         return text[index...]
-    }
-
-    /// Um parágrafo que é só um endereço do Apple Music: a música que ele nomeia, para o app tentar completá-la.
-    private static func musicLink(inParagraph text: String) -> MusicSnapshot? {
-        let urls = WebLink.urls(inText: text)
-        guard urls.count == 1 else { return nil }
-        return AppleMusicLink.snapshot(from: urls[0])
     }
 
     /// Título de cartão que não existe mais, como parágrafo: o primeiro marcador (`#`, `>`, `-`, `+`, `1.`, `1)`) perde o efeito.

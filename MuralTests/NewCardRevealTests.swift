@@ -158,7 +158,7 @@ struct NewCardRevealTests {
             MusicDraft(snapshot: MusicSnapshot(kind: .playlist, libraryPlaylistName: "Lista", title: "Lista")),
         ]
         let ids = session.importMusic(
-            Array(drafts.prefix(count)), into: nil, at: session.visibleBoardAnchor, artwork: nil, animation: nil)
+            Array(drafts.prefix(count)), into: nil, at: session.visibleBoardAnchor, animation: nil)
         let frames = ids.compactMap { model.item(id: $0) }.map(SearchReveal.logicalFrame(of:))
         let first = try #require(frames.first)
         #expect(frames.count == count)

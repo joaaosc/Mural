@@ -48,15 +48,7 @@ enum NoteMarkdownCards {
         } else {
             head += name
         }
-        var details =
-            [music.subtitle, music.albumTitle.flatMap { music.kind == .song ? $0 : nil }]
-            .compactMap { $0.map(NoteMarkdownExport.escaped) }
-        let date = forMarkdown ? music.releaseDate.map(NoteMarkdownExport.escaped) : music.releaseYear
-        details += [date, music.detailValue].compactMap { $0 }
-        if forMarkdown, music.kind == .playlist, let count = music.trackCount, count >= 0 {
-            details.append(String(localized: "\(count) faixas", comment: "Quantidade de faixas da playlist exportada."))
-        }
-        return head + joined(details)
+        return head
     }
 
     private static func text(_ reminder: ReminderSnapshot, title: String, forMarkdown: Bool) -> String {
@@ -125,78 +117,5 @@ enum NoteMarkdownCards {
     private static func joined(_ details: [String]) -> String {
         let parts = details.filter { !$0.isEmpty }
         return parts.isEmpty ? "" : dash + parts.joined(separator: separator)
-    }
-}
-
-extension NoteMarkdownCards {
-    /// Só reaproveita dados de referências presentes nesta nota. Nunca procura em outros murais ou no catálogo.
-    struct MusicReferences {
-        private struct Key: Hashable {
-            let kind: MusicItemKind
-            let id: String
-            let storefront: String?
-
-            init?(_ music: MusicSnapshot) {
-                guard let id = music.catalogID, !id.isEmpty else { return nil }
-                if let url = music.url, let link = AppleMusicLink.snapshot(from: url) {
-                    guard link.kind == music.kind, link.catalogID == id else { return nil }
-                    if let store = music.storefront, let country = link.storefront, store.lowercased() != country { return nil }
-                }
-                self.id = id
-                kind = music.kind
-                storefront = music.storefront?.lowercased()
-            }
-        }
-
-        private var references: [Key: MusicSnapshot] = [:]
-
-        init(in note: BoardItem) {
-            var ambiguous: Set<Key> = []
-            for music in NoteMarkdownExport.musicSnapshots(in: note) {
-                guard let key = Key(music), !ambiguous.contains(key), let artist = music.subtitle,
-                    !artist.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                else { continue }
-                if let other = references[key], other.subtitle != artist || other.title != music.title {
-                    // Não atribuir à faixa o artista ou o título de uma referência conflitante.
-                    ambiguous.insert(key)
-                    references[key] = nil
-                } else {
-                    references[key] = music
-                }
-            }
-        }
-
-        func resolve(_ card: EmbeddedCard) -> EmbeddedCard {
-            guard case .music(let music) = card else { return card }
-            return .music(resolve(music))
-        }
-
-        func resolve(_ source: MusicSnapshot) -> MusicSnapshot {
-            var music = source
-            if let key = Key(source), let saved = references[key] {
-                if (music.subtitle ?? "").allSatisfy(\.isWhitespace) { music.subtitle = saved.subtitle }
-                music.albumTitle = music.albumTitle ?? saved.albumTitle
-                music.releaseDate = music.releaseDate ?? saved.releaseDate
-                music.duration = music.duration ?? saved.duration
-                music.trackCount = music.trackCount ?? saved.trackCount
-            }
-            return music
-        }
-
-        /// No link de uma faixa dentro de um álbum, o nome no caminho é o do disco.
-        func standalone(_ source: MusicSnapshot) -> MusicSnapshot {
-            var music = resolve(source)
-            let saved = Key(source).flatMap { references[$0] }
-            let path = source.url?.pathComponents ?? []
-            if source.kind == .song, path.dropLast(2).last?.lowercased() == "album" {
-                let album = music.albumTitle ?? source.title
-                music.albumTitle = MusicItemKind.album.displayName + " · " + album
-                music.title = "Apple Music"
-            } else if source.title == source.kind.displayName {
-                music.title = "Apple Music"
-            }
-            if let title = saved?.title, !title.isEmpty { music.title = title }
-            return music
-        }
     }
 }

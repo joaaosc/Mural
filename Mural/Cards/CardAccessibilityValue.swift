@@ -2,11 +2,9 @@ import Foundation
 import MuralKit
 
 extension MusicSnapshot {
-    /// O tipo e o artista, na ordem em que a voz os lê; o título fica por conta do rótulo do cartão.
+    /// Apenas o tipo do item; o título fica por conta do rótulo do cartão, sem ler metadados legados de catálogo.
     var spokenDetails: [String] {
-        var parts = [kind.displayName]
-        if let subtitle, !subtitle.isEmpty { parts.append(subtitle) }
-        return parts
+        [kind.displayName]
     }
 }
 

@@ -45,14 +45,6 @@ nonisolated enum MusicPlaybackError: Error, Equatable, Sendable {
     case failed
 }
 
-/// Capa e cores de um item do catálogo.
-struct MusicCatalogArtwork: Equatable, Sendable {
-    var url: URL
-    var backgroundHex: String?
-    var primaryTextHex: String?
-    var secondaryTextHex: String?
-}
-
 /// A entrada que o tocador está tocando agora (faixa, vídeo ou estação).
 struct MusicNowPlaying: Equatable, Sendable {
     /// Identifica a entrada na fila; muda a cada faixa.
@@ -97,10 +89,6 @@ protocol MusicProviding: AnyObject {
     /// Leva a reprodução para esta posição, em segundos, dentro da entrada atual.
     func seek(to time: TimeInterval)
     func tracks(for snapshot: MusicSnapshot) async throws -> [MusicTrackRow]
-    func catalogArtwork(for snapshot: MusicSnapshot) async -> MusicCatalogArtwork?
     /// Procura músicas, álbuns e playlists no catálogo do Apple Music.
     func search(term: String) async throws -> [MusicSnapshot]
-    /// Completa um cartão pobre (sem artista) consultando o catálogo por id; `nil` se não há id, se o item não existe ou se a
-    /// permissão ainda não foi concedida. Nunca pede permissão.
-    func lookup(_ snapshot: MusicSnapshot) async throws -> MusicSnapshot?
 }

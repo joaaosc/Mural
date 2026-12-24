@@ -105,7 +105,7 @@ struct SearchDocumentTests {
         ])
         #expect(try document(titled: "L", in: board).fields[.link] == "https://exemplo.com/a\nPágina\nExemplo\nResumo")
         #expect(try document(titled: "R", in: board).fields[.reminder] == "Pagar\naté sexta\nCasa")
-        #expect(try document(titled: "M", in: board).fields[.music] == "Canção\nArtista\nDisco")
+        #expect(try document(titled: "M", in: board).fields[.music] == "Canção")
         #expect(try document(titled: "C", in: board).fields[.contact] == "Ana Silva\nAcme\n123\na@b.c")
         #expect(try document(titled: "Com anexo", in: board).fields[.embedded] == "Canção")
         #expect(try document(titled: "F", in: board).fields[.fileReference] == "Relatório.zip\n/Users/ana/Projeto X/Relatório.zip")

@@ -497,7 +497,7 @@ struct BoardModelReadOnlyTests {
         #expect(model.item(id: scene.link.id) == expected)
     }
 
-    @Test("Música em só leitura: entram a capa e o id da biblioteca, nada do que é compartilhado")
+    @Test("Música em só leitura: entra só o id da biblioteca, nada do que é compartilhado ou legado")
     func musicKeepsOnlyTheLocalParts() throws {
         let scene = try makeReadOnlyScene()
         defer { cleanUp(scene) }
@@ -510,15 +510,15 @@ struct BoardModelReadOnlyTests {
         incoming.artworkFile = "capa.jpg"
         incoming.libraryID = "L1"
 
-        #expect(model.updateMusic(scene.music.id, with: incoming), "a capa e o id da biblioteca mudaram")
+        #expect(model.updateMusic(scene.music.id, with: incoming), "o id da biblioteca mudou")
 
-        var expected = scene.music
-        expected.music?.artworkFile = "capa.jpg"
+        var expected = SharedFieldPolicy.shared(scene.music)
         expected.music?.libraryID = "L1"
         #expect(model.item(id: scene.music.id) == expected, "o título do cartão e o do snapshot não mudaram")
         #expect(model.board.items.filter { $0.id != scene.music.id } == others)
         #expect(model.lastError == nil)
-        #expect(try scene.store.load()?.item(id: scene.music.id)?.music?.artworkFile == "capa.jpg", "gravou no disco")
+        #expect(try scene.store.load()?.item(id: scene.music.id)?.music?.libraryID == "L1", "gravou no disco")
+        #expect(try scene.store.load()?.item(id: scene.music.id)?.music?.artworkFile == nil)
 
         // Repetir não muda nada, e uma mudança só no que é compartilhado também não.
         let afterFirst = model.board

@@ -232,8 +232,8 @@ struct BoardImageExporterTests {
                 colorScheme: colorScheme))
 
         let (red, blue) = try Self.countRedAndBlue(in: image)
-        #expect(red == 0, "pixels vermelhos (a capa): \(red)")
-        #expect(blue > 0, "pixels azuis (a cor da capa): \(blue)")
+        #expect(red == 0, "pixels vermelhos (a capa em disco): \(red)")
+        #expect(blue == 0, "pixels azuis (cor legada #0000ff): \(blue)")
     }
 
     @Test("A capa do Apple Music dentro de uma pasta também não sai na imagem exportada")

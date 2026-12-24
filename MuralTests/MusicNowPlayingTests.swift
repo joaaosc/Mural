@@ -40,7 +40,7 @@ struct MusicNowPlayingTests {
         }
         try #require(session.restorationPhase == .ready)
         let model = try #require(session.model)
-        let ids = session.importMusic(snapshots.map { MusicDraft(snapshot: $0) }, into: nil, artwork: nil, animation: nil)
+        let ids = session.importMusic(snapshots.map { MusicDraft(snapshot: $0) }, into: nil, animation: nil)
         try #require(ids.count == snapshots.count)
         let fake = FakeMusic(arguments: [])
         return Rig(
@@ -311,7 +311,7 @@ struct MusicNowPlayingTests {
         await waitUntil("o tocador sumir depois do prazo") { rig.playback.source == nil }
     }
 
-    @Test("Resumo: título e artista vêm da entrada atual; sem ela, do cartão")
+    @Test("Resumo: artista vem apenas da entrada atual do tocador, nunca de metadado legado do cartão")
     func summaryTitleAndArtist() async throws {
         let rig = try await makeRig(snapshots: [
             MusicSnapshot(kind: .album, catalogID: "100", title: "Álbum A", subtitle: "Banda do Cartão")
@@ -324,7 +324,7 @@ struct MusicNowPlayingTests {
         while !rig.playback.isLoading { await Task.yield() }
         let loading = try #require(rig.playback.summary(in: tabs))
         #expect(loading.title == "Álbum A")
-        #expect(loading.artist == "Banda do Cartão")
+        #expect(loading.artist == nil)
         #expect(loading.phase == .loading)
         await task.value
 

@@ -78,8 +78,8 @@ struct ContentExportTests {
         try await NotePDFRenderer.write(saved, model: model, to: pdf)
         let printed = try #require(PDFDocument(url: pdf)?.string)
         for text in [markdown, printed] {
-            for marker in ["Grupo01", "Faixa01", "Pagina01"] { #expect(text.contains(marker)) }
-            for marker in ["LIB01", "arte.png", "utm_source", "mural-card:"] { #expect(!text.contains(marker)) }
+            for marker in ["Faixa01", "Pagina01"] { #expect(text.contains(marker)) }
+            for marker in ["Grupo01", "LIB01", "arte.png", "utm_source", "mural-card:"] { #expect(!text.contains(marker)) }
         }
         for directory in [root.appendingPathComponent("Vazio"), previews] {
             let images = LinkPreviewFiles(directory: directory)
@@ -106,13 +106,13 @@ struct ContentExportTests {
                 #expect(try files.contentsOfDirectory(atPath: items.path).isEmpty)
             }
             let track = try #require(board.items.first { $0.music != nil }?.music)
-            #expect(track.artworkFile == nil && track.libraryID == nil && track.subtitle == "Grupo01")
+            #expect(track.artworkFile == nil && track.libraryID == nil && track.subtitle == nil)
             #expect(board.items.contains { $0.title == "Meu01" && $0.titleSetByUser })
             #expect(board.items.contains { $0.appLink?.place?.address == "Rua01" })
             #expect(board.items.contains { $0.appLink?.app == .weather && $0.appLink?.place?.latitude == 12.25 })
             #expect(board.items.contains { $0.appLink?.book?.author == "Autor01" })
             let json = try String(contentsOf: package.appendingPathComponent("board.json"), encoding: .utf8)
-            for marker in ["Sinopse01", "Resumo01", "LIB01", "arte.png", "pagina.png", "icone.png", "utm_source"] {
+            for marker in ["Sinopse01", "Resumo01", "Grupo01", "LIB01", "arte.png", "pagina.png", "icone.png", "utm_source"] {
                 #expect(!json.contains(marker))
             }
             let imported = try await library.importPackageWithReport(

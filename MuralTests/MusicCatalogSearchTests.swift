@@ -1,8 +1,9 @@
 import Foundation
+import MuralEditorKit
 import MusicKit
 import Testing
 
-@testable import MuralEditorKit
+@testable import Mural
 
 @Suite("Busca do catálogo do Apple Music")
 struct MusicCatalogSearchTests {
