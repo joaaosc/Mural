@@ -63,8 +63,9 @@ struct BoardCoverView: View {
         .clipped()
         // Capas sempre claras, como fotos: ficam guardadas em disco e não seguem a aparência de quem as vê.
         .environment(\.colorScheme, .light)
-        // A capa nunca busca nada na rede: o cartão de lugar desenha o mapa do cache ou o pino.
+        // A capa nunca busca nada na rede: o cartão de lugar desenha o selo cartográfico e a música usa capa editorial.
         .environment(\.remoteContentAllowed, false)
+        .environment(\.showsMusicArtwork, false)
     }
 }
 

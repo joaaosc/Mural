@@ -200,12 +200,20 @@ struct LaunchConfigurationTests {
         #expect(LaunchConfiguration.performanceStrokes(arguments: ["-performanceStrokes"]) == 0, "sem o valor")
         #expect(LaunchConfiguration.performanceStrokes(arguments: ["-performanceStrokes", "muitos"]) == 0)
     }
+
+    @Test("A busca de livros usa Open Library por padrão e mantém Apple Books acessível por argumento de depuração")
+    func bookSearchSelectsProvider() {
+        #expect(LaunchConfiguration.bookSearch(arguments: []) is OpenLibraryBookSearch)
+        #expect(LaunchConfiguration.bookSearch(arguments: ["-bookSearchAppleStore"]) is ITunesBookSearch)
+        #expect(LaunchConfiguration.bookSearch(arguments: ["-uiTesting"]) is FakeBookSearch)
+        #expect(LaunchConfiguration.bookSearch(arguments: ["-uiTesting", "-bookSearchAppleStore"]) is FakeBookSearch)
+    }
     #else
     @Test("O Release ignora os modos funcionais e usa os serviços reais")
     func ignoresInternalArguments() {
         let arguments = [
             "-uiTesting", "-uiTestingKeep", "-uiTestingBoards", "20", "-uiTestingUnreadableBoard",
-            "-uiTestingPurchaseUnverified", "-uiTestingWindowWidth", "800",
+            "-uiTestingPurchaseUnverified", "-uiTestingWindowWidth", "800", "-bookSearchAppleStore",
         ]
         #expect(!LaunchConfiguration.isUITesting)
         #expect(!LaunchConfiguration.treatsBoardsAsImported)
@@ -216,7 +224,7 @@ struct LaunchConfigurationTests {
         #expect(LaunchConfiguration.testWindowWidth(arguments: arguments) == nil)
         #expect(LaunchConfiguration.linkPreviewFetcher(arguments: arguments) is SystemLinkPreviewFetcher)
         #expect(LaunchConfiguration.musicArtworkFetcher(arguments: arguments) is SystemMusicArtworkFetcher)
-        #expect(LaunchConfiguration.bookSearch(arguments: arguments) is ITunesBookSearch)
+        #expect(LaunchConfiguration.bookSearch(arguments: arguments) is OpenLibraryBookSearch)
         #expect(LaunchConfiguration.contactPickerSamples(arguments: arguments) == nil)
         #expect(LaunchConfiguration.loadsLivePages(arguments: arguments))
         #expect(LaunchConfiguration.shouldCheckPurchaseAtLaunch)

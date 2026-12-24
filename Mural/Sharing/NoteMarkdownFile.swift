@@ -42,13 +42,12 @@ enum NoteMarkdownFile {
         imagesFolderName: String = NoteMarkdownFile.imagesFolderName
     ) -> NoteMarkdownOutput {
         let folderName = BoardName.sanitized(imagesFolderName, fallback: NoteMarkdownFile.imagesFolderName)
-        let references = NoteMarkdownCards.MusicReferences(in: item)
         let allowedImages = Set(item.assetFileNames)
         var missingImage = false
         var images: [URL] = []
         let text = NoteMarkdownExport.markdown(
             for: item,
-            cardLine: { NoteMarkdownCards.line(for: references.resolve($0), title: $1) },
+            cardLine: { NoteMarkdownCards.line(for: $0, title: $1) },
             imagePath: { name in
                 guard includingImages else { return nil }
                 guard allowedImages.contains(name), let url = model.noteImageURL(named: name) else {
@@ -58,12 +57,7 @@ enum NoteMarkdownFile {
                 if !images.contains(url) { images.append(url) }
                 return "\(folderName)/\(name)"
             },
-            musicLine: { snapshot in
-                guard let url = snapshot.url, ExternalURLPolicy.isAppleMusicWebLink(url) else { return nil }
-                let full = references.standalone(snapshot)
-                return NoteMarkdownCards.line(for: .music(full), title: full.title)
-            },
-            inlineCardText: { NoteMarkdownCards.inlineText(for: references.resolve($0), title: $1) })
+            inlineCardText: { NoteMarkdownCards.inlineText(for: $0, title: $1) })
         return NoteMarkdownOutput(
             text: text, images: images, hasUnresolvedAttachments: missingImage || NoteMarkdownExport.hasUnresolvedAttachments(in: item),
             imagesFolderName: folderName)

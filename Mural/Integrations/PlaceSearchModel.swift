@@ -186,10 +186,13 @@ final class PlaceSearchModel {
 
     private static func makeProvider(mode: Mode) -> any PlaceSearchProviding {
         #if DEBUG
-        LaunchConfiguration.isUITesting ? FakePlaceSearch(mode: mode) : MapKitPlaceSearch(mode: mode)
-        #else
-        MapKitPlaceSearch(mode: mode)
+        if LaunchConfiguration.isUITesting { return FakePlaceSearch(mode: mode) }
         #endif
+        switch mode {
+        case .place: return MapKitPlaceSearch(mode: .place)
+        // Cidades do Tempo usam índice offline GeoNames (CC BY 4.0) para não misturar dados do MapKit no WeatherKit.
+        case .city: return GeoNamesCitySearch()
+        }
     }
 
     var statusMessage: String? {

@@ -123,8 +123,8 @@ struct MusicCardTests {
         #expect(model.updateMusic(note.id, with: changed) == false)
     }
 
-    @Test("referencedLinkPreviewFiles inclui a capa das músicas")
-    func referencedFilesIncludeArtwork() {
+    @Test("referencedLinkPreviewFiles não retém capas musicais legadas (permite limpeza do disco)")
+    func referencedFilesDoNotRetainMusicArtwork() {
         let store = makeStore()
         defer { try? FileManager.default.removeItem(at: store.directory) }
         let model = BoardModel(store: store, seedIfEmpty: false)
@@ -132,7 +132,7 @@ struct MusicCardTests {
         let folder = model.createFolder(named: "Discos")
         model.importMusic([snapshot("A", artwork: "capa-a.jpg"), snapshot("B")])
         model.importMusic([snapshot("C", artwork: "capa-c.jpg")], into: folder.id)
-        #expect(model.referencedLinkPreviewFiles == ["capa-a.jpg", "capa-c.jpg"])
+        #expect(model.referencedLinkPreviewFiles.isEmpty)
     }
 
     @Test("A validação do pacote exige o estado da música, sem arquivo e com nome de capa seguro")

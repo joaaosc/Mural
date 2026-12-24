@@ -232,8 +232,8 @@ struct BoardImageExporterTests {
                 colorScheme: colorScheme))
 
         let (red, blue) = try Self.countRedAndBlue(in: image)
-        #expect(red == 0, "pixels vermelhos (a capa): \(red)")
-        #expect(blue > 0, "pixels azuis (a cor da capa): \(blue)")
+        #expect(red == 0, "pixels vermelhos (a capa em disco): \(red)")
+        #expect(blue == 0, "pixels azuis (cor legada #0000ff): \(blue)")
     }
 
     @Test("A capa do Apple Music dentro de uma pasta também não sai na imagem exportada")
@@ -268,6 +268,35 @@ struct BoardImageExporterTests {
             }
         }
         #expect(green > 0, "pixels verdes (a etiqueta da pasta): \(green)")
+    }
+
+    @Test("Prévias raspadas de sites de terceiros (og:image e favicon) não saem na imagem PNG exportada")
+    func webLinkPreviewImagesAreLeftOut() async throws {
+        let directory = try makeDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let previews = directory.appendingPathComponent("Prévias", isDirectory: true)
+        try FileManager.default.createDirectory(at: previews, withIntermediateDirectories: true)
+        try Self.solidPNG(width: 300, height: 300, red: 255, green: 0, blue: 0)
+            .write(to: previews.appendingPathComponent("og.png"))
+        try Self.solidPNG(width: 32, height: 32, red: 255, green: 0, blue: 0)
+            .write(to: previews.appendingPathComponent("favicon.png"))
+        let link = BoardItem(
+            kind: .link, title: "Artigo", position: BoardPoint(x: 0, y: 0),
+            link: LinkInfo(
+                url: try #require(URL(string: "https://example.test/artigo")),
+                summary: "Resumo externo",
+                previewImageFile: "og.png",
+                iconFile: "favicon.png",
+                preview: .ready(fetchedAt: .now)))
+        let model = makeModel(Board(items: [link]), in: directory)
+
+        let image = try #require(
+            await BoardImageExporter.render(
+                board: model.board, model: model, linkPreviewFiles: LinkPreviewFiles(directory: previews),
+                colorScheme: .light))
+
+        let (red, _) = try Self.countRedAndBlue(in: image)
+        #expect(red == 0, "pixels vermelhos da og:image/favicon de terceiro não podem sair no PNG: \(red)")
     }
 
     private static func countRedAndBlue(in image: CGImage) throws -> (red: Int, blue: Int) {

@@ -98,10 +98,10 @@ struct TextEditorPasteReaderTests {
     func mapsToEmbeddedCards() {
         let contact = ContactDraft(
             snapshot: ContactSnapshot(givenName: "Ana", thumbnailFile: "foto.png"), thumbnailData: Data([1]))
-        let music = MusicDraft(snapshot: MusicSnapshot(kind: .song, title: "Faixa", artworkFile: "capa.jpg"), artworkData: Data([1]))
+        let music = MusicDraft(snapshot: MusicSnapshot(kind: .song, title: "Faixa", subtitle: "Artista", artworkFile: "capa.jpg"))
         let link = LinkDraft(url: URL(string: "https://example.com")!, title: "Exemplo")
         #expect(TextEditorPaste.contacts([contact]).embeddedCards == [.contact(contact.snapshot)])
-        #expect(TextEditorPaste.music([music]).embeddedCards == [.music(music.snapshot)])
+        #expect(TextEditorPaste.music([music]).embeddedCards == [.music(MusicSnapshot(kind: .song, title: "Faixa"))])
         guard case .link(let info)? = TextEditorPaste.links([link]).embeddedCards.first else {
             Issue.record("esperava .link")
             return

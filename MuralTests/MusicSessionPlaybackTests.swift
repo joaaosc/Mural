@@ -37,7 +37,7 @@ struct MusicSessionPlaybackTests {
             [
                 MusicDraft(snapshot: MusicSnapshot(kind: .album, catalogID: "100", title: "Álbum A")),
                 MusicDraft(snapshot: MusicSnapshot(kind: .song, catalogID: "200", title: "Faixa B")),
-            ], into: nil, artwork: nil, animation: nil)
+            ], into: nil, animation: nil)
         try #require(ids.count == 2)
         return Rig(directory: directory, session: session, model: try #require(session.model), ids: ids, fake: fake)
     }
@@ -149,7 +149,7 @@ struct MusicSessionPlaybackTests {
         session.musicPlayback = playback
         let ids = session.importMusic(
             [MusicDraft(snapshot: MusicSnapshot(kind: .album, catalogID: "100", title: "Álbum A"))],
-            into: nil, artwork: nil, animation: nil)
+            into: nil, animation: nil)
         await session.toggleMusic(try #require(ids.first))
         #expect(playback.source?.route == .welcomeDraft(state.stableWelcomeID))
 

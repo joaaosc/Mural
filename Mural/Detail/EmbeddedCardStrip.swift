@@ -9,6 +9,7 @@ import SwiftUI
 struct EmbeddedCardStrip: View {
     let card: EmbeddedCard
     let title: String
+    var cardID: UUID? = nil
     /// O estado do tocador, quando o cartão é uma música embutida; mostra o selo de tocando ou pausado.
     var phase: MusicCardPhase = .idle
 
@@ -24,12 +25,21 @@ struct EmbeddedCardStrip: View {
     /// Maior lado, em pixels, das imagens da miniatura.
     private static let imageMaxPixelSize = 176
 
+    @Environment(\.remoteContentAllowed) private var remoteContentAllowed
+    @Environment(\.showsMusicArtwork) private var showsMusicArtwork
+
     private var music: MusicSnapshot? {
         if case .music(let music) = card { return music }
         return nil
     }
 
+    private var liveMusic: MusicLiveMetadata? {
+        guard showsMusicArtwork, remoteContentAllowed, let music else { return nil }
+        return MusicLiveSessionStore.shared.box(for: music.dedupeKey).metadata
+    }
+
     var body: some View {
+        let live = liveMusic
         HStack(spacing: 10) {
             tile
                 .frame(width: Self.tileSide, height: Self.tileSide)
@@ -37,23 +47,40 @@ struct EmbeddedCardStrip: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title.isEmpty ? card.title : title)
                     .font(.callout.weight(.semibold))
-                    .foregroundStyle(music?.primaryTextColor ?? .primary)
+                    .foregroundStyle(live?.primaryTextColor ?? .primary)
                     .lineLimit(1)
-                if let detail = EmbeddedCardWording.detail(for: card) {
+                if let detail = detailText(live: live) {
                     Text(detail)
                         .font(.caption)
-                        .foregroundStyle(music?.secondaryTextColor ?? .secondary)
+                        .foregroundStyle(live?.secondaryTextColor ?? .secondary)
                         .lineLimit(1)
                 }
             }
             Spacer(minLength: 0)
-            trailing
+            trailing(live: live)
         }
         .padding(.horizontal, 8)
         .frame(maxWidth: Self.maximumWidth)
         .frame(height: Self.height)
-        .background { background }
+        .background { background(live: live) }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .task(id: music.map { LiveTrigger(key: $0.dedupeKey, isAllowed: remoteContentAllowed && showsMusicArtwork) }) {
+            guard let music else { return }
+            MusicLiveSessionStore.shared.request(music, remoteContentAllowed: remoteContentAllowed && showsMusicArtwork)
+        }
+    }
+
+    private struct LiveTrigger: Equatable {
+        let key: String
+        let isAllowed: Bool
+    }
+
+    private func detailText(live: MusicLiveMetadata?) -> String? {
+        if let music {
+            if let subtitle = live?.subtitle, !subtitle.isEmpty { return subtitle }
+            return live?.detailLine(for: music.kind) ?? music.kind.displayName
+        }
+        return EmbeddedCardWording.detail(for: card)
     }
 
     // MARK: Partes
@@ -62,7 +89,7 @@ struct EmbeddedCardStrip: View {
     private var tile: some View {
         switch card {
         case .music(let music):
-            MusicArtwork(music: music, maxPixelSize: Self.imageMaxPixelSize)
+            MusicArtwork(music: music, seedID: cardID, symbolSize: 18)
         case .reminder(let reminder):
             EmbeddedReminderTile(reminder: reminder)
         case .link(let link):
@@ -74,23 +101,23 @@ struct EmbeddedCardStrip: View {
 
     /// O selo do tocador; sem ele, o símbolo do tipo, discreto.
     @ViewBuilder
-    private var trailing: some View {
+    private func trailing(live: MusicLiveMetadata?) -> some View {
         if phase != .idle {
             EmbeddedCardPhaseBadge(phase: phase)
         } else {
             Image(systemName: card.itemKind.creationSymbol)
                 .font(.caption)
-                .foregroundStyle(music?.secondaryTextColor ?? .secondary)
+                .foregroundStyle(live?.secondaryTextColor ?? .secondary)
                 .padding(.trailing, 4)
                 .accessibilityHidden(true)
         }
     }
 
-    /// Música na cor da capa, como o cartão solto; os outros tipos num preenchimento neutro, que acompanha o claro e o escuro.
+    /// Música na cor da capa viva em RAM, quando disponível; os outros tipos e o estado offline em preenchimento neutro.
     @ViewBuilder
-    private var background: some View {
+    private func background(live: MusicLiveMetadata?) -> some View {
         let shape = RoundedRectangle(cornerRadius: Self.corner)
-        if let paper = music?.paperColor {
+        if let paper = live?.paperColor {
             shape.fill(paper)
         } else {
             shape.fill(.fill.quaternary)

@@ -210,6 +210,30 @@ struct BoardFormatVersionTests {
         #expect(board.formatVersion == Board.integrationsFormatVersion, "sem o livro, volta à versão de antes")
     }
 
+    @Test("Cartão de livro da Open Library exige a versão 22, sem elevar cartões da loja Apple Books")
+    func openLibraryBookRequiresVersion22() {
+        #expect(Board.openLibraryBooksFormatVersion == 22)
+        #expect(Board.currentFormatVersion >= Board.openLibraryBooksFormatVersion)
+        let appleBook = BoardItem(
+            kind: .appLink, title: "Livro Apple",
+            appLink: AppLinkSnapshot(
+                app: .books, url: URL(string: "https://books.apple.com/br/book/x/id1")!, title: "Livro Apple",
+                book: AppLinkBook(storeID: "1")))
+        let openLibraryBook = BoardItem(
+            kind: .appLink, title: "Dom Casmurro",
+            appLink: AppLinkSnapshot(
+                app: .books, url: URL(string: "https://openlibrary.org/works/OL1003040W")!, title: "Dom Casmurro",
+                book: AppLinkBook(author: "Machado de Assis")))
+        var board = Board(items: [appleBook])
+        #expect(board.formatVersion == Board.booksAppFormatVersion, "Apple Books permanece na 19")
+        board.add(openLibraryBook)
+        #expect(board.formatVersion == Board.openLibraryBooksFormatVersion)
+        #expect(board.requiredFormatVersion == Board.openLibraryBooksFormatVersion)
+        #expect(board.syncFormatVersion == Board.openLibraryBooksFormatVersion)
+        _ = board.remove(id: openLibraryBook.id)
+        #expect(board.formatVersion == Board.booksAppFormatVersion, "removido o cartão Open Library, volta à 19")
+    }
+
     @Test("Cartão sem etiqueta não grava a chave tags e lê a lista vazia; com etiquetas, vai e volta igual")
     func tagsAreEncodedOnlyWhenPresent() throws {
         let plainData = try JSONEncoder().encode(note)

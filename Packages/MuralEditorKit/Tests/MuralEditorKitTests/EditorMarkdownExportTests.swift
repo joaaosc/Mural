@@ -26,7 +26,7 @@ struct EditorMarkdownExportTests {
         #expect(!output.contains("mural-card:"))
     }
 
-    @Test("Referências musicais preservam a faixa e o artista sem credenciais ou rastreamento")
+    @Test("Referências musicais preservam apenas a faixa e o link oficial, sem artista legado, credenciais ou rastreamento")
     func musicReference() async throws {
         let id = UUID()
         let url = try #require(URL(string: "https://demo:sample@music.apple.com/br/album/1?i=2&utm_source=teste"))
@@ -36,8 +36,8 @@ struct EditorMarkdownExportTests {
         let data = try #require(try export.fileWrapper().regularFileContents)
         let output = String(decoding: data, as: UTF8.self)
         #expect(try await export.preview() == output)
-        #expect(output.contains("[Faixa 02](https://music.apple.com/br/album/1?i=2) — Grupo G01"))
-        #expect(!output.contains("sample") && !output.contains("utm_source"))
+        #expect(output.contains("[Faixa 02](https://music.apple.com/br/album/1?i=2)"))
+        #expect(!output.contains("Grupo G01") && !output.contains("sample") && !output.contains("utm_source"))
     }
 
     @Test("Redimensiona a cópia, mantém a proporção e só usa extensão reconhecida nos bytes")

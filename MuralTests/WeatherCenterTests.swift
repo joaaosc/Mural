@@ -39,7 +39,7 @@ struct WeatherCenterTests {
     @Test("Sem observadores, expirar um lugar preserva o outro e não chama a rede")
     func idleExpiration() async throws {
         let fake = FakeWeather()
-        let center = WeatherCenter(provider: fake)
+        let center = WeatherCenter(provider: fake, loadImage: { _ in FakeWeather.fixturePNG })
         let other = PlaceInfo(latitude: 1, longitude: 2)
         _ = try #require(await center.forecast(for: other))
         await fake.setLifetime(0.2)
@@ -221,7 +221,7 @@ struct WeatherCenterTests {
 
     @Test("O link das fontes é o da previsão do lugar, não o da última previsão")
     func legalURLIsPerPlace() async {
-        let center = WeatherCenter(provider: LegalByPlaceProvider(), loadImage: { _ in nil })
+        let center = WeatherCenter(provider: LegalByPlaceProvider(), loadImage: { _ in FakeWeather.fixturePNG })
         let rio = PlaceInfo(latitude: -22.9, longitude: -43.2)
         let insecure = PlaceInfo(latitude: 10, longitude: 10)
         _ = await center.forecast(for: saoPaulo)
@@ -289,28 +289,27 @@ struct WeatherCenterTests {
         #expect(center.cached(for: saoPaulo)?.attribution.serviceName == "Apple Weather")
     }
 
-    @Test("Sem a marca a previsão continua valendo: o cartão mostra o nome do serviço em texto")
-    func missingMarkKeepsForecast() async {
+    @Test("Sem a marca gráfica oficial a previsão não é publicada")
+    func missingMarkBlocksForecast() async {
         let fake = FakeWeather()
         let center = WeatherCenter(provider: fake, loadImage: { _ in nil })
 
         let forecast = await center.forecast(for: saoPaulo)
-        #expect(forecast != nil)
-        #expect(center.cached(for: saoPaulo) == forecast)
-        #expect(!center.failed(for: saoPaulo))
-        #expect(center.cached(for: saoPaulo)?.attribution.serviceName == "Apple Weather")
+        #expect(forecast == nil)
+        #expect(center.cached(for: saoPaulo) == nil)
+        #expect(center.failed(for: saoPaulo))
         #expect(await center.mark(at: markURL) == nil)
         #expect(await fake.calls == 1)
     }
 
-    @Test("Marca inválida também não derruba a previsão")
-    func invalidMarkKeepsForecast() async {
+    @Test("Marca inválida impede a exibição da previsão")
+    func invalidMarkBlocksForecast() async {
         let fake = FakeWeather()
         let center = WeatherCenter(provider: fake, loadImage: { _ in Data("not an image".utf8) })
 
-        #expect(await center.forecast(for: saoPaulo) != nil)
-        #expect(center.cached(for: saoPaulo) != nil)
-        #expect(!center.failed(for: saoPaulo))
+        #expect(await center.forecast(for: saoPaulo) == nil)
+        #expect(center.cached(for: saoPaulo) == nil)
+        #expect(center.failed(for: saoPaulo))
         #expect(await center.mark(at: markURL) == nil)
     }
 
@@ -338,7 +337,7 @@ struct WeatherCenterTests {
     @Test("Pedidos iguais coalescem enquanto a previsão está em voo")
     func coalesceWhileForecastIsInFlight() async {
         let provider = SuspendedProvider()
-        let center = WeatherCenter(provider: provider)
+        let center = WeatherCenter(provider: provider, loadImage: { _ in FakeWeather.fixturePNG })
         let first = Task { await center.forecast(for: saoPaulo) }
         await provider.waitUntilCalled()
 
@@ -355,7 +354,7 @@ struct WeatherCenterTests {
     @Test("Atualizar durante a busca invalida o resultado antigo e seus interessados")
     func refreshWhileFetchingRejectsOldForecast() async {
         let provider = SuspendedProvider()
-        let center = WeatherCenter(provider: provider)
+        let center = WeatherCenter(provider: provider, loadImage: { _ in FakeWeather.fixturePNG })
         let first = Task { await center.forecast(for: saoPaulo) }
         await provider.waitUntilCalled()
         let joined = Task.immediate { @MainActor in await center.forecast(for: saoPaulo) }
@@ -375,7 +374,7 @@ struct WeatherCenterTests {
     @Test("Atualizar outro lugar preserva a previsão pendente")
     func refreshingAnotherPlacePreservesPendingForecast() async {
         let provider = SuspendedProvider()
-        let center = WeatherCenter(provider: provider)
+        let center = WeatherCenter(provider: provider, loadImage: { _ in FakeWeather.fixturePNG })
         let pending = Task { await center.forecast(for: saoPaulo) }
         await provider.waitUntilCalled()
 
@@ -387,17 +386,19 @@ struct WeatherCenterTests {
         #expect(provider.calls == 1)
     }
 
-    @Test("Uma marca lenta não segura a previsão")
-    func slowMarkDoesNotHoldForecast() async {
+    @Test("Uma marca lenta segura a previsão até a imagem oficial chegar")
+    func slowMarkHoldsForecastUntilReady() async {
         let loader = SuspendedImageLoader()
         let center = WeatherCenter(provider: FakeWeather(), loadImage: { url in await loader.load(url) })
-        let markTask = Task { await center.mark(at: markURL) }
+        let forecastTask = Task { await center.forecast(for: saoPaulo) }
         await loader.waitUntilCalled()
 
-        #expect(await center.forecast(for: saoPaulo) != nil)
-        #expect(center.cached(for: saoPaulo) != nil)
+        #expect(center.cached(for: saoPaulo) == nil, "não exibe temperatura antes da marca oficial")
         await loader.resume(with: FakeWeather.fixturePNG)
-        #expect(await markTask.value != nil)
+        let data = await forecastTask.value
+        #expect(data != nil)
+        #expect(center.cached(for: saoPaulo) == data)
+        #expect(center.cachedMark(at: markURL) != nil)
     }
 
     @Test("A marca de teste libera chamadas pendentes e posteriores sem perder continuações")

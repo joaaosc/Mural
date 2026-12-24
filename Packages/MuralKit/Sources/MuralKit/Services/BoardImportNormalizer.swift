@@ -150,6 +150,10 @@ enum BoardImportNormalizer {
             contact.thumbnailFile = nil
             item.contact = contact
         }
+        // Cartões de música importados chegam apenas com a referência ao item: sem `libraryID` local nem campos legados de catálogo.
+        if let music = item.music {
+            item.music = SharedFieldPolicy.sharedMusic(music)
+        }
         // O marcador de acesso e o caminho são do Mac de quem exportou: aqui não abrem nada, e o caminho não diz nada.
         if var reference = item.fileReference {
             reference.bookmark = nil

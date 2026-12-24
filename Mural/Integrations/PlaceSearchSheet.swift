@@ -168,26 +168,39 @@ private struct PlaceSearchContent: View {
     private var preview: some View {
         if let place = model.place, let draft = model.draft {
             if isCity {
-                VStack(spacing: 8) {
-                    placeMap(place)
-                        .frame(width: 240).frame(maxHeight: 120)
-                        .clipShape(RoundedRectangle(cornerRadius: 14))
+                VStack(spacing: 12) {
                     WeatherCard(snapshot: draft.snapshot, title: draft.title ?? "", itemID: previewItemID, model: nil)
                         .environment(\.remoteContentAllowed, true)
                         .frame(width: 240, height: 160)
                         .clipShape(RoundedRectangle(cornerRadius: 14))
+                    if let subtitle = model.selected?.subtitle, !subtitle.isEmpty {
+                        Text(subtitle)
+                            .font(.callout)
+                            .foregroundStyle(.secondary)
+                    }
+                    Text("Cidades: GeoNames (CC BY 4.0)")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                 }
+                .padding(16)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 placeMap(place)
             }
         } else {
-            Text(
-                isCity
-                    ? String(localized: "Escolha uma cidade", comment: "Estado vazio da prévia do Tempo")
-                    : String(localized: "Escolha um lugar", comment: "Estado vazio da prévia do Mapas")
-            )
-            .foregroundStyle(.secondary)
+            VStack(spacing: 8) {
+                Text(
+                    isCity
+                        ? String(localized: "Escolha uma cidade", comment: "Estado vazio da prévia do Tempo")
+                        : String(localized: "Escolha um lugar", comment: "Estado vazio da prévia do Mapas")
+                )
+                .foregroundStyle(.secondary)
+                if isCity {
+                    Text("Cidades: GeoNames (CC BY 4.0)")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }

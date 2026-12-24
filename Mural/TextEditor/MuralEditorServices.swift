@@ -73,18 +73,21 @@ extension EditorMusicAccess {
     }
 }
 
-/// Uma linha dos resultados da busca de música no Mural: a capa (ou o símbolo do tipo na cor dela), o título e o artista com o tipo.
+/// Uma linha dos resultados da busca de música no Mural: a capa viva em RAM pelo MusicKit (ou capa editorial), o título e os
+/// detalhes vivos do catálogo sem persistir metadados no snapshot.
 private struct MuralMusicSearchRow: View {
     let music: MusicSnapshot
 
     var body: some View {
+        let live = MusicLiveSessionStore.shared.box(for: music.dedupeKey).metadata
+        let detail = live?.detailLine(for: music.kind) ?? music.kind.displayName
         HStack(spacing: 10) {
-            MusicArtwork(music: music, maxPixelSize: 96)
+            MusicArtwork(music: music, symbolSize: 14)
                 .frame(width: 32, height: 32)
                 .clipShape(.rect(cornerRadius: 5))
             VStack(alignment: .leading, spacing: 1) {
                 Text(music.title).lineLimit(1)
-                Text([music.subtitle, music.detailLine].compactMap(\.self).joined(separator: " · "))
+                Text([live?.subtitle, detail].compactMap(\.self).joined(separator: " · "))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)

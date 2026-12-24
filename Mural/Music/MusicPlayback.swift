@@ -217,10 +217,6 @@ final class MusicPlayback {
         try await provider.tracks(for: snapshot)
     }
 
-    func catalogArtwork(for snapshot: MusicSnapshot) async -> MusicCatalogArtwork? {
-        await provider.catalogArtwork(for: snapshot)
-    }
-
     func stop(itemID: UUID) {
         if pendingStart?.itemID == itemID { cancelPendingStart() }
         guard currentItemID == itemID else { return }

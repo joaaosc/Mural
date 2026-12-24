@@ -33,7 +33,7 @@ enum BoardCoverRenderer {
     ///   ocupa o teto de miniaturas nem dispara o aviso de incompleta.
     static func thumbnailRequests(
         for layout: BoardCoverLayout, model: BoardModel, linkPreviewFiles: LinkPreviewFiles?,
-        includingMusicArtwork: Bool = true
+        includingMusicArtwork: Bool = true, includingLinkPreviews: Bool = true
     ) -> [ThumbnailRequest] {
         var requests: [ThumbnailRequest] = []
         var seen = Set<ThumbnailRequest>()
@@ -49,18 +49,18 @@ enum BoardCoverRenderer {
                 // `MediaCard`: o arquivo do cartão.
                 add(model.fileURL(for: item), kind: item.kind, maxPixelSize: mediaMaxPixelSize)
             case .link:
-                // `LinkCard`: a imagem de prévia e o ícone do site, se os arquivos estão na pasta.
-                if let name = item.link?.previewImageFile {
-                    add(linkPreviewFiles?.existingURL(for: name), kind: .image, maxPixelSize: LinkCard.imageMaxPixelSize)
-                }
-                if let name = item.link?.iconFile {
-                    add(linkPreviewFiles?.existingURL(for: name), kind: .image, maxPixelSize: LinkCard.iconMaxPixelSize)
+                // `LinkCard`: a imagem de prévia e o ícone do site, quando permitidos nesta superfície.
+                if includingLinkPreviews {
+                    if let name = item.link?.previewImageFile {
+                        add(linkPreviewFiles?.existingURL(for: name), kind: .image, maxPixelSize: LinkCard.imageMaxPixelSize)
+                    }
+                    if let name = item.link?.iconFile {
+                        add(linkPreviewFiles?.existingURL(for: name), kind: .image, maxPixelSize: LinkCard.iconMaxPixelSize)
+                    }
                 }
             case .music:
-                // `MusicCard`: a capa do álbum, se o arquivo está na pasta.
-                if includingMusicArtwork, let music = item.music, let name = music.artworkFile {
-                    add(linkPreviewFiles?.existingURL(for: name), kind: .image, maxPixelSize: MusicArtwork(music: music).maxPixelSize)
-                }
+                // Capas do Apple Music vivem só em RAM via MusicKit e nunca entram em capas de mural nem no PNG exportado.
+                break
             case .folder:
                 let peeks = FolderPeekItem.latest(
                     model.children(of: item.id), fileURL: model.fileURL(for:),
@@ -71,10 +71,8 @@ enum BoardCoverRenderer {
                     case .image, .video, .pdf, .book:
                         add(peek.fileURL, kind: peek.kind, maxPixelSize: folderPeekMaxPixelSize)
                     case .link:
-                        add(peek.fileURL, kind: .image, maxPixelSize: folderPeekMaxPixelSize)
-                    case .music:
-                        if includingMusicArtwork { add(peek.fileURL, kind: .image, maxPixelSize: folderPeekMaxPixelSize) }
-                    case .text, .checklist, .sticky, .reminder, .contact, .folder, .audio, .fileReference, .appLink:
+                        if includingLinkPreviews { add(peek.fileURL, kind: .image, maxPixelSize: folderPeekMaxPixelSize) }
+                    case .music, .text, .checklist, .sticky, .reminder, .contact, .folder, .audio, .fileReference, .appLink:
                         break
                     }
                 }

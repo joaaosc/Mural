@@ -19,7 +19,9 @@ struct BookSearchDecodingTests {
         let books = try BookSearchDecoder.decode(response(Self.dom))
         let book = try #require(books.first)
         #expect(books.count == 1)
-        #expect(book.id == 548_161_153)
+        #expect(book.id == "548161153")
+        #expect(book.storeID == 548_161_153)
+        #expect(book.source == .appleBooks)
         #expect(book.title == "Dom Casmurro")
         #expect(book.author == "Machado de Assis")
         #expect(book.storeURL.absoluteString == "https://books.apple.com/br/book/dom-casmurro/id548161153?uo=4")
@@ -57,7 +59,7 @@ struct BookSearchDecodingTests {
         }
         let all = (results + [Self.dom]).joined(separator: ",")
         let books = try BookSearchDecoder.decode(Data(#"{"results":[\#(all)]}"#.utf8))
-        #expect(books.map(\.id) == [548_161_153])
+        #expect(books.map(\.storeID) == [548_161_153])
     }
 
     @Test("a descrição perde as marcas HTML e ganha as entidades decifradas")
@@ -89,7 +91,7 @@ struct BookSearchDecodingTests {
                 #"{"trackId":3,"trackName":"   ","trackViewUrl":"https://books.apple.com/br/book/x/id3"}"#,
                 #"{"trackId":4,"trackName":"Campos tortos","trackViewUrl":"https://books.apple.com/br/book/x/id4","genres":"Romance","releaseDate":2020,"artworkUrl100":5,"description":["a"],"artistName":null}"#
             ))
-        #expect(books.map(\.id) == [548_161_153, 4])
+        #expect(books.map(\.storeID) == [548_161_153, 4])
         let crooked = try #require(books.last)
         #expect(crooked.genres.isEmpty)
         #expect(crooked.releaseYear == nil)
@@ -113,6 +115,6 @@ struct BookSearchDecodingTests {
         }
         let books = try BookSearchDecoder.decode(Data(#"{"results":[\#(many.joined(separator: ","))]}"#.utf8))
         #expect(books.count == BookSearchDecoder.maximumResults)
-        #expect(books.first?.id == 1)
+        #expect(books.first?.storeID == 1)
     }
 }

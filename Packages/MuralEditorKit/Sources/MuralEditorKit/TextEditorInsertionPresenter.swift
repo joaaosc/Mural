@@ -54,13 +54,19 @@ struct TextEditorInsertionPresenter: ViewModifier {
                         document.insertCards(snapshots.map { .reminder($0) })
                     }
                 case .link:
-                    // Com texto selecionado, ele vira o texto do link no Markdown; sem seleção, entra o cartão do link.
+                    // Com texto selecionado, ele vira o texto do link no Markdown; sem seleção, links do Apple Music viram cartões
+                    // de música (parsing local, sem MusicKit) e os demais viram cartões de link.
                     let wraps = document.wrapsSelectionInLink
                     LinkInsertSheet(title: wraps ? LinkInsertSheet.wrapTitle : LinkInsertSheet.insertTitle) { urls in
                         if wraps, let url = urls.first {
                             document.perform(.link(url))
                         } else {
-                            _ = document.paste(.links(urls.map { LinkDraft(url: $0) }))
+                            let cards: [EmbeddedCard] = urls.compactMap { url in
+                                if let music = AppleMusicLink.snapshot(from: url) { return .music(music) }
+                                guard WebLink.isCredentialFreeWebAddress(url) else { return nil }
+                                return .link(LinkInfo(url: url))
+                            }
+                            if !cards.isEmpty { document.insertCards(cards) }
                         }
                     }
                 case .photos, .contact, .finder:

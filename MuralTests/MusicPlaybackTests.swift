@@ -40,7 +40,7 @@ struct MusicPlaybackTests {
         }
         try #require(session.restorationPhase == .ready)
         let model = try #require(session.model)
-        let ids = session.importMusic(snapshots.map { MusicDraft(snapshot: $0) }, into: nil, artwork: nil, animation: nil)
+        let ids = session.importMusic(snapshots.map { MusicDraft(snapshot: $0) }, into: nil, animation: nil)
         try #require(ids.count == snapshots.count)
         let fake = FakeMusic(arguments: [])
         configure(fake)

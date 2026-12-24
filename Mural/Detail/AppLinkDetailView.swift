@@ -105,11 +105,10 @@ struct WeatherDetailAttribution: View {
     var body: some View {
         if remoteContentAllowed, let attribution = center.cached(for: place)?.attribution {
             let url = colorScheme == .dark ? attribution.markDarkURL : attribution.markLightURL
+            let resolvedMark = center.cachedMark(at: url) ?? (loadedMarkURL == url ? mark : nil)
             VStack(spacing: 4) {
-                if let mark, loadedMarkURL == url {
-                    Image(nsImage: mark).resizable().scaledToFit().frame(height: 14).accessibilityLabel(attribution.serviceName)
-                } else {
-                    Text(attribution.serviceName).font(.footnote.weight(.medium))
+                if let resolvedMark {
+                    Image(nsImage: resolvedMark).resizable().scaledToFit().frame(height: 14).accessibilityLabel(attribution.serviceName)
                 }
                 if let legal = attribution.httpsLegalURL {
                     Link("Fontes de dados", destination: legal).font(.footnote).accessibilityIdentifier("weather-data-sources")
@@ -117,6 +116,11 @@ struct WeatherDetailAttribution: View {
             }
             .task(id: url) {
                 guard !Task.isCancelled, remoteContentAllowed else { return }
+                if let cached = center.cachedMark(at: url) {
+                    mark = cached
+                    loadedMarkURL = url
+                    return
+                }
                 let image = await center.mark(at: url)
                 guard !Task.isCancelled else { return }
                 mark = image

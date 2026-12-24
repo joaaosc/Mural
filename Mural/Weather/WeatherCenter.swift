@@ -123,13 +123,18 @@ final class WeatherCenter {
         data.expires > now() && data.attribution.httpsLegalURL != nil
     }
 
-    /// A previsão guardada e ainda válida, sem rede.
+    /// A previsão guardada e ainda válida, sem rede. Só vale com a marca oficial da Apple já carregada em memória.
     func cached(for place: PlaceInfo) -> WeatherCardData? {
         guard place.hasValidCoordinates else { return nil }
         let key = Key(place)
         _ = revision(for: key).value
-        guard let data = entries[key], data.expires > now() else { return nil }
+        guard let data = entries[key], data.expires > now(), images[data.attribution.markDarkURL] != nil else { return nil }
         return data
+    }
+
+    /// A marca já em memória, sem disparar rede.
+    func cachedMark(at url: URL) -> NSImage? {
+        images[url]
     }
 
     /// O link das fontes de dados da previsão DESTE lugar (a Apple exige a marca e o link junto da previsão), só https.
@@ -191,7 +196,6 @@ final class WeatherCenter {
         if let failed = failures[key], now().timeIntervalSince(failed) < Self.failureBackoff { return nil }
         let provider = self.provider
         let location = CLLocation(latitude: place.latitude, longitude: place.longitude)
-        // A marca não entra aqui: sem a imagem o cartão mostra o nome do serviço em texto e a previsão continua valendo.
         let task = Task { () -> FetchOutcome in
             do {
                 let data = try await provider.forecast(for: location)
@@ -215,6 +219,14 @@ final class WeatherCenter {
         inFlight[key] = nil
         switch outcome {
         case .loaded(let data) where usable(data):
+            // A Apple exige a marca gráfica oficial junto de qualquer dado meteorológico: aguarda a imagem antes de publicar.
+            let loadedMark = await mark(at: data.attribution.markDarkURL)
+            guard !Task.isCancelled, generations[key, default: 0] == generation else { return nil }
+            guard loadedMark != nil, usable(data) else {
+                failures[key] = now()
+                revision(for: key).value += 1
+                return nil
+            }
             entries[key] = data
             if data.expires < (nextExpiration ?? .distantFuture) { scheduleExpiration() }
             failures[key] = nil

@@ -63,23 +63,20 @@ struct MusicCardTests {
         #expect(Color(muralHex: "vermelho") == nil)
     }
 
-    @Test("O texto da capa exige contraste e usa as cores do tema sem fundo válido")
+    @Test("O texto sobre a cor viva da capa exige contraste e usa as cores do tema sem fundo válido")
     func artworkContrast() {
-        var album = music(.album)
-        album.primaryTextHex = "#ffffff"
-        album.secondaryTextHex = "#777777"
-        album.backgroundHex = "#ffffff"
-        #expect(album.primaryTextColor == .black)
-        #expect(album.secondaryTextColor == .black)
-        album.backgroundHex = "#808080"
-        #expect(album.primaryTextColor == .black)
-        album.backgroundHex = "#000000"
-        album.primaryTextHex = "#000000"
-        #expect(album.primaryTextColor == .white)
-        #expect(album.secondaryTextColor == Color(muralHex: "#777777"))
-        album.backgroundHex = "inválida"
-        #expect(album.primaryTextColor == .primary)
-        #expect(album.secondaryTextColor == Theme.cardMetadata)
+        var live = MusicLiveMetadata(backgroundHex: "#ffffff", primaryTextHex: "#ffffff", secondaryTextHex: "#777777")
+        #expect(live.primaryTextColor == .black)
+        #expect(live.secondaryTextColor == .black)
+        live.backgroundHex = "#808080"
+        #expect(live.primaryTextColor == .black)
+        live.backgroundHex = "#000000"
+        live.primaryTextHex = "#000000"
+        #expect(live.primaryTextColor == .white)
+        #expect(live.secondaryTextColor == Color(muralHex: "#777777"))
+        live.backgroundHex = "inválida"
+        #expect(live.primaryTextColor == .primary)
+        #expect(live.secondaryTextColor == Theme.cardMetadata)
     }
 
     // MARK: Área de transferência
@@ -111,7 +108,7 @@ struct MusicCardTests {
         #expect(pasteboard.string(forType: .string) == url.absoluteString)
     }
 
-    @Test("Música sem endereço copia título e artista, sem linha vazia")
+    @Test("Música sem endereço copia apenas o título, sem metadados legados")
     func copyWithoutURL() {
         let pasteboard = makePasteboard()
         defer { pasteboard.releaseGlobally() }
@@ -120,7 +117,7 @@ struct MusicCardTests {
             kind: .music, title: "Something", music: MusicSnapshot(kind: .song, title: "Something", subtitle: "The Beatles"))
 
         PasteboardExporter.copy(item, from: model, to: pasteboard)
-        #expect(pasteboard.string(forType: .string) == "Something\nThe Beatles")
+        #expect(pasteboard.string(forType: .string) == "Something")
         #expect(pasteboard.string(forType: .URL) == nil)
 
         let bare = BoardItem(kind: .music, title: "Minha playlist", music: MusicSnapshot(kind: .playlist, title: "Minha playlist"))
@@ -130,32 +127,23 @@ struct MusicCardTests {
 
     // MARK: Leque da pasta
 
-    @Test("Música espia pela capa guardada; sem ela, pelo título")
-    func folderPeekUsesArtwork() {
-        let withArt = BoardItem(
-            kind: .music, title: "Com capa", music: MusicSnapshot(kind: .album, title: "Com capa", artworkFile: "capa.jpg"))
-        let without = BoardItem(kind: .music, title: "Sem capa", music: MusicSnapshot(kind: .album, title: "Sem capa"))
-        let artwork = URL(fileURLWithPath: "/tmp/LinkPreviews/capa.jpg")
-
-        let peeks = FolderPeekItem.latest(
-            [withArt, without], fileURL: { _ in nil },
-            linkPreviewURL: { $0.music?.artworkFile == "capa.jpg" ? artwork : nil })
-
-        #expect(peeks.map(\.kind) == [.music, .music])
-        #expect(peeks.map(\.fileURL) == [artwork, nil])
-    }
-
-    @Test("linkPreviewURL lê a capa da música na pasta de prévias")
-    func peekURLReadsArtworkFile() throws {
+    @Test("Música na pasta nunca espia por arquivo de capa legado em disco")
+    func folderPeekNeverUsesLegacyArtworkFile() throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(
             "MuralMusicPeek-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: directory) }
         try Data([1]).write(to: directory.appendingPathComponent("capa.jpg"))
         let files = LinkPreviewFiles(directory: directory)
-        let item = BoardItem(kind: .music, title: "x", music: MusicSnapshot(kind: .album, title: "x", artworkFile: "capa.jpg"))
-        #expect(FolderPeekItem.linkPreviewURL(of: item, in: files) == files.existingURL(for: "capa.jpg"))
-        #expect(FolderPeekItem.linkPreviewURL(of: item, in: files) != nil)
-        #expect(FolderPeekItem.linkPreviewURL(of: item, in: nil) == nil)
+        let withArt = BoardItem(
+            kind: .music, title: "Com capa", music: MusicSnapshot(kind: .album, title: "Com capa", artworkFile: "capa.jpg"))
+        let without = BoardItem(kind: .music, title: "Sem capa", music: MusicSnapshot(kind: .album, title: "Sem capa"))
+
+        #expect(FolderPeekItem.linkPreviewURL(of: withArt, in: files) == nil)
+        let peeks = FolderPeekItem.latest(
+            [withArt, without], fileURL: { _ in nil },
+            linkPreviewURL: { FolderPeekItem.linkPreviewURL(of: $0, in: files) })
+        #expect(peeks.map(\.kind) == [.music, .music])
+        #expect(peeks.allSatisfy { $0.fileURL == nil })
     }
 }

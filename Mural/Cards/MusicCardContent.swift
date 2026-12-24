@@ -1,46 +1,42 @@
 import MuralKit
 import SwiftUI
 
-extension MusicSnapshot {
-    /// A cor da capa, quando veio; `nil` deixa o papel com quem desenha.
-    var paperColor: Color? { Color(muralHex: backgroundHex) }
-
-    /// O texto principal sobre a cor da capa.
-    var primaryTextColor: Color {
-        Color.readable(primaryTextHex, onHex: backgroundHex) ?? .primary
-    }
-
-    /// O texto secundário sobre a cor da capa.
-    var secondaryTextColor: Color {
-        Color.readable(secondaryTextHex, onHex: backgroundHex) ?? Theme.cardMetadata
-    }
-}
-
-/// O desenho de um cartão de música a partir do estado guardado: a capa quadrada no topo e, abaixo, o tipo, o título e o
-/// artista.
-///
-/// Serve ao cartão solto (`MusicCard`) e à música embutida numa nota (`EmbeddedCardView`); o pedido da capa fica com quem o
-/// usa. As fontes são fixas de propósito, como nas notas e nos links.
+/// O desenho de um cartão de música: a capa quadrada no topo e, abaixo, o tipo, o título e (apenas ao vivo via MusicKit em RAM)
+/// o artista e as cores da capa. Campos legados persistidos em `MusicSnapshot` são integralmente ignorados.
 struct MusicCardContent: View {
     let music: MusicSnapshot
     let title: String
-    /// Maior lado, em pixels, da capa; sobe quando o cartão é ampliado, para a capa não ficar borrada.
-    var artworkMaxPixelSize = 480
+    var seedID: UUID? = nil
+    var colorTag: TagColor? = nil
 
-    private var primary: Color { music.primaryTextColor }
-    private var secondary: Color { music.secondaryTextColor }
+    @Environment(\.showsMusicArtwork) private var showsArtwork
+    @Environment(\.remoteContentAllowed) private var remoteContentAllowed
 
     var body: some View {
+        let liveBox = MusicLiveSessionStore.shared.box(for: music.dedupeKey)
+        let live = (showsArtwork && remoteContentAllowed) ? liveBox.metadata : nil
+        let primary = live?.primaryTextColor ?? .primary
+        let secondary = live?.secondaryTextColor ?? Theme.cardMetadata
+        let paper = live?.paperColor
+
         VStack(alignment: .leading, spacing: 0) {
             // A capa ocupa a largura toda e o que sobra acima do texto: no mural, quase um quadrado.
-            MusicArtwork(music: music, maxPixelSize: artworkMaxPixelSize).frame(maxWidth: .infinity, maxHeight: .infinity)
+            MusicArtwork(music: music, seedID: seedID, colorTag: colorTag)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             VStack(alignment: .leading, spacing: 4) {
-                kindRow
+                HStack(spacing: 3) {
+                    Image(systemName: music.kind.symbol)
+                        .font(CardType.caption)
+                    Text(live?.detailLine(for: music.kind) ?? music.kind.displayName)
+                        .font(CardType.caption.weight(.medium))
+                        .lineLimit(1)
+                }
+                .foregroundStyle(secondary)
                 Text(title)
                     .font(CardType.title)
                     .foregroundStyle(primary)
                     .lineLimit(2)
-                if let subtitle = music.subtitle, !subtitle.isEmpty {
+                if let subtitle = live?.subtitle, !subtitle.isEmpty {
                     Text(subtitle)
                         .font(CardType.caption)
                         .foregroundStyle(secondary)
@@ -56,7 +52,7 @@ struct MusicCardContent: View {
         // A sombra é só do papel, como no cartão de link.
         .background {
             Group {
-                if let paper = music.paperColor { Theme.cardShape.fill(paper) } else { ThemeFill(\.paper, in: Theme.cardShape) }
+                if let paper { Theme.cardShape.fill(paper) } else { ThemeFill(\.paper, in: Theme.cardShape) }
             }
             .cardShadow()
         }
@@ -64,18 +60,7 @@ struct MusicCardContent: View {
         .accessibilityLabel(accessibilityText)
     }
 
-    private var kindRow: some View {
-        HStack(spacing: 3) {
-            Image(systemName: music.kind.symbol)
-                .font(CardType.caption)
-            Text(music.detailLine)
-                .font(CardType.caption.weight(.medium))
-                .lineLimit(1)
-        }
-        .foregroundStyle(secondary)
-    }
-
     private var accessibilityText: String {
-        ([music.spokenDetails[0], title] + music.spokenDetails.dropFirst()).joined(separator: ", ")
+        ([music.kind.displayName, title]).joined(separator: ", ")
     }
 }

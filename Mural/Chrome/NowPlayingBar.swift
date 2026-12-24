@@ -13,10 +13,7 @@ struct NowPlayingArtwork: View {
             if let artwork = summary.artwork {
                 ArtworkImage(artwork, width: size, height: size)
             } else {
-                MusicArtwork(music: summary.fallbackMusic, maxPixelSize: Int(size * 3))
-                    .environment(
-                        \.linkPreviewFiles,
-                        LinkPreviewFiles(directory: LaunchConfiguration.linkPreviewsDirectory(for: summary.boardID)))
+                MusicArtwork(music: summary.fallbackMusic, seedID: summary.itemID, symbolSize: max(12, size * 0.45))
             }
         }
         .frame(width: size, height: size)

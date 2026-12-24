@@ -8,12 +8,17 @@ actor FakeBookSearch: BookSearchProviding {
     private(set) var terms: [String] = []
     /// As consultas que chegaram ao fim sem serem canceladas.
     private(set) var finishedTerms: [String] = []
+    let source: BookSearchSource
     private var results: [BookSearchResult]
     private var delay: Duration
     private var failure: BookSearchError?
 
-    init(results: [BookSearchResult] = FakeBookSearch.samples, delay: Duration = .zero, failure: BookSearchError? = nil) {
+    init(
+        results: [BookSearchResult] = FakeBookSearch.samples, source: BookSearchSource = .appleBooks, delay: Duration = .zero,
+        failure: BookSearchError? = nil
+    ) {
         self.results = results
+        self.source = source
         self.delay = delay
         self.failure = failure
     }
@@ -52,6 +57,16 @@ actor FakeBookSearch: BookSearchProviding {
             id: 42, title: "Um Título Muito Longo Que Não Cabe em Uma Linha Só da Capa de Tecido", author: nil,
             storeURL: URL(string: "https://books.apple.com/br/book/titulo-longo/id42")!, thumbnailURL: nil, coverURL: nil,
             summary: nil, genres: [], releaseYear: nil),
+    ]
+
+    /// Exemplos da Rota B (Open Library, metadados CC0, sem capa de terceiro).
+    static let openLibrarySamples: [BookSearchResult] = [
+        BookSearchResult(
+            id: "/works/OL1003040W", source: .openLibrary, title: "Dom Casmurro", author: "Machado de Assis",
+            storeURL: URL(string: "https://openlibrary.org/works/OL1003040W")!, genres: ["Ficção literária"], releaseYear: 1899),
+        BookSearchResult(
+            id: "/works/OL24141556W", source: .openLibrary, title: "Torto Arado", author: "Itamar Vieira Júnior",
+            storeURL: URL(string: "https://openlibrary.org/works/OL24141556W")!, genres: ["Romance"], releaseYear: 2019),
     ]
 }
 #endif

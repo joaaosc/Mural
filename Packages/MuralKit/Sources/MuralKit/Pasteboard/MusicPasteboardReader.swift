@@ -2,15 +2,12 @@ import AppKit
 import Foundation
 import UniformTypeIdentifiers
 
-/// Um item do Apple Music lido da área de transferência, com a capa quando ela veio no arrasto.
+/// Um item do Apple Music lido da área de transferência.
 public struct MusicDraft: Equatable, Sendable {
     public var snapshot: MusicSnapshot
-    /// Capa já em imagem (TIFF), quando veio junto; as demais saem do endereço do molde.
-    public var artworkData: Data?
 
-    public init(snapshot: MusicSnapshot, artworkData: Data? = nil) {
+    public init(snapshot: MusicSnapshot) {
         self.snapshot = snapshot
-        self.artworkData = artworkData
     }
 }
 
@@ -22,9 +19,8 @@ public enum MusicPasteboardReader {
     public static let genericItemType = NSPasteboard.PasteboardType("com.apple.musicui.genericmusicitem")
     public static let trackMetadataType = NSPasteboard.PasteboardType("com.apple.tv.metadata")
     public static let playlistNameType = NSPasteboard.PasteboardType("com.apple.music.playlist.name")
-    public static let mediaItemPreviewType = NSPasteboard.PasteboardType("com.apple.amp.mediaItemPreview")
 
-    /// Tipos de dados que o mural aceita ao soltar (a prévia só traz a capa).
+    /// Tipos de dados que o mural aceita ao soltar.
     public static let dropTypeIdentifiers: [String] = [genericItemType, trackMetadataType, playlistNameType].map(\.rawValue)
 
     /// Tipos que habilitam Colar mesmo quando o Música não oferece texto ou endereço junto.
@@ -32,8 +28,6 @@ public enum MusicPasteboardReader {
 
     /// Máximo de itens devolvidos por leitura.
     private static let maxDrafts = 200
-    /// Maior arquivo de prévia que se tenta decodificar.
-    private nonisolated static let maxArchiveBytes = 32 * 1024 * 1024
 
     /// Algum item tem um tipo do Música (só olha os tipos, sem ler dados) ou os links copiados são todos do Apple Music.
     public static func containsMusic(_ pasteboard: NSPasteboard) -> Bool {
@@ -58,11 +52,7 @@ public enum MusicPasteboardReader {
                 guard let plist = try? PropertyListSerialization.propertyList(from: data, options: [], format: nil)
                 else { continue }
                 let snapshots = AppleMusicPasteboardPayload.snapshots(fromTrackMetadata: plist)
-                var artwork: Data?
-                if snapshots.count == 1, let archive = item.data(forType: mediaItemPreviewType) {
-                    artwork = artworkData(fromPreviewArchive: archive)
-                }
-                found += snapshots.map { MusicDraft(snapshot: $0, artworkData: artwork) }
+                found += snapshots.map { MusicDraft(snapshot: $0) }
             } else if let name = item.string(forType: playlistNameType),
                 let snapshot = AppleMusicPasteboardPayload.snapshot(fromPlaylistName: name)
             {
@@ -91,32 +81,4 @@ public enum MusicPasteboardReader {
         }
         return result
     }
-
-    /// A capa (TIFF) do arquivo `com.apple.amp.mediaItemPreview`, um `NSKeyedArchiver` cuja raiz é da classe
-    /// `AMPMediaItemPreviewMetadata`. Recusa arquivos acima de 32 MB; qualquer falha devolve `nil`.
-    public nonisolated static func artworkData(fromPreviewArchive data: Data) -> Data? {
-        guard data.count <= maxArchiveBytes,
-            let unarchiver = try? NSKeyedUnarchiver(forReadingFrom: data)
-        else { return nil }
-        unarchiver.requiresSecureCoding = true
-        unarchiver.setClass(PreviewArtworkReader.self, forClassName: "AMPMediaItemPreviewMetadata")
-        defer { unarchiver.finishDecoding() }
-        let root = unarchiver.decodeObject(of: PreviewArtworkReader.self, forKey: NSKeyedArchiveRootObjectKey)
-        return root?.artwork?.tiffRepresentation
-    }
-}
-
-/// Lê só a capa do arquivo de prévia do Música; o resto das chaves é ignorado.
-@objc(MLPreviewArtworkReader)
-private nonisolated final class PreviewArtworkReader: NSObject, NSSecureCoding {
-    static var supportsSecureCoding: Bool { true }
-
-    let artwork: NSImage?
-
-    init?(coder: NSCoder) {
-        artwork = coder.decodeObject(of: NSImage.self, forKey: "artwork")
-        super.init()
-    }
-
-    func encode(with coder: NSCoder) {}
 }

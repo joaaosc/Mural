@@ -82,12 +82,17 @@ enum NotesRichText {
         return CGRect(x: 0, y: 0, width: width, height: height)
     }
 
-    /// Linha de texto simples de um cartão embutido: música "título — subtítulo", lembrete só o título, link "título (endereço)".
+    /// Linha de texto simples de um cartão embutido: música só o título (ou com URL oficial do Apple Music), lembrete/contato só o
+    /// título, link "título (endereço)".
     private static func cardLine(_ card: EmbeddedCard, title: String) -> String {
         switch card {
         case .music(let snapshot):
-            guard let subtitle = snapshot.subtitle, !subtitle.isEmpty else { return title }
-            return "\(title) — \(subtitle)"
+            if let original = snapshot.url, let url = WebLink.removingCredentials(from: original),
+                ExternalURLPolicy.isAppleMusicWebLink(url)
+            {
+                return "\(title) (\(WebLink.removingTrackingParameters(from: url).absoluteString))"
+            }
+            return title
         case .reminder, .contact:
             return title
         case .link(let info):

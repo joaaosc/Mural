@@ -30,22 +30,13 @@ struct MusicPasteboardReaderTests {
         return try PropertyListSerialization.data(fromPropertyList: ["Tracks": dictionary], format: .xml, options: 0)
     }
 
-    private static func previewArchive() throws -> Data {
-        let archiver = NSKeyedArchiver(requiringSecureCoding: true)
-        archiver.setClassName("AMPMediaItemPreviewMetadata", for: FakePreview.self)
-        // Na chave da raiz, como nos arquivos do Música: `encodeRootObject` não grava nela num arquivo com chaves.
-        archiver.encode(FakePreview(), forKey: NSKeyedArchiveRootObjectKey)
-        archiver.finishEncoding()
-        return archiver.encodedData
-    }
-
     private func item(_ pairs: [(NSPasteboard.PasteboardType, Data)]) -> NSPasteboardItem {
         let item = NSPasteboardItem()
         for (type, data) in pairs { item.setData(data, forType: type) }
         return item
     }
 
-    @Test("Álbum em genericmusicitem vira um rascunho sem capa")
+    @Test("Álbum em genericmusicitem vira um rascunho enxuto sem metadados nem URLs de capa")
     func albumJSON() throws {
         let pasteboard = makePasteboard()
         defer { pasteboard.releaseGlobally() }
@@ -56,43 +47,39 @@ struct MusicPasteboardReaderTests {
         #expect(drafts.count == 1)
         #expect(drafts[0].snapshot.kind == .album)
         #expect(drafts[0].snapshot.title == "Álbum de teste")
-        #expect(drafts[0].artworkData == nil)
+        #expect(drafts[0].snapshot.subtitle == nil && drafts[0].snapshot.artworkTemplate == nil && drafts[0].snapshot.backgroundHex == nil)
         #expect(MusicPasteboardReader.containsMusic(pasteboard))
     }
 
-    @Test("Faixa com prévia entrega a capa em imagem que a pasta de prévias aceita")
-    func trackWithPreview() throws {
+    @Test("Faixa no plist lê apenas identidade e título, ignorando metadados de catálogo")
+    func trackFromPlist() throws {
         let pasteboard = makePasteboard()
         defer { pasteboard.releaseGlobally() }
         pasteboard.writeObjects([
             item([
-                (MusicPasteboardReader.trackMetadataType, try Self.plist(tracks: ["Faixa de teste"])),
-                (MusicPasteboardReader.mediaItemPreviewType, try Self.previewArchive()),
+                (MusicPasteboardReader.trackMetadataType, try Self.plist(tracks: ["Faixa de teste"]))
             ])
         ])
 
         let drafts = MusicPasteboardReader.drafts(from: pasteboard)
 
         #expect(drafts.map(\.snapshot.title) == ["Faixa de teste"])
-        let artwork = try #require(drafts[0].artworkData)
-        #expect(LinkPreviewFiles.canStoreImage(artwork))
+        #expect(drafts[0].snapshot.subtitle == nil)
     }
 
-    @Test("Plist com duas faixas não leva capa")
-    func twoTracksHaveNoArtwork() throws {
+    @Test("Plist com duas faixas lê ambas na ordem")
+    func twoTracks() throws {
         let pasteboard = makePasteboard()
         defer { pasteboard.releaseGlobally() }
         pasteboard.writeObjects([
             item([
-                (MusicPasteboardReader.trackMetadataType, try Self.plist(tracks: ["Faixa A", "Faixa B"])),
-                (MusicPasteboardReader.mediaItemPreviewType, try Self.previewArchive()),
+                (MusicPasteboardReader.trackMetadataType, try Self.plist(tracks: ["Faixa A", "Faixa B"]))
             ])
         ])
 
         let drafts = MusicPasteboardReader.drafts(from: pasteboard)
 
-        #expect(drafts.count == 2)
-        #expect(drafts.allSatisfy { $0.artworkData == nil })
+        #expect(drafts.map(\.snapshot.title) == ["Faixa A", "Faixa B"])
     }
 
     @Test("Nome de playlist vira playlist própria")
@@ -171,12 +158,6 @@ struct MusicPasteboardReaderTests {
         #expect(MusicPasteboardReader.drafts(from: pasteboard).isEmpty)
     }
 
-    @Test("Arquivo de prévia com lixo ou grande demais devolve nil")
-    func garbageArchive() {
-        #expect(MusicPasteboardReader.artworkData(fromPreviewArchive: Data("lixo".utf8)) == nil)
-        #expect(MusicPasteboardReader.artworkData(fromPreviewArchive: Data(count: 33 * 1024 * 1024)) == nil)
-    }
-
     @Test("Os tipos do Música que o Colar usa estão importados no Info.plist do app")
     func pasteTypesAreImported() throws {
         let declarations = try #require(
@@ -184,28 +165,5 @@ struct MusicPasteboardReaderTests {
         let imported = Set(declarations.compactMap { $0["UTTypeIdentifier"] as? String })
 
         #expect(Set(MusicPasteboardReader.dropTypeIdentifiers).isSubset(of: imported))
-    }
-}
-
-/// Faz o papel do `AMPMediaItemPreviewMetadata` ao montar o arquivo de prévia dos testes.
-@objc(MuralTestsFakeMusicPreview)
-private nonisolated final class FakePreview: NSObject, NSSecureCoding {
-    static var supportsSecureCoding: Bool { true }
-
-    override init() { super.init() }
-    required init?(coder: NSCoder) { nil }
-
-    func encode(with coder: NSCoder) {
-        coder.encode("Faixa de teste", forKey: "title")
-        coder.encode("Artista de teste", forKey: "subtitle")
-        guard
-            let bitmap = NSBitmapImageRep(
-                bitmapDataPlanes: nil, pixelsWide: 64, pixelsHigh: 64, bitsPerSample: 8, samplesPerPixel: 4,
-                hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)
-        else { return }
-        if let data = bitmap.bitmapData { data.update(repeating: 180, count: bitmap.bytesPerRow * 64) }
-        let image = NSImage(size: NSSize(width: 64, height: 64))
-        image.addRepresentation(bitmap)
-        coder.encode(image, forKey: "artwork")
     }
 }

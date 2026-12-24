@@ -299,12 +299,10 @@ struct BoardCoverTests {
             media("doc.pdf", .pdf, 640),
             preview(linkImage, 480),
             preview(linkIcon, 64),
-            preview(artwork, 480),
             media("foto.png", .image, 240),
             preview(folderLinkImage, 240),
             media("clip2.mov", .video, 240),
             media("doc2.pdf", .pdf, 240),
-            preview(artwork, 240),
         ]
         #expect(requests == expected)
         #expect(Set(requests).count == requests.count, "há pedidos repetidos")

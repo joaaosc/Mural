@@ -493,7 +493,7 @@ struct MuralTabsTests {
         }
         let ids = tab.session.importMusic(
             [MusicDraft(snapshot: MusicSnapshot(kind: .album, catalogID: "100", title: "Álbum A"))],
-            into: nil, artwork: nil, animation: nil)
+            into: nil, animation: nil)
         await tab.session.toggleMusic(try #require(ids.first))
         try #require(playback.source != nil)
         return (tabs, tab, other, playingRoute, fake)

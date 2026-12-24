@@ -35,11 +35,12 @@ struct BoardShareExporter {
         let workspace = try Self.decode(BoardWorkspaceState.self, at: workspaceURL)
 
         let sizes = try await cleanMedia(in: staging.appendingPathComponent("Items", isDirectory: true), board: board)
-        let embedded = try embedPreviews(of: board, into: staging.appendingPathComponent("Previews", isDirectory: true))
 
-        board.items = try board.items.map { try Self.sharedItem($0, embedded: embedded, sizes: sizes, now: now) }
+        // Imagens e ícones raspados de sites de terceiros (`og:image`, favicon) não são redistribuídos na cópia compartilhada:
+        // quem abre o mural busca as prévias diretamente da origem após dar consentimento para conteúdo remoto.
+        board.items = try board.items.map { try Self.sharedItem($0, sizes: sizes) }
         board.formatVersion = board.requiredFormatVersion
-        manifest.previewsIncluded = embedded.isEmpty ? nil : true
+        manifest.previewsIncluded = nil
         // A cópia para outras pessoas é um mural novo: com o id do original, abri-la neste Mac abriria o original no lugar dela.
         manifest.id = BoardID()
         // Só o enquadramento e a revisão: caminho aberto, filtro, posição de leitura, trechos abertos e tema próprio são de quem
@@ -54,9 +55,9 @@ struct BoardShareExporter {
 
     // MARK: Cartões
 
-    /// O cartão como vai na cópia: sem as partes locais, sem vínculo com o Lembretes, sem credenciais ou rastreamento no endereço, e com as
-    /// prévias que foram embutidas de volta.
-    static func sharedItem(_ item: BoardItem, embedded: Set<String>, sizes: [String: Int], now: Date) throws -> BoardItem {
+    /// O cartão como vai na cópia: sem as partes locais, sem vínculo com o Lembretes, sem credenciais ou rastreamento no endereço e
+    /// sem prévias de sites de terceiros embutidas (o destinatário as busca da origem após consentimento).
+    static func sharedItem(_ item: BoardItem, sizes: [String: Int]) throws -> BoardItem {
         var copy = SharedFieldPolicy.shared(item)
         if var reminder = copy.reminder {
             reminder.identifier = ""
@@ -75,14 +76,8 @@ struct BoardShareExporter {
             music.url = music.url.flatMap(Self.sanitizedOptionalURL)
             copy.music = music
         }
-        if let shared = copy.link, let original = item.link {
-            var link = try sharedLink(shared)
-            link.previewImageFile = original.previewImageFile.flatMap { embedded.contains($0) ? $0 : nil }
-            link.iconFile = original.iconFile.flatMap { embedded.contains($0) ? $0 : nil }
-            if link.previewImageFile != nil || link.iconFile != nil {
-                if case .ready = original.preview { link.preview = original.preview } else { link.preview = .ready(fetchedAt: now) }
-            }
-            copy.link = link
+        if let shared = copy.link {
+            copy.link = try sharedLink(shared)
         }
         // Cartões embutidos numa nota seguem a mesma limpeza, mas sem arquivos de prévia (`SharedFieldPolicy.shared` já os tirou).
         if let attachments = copy.attachments, attachments.contains(where: \.isCard) {
@@ -122,7 +117,12 @@ struct BoardShareExporter {
         }
         var copy = link
         copy.url = WebLink.removingTrackingParameters(from: url)
-        copy.remoteImageURL = link.remoteImageURL.flatMap(WebLink.removingCredentials(from:))
+        // Não redistribui resumo nem URLs/arquivos de prévias raspados de terceiros; quem recebe busca da origem após consentimento.
+        copy.summary = nil
+        copy.remoteImageURL = nil
+        copy.previewImageFile = nil
+        copy.iconFile = nil
+        copy.preview = .pending
         return copy
     }
 
@@ -225,29 +225,6 @@ struct BoardShareExporter {
             for name in item.assetFileNames where titles[name] == nil { titles[name] = item.title }
         }
         return titles
-    }
-
-    // MARK: Prévias
-
-    /// Copia para `directory` os arquivos de prévia dos links que os cartões citam e que existem na pasta de prévias e cabem numa
-    /// cópia. Devolve os nomes copiados; sem nenhum, a pasta nem é criada.
-    private func embedPreviews(of board: Board, into directory: URL) throws -> Set<String> {
-        guard let previewsDirectory else { return [] }
-        let files = LinkPreviewFiles(directory: previewsDirectory)
-        var embedded = Set<String>()
-        for item in board.items {
-            // A capa do Apple Music não vai: é conteúdo do MusicKit; quem abre a cópia a busca sozinho.
-            for name in [item.link?.previewImageFile, item.link?.iconFile].compactMap({ $0 }) {
-                guard !embedded.contains(name), let source = files.existingURL(for: name), LinkPreviewFiles.isEmbeddable(at: source)
-                else { continue }
-                try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-                let target = directory.appendingPathComponent(name)
-                try FileManager.default.copyItem(at: source, to: target)
-                try Self.stripFileTraces(at: target, now: now)
-                embedded.insert(name)
-            }
-        }
-        return embedded
     }
 
     // MARK: Rastros do arquivo

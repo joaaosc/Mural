@@ -19,7 +19,7 @@ enum TextEditorPaste: Sendable {
         case .contacts(let drafts):
             drafts.map { .contact($0.snapshot) }
         case .music(let drafts):
-            drafts.map { .music($0.snapshot) }
+            drafts.map { .music(SharedFieldPolicy.strippingLegacyCatalogMetadata(from: $0.snapshot)) }
         case .links(let drafts):
             drafts.compactMap { draft in
                 guard WebLink.isCredentialFreeWebAddress(draft.url) else { return nil }

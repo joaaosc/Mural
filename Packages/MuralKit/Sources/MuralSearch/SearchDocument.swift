@@ -90,7 +90,7 @@ public struct SearchDocument: Identifiable, Sendable, Equatable {
                 fields[.reminder] = joined([reminder.title, reminder.notes, reminder.listTitle])
             }
             if let music = item.music {
-                fields[.music] = joined([music.title, music.subtitle, music.albumTitle, music.libraryPlaylistName])
+                fields[.music] = joined([music.title, music.libraryPlaylistName])
             }
             if let contact = item.contact {
                 fields[.contact] = joined(

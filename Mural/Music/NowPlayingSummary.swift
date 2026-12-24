@@ -44,7 +44,7 @@ extension MusicPlayback {
             boardID: source.boardID,
             route: tab?.route ?? source.route,
             title: entry?.title ?? cardTitle,
-            artist: entry?.subtitle ?? source.music.subtitle,
+            artist: entry?.subtitle,
             boardTitle: tab?.title ?? source.boardTitle,
             cardTitle: cardTitle,
             phase: isLoading ? .loading : phase(of: source.itemID),

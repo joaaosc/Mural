@@ -145,12 +145,11 @@ struct NoteMarkdownExportTests {
 
     // MARK: Apple Music por endereço
 
-    @Test("parágrafo que é só um endereço do Apple Music: nil deixa como está, linha troca")
-    func appleMusicParagraph() {
+    @Test("parágrafo que é só um endereço do Apple Music permanece intacto como texto")
+    func appleMusicParagraphStaysIntact() {
         let url = "https://music.apple.com/br/album/a-night-at-the-opera/1440650428"
         let text = "Ouça:\n\n\(url)\n\nfim\n"
-        #expect(export(note(text), line: { _, _ in nil }) == text)
-        #expect(export(note(text), line: { _, _ in "> **Álbum**" }) == "Ouça:\n\n> **Álbum**\n\nfim\n")
+        #expect(export(note(text), line: { _, _ in "> **Álbum**" }) == text)
         let withText = "Ouça \(url) hoje\n"
         #expect(export(note(withText), line: { _, _ in "> x" }) == withText)
     }
@@ -197,15 +196,13 @@ struct NoteMarkdownExportTests {
         #expect(export(note("", title: "")) == "")
     }
 
-    @Test("músicas da nota: as dos cartões e as dos parágrafos com só um endereço, sem repetição")
+    @Test("músicas da nota: apenas cartões embutidos, sem repetição (links soltos ficam texto comum)")
     func musicSnapshots() {
         let music = MusicSnapshot(kind: .song, catalogID: "1", title: "Faixa")
         let address = "https://music.apple.com/br/album/a/1440650428"
         let item = note("\(cardLine)\n\n\(address)\n\n\(address)\n\nOuça \(address) hoje\n", cards: [.music(music)])
         let found = NoteMarkdownExport.musicSnapshots(in: item)
-        #expect(found.count == 2)
-        #expect(found.first == music)
-        #expect(found.last?.catalogID == "1440650428")
+        #expect(found == [music])
         #expect(NoteMarkdownExport.musicSnapshots(in: BoardItem(kind: .folder, title: "P")).isEmpty)
     }
 
@@ -348,14 +345,14 @@ struct NoteMarkdownExportTests {
         #expect(export(note("![](\(photo))"), path: { _ in nil }) == NoteImageMarkup.defaultAlt + "\n")
     }
 
-    @Test("cartão de música e endereço avulso idêntico podem ter representações distintas")
+    @Test("cartão de música vira bloco e endereço avulso permanece intacto")
     func musicAndURLAreIndependent() throws {
         let address = try #require(URL(string: "https://music.apple.com/br/album/disco/1?i=2"))
         let song = try #require(AppleMusicLink.snapshot(from: address))
         let item = note("\(cardLine)\n\n\(address.absoluteString)", cards: [.music(song)])
         #expect(NoteMarkdownExport.musicSnapshots(in: item) == [song])
         let result = NoteMarkdownExport.markdown(
-            for: item, cardLine: { _, _ in "> Faixa" }, imagePath: { _ in nil }, musicLine: { _ in nil })
+            for: item, cardLine: { _, _ in "> Faixa" }, imagePath: { _ in nil })
         #expect(result == "> Faixa\n\n\(address.absoluteString)\n")
     }
 

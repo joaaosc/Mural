@@ -6,7 +6,6 @@ struct MusicDetailView: View {
     let item: BoardItem
     let session: BoardWindowSession?
 
-    @Environment(\.musicArtworkCoordinator) private var artwork
     @Environment(\.remoteContentAllowed) private var remoteContentAllowed
     @State private var trackList = MusicTrackList()
     @State private var accessTask: Task<Void, Never>?
@@ -32,7 +31,10 @@ struct MusicDetailView: View {
                 accessTask?.cancel()
                 accessTask = Task {
                     await trackList.allowAccess(music, playback: session.musicPlayback) {
-                        session.allowsRemoteMusicContent(artwork: artwork)
+                        session.allowsRemoteMusicContent()
+                    }
+                    if session.allowsRemoteMusicContent() {
+                        MusicLiveSessionStore.shared.request(music, remoteContentAllowed: true)
                     }
                 }
             }
@@ -41,9 +43,8 @@ struct MusicDetailView: View {
         .task(id: LoadKey(itemID: item.id, remoteContentAllowed: remoteContentAllowed)) {
             accessTask?.cancel()
             guard let session, let music = item.music else { return }
+            MusicLiveSessionStore.shared.request(music, remoteContentAllowed: remoteContentAllowed)
             await trackList.load(music, playback: session.musicPlayback, remoteContentAllowed: remoteContentAllowed)
-            guard !Task.isCancelled, remoteContentAllowed else { return }
-            await session.completeMusicArtwork(item.id, artwork: artwork)
         }
     }
 }
@@ -63,6 +64,13 @@ struct MusicDetailContent: View {
     @State private var isNarrow = false
     @Environment(\.readingLayout) private var layout
     @Environment(\.locale) private var locale
+    @Environment(\.remoteContentAllowed) private var remoteContentAllowed
+    @Environment(\.showsMusicArtwork) private var showsArtwork
+
+    private var liveMetadata: MusicLiveMetadata? {
+        guard showsArtwork, remoteContentAllowed, let music = item.music else { return nil }
+        return MusicLiveSessionStore.shared.box(for: music.dedupeKey).metadata
+    }
 
     static func badgeName(for locale: Locale) -> String {
         switch locale.language.languageCode?.identifier {
@@ -91,7 +99,7 @@ struct MusicDetailContent: View {
         } action: {
             isNarrow = $0
         }
-        .background { (Color(muralHex: item.music?.backgroundHex)?.opacity(0.18) ?? .clear).ignoresSafeArea() }
+        .background { (liveMetadata?.paperColor?.opacity(0.18) ?? .clear).ignoresSafeArea() }
         .discreetScrollIndicators()
     }
 
@@ -113,7 +121,7 @@ struct MusicDetailContent: View {
     @ViewBuilder
     private var artworkView: some View {
         if let music = item.music {
-            MusicArtwork(music: music, maxPixelSize: 960)
+            MusicArtwork(music: music, seedID: item.id, colorTag: item.colorTag, symbolSize: 56)
                 .frame(width: layout.musicArtworkSide, height: layout.musicArtworkSide)
                 .clipShape(.rect(cornerRadius: Theme.cardCorner))
                 .cardShadow()
@@ -121,9 +129,11 @@ struct MusicDetailContent: View {
     }
 
     private func info(alignment: HorizontalAlignment) -> some View {
-        VStack(alignment: alignment, spacing: 8) {
+        let live = liveMetadata
+        return VStack(alignment: alignment, spacing: 8) {
             if let music = item.music {
-                Text([music.detailLine, music.releaseYear].compactMap { $0 }.joined(separator: " · "))
+                let detail = live?.detailLine(for: music.kind) ?? music.kind.displayName
+                Text([detail, live?.releaseYear].compactMap { $0 }.joined(separator: " · "))
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }
@@ -131,7 +141,7 @@ struct MusicDetailContent: View {
                 .font(.pageTitle)
                 .accessibilityAddTraits(.isHeader)
                 .textSelection(.enabled)
-            if let subtitle = item.music?.subtitle, !subtitle.isEmpty {
+            if let subtitle = live?.subtitle, !subtitle.isEmpty {
                 Text(subtitle).font(.title3).foregroundStyle(.secondary).textSelection(.enabled)
             }
             if canPlay { buttons.padding(.top, 8) }
@@ -181,7 +191,7 @@ struct MusicDetailContent: View {
                 ForEach(rows) { row in
                     VStack(spacing: 0) {
                         if row.id != rows.first?.id { Divider() }
-                        MusicTrackRowView(row: row, itemSubtitle: item.music?.subtitle, canPlay: canPlay) { onPlayTrack(row.id) }
+                        MusicTrackRowView(row: row, itemSubtitle: liveMetadata?.subtitle, canPlay: canPlay) { onPlayTrack(row.id) }
                     }
                 }
             }

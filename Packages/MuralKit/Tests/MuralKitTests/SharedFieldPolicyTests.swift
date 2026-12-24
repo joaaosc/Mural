@@ -69,21 +69,26 @@ struct SharedFieldScopeTests {
         #expect(SharedFieldPolicy.creatorMaintainedKinds == [.reminder, .music])
     }
 
-    @Test("As chaves de um link e de uma música cheios são a união das compartilhadas e das locais, sem repetir nenhuma")
+    @Test("As chaves de um link e de uma música cheios são a união dos conjuntos declarados, sem repetir nenhuma")
     func keySetsCoverTheTypes() throws {
         let linkKeys = Set(try jsonObject(fullLink()).keys)
         #expect(linkKeys == SharedFieldPolicy.sharedLinkKeys.union(SharedFieldPolicy.localLinkKeys))
         #expect(SharedFieldPolicy.sharedLinkKeys.isDisjoint(with: SharedFieldPolicy.localLinkKeys))
 
         let musicKeys = Set(try jsonObject(fullMusic()).keys)
-        #expect(musicKeys == SharedFieldPolicy.sharedMusicKeys.union(SharedFieldPolicy.localMusicKeys))
+        let union = SharedFieldPolicy.sharedMusicKeys
+            .union(SharedFieldPolicy.localMusicKeys)
+            .union(SharedFieldPolicy.strippedLegacyMusicKeys)
+        #expect(musicKeys == union)
         #expect(SharedFieldPolicy.sharedMusicKeys.isDisjoint(with: SharedFieldPolicy.localMusicKeys))
+        #expect(SharedFieldPolicy.sharedMusicKeys.isDisjoint(with: SharedFieldPolicy.strippedLegacyMusicKeys))
+        #expect(SharedFieldPolicy.localMusicKeys.isDisjoint(with: SharedFieldPolicy.strippedLegacyMusicKeys))
     }
 
     @Test("As partes locais são as chaves de arquivo e de estado local")
     func localKeysAreTheDeclaredOnes() {
         #expect(SharedFieldPolicy.localLinkKeys == ["previewImageFile", "iconFile", "preview"])
-        #expect(SharedFieldPolicy.localMusicKeys == ["artworkFile", "libraryID"])
+        #expect(SharedFieldPolicy.localMusicKeys == ["libraryID"])
     }
 }
 
@@ -91,7 +96,7 @@ struct SharedFieldScopeTests {
 
 @Suite("Política dos campos compartilhados: cópia sem as partes locais")
 struct SharedCopyTests {
-    @Test("shared tira exatamente as partes locais e mais nada")
+    @Test("shared tira exatamente as partes locais e campos legados de catálogo")
     func sharedRemovesOnlyTheLocalParts() {
         let item = fullItem()
         var expected = item
@@ -99,7 +104,7 @@ struct SharedCopyTests {
         expected.link?.previewImageFile = nil
         expected.link?.iconFile = nil
         expected.link?.preview = .pending
-        expected.music?.artworkFile = nil
+        expected.music = SharedFieldPolicy.strippingLegacyCatalogMetadata(from: item.music!)
         expected.music?.libraryID = nil
 
         let shared = SharedFieldPolicy.shared(item)
@@ -107,7 +112,7 @@ struct SharedCopyTests {
         #expect(SharedFieldPolicy.shared(shared) == shared, "tirar de novo não muda nada")
     }
 
-    @Test("As chaves do JSON que shared altera são exatamente as declaradas como locais")
+    @Test("As chaves do JSON que shared altera são exatamente as declaradas como locais ou legadas descartadas")
     func sharedChangesExactlyTheDeclaredKeys() throws {
         let item = fullItem()
         let before = try jsonObject(item)
@@ -122,7 +127,7 @@ struct SharedCopyTests {
                 == SharedFieldPolicy.localLinkKeys)
         #expect(
             differingKeys(try #require(before["music"] as? [String: Any]), try #require(after["music"] as? [String: Any]))
-                == SharedFieldPolicy.localMusicKeys)
+                == SharedFieldPolicy.localMusicKeys.union(SharedFieldPolicy.strippedLegacyMusicKeys))
     }
 
     @Test("Cartão sem partes locais sai igual")
@@ -239,7 +244,7 @@ struct PreservingLocalFieldsTests {
 
     // MARK: Música
 
-    @Test("Música igual mantém a capa e o id da biblioteca deste Mac")
+    @Test("Música igual mantém o id da biblioteca deste Mac e descarta campos legados de catálogo/capa")
     func sameMusicKeepsTheLocalParts() {
         let local = BoardItem(kind: .music, title: "Faixa", music: fullMusic())
         var incoming = SharedFieldPolicy.shared(local)
@@ -247,18 +252,16 @@ struct PreservingLocalFieldsTests {
         incoming.music?.trackCount = 12
 
         let merged = preserved(local, in: incoming)
-        #expect(merged.music?.artworkFile == "capa.jpg")
+        #expect(merged.music?.artworkFile == nil)
         #expect(merged.music?.libraryID == "L1")
         #expect(merged.music?.title == "Faixa (remasterizada)")
-        #expect(merged.music?.trackCount == 12)
-        var expected = local
-        expected.music = incoming.music
-        expected.music?.artworkFile = "capa.jpg"
+        #expect(merged.music?.trackCount == nil)
+        var expected = SharedFieldPolicy.shared(incoming)
         expected.music?.libraryID = "L1"
         #expect(merged == expected)
     }
 
-    @Test("Outra música (tipo, catálogo ou nome da playlist diferentes) não herda a capa nem o id da biblioteca")
+    @Test("Outra música (tipo, catálogo ou nome da playlist diferentes) não herda o id da biblioteca")
     func anotherMusicDropsTheLocalParts() throws {
         let local = BoardItem(kind: .music, title: "Faixa", music: fullMusic())
         let base = SharedFieldPolicy.shared(local)
@@ -281,21 +284,20 @@ struct PreservingLocalFieldsTests {
         }
     }
 
-    @Test("Os campos que não definem o item (título, capa em molde) mudam sem perder a capa deste Mac")
+    @Test("Os campos que não definem o item (título, loja) mudam sem perder o id local da biblioteca")
     func nonIdentifyingFieldsKeepTheLocalParts() {
         let local = BoardItem(kind: .music, title: "Faixa", music: fullMusic())
         var incoming = SharedFieldPolicy.shared(local)
         incoming.music?.title = "Outro título"
-        incoming.music?.artworkTemplate = "https://exemplo.test/novo/{w}x{h}.{f}"
         incoming.music?.storefront = "us"
         let merged = preserved(local, in: incoming)
-        #expect(merged.music?.artworkFile == "capa.jpg" && merged.music?.libraryID == "L1")
+        #expect(merged.music?.artworkFile == nil && merged.music?.libraryID == "L1")
     }
 
     @Test("Playlist própria sem catálogo é o mesmo item enquanto o nome for o mesmo")
     func libraryPlaylistIsTheSameByName() {
         let playlist = MusicSnapshot(
-            kind: .playlist, libraryPlaylistName: "Minha Lista", libraryID: "P7", title: "Minha Lista", artworkFile: "lista.jpg")
+            kind: .playlist, libraryPlaylistName: "Minha Lista", libraryID: "P7", title: "Minha Lista")
         let local = BoardItem(kind: .music, title: "Minha Lista", music: playlist)
         let merged = preserved(local, in: SharedFieldPolicy.shared(local))
         #expect(merged == local)
@@ -303,17 +305,19 @@ struct PreservingLocalFieldsTests {
 
     // MARK: Conjunto
 
-    @Test("Tirar as partes locais e devolvê-las ao mesmo cartão o deixa como era")
+    @Test("Tirar as partes locais e devolvê-las ao mesmo cartão o deixa como era (sem campos legados de música)")
     func removingAndRestoringIsTheIdentity() {
         let intro = "Abre a lista. Fecha a lista."
+        var cleanMusicItem = fullItem()
+        cleanMusicItem.music = SharedFieldPolicy.strippingLegacyCatalogMetadata(from: fullMusic())
         let items = [
-            fullItem(),
+            cleanMusicItem,
             BoardItem(kind: .text, title: "Nota", text: noteText, keySentences: record(for: noteText)),
             BoardItem(
                 kind: .checklist, title: "Lista", checklist: ChecklistDocument(title: "Lista", intro: intro, sections: []),
                 keySentences: record(for: intro)),
             BoardItem(kind: .link, title: "Apple", link: fullLink()),
-            BoardItem(kind: .music, title: "Faixa", music: fullMusic()),
+            BoardItem(kind: .music, title: "Faixa", music: SharedFieldPolicy.strippingLegacyCatalogMetadata(from: fullMusic())),
             BoardItem(kind: .sticky, title: "Ideia", text: "Oi", stickyColor: .blue),
             BoardItem(kind: .folder, title: "Pasta"),
         ]
@@ -325,6 +329,7 @@ struct PreservingLocalFieldsTests {
     @Test("Frases que já não valem para o texto do cartão não voltam, e o resto volta")
     func staleSentencesAreTheOnlyThingNotRestored() {
         var item = fullItem()
+        item.music = SharedFieldPolicy.strippingLegacyCatalogMetadata(from: fullMusic())
         item.keySentences = record(for: "Texto de antes. Com duas frases.")
         var expected = item
         expected.keySentences = nil
@@ -339,13 +344,13 @@ struct PreservingLocalFieldsTests {
         incoming.text = noteText + " Mais uma frase."
         incoming.position = BoardPoint(x: 42, y: 24)
         incoming.link?.summary = "Resumo novo"
-        incoming.music?.subtitle = "Outro artista"
+        incoming.music?.title = "Outro título"
         incoming.colorTag = .green
 
         let merged = preserved(local, in: incoming)
         #expect(SharedFieldPolicy.shared(merged) == incoming)
         #expect(merged.keySentences == nil, "o texto mudou")
         #expect(merged.link?.previewImageFile == "A1B2.jpg")
-        #expect(merged.music?.artworkFile == "capa.jpg")
+        #expect(merged.music?.artworkFile == nil && merged.music?.libraryID == "L1")
     }
 }
