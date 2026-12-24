@@ -1,0 +1,69 @@
+{
+  "identifier" : "5D1C7E42",
+  "nonRenewingSubscriptions" : [
+
+  ],
+  "products" : [
+    {
+      "displayPrice" : "4.99",
+      "familyShareable" : false,
+      "internalID" : "6750000001",
+      "localizations" : [
+        {
+          "description" : "Compra única para apoiar o desenvolvimento.",
+          "displayName" : "Apoiador do Buvard",
+          "locale" : "pt_BR"
+        },
+        {
+          "description" : "One-time purchase to support development.",
+          "displayName" : "Buvard Supporter",
+          "locale" : "en_US"
+        },
+        {
+          "description" : "Compra única para apoyar el desarrollo.",
+          "displayName" : "Apoyo a Buvard",
+          "locale" : "es_ES"
+        },
+        {
+          "description" : "Einmaliger Kauf für die Weiterentwicklung.",
+          "displayName" : "Buvard unterstützen",
+          "locale" : "de_DE"
+        },
+        {
+          "description" : "Achat unique pour soutenir le développement.",
+          "displayName" : "Soutien à Buvard",
+          "locale" : "fr_FR"
+        }
+      ],
+      "productID" : "com.joaocosta.Mural.supporter",
+      "referenceName" : "Apoiador do Buvard",
+      "type" : "NonConsumable"
+    },
+    {
+      "displayPrice" : "0.99",
+      "familyShareable" : false,
+      "internalID" : "6750000002",
+      "localizations" : [
+        {
+          "description" : "Só existe nos testes.",
+          "displayName" : "Outro produto",
+          "locale" : "pt_BR"
+        }
+      ],
+      "productID" : "com.joaocosta.Mural.teste.outro",
+      "referenceName" : "Outro produto (só nos testes)",
+      "type" : "NonConsumable"
+    }
+  ],
+  "settings" : {
+    "_locale" : "pt_BR",
+    "_storefront" : "BRA"
+  },
+  "subscriptionGroups" : [
+
+  ],
+  "version" : {
+    "major" : 4,
+    "minor" : 0
+  }
+}

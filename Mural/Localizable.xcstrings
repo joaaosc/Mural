@@ -6358,6 +6358,35 @@
         }
       }
     },
+    "A compra aguarda aprovação. O selo aparece aqui quando ela for aprovada." : {
+      "comment" : "Resposta à compra do apoio que depende de um responsável, nos Ajustes",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Der Kauf muss noch genehmigt werden. Das Abzeichen erscheint hier, sobald das geschehen ist."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "The purchase is waiting for approval. The badge appears here once it’s approved."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "La compra está pendiente de aprobación. La insignia aparecerá aquí cuando se apruebe."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "L’achat est en attente d’approbation. Le badge apparaîtra ici une fois l’achat approuvé."
+          }
+        }
+      }
+    },
     "A compra ainda não foi verificada." : {
       "comment" : "Estado da verificação da compra do app, nos Ajustes",
       "localizations" : {
@@ -11417,40 +11446,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Appuyez sur les touches…"
-          }
-        }
-      }
-    },
-    "Apoiar o Buvard no Ko-fi" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Buvard auf Ko-fi unterstützen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Support Buvard on Ko-fi"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apoyar a Buvard en Ko-fi"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Soutenir Buvard sur Ko-fi"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apoiar o Buvard no Ko-fi"
           }
         }
       }
@@ -31108,6 +31103,64 @@
         }
       }
     },
+    "Não foi possível concluir a compra. Tente de novo mais tarde." : {
+      "comment" : "Resposta à compra do apoio, nos Ajustes",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Der Kauf konnte nicht abgeschlossen werden. Versuche es später erneut."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Couldn’t complete the purchase. Try again later."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se pudo completar la compra. Inténtalo de nuevo más tarde."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Impossible de terminer l’achat. Réessayez plus tard."
+          }
+        }
+      }
+    },
+    "Não foi possível consultar a App Store. Tente de novo mais tarde." : {
+      "comment" : "Resposta ao botão Restaurar compras, nos Ajustes",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Der App Store konnte nicht erreicht werden. Versuche es später erneut."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Couldn’t reach the App Store. Try again later."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se pudo consultar App Store. Inténtalo de nuevo más tarde."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Impossible de contacter l’App Store. Réessayez plus tard."
+          }
+        }
+      }
+    },
     "Não foi possível copiar os rascunhos" : {
       "comment" : "Título de um alerta",
       "localizations" : {
@@ -33297,6 +33350,35 @@
         }
       }
     },
+    "Nenhuma compra para restaurar nesta conta da App Store." : {
+      "comment" : "Resposta ao botão Restaurar compras, nos Ajustes",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Für diesen App Store-Account gibt es keine Käufe zum Wiederherstellen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No purchases to restore for this App Store account."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No hay compras para restaurar en esta cuenta de App Store."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Aucun achat à restaurer pour ce compte App Store."
+          }
+        }
+      }
+    },
     "Nenhuma das músicas copiadas pôde virar um cartão." : {
       "comment" : "Erro ao colar músicas",
       "localizations" : {
@@ -35051,36 +35133,58 @@
         }
       }
     },
-    "O apoio é opcional e abre no navegador. Todos os recursos são gratuitos." : {
+    "O apoio é opcional e não libera recursos." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "Die Unterstützung ist freiwillig und erfolgt im Browser. Alle Funktionen sind kostenlos."
+            "state" : "needs_review",
+            "value" : "Die Unterstützung ist freiwillig und schaltet keine Funktionen frei."
           }
         },
         "en" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "Support is optional and opens in your browser. All features are free."
+            "state" : "needs_review",
+            "value" : "Supporting Buvard is optional and doesn’t unlock any features."
           }
         },
         "es" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "El apoyo es opcional y se abre en el navegador. Todas las funciones son gratuitas."
+            "state" : "needs_review",
+            "value" : "El apoyo es opcional y no desbloquea funciones."
           }
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le soutien est facultatif et se fait dans le navigateur. Toutes les fonctionnalités sont gratuites."
+            "state" : "needs_review",
+            "value" : "Le soutien est facultatif et ne débloque aucune fonctionnalité."
+          }
+        }
+      }
+    },
+    "O apoio não está disponível agora." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Der Kauf ist derzeit nicht verfügbar."
           }
         },
-        "pt-BR" : {
+        "en" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "O apoio é opcional e abre no navegador. Todos os recursos são gratuitos."
+            "state" : "needs_review",
+            "value" : "The supporter purchase isn’t available right now."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El apoyo no está disponible en este momento."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le soutien n’est pas disponible pour le moment."
           }
         }
       }
@@ -42494,6 +42598,34 @@
         }
       }
     },
+    "Restaurar compras" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Käufe wiederherstellen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Restore Purchases"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Restaurar compras"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Restaurer les achats"
+          }
+        }
+      }
+    },
     "Resultados" : {
       "comment" : "Cabeçalho da seção com os resultados da busca",
       "localizations" : {
@@ -47001,6 +47133,34 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Vidéos"
+          }
+        }
+      }
+    },
+    "Você apoia o Buvard. Obrigado!" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Du unterstützt Buvard. Danke!"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "You support Buvard. Thank you!"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Apoyas a Buvard. ¡Gracias!"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Vous soutenez Buvard. Merci !"
           }
         }
       }

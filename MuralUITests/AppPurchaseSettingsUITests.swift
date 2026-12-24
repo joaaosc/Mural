@@ -51,4 +51,22 @@ final class AppPurchaseSettingsUITests: XCTestCase {
             return !element.identifier.hasPrefix("settings-app-purchase-")
         }
     }
+
+    /// Quem não apoia tem “Restaurar compras” à mão e não vê o selo. O teste não clica: no app de verdade o botão pede a senha
+    /// da Conta Apple.
+    @MainActor
+    func testSupporterSectionOffersRestoreWithoutBadge() throws {
+        continueAfterFailure = false
+        let app = launchSettings()
+        let restore = app.buttons["settings-supporter-restore"].firstMatch
+        XCTAssertTrue(restore.waitForExistence(timeout: 10))
+        XCTAssertEqual(restore.label, "Restaurar compras")
+        XCTAssertTrue(restore.isEnabled)
+        XCTAssertFalse(app.descendants(matching: .any)["settings-supporter-badge"].firstMatch.exists)
+
+        try app.performAccessibilityAudit(for: [.sufficientElementDescription]) { issue in
+            guard let element = issue.element else { return false }
+            return !element.identifier.hasPrefix("settings-supporter-")
+        }
+    }
 }
