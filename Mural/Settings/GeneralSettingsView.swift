@@ -10,9 +10,6 @@ import SwiftUI
 struct GeneralSettingsView: View {
     let loginItem: LoginItemModel
     var supporter: SupporterStatus = .shared
-    @Environment(\.scenePhase) private var scenePhase
-    @Environment(\.openURL) private var openURL
-    @State private var support = SupportStorefront()
     #if DEBUG
     /// As cópias no iCloud Drive; `nil` sem iCloud Drive (nos testes, ou sem o entitlement): a opção não aparece.
     var driveMirror: DriveMirrorController?
@@ -137,20 +134,6 @@ struct GeneralSettingsView: View {
 
             SupporterSection(status: supporter)
 
-            if scenePhase == .active && support.isAvailable {
-                Section {
-                    Button("Apoiar o Buvard no Ko-fi") {
-                        Task {
-                            if let url = await support.destination() { openURL(url) }
-                        }
-                    }
-                    .accessibilityIdentifier("settings-support")
-                } footer: {
-                    Text("O apoio é opcional e abre no navegador. Todos os recursos são gratuitos.")
-                        .accessibilityIdentifier("settings-support-footer")
-                }
-            }
-
             Section {
                 Button("Sair do Buvard", action: quit)
                     .accessibilityIdentifier("settings-quit")
@@ -167,11 +150,6 @@ struct GeneralSettingsView: View {
         .formStyle(.grouped)
         // A pessoa pode ter mudado a opção nos Ajustes do Sistema desde a última vez.
         .onAppear(perform: loginItem.refresh)
-        .task(id: scenePhase) {
-            support.hide()
-            if scenePhase == .active { await support.observe() }
-        }
-        .onDisappear { support.hide() }
     }
 
     private func quit() {
@@ -205,13 +183,6 @@ private struct VisualEffectsLevelPicker: View {
 }
 
 #if DEBUG
-extension GeneralSettingsView {
-    init(loginItem: LoginItemModel, support: SupportStorefront) {
-        self.init(loginItem: loginItem)
-        _support = State(initialValue: support)
-    }
-}
-
 #Preview("Geral") {
     GeneralSettingsView(loginItem: .shared)
         .frame(width: 500)
