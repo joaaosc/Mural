@@ -1,0 +1,69 @@
+{
+  "identifier" : "5D1C7E42",
+  "nonRenewingSubscriptions" : [
+
+  ],
+  "products" : [
+    {
+      "displayPrice" : "4.99",
+      "familyShareable" : false,
+      "internalID" : "6750000001",
+      "localizations" : [
+        {
+          "description" : "Compra única e opcional. Não libera recursos.",
+          "displayName" : "Apoiador do Buvard",
+          "locale" : "pt_BR"
+        },
+        {
+          "description" : "Optional one-time purchase. Unlocks no features.",
+          "displayName" : "Buvard Supporter",
+          "locale" : "en_US"
+        },
+        {
+          "description" : "Compra única y opcional. No desbloquea funciones.",
+          "displayName" : "Apoyo a Buvard",
+          "locale" : "es_ES"
+        },
+        {
+          "description" : "Freiwilliger Einmalkauf. Schaltet nichts frei.",
+          "displayName" : "Buvard-Förderung",
+          "locale" : "de_DE"
+        },
+        {
+          "description" : "Achat unique et facultatif, sans fonction en plus.",
+          "displayName" : "Soutien à Buvard",
+          "locale" : "fr_FR"
+        }
+      ],
+      "productID" : "com.joaocosta.Mural.supporter",
+      "referenceName" : "Apoiador do Buvard",
+      "type" : "NonConsumable"
+    },
+    {
+      "displayPrice" : "0.99",
+      "familyShareable" : false,
+      "internalID" : "6750000002",
+      "localizations" : [
+        {
+          "description" : "Só existe nos testes.",
+          "displayName" : "Outro produto",
+          "locale" : "pt_BR"
+        }
+      ],
+      "productID" : "com.joaocosta.Mural.teste.outro",
+      "referenceName" : "Outro produto (só nos testes)",
+      "type" : "NonConsumable"
+    }
+  ],
+  "settings" : {
+    "_locale" : "pt_BR",
+    "_storefront" : "BRA"
+  },
+  "subscriptionGroups" : [
+
+  ],
+  "version" : {
+    "major" : 4,
+    "minor" : 0
+  }
+}
