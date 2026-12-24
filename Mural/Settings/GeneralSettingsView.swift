@@ -9,6 +9,7 @@ import SwiftUI
 /// os caminhos que sobram.
 struct GeneralSettingsView: View {
     let loginItem: LoginItemModel
+    var supporter: SupporterStatus = .shared
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.openURL) private var openURL
     @State private var support = SupportStorefront()
@@ -133,6 +134,8 @@ struct GeneralSettingsView: View {
             } footer: {
                 Text("O tutorial continua em Ajuda › Ajuda do Buvard.")
             }
+
+            SupporterSection(status: supporter)
 
             if scenePhase == .active && support.isAvailable {
                 Section {

@@ -36,7 +36,7 @@ final class SupporterPurchaseTests {
 
     @Test("A compra feita com o app aberto mostra o apoio e é encerrada")
     func purchaseWhileObserving() async throws {
-        let (status, observer) = observing()
+        let (status, observer) = try await observing()
         defer { observer.cancel() }
         #expect(!status.isSupporter)
         try await session.buyProduct(identifier: SupporterStatus.productID)
@@ -48,14 +48,14 @@ final class SupporterPurchaseTests {
     func reopening() async throws {
         let bought = try await buyAndWaitForEntitlement()
         await bought.finish()
-        let (status, observer) = observing()
+        let (status, observer) = try await observing()
         defer { observer.cancel() }
         await waitUntil("o apoio voltar", timeout: .seconds(5)) { status.isSupporter }
     }
 
     @Test("O reembolso tira o apoio, e uma leitura atrasada da compra antiga não o devolve")
     func refund() async throws {
-        let (status, observer) = observing()
+        let (status, observer) = try await observing()
         defer { observer.cancel() }
         let bought = try await session.buyProduct(identifier: SupporterStatus.productID)
         await waitUntil("o apoio aparecer", timeout: .seconds(5)) { status.isSupporter }
@@ -69,18 +69,28 @@ final class SupporterPurchaseTests {
 
     @Test("A compra que depende de aprovação só vale depois de aprovada")
     func askToBuy() async throws {
-        let (status, observer) = observing()
+        let (status, observer) = try await observing()
         defer { observer.cancel() }
         session.askToBuyEnabled = true
         let product = try #require(try await Product.products(for: [SupporterStatus.productID]).first)
-        guard case .pending = try await product.purchase() else {
-            Issue.record("A compra deveria ficar pendente")
-            return
-        }
+        #expect(await status.purchaseCompleted(.success(try await product.purchase())) == .pending)
         #expect(!status.isSupporter)
         let pending = try #require(session.allTransactions().first)
         try session.approveAskToBuyTransaction(identifier: pending.identifier)
         await waitUntil("o apoio aparecer", timeout: .seconds(5)) { status.isSupporter }
+    }
+
+    @Test("A resposta à compra: silêncio para quem compra ou cancela, aviso para quem não conseguiu")
+    func purchaseAnswers() async throws {
+        let status = SupporterStatus()
+        #expect(await status.purchaseCompleted(.success(.userCancelled)) == nil)
+        #expect(await status.purchaseCompleted(.failure(StoreKitError.userCancelled)) == nil)
+        #expect(await status.purchaseCompleted(.failure(StoreKitError.unknown)) == .purchaseFailed)
+        #expect(!status.isSupporter)
+
+        let product = try #require(try await Product.products(for: [SupporterStatus.productID]).first)
+        #expect(await status.purchaseCompleted(.success(try await product.purchase())) == nil)
+        #expect(status.isSupporter)
     }
 
     @Test("Outro produto não vale como apoio nem é encerrado por esta classe")
@@ -97,7 +107,8 @@ final class SupporterPurchaseTests {
         try await session.setSimulatedError(.verification(.invalidSignature), forAPI: .verification)
         try await session.buyProduct(identifier: SupporterStatus.productID)
         let status = SupporterStatus()
-        await status.apply(try #require(await Transaction.latest(for: SupporterStatus.productID)))
+        let forged = try #require(await Transaction.latest(for: SupporterStatus.productID))
+        #expect(await status.purchaseCompleted(.success(.success(forged))) == .purchaseFailed)
         #expect(!status.isSupporter)
     }
 
@@ -107,7 +118,7 @@ final class SupporterPurchaseTests {
         let offline = StoreKitError.networkError(URLError(.notConnectedToInternet))
         try await session.setSimulatedError(.generic(offline), forAPI: .loadProducts)
         try await session.setSimulatedError(.generic(offline), forAPI: .appStoreSync)
-        let (status, observer) = observing()
+        let (status, observer) = try await observing()
         defer { observer.cancel() }
         await waitUntil("o apoio voltar", timeout: .seconds(5)) { status.isSupporter }
         #expect(await status.restore() == .unavailable)
@@ -128,10 +139,13 @@ final class SupporterPurchaseTests {
         #expect(status.isSupporter)
     }
 
-    /// Um estado novo já escutando, como o app faz ao abrir.
-    func observing() -> (SupporterStatus, Task<Void, Never>) {
+    /// Um estado novo já escutando, como o app faz ao abrir. O respiro é da StoreKit, que não avisa quando a escuta está ligada:
+    /// medido, um aviso que cai nos primeiros 50 ms se perde (9 de 12), e a partir de 100 ms chegaram 48 de 48.
+    func observing() async throws -> (SupporterStatus, Task<Void, Never>) {
         let status = SupporterStatus()
-        return (status, Task { await status.observe() })
+        let observer = Task { await status.observe() }
+        try await Task.sleep(for: .milliseconds(300))
+        return (status, observer)
     }
 
     /// A lista de direitos demora perto de 1 s para mostrar a compra, mesmo com a transação já entregue: espera-se a condição.
