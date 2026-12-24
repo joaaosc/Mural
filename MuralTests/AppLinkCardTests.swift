@@ -30,12 +30,13 @@ struct AppLinkCardTests {
             },
             loadImage: { _ in
                 downloads.withLock { $0 += 1 }
-                return nil
+                return FakeWeather.fixturePNG
             })
         let place = PlaceInfo(latitude: -23.55, longitude: -46.63, name: "São Paulo")
         let data = cached ? await center.forecast(for: place) : nil
         if cached { _ = try #require(data) }
         let clockReadsBeforeMount = cacheClockReads.withLock { $0 }
+        let downloadsBeforeMount = downloads.withLock { $0 }
         let snapshot = AppLinkSnapshot(app: .weather, url: URL(string: "weather://")!, title: "São Paulo", place: place)
         let item = BoardItem(kind: .appLink, title: "São Paulo", appLink: snapshot)
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
@@ -82,10 +83,10 @@ struct AppLinkCardTests {
         #expect(!accessibilityTexts(in: card).contains("Fontes de dados"))
         #expect(cacheClockReads.withLock { $0 } == clockReadsBeforeMount)
         #expect(await provider.calls == (cached ? 1 : 0))
-        #expect(downloads.withLock { $0 } == 0)
+        #expect(downloads.withLock { $0 } == downloadsBeforeMount)
         if let data {
             _ = await center.mark(at: data.attribution.markLightURL)
-            #expect(downloads.withLock { $0 } == 1, "o carregador injetado está ativo")
+            #expect(downloads.withLock { $0 } == downloadsBeforeMount + 1, "o carregador injetado está ativo")
         }
     }
 

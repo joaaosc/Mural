@@ -27,9 +27,13 @@ struct WeatherCard: View {
     @State private var gaveUp = false
 
     private var city: String { snapshot.place?.name ?? title }
-    private var forecast: WeatherCardData? {
-        guard remoteContentAllowed, let place = snapshot.place else { return nil }
-        return center.cached(for: place)
+    private var forecast: (data: WeatherCardData, mark: NSImage)? {
+        guard remoteContentAllowed, let place = snapshot.place, let data = center.cached(for: place) else { return nil }
+        let resolvedMark =
+            center.cachedMark(at: data.attribution.markDarkURL)
+            ?? (loadedMarkURL == data.attribution.markDarkURL ? mark : nil)
+        guard let resolvedMark else { return nil }
+        return (data, resolvedMark)
     }
 
     private var needsResolution: Bool {
@@ -37,7 +41,8 @@ struct WeatherCard: View {
     }
 
     var body: some View {
-        let data = forecast
+        let ready = forecast
+        let data = ready?.data
         ZStack(alignment: .topLeading) {
             background(data)
             VStack(alignment: .leading, spacing: 4) {
@@ -45,8 +50,8 @@ struct WeatherCard: View {
                     app: .weather, foreground: data == nil ? .primary : .white,
                     capsule: data == nil ? nil : AppLinkHeader.onGradient)
                 Text(city).font(CardType.title).lineLimit(1)
-                if let data {
-                    forecastBody(data)
+                if let ready {
+                    forecastBody(ready.data, mark: ready.mark)
                 } else {
                     Spacer(minLength: 0)
                     Text(status.text).font(CardType.caption).foregroundStyle(Theme.cardMetadata)
@@ -63,13 +68,16 @@ struct WeatherCard: View {
         .task(id: PlaceKey(place: snapshot.place, allowed: remoteContentAllowed, refresh: refreshCount)) {
             await keepForecastFresh()
         }
-        // A marca segue a previsão do lugar e tenta de novo a cada previsão renovada enquanto a imagem faltar (o recuo de 60 s do
-        // `WeatherCenter` evita insistência); enquanto isso o cartão mostra o nome do serviço em texto.
         .task(id: MarkKey(url: data?.attribution.markDarkURL, expires: data?.expires)) {
             guard !Task.isCancelled else { return }
             guard remoteContentAllowed, let url = data?.attribution.markDarkURL else {
                 mark = nil
                 loadedMarkURL = nil
+                return
+            }
+            if let cached = center.cachedMark(at: url) {
+                mark = cached
+                loadedMarkURL = url
                 return
             }
             let image = await center.mark(at: url)
@@ -109,7 +117,7 @@ struct WeatherCard: View {
         }
     }
 
-    private func forecastBody(_ data: WeatherCardData) -> some View {
+    private func forecastBody(_ data: WeatherCardData, mark: NSImage) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(alignment: .center) {
                 Text(WeatherFormat.degrees(data.temperature)).font(.system(size: 34, weight: .light))
@@ -123,7 +131,7 @@ struct WeatherCard: View {
             Text("Máx. \(WeatherFormat.degrees(data.high)) Mín. \(WeatherFormat.degrees(data.low))").font(CardType.caption).lineLimit(1)
             Spacer(minLength: 0)
             HStack(spacing: 8) {
-                attribution(data.attribution)
+                attribution(data.attribution, mark: mark)
                 if data.attribution.httpsLegalURL != nil {
                     // Reserva o espaço do link, que fica fora do botão do cartão.
                     Self.sourcesLabel.hidden().accessibilityHidden(true).layoutPriority(1)
@@ -147,19 +155,14 @@ struct WeatherCard: View {
         .padding([.bottom, .trailing], attributionInset)
     }
 
-    /// A imagem desta previsão ou o nome do serviço enquanto o download não está disponível.
-    @ViewBuilder
-    private func attribution(_ data: WeatherAttributionData) -> some View {
-        if let mark, loadedMarkURL == data.markDarkURL {
-            Image(nsImage: mark)
-                .resizable()
-                .scaledToFit()
-                .frame(height: 10)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityLabel(data.serviceName)
-        } else {
-            Text(data.serviceName).font(CardType.caption.weight(.medium)).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
-        }
+    /// A marca gráfica oficial Apple Weather (sempre carregada antes de exibir os dados meteorológicos).
+    private func attribution(_ data: WeatherAttributionData, mark: NSImage) -> some View {
+        Image(nsImage: mark)
+            .resizable()
+            .scaledToFit()
+            .frame(height: 10)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityLabel(data.serviceName)
     }
 
     // MARK: Tarefas

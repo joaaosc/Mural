@@ -1,380 +1,297 @@
 {
   "sourceLanguage" : "pt-BR",
   "strings" : {
-    "Abrir na Open Library" : {
-      "comment" : "Botão que abre a ficha de um livro na Open Library no navegador.",
+    "A busca bibliográfica de livros consulta metadados abertos da Open Library (Internet Archive), disponibilizados sob dedicação ao domínio público CC0." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "In Open Library öffnen"
+            "value" : "Die bibliografische Buchsuche nutzt offene Metadaten von Open Library (Internet Archive), veröffentlicht unter der CC0-Public-Domain-Widmung."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Open in Open Library"
+            "value" : "Bibliographic book search queries open metadata from Open Library (Internet Archive), made available under the CC0 public domain dedication."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abrir en Open Library"
+            "value" : "La búsqueda bibliográfica de libros consulta metadatos abiertos de Open Library (Internet Archive), disponibles bajo dedicación al dominio público CC0."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ouvrir dans Open Library"
+            "value" : "La recherche bibliographique de livres consulte les métadonnées ouvertes d’Open Library (Internet Archive), placées dans le domaine public sous licence CC0."
           }
         }
       }
     },
-    "Abrir na Open Library…" : {
-      "comment" : "Botão na folha de busca que abre o livro na Open Library no navegador",
+    "A lista offline de cidades usada nos cartões do Tempo inclui dados derivados do conjunto cities15000 do GeoNames (filtrados e indexados localmente), sob licença Creative Commons Attribution 4.0 International (CC BY 4.0)." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "In Open Library öffnen…"
+            "value" : "Die Offline-Städteliste für Wetterkarten enthält Daten aus dem Datensatz cities15000 von GeoNames (lokal gefiltert und indiziert), lizenziert unter Creative Commons Attribution 4.0 International (CC BY 4.0)."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Open in Open Library…"
+            "value" : "The offline city list used in Weather cards includes data derived from the GeoNames cities15000 dataset (filtered and indexed locally), licensed under Creative Commons Attribution 4.0 International (CC BY 4.0)."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abrir en Open Library…"
+            "value" : "La lista sin conexión de ciudades usada en las tarjetas de Tiempo incluye datos derivados del conjunto cities15000 de GeoNames (filtrados e indexados localmente), bajo licencia Creative Commons Attribution 4.0 International (CC BY 4.0)."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ouvrir dans Open Library…"
+            "value" : "La liste hors ligne des villes utilisée dans les cartes Météo inclut des données dérivées du jeu cities15000 de GeoNames (filtrées et indexées localement), sous licence Creative Commons Attribution 4.0 International (CC BY 4.0)."
           }
         }
       }
     },
-    "Adicionar livro" : {
-      "comment" : "Título da folha de busca de livros na Open Library",
+    "Apple Weather (WeatherKit)" : {
+      "comment" : "Seção de avisos legais sobre WeatherKit",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Buch hinzufügen"
+            "value" : "Apple Weather (WeatherKit)"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Add Book"
+            "value" : "Apple Weather (WeatherKit)"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Añadir libro"
+            "value" : "Apple Weather (WeatherKit)"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ajouter un livre"
+            "value" : "Apple Weather (WeatherKit)"
           }
         }
       }
     },
-    "Autor" : {
+    "As previsões meteorológicas são fornecidas pelo serviço Apple Weather. Os dados exibidos têm caráter informativo e podem variar conforme as condições reais." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Autor"
+            "value" : "Wettervorhersagen werden vom Apple Weather-Dienst bereitgestellt. Die angezeigten Daten dienen nur zu Informationszwecken und können von den tatsächlichen Bedingungen abweichen."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Author"
+            "value" : "Weather forecasts are provided by the Apple Weather service. Displayed data is for informational purposes and may vary from actual conditions."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Autor"
+            "value" : "Los pronósticos meteorológicos son proporcionados por el servicio Apple Weather. Los datos mostrados tienen carácter informativo y pueden variar respecto a las condiciones reales."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Auteur"
+            "value" : "Les prévisions météorologiques sont fournies par le service Apple Weather. Les données affichées sont fournies à titre informatif et peuvent différer des conditions réelles."
           }
         }
       }
     },
-    "Autor do livro" : {
-      "comment" : "Rótulo acessível do campo de autor",
+    "Avisos Legais" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Buchautor"
+            "value" : "Rechtliche Hinweise"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Book author"
+            "value" : "Legal Notices"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Autor del libro"
+            "value" : "Avisos legales"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Auteur du livre"
+            "value" : "Mentions légales"
           }
         }
       }
     },
-    "Busque pelo título, autor ou ISBN. Metadados da Open Library (CC0)." : {
-      "comment" : "Subtítulo da folha de busca de livros na Open Library",
+    "Avisos Legais…" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Suche nach Titel, Autor oder ISBN. Metadaten von Open Library (CC0)."
+            "value" : "Rechtliche Hinweise…"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Search by title, author, or ISBN. Metadata from Open Library (CC0)."
+            "value" : "Legal Notices…"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Busca por título, autor o ISBN. Metadatos de Open Library (CC0)."
+            "value" : "Avisos legales…"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Recherchez par titre, auteur ou ISBN. Métadonnées d’Open Library (CC0)."
+            "value" : "Mentions légales…"
           }
         }
       }
     },
-    "Digite o título, o autor ou o ISBN." : {
-      "comment" : "Instrução inicial na folha de busca de livros na Open Library",
+    "Cidades: GeoNames (CC BY 4.0)" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Titel, Autor oder ISBN eingeben."
+            "value" : "Städte: GeoNames (CC BY 4.0)"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Enter the title, author, or ISBN."
+            "value" : "Cities: GeoNames (CC BY 4.0)"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Introduce el título, el autor o el ISBN."
+            "value" : "Ciudades: GeoNames (CC BY 4.0)"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Saisissez le titre, l’auteur ou l’ISBN."
+            "value" : "Villes : GeoNames (CC BY 4.0)"
           }
         }
       }
     },
-    "Metadados bibliográficos: Open Library (CC0)" : {
+    "GeoNames" : {
+      "shouldTranslate" : false
+    },
+    "GeoNames (CC BY 4.0)" : {
+      "comment" : "Seção de avisos legais sobre GeoNames",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bibliografische Metadaten: Open Library (CC0)"
+            "value" : "GeoNames (CC BY 4.0)"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bibliographic metadata: Open Library (CC0)"
+            "value" : "GeoNames (CC BY 4.0)"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Metadatos bibliográficos: Open Library (CC0)"
+            "value" : "GeoNames (CC BY 4.0)"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Métadonnées bibliographiques : Open Library (CC0)"
+            "value" : "GeoNames (CC BY 4.0)"
           }
         }
       }
     },
-    "Não foi possível abrir este livro na Open Library." : {
-      "comment" : "Erro ao abrir uma referência de livro na Open Library.",
+    "Licença CC BY 4.0" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dieses Buch konnte nicht in Open Library geöffnet werden."
+            "value" : "Lizenz CC BY 4.0"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Couldn’t open this book in Open Library."
+            "value" : "CC BY 4.0 License"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se pudo abrir este libro en Open Library."
+            "value" : "Licencia CC BY 4.0"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Impossible d’ouvrir ce livre dans Open Library."
+            "value" : "Licence CC BY 4.0"
           }
         }
       }
     },
-    "O catálogo de livros limitou os pedidos; tente de novo em instantes." : {
-      "comment" : "Erro na busca de livros na Open Library",
+    "Open Library" : {
+      "shouldTranslate" : false
+    },
+    "Open Library (CC0)" : {
+      "comment" : "Seção de avisos legais sobre Open Library",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Der Buchkatalog hat die Anfragen begrenzt; versuche es gleich noch einmal."
+            "value" : "Open Library (CC0)"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The book catalog rate-limited requests; try again in a moment."
+            "value" : "Open Library (CC0)"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El catálogo de libros limitó las solicitudes; inténtalo de nuevo en unos momentos."
+            "value" : "Open Library (CC0)"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le catalogue de livres a limité les requêtes ; réessayez dans quelques instants."
+            "value" : "Open Library (CC0)"
           }
         }
       }
     },
-    "O catálogo de livros respondeu de um jeito que não deu para ler." : {
-      "comment" : "Erro na busca de livros na Open Library",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Die Antwort des Buchkatalogs konnte nicht gelesen werden."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The book catalog returned an unreadable response."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El catálogo de libros respondió de una forma que no se pudo leer."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La réponse du catalogue de livres n’a pas pu être lue."
-          }
-        }
-      }
-    },
-    "Sem conexão com o catálogo de livros." : {
-      "comment" : "Erro na busca de livros na Open Library",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Keine Verbindung zum Buchkatalog."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No connection to the book catalog."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sin conexión con el catálogo de libros."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aucune connexion au catalogue de livres."
-          }
-        }
-      }
-    },
-    "Título do livro" : {
-      "comment" : "Rótulo acessível do campo de título",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Buchtitel"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Book title"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Título del libro"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Titre du livre"
-          }
-        }
-      }
+    "YOUR USE OF THIS REAL TIME WEATHER GUIDANCE APPLICATION OR WEBSITE IS AT YOUR SOLE RISK. WEATHER DATA MAY NOT BE ACCURATE. Apple Weather Data may vary from actual conditions due to variable factors, such as signal issues and geopolitical events, that can affect the accuracy of Apple Weather Data." : {
+      "shouldTranslate" : false
     },
     " %@ %@ " : {
       "localizations" : {
@@ -8389,6 +8306,64 @@
         }
       }
     },
+    "Abrir na Open Library" : {
+      "comment" : "Botão que abre a ficha de um livro na Open Library no navegador.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Open Library öffnen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open in Open Library"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir en Open Library"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir dans Open Library"
+          }
+        }
+      }
+    },
+    "Abrir na Open Library…" : {
+      "comment" : "Botão na folha de busca que abre o livro na Open Library no navegador",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Open Library öffnen…"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open in Open Library…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir en Open Library…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir dans Open Library…"
+          }
+        }
+      }
+    },
     "Abrir no %@" : {
       "comment" : "Legenda do cartão de um app da Apple. O valor é o nome do app, como Notas.",
       "localizations" : {
@@ -8476,6 +8451,7 @@
       }
     },
     "Abrir no Livros…" : {
+      "comment" : "Botão na folha de busca que abre o livro no app Livros",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -9716,6 +9692,35 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Ajouter des rappels depuis l’app Rappels"
+          }
+        }
+      }
+    },
+    "Adicionar livro" : {
+      "comment" : "Título da folha de busca de livros na Open Library",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buch hinzufügen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add Book"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añadir libro"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter un livre"
           }
         }
       }
@@ -13258,6 +13263,63 @@
         }
       }
     },
+    "Autor" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autor"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Author"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autor"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auteur"
+          }
+        }
+      }
+    },
+    "Autor do livro" : {
+      "comment" : "Rótulo acessível do campo de autor",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buchautor"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Book author"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autor del libro"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auteur du livre"
+          }
+        }
+      }
+    },
     "Avião" : {
       "localizations" : {
         "de" : {
@@ -14229,6 +14291,35 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Rechercher…"
+          }
+        }
+      }
+    },
+    "Busque pelo título, autor ou ISBN. Metadados da Open Library (CC0)." : {
+      "comment" : "Subtítulo da folha de busca de livros na Open Library",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suche nach Titel, Autor oder ISBN. Metadaten von Open Library (CC0)."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search by title, author, or ISBN. Metadata from Open Library (CC0)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Busca por título, autor o ISBN. Metadatos de Open Library (CC0)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recherchez par titre, auteur ou ISBN. Métadonnées d’Open Library (CC0)."
           }
         }
       }
@@ -19452,6 +19543,7 @@
       }
     },
     "Digite o título ou o autor." : {
+      "comment" : "Instrução inicial na folha de busca de livros",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -19475,6 +19567,35 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Saisissez le titre ou l’auteur."
+          }
+        }
+      }
+    },
+    "Digite o título, o autor ou o ISBN." : {
+      "comment" : "Instrução inicial na folha de busca de livros na Open Library",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Titel, Autor oder ISBN eingeben."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter the title, author, or ISBN."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Introduce el título, el autor o el ISBN."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saisissez le titre, l’auteur ou l’ISBN."
           }
         }
       }
@@ -28296,6 +28417,34 @@
         }
       }
     },
+    "Metadados bibliográficos: Open Library (CC0)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bibliografische Metadaten: Open Library (CC0)"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bibliographic metadata: Open Library (CC0)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Metadatos bibliográficos: Open Library (CC0)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Métadonnées bibliographiques : Open Library (CC0)"
+          }
+        }
+      }
+    },
     "Minimapa" : {
       "comment" : "Nome do botão do minimapa\nRótulo falado do minimapa do mural",
       "localizations" : {
@@ -31074,6 +31223,35 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Impossible d’ouvrir la page"
+          }
+        }
+      }
+    },
+    "Não foi possível abrir este livro na Open Library." : {
+      "comment" : "Erro ao abrir uma referência de livro na Open Library.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Buch konnte nicht in Open Library geöffnet werden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t open this book in Open Library."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo abrir este libro en Open Library."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible d’ouvrir ce livre dans Open Library."
           }
         }
       }
@@ -36056,6 +36234,64 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "La carte sera supprimée. Le rappel dans l’app Rappels n’est pas affecté."
+          }
+        }
+      }
+    },
+    "O catálogo de livros limitou os pedidos; tente de novo em instantes." : {
+      "comment" : "Erro na busca de livros na Open Library",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Buchkatalog hat die Anfragen begrenzt; versuche es gleich noch einmal."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The book catalog rate-limited requests; try again in a moment."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El catálogo de libros limitó las solicitudes; inténtalo de nuevo en unos momentos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le catalogue de livres a limité les requêtes ; réessayez dans quelques instants."
+          }
+        }
+      }
+    },
+    "O catálogo de livros respondeu de um jeito que não deu para ler." : {
+      "comment" : "Erro na busca de livros na Open Library",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Antwort des Buchkatalogs konnte nicht gelesen werden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The book catalog returned an unreadable response."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El catálogo de libros respondió de una forma que no se pudo leer."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La réponse du catalogue de livres n’a pas pu être lue."
           }
         }
       }
@@ -44047,6 +44283,35 @@
         }
       }
     },
+    "Sem conexão com o catálogo de livros." : {
+      "comment" : "Erro na busca de livros na Open Library",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Verbindung zum Buchkatalog."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No connection to the book catalog."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin conexión con el catálogo de libros."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune connexion au catalogue de livres."
+          }
+        }
+      }
+    },
     "Sem cor" : {
       "localizations" : {
         "de" : {
@@ -46131,6 +46396,35 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Titre de la note"
+          }
+        }
+      }
+    },
+    "Título do livro" : {
+      "comment" : "Rótulo acessível do campo de título",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buchtitel"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Book title"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Título del libro"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Titre du livre"
           }
         }
       }

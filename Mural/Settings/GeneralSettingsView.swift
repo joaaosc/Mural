@@ -12,6 +12,7 @@ struct GeneralSettingsView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.openURL) private var openURL
     @State private var support = SupportStorefront()
+    @State private var isShowingLegalNotices = false
     #if DEBUG
     /// As cópias no iCloud Drive; `nil` sem iCloud Drive (nos testes, ou sem o entitlement): a opção não aparece.
     var driveMirror: DriveMirrorController?
@@ -159,9 +160,14 @@ struct GeneralSettingsView: View {
             Section {
                 Link("Política de Privacidade", destination: AppLinks.privacyPolicy)
                     .accessibilityIdentifier("settings-privacy-policy")
+                Button("Avisos Legais…") { isShowingLegalNotices = true }
+                    .accessibilityIdentifier("settings-legal-notices")
             }
         }
         .formStyle(.grouped)
+        .sheet(isPresented: $isShowingLegalNotices) {
+            LegalNoticesSheet()
+        }
         // A pessoa pode ter mudado a opção nos Ajustes do Sistema desde a última vez.
         .onAppear(perform: loginItem.refresh)
         .task(id: scenePhase) {
