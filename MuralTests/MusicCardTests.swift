@@ -9,30 +9,30 @@ import Testing
 @Suite("Cartão de música")
 @MainActor
 struct MusicCardTests {
-    private func music(_ kind: MusicItemKind, trackCount: Int? = nil, duration: TimeInterval? = nil) -> MusicSnapshot {
-        MusicSnapshot(kind: kind, title: "Título", subtitle: "Artista", trackCount: trackCount, duration: duration)
+    private func detail(_ kind: MusicItemKind, trackCount: Int? = nil, duration: TimeInterval? = nil) -> String {
+        MusicLiveMetadata(subtitle: "Artista", trackCount: trackCount, duration: duration).detailLine(for: kind)
     }
 
     @Test("A linha de detalhe de cada tipo, com singular, plural e sem dados")
     func detailLines() {
-        #expect(music(.album, trackCount: 12).detailLine == "Álbum · 12 faixas")
-        #expect(music(.album, trackCount: 1).detailLine == "Álbum · 1 faixa")
-        #expect(music(.album).detailLine == "Álbum")
-        #expect(music(.song, duration: 213).detailLine == "Música · 3:33")
-        #expect(music(.song, duration: 9).detailLine == "Música · 0:09")
-        #expect(music(.song, duration: 3_725).detailLine == "Música · 1:02:05")
-        #expect(music(.song).detailLine == "Música")
-        #expect(music(.playlist, trackCount: 30).detailLine == "Playlist")
-        #expect(music(.station).detailLine == "Estação")
+        #expect(detail(.album, trackCount: 12) == "Álbum · 12 faixas")
+        #expect(detail(.album, trackCount: 1) == "Álbum · 1 faixa")
+        #expect(detail(.album) == "Álbum")
+        #expect(detail(.song, duration: 213) == "Música · 3:33")
+        #expect(detail(.song, duration: 9) == "Música · 0:09")
+        #expect(detail(.song, duration: 3_725) == "Música · 1:02:05")
+        #expect(detail(.song) == "Música")
+        #expect(detail(.playlist, trackCount: 30) == "Playlist")
+        #expect(detail(.station) == "Estação")
     }
 
     @Test("Duração absurda ou inválida mostra só o nome, sem travar")
     func absurdDurationShowsOnlyName() {
-        #expect(music(.song, duration: 1e300).detailLine == "Música")
-        #expect(music(.song, duration: 10_000_001).detailLine == "Música")
-        #expect(music(.song, duration: .infinity).detailLine == "Música")
-        #expect(music(.song, duration: .nan).detailLine == "Música")
-        #expect(music(.song, duration: -1).detailLine == "Música")
+        #expect(detail(.song, duration: 1e300) == "Música")
+        #expect(detail(.song, duration: 10_000_001) == "Música")
+        #expect(detail(.song, duration: .infinity) == "Música")
+        #expect(detail(.song, duration: .nan) == "Música")
+        #expect(detail(.song, duration: -1) == "Música")
         #expect(MusicSnapshot.clock(1e300) == "2777:46:40")
     }
 
@@ -44,12 +44,12 @@ struct MusicCardTests {
 
     @Test("Ano de lançamento vem dos quatro primeiros dígitos")
     func releaseYear() {
-        var snapshot = music(.album)
-        #expect(snapshot.releaseYear == nil)
-        snapshot.releaseDate = "1969-09-26"
-        #expect(snapshot.releaseYear == "1969")
-        snapshot.releaseDate = "abc"
-        #expect(snapshot.releaseYear == nil)
+        var live = MusicLiveMetadata()
+        #expect(live.releaseYear == nil)
+        live.releaseDate = "1969-09-26"
+        #expect(live.releaseYear == "1969")
+        live.releaseDate = "abc"
+        #expect(live.releaseYear == nil)
     }
 
     @Test("Cor em #rrggbb; texto inválido não vira cor")

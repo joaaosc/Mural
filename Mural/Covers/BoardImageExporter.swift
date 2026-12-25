@@ -170,8 +170,7 @@ enum BoardImageExporter {
             for: board, coverWidth: 1, coverHeight: 1, maximumItems: Int.max)
         let (size, scale) = geometry(for: layout)
         let requests = BoardCoverRenderer.thumbnailRequests(
-            for: layout, model: model, linkPreviewFiles: linkPreviewFiles, includingMusicArtwork: false,
-            includingLinkPreviews: false)
+            for: layout, model: model, linkPreviewFiles: linkPreviewFiles, includingLinkPreviews: false)
         let warmed = await BoardCoverRenderer.warm(requests)
         // Sem nada suspenso daqui até o `cgImage`: as miniaturas aquecidas valem pelo `withPinned`. O que faltar sairá cinza.
         let missing = requests.contains { warmed[$0] == nil }

@@ -270,8 +270,10 @@ struct BoardImageExporterTests {
         #expect(green > 0, "pixels verdes (a etiqueta da pasta): \(green)")
     }
 
-    @Test("Prévias raspadas de sites de terceiros (og:image e favicon) não saem na imagem PNG exportada")
-    func webLinkPreviewImagesAreLeftOut() async throws {
+    @Test(
+        "Prévias raspadas de sites de terceiros (og:image e favicon) não saem na imagem PNG exportada, nem no leque da pasta",
+        arguments: [false, true])
+    func webLinkPreviewImagesAreLeftOut(insideFolder: Bool) async throws {
         let directory = try makeDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }
         let previews = directory.appendingPathComponent("Prévias", isDirectory: true)
@@ -280,15 +282,16 @@ struct BoardImageExporterTests {
             .write(to: previews.appendingPathComponent("og.png"))
         try Self.solidPNG(width: 32, height: 32, red: 255, green: 0, blue: 0)
             .write(to: previews.appendingPathComponent("favicon.png"))
+        let folder = BoardItem(kind: .folder, title: "Pasta", position: BoardPoint(x: 0, y: 0))
         let link = BoardItem(
-            kind: .link, title: "Artigo", position: BoardPoint(x: 0, y: 0),
+            kind: .link, title: "Artigo", parentID: insideFolder ? folder.id : nil, position: BoardPoint(x: 0, y: 0),
             link: LinkInfo(
                 url: try #require(URL(string: "https://example.test/artigo")),
                 summary: "Resumo externo",
                 previewImageFile: "og.png",
                 iconFile: "favicon.png",
                 preview: .ready(fetchedAt: .now)))
-        let model = makeModel(Board(items: [link]), in: directory)
+        let model = makeModel(Board(items: insideFolder ? [folder, link] : [link]), in: directory)
 
         let image = try #require(
             await BoardImageExporter.render(

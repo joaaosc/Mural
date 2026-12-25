@@ -29,11 +29,9 @@ enum BoardCoverRenderer {
     /// de fora, e o cartão que depende delas pode sair cinza na capa.
     /// - Parameter linkPreviewFiles: a pasta das prévias dos links e das capas de música do mural; sem ela, só
     ///   foto, vídeo e PDF geram pedidos.
-    /// - Parameter includingMusicArtwork: falso na imagem exportada, que não desenha a capa do Apple Music; assim ela não
-    ///   ocupa o teto de miniaturas nem dispara o aviso de incompleta.
     static func thumbnailRequests(
         for layout: BoardCoverLayout, model: BoardModel, linkPreviewFiles: LinkPreviewFiles?,
-        includingMusicArtwork: Bool = true, includingLinkPreviews: Bool = true
+        includingLinkPreviews: Bool = true
     ) -> [ThumbnailRequest] {
         var requests: [ThumbnailRequest] = []
         var seen = Set<ThumbnailRequest>()
