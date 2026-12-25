@@ -519,11 +519,12 @@ struct NoteMarkdownFileTests {
         #expect(saved == output.text)
         for expected in [
             "# Roteiro", "Versão final", "Casa", "Início 🍂", "**Música** · Trem",
-            "**Contato** · Ana", "- [x] Revisar", "[Artigo](https://example.com/artigo)", "Para ler", "Fim.",
+            "**Contato** · Ana", "- [x] Revisar", "[Artigo](https://example.com/artigo)", "Fim.",
         ] {
             #expect(saved.contains(expected))
         }
         for omitted in [
+            "Para ler",
             "Trio", "Viagem", "1:02", "555-0100", "ana@example.com", "lembrete-privado", "confidencial", "Particular", "mural-card:",
             "utm_source",
         ] {

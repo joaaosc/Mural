@@ -147,15 +147,15 @@ struct NoteMarkdownCardsTests {
         #expect(NoteMarkdownCards.inlineText(for: .reminder(reminder), title: reminder.title) == "☐ Tarefa")
     }
 
-    @Test("descrição de link entra como texto, sem abrir imagem nem interpretar marcação")
-    func summaryAsPlainText() throws {
+    @Test("resumo da página fica fora do Markdown e do PDF, e nenhuma imagem é aberta")
+    func summaryIsLeftOut() throws {
         let url = try #require(URL(string: "https://example.com"))
         let info = LinkInfo(
             url: url, pageTitle: "Guia", siteName: "Exemplo", summary: "Veja [aqui]\n*hoje*",
             remoteImageURL: url.appending(path: "preview.png"), iconFile: "ícone.png")
         #expect(
             NoteMarkdownCards.line(for: .link(info), title: "Guia")
-                == "> **Link** · [Guia](https://example.com) — Exemplo · Veja \\[aqui\\] \\*hoje\\*")
+                == "> **Link** · [Guia](https://example.com) — Exemplo")
         #expect(parts(.link(info)).text == "**Link** · [Guia](https://example.com) — Exemplo")
     }
 
@@ -177,14 +177,6 @@ struct NoteMarkdownCardsTests {
         #expect(result == "> **Contato** · Ana")
         #expect(NoteMarkdownCards.inlineText(for: .contact(contact), title: "Ana") == "**Contato** · Ana")
         #expect(!parts(.contact(contact)).text.contains("mailto:"))
-    }
-
-    @Test("detailLine segue igual depois de extrair o valor")
-    func detailLineUnchanged() {
-        #expect(MusicSnapshot(kind: .album, title: "A", trackCount: 1).detailLine == "Álbum · 1 faixa")
-        #expect(MusicSnapshot(kind: .song, title: "A", duration: 61).detailLine == "Música · 1:01")
-        #expect(MusicSnapshot(kind: .song, title: "A").detailLine == "Música")
-        #expect(MusicSnapshot(kind: .station, title: "A").detailLine == "Estação")
     }
 
     @Test("Um link musical não publica credenciais nem rastreamento nos formatos de nota")

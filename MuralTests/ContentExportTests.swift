@@ -43,8 +43,10 @@ struct ContentExportTests {
                 NoteAttachment(fileName: NoteImageMarkup.cardAttachmentName(for: linkID), pixelWidth: 0, pixelHeight: 0, card: .link(link)),
             ])
         let place = PlaceInfo(latitude: 12.25, longitude: 31.25, name: "Local01", address: "Rua01")
-        let map = try #require(PlaceSearchModel.draft(for: place, mode: .place))
-        let city = try #require(PlaceSearchModel.draft(for: place, mode: .city))
+        let map = try #require(
+            AppLinkClassifier.classify(
+                URL(string: "https://maps.apple.com/place?coordinate=12.25,31.25&name=Local01&address=Rua01")!))
+        let city = try #require(PlaceSearchModel.cityDraft(for: place))
         let book = BookSearchResult(
             id: 7, title: "Livro01", author: "Autor01", storeURL: try #require(URL(string: "https://books.apple.com/br/book/livro/id7")),
             thumbnailURL: nil, coverURL: nil, summary: "Sinopse01", genres: [], releaseYear: nil)
@@ -79,7 +81,7 @@ struct ContentExportTests {
         let printed = try #require(PDFDocument(url: pdf)?.string)
         for text in [markdown, printed] {
             for marker in ["Faixa01", "Pagina01"] { #expect(text.contains(marker)) }
-            for marker in ["Grupo01", "LIB01", "arte.png", "utm_source", "mural-card:"] { #expect(!text.contains(marker)) }
+            for marker in ["Resumo01", "Grupo01", "LIB01", "arte.png", "utm_source", "mural-card:"] { #expect(!text.contains(marker)) }
         }
         for directory in [root.appendingPathComponent("Vazio"), previews] {
             let images = LinkPreviewFiles(directory: directory)
@@ -91,7 +93,7 @@ struct ContentExportTests {
         let consent = RemoteContentConsent(directory: root)
         for includeLocation in [false, true] {
             let package = try await library.exportPackage(
-                route, profile: .share(includeLocation: includeLocation), previewsDirectory: previews)
+                route, profile: .share(includeLocation: includeLocation))
             func read<T: Decodable>(_ file: String, as type: T.Type) throws -> T {
                 try JSONDecoder().decode(type, from: Data(contentsOf: package.appendingPathComponent(file)))
             }

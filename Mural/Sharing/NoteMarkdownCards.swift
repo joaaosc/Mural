@@ -18,10 +18,10 @@ enum NoteMarkdownCards {
     /// `title` é o título já escolhido pela exportação (o do cartão; a linha da nota perde `]`).
     static func parts(for card: EmbeddedCard, title: String, forMarkdown: Bool = false) -> Parts {
         switch card {
-        case .music(let music): Parts(prefix: "> ", text: text(music, title: title, forMarkdown: forMarkdown))
+        case .music(let music): Parts(prefix: "> ", text: text(music, title: title))
         case .reminder(let reminder):
             Parts(prefix: reminder.isCompleted ? "- [x] " : "- [ ] ", text: text(reminder, title: title, forMarkdown: forMarkdown))
-        case .link(let link): Parts(prefix: "> ", text: text(link, title: title, forMarkdown: forMarkdown))
+        case .link(let link): Parts(prefix: "> ", text: text(link, title: title))
         case .contact(let contact): Parts(prefix: "> ", text: text(contact, forMarkdown: forMarkdown))
         }
     }
@@ -40,7 +40,7 @@ enum NoteMarkdownCards {
 
     // MARK: Por tipo
 
-    private static func text(_ music: MusicSnapshot, title: String, forMarkdown: Bool) -> String {
+    private static func text(_ music: MusicSnapshot, title: String) -> String {
         let name = NoteMarkdownExport.escaped(title)
         var head = "**\(music.kind.displayName)**\(separator)"
         if let original = music.url, let url = WebLink.removingCredentials(from: original), ExternalURLPolicy.isAppleMusicWebLink(url) {
@@ -73,7 +73,7 @@ enum NoteMarkdownCards {
         return details.isEmpty ? name : name + dash + details.joined(separator: ", ")
     }
 
-    private static func text(_ link: LinkInfo, title: String, forMarkdown: Bool) -> String {
+    private static func text(_ link: LinkInfo, title: String) -> String {
         let name = NoteMarkdownExport.escaped(title)
         let label = String(localized: "Link", comment: "Rótulo de um cartão de link embutido numa nota exportada (Markdown ou PDF)")
         var head = "**\(label)**\(separator)"
@@ -83,11 +83,8 @@ enum NoteMarkdownCards {
             head += name
         }
         let site = NoteMarkdownExport.escaped(link.displaySiteName)
-        var details = [site]
-        if forMarkdown, let summary = link.summary.map(NoteMarkdownExport.escaped), summary != site, summary != name {
-            details.append(summary)
-        }
-        return head + joined(details)
+        // O resumo é texto da página, não da pessoa: fica fora do Markdown, como já ficava do PDF e do mural compartilhado.
+        return head + joined([site])
     }
 
     private static func text(_ contact: ContactSnapshot, forMarkdown: Bool) -> String {
