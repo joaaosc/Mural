@@ -134,16 +134,10 @@ struct CardAccessibilityValueTests {
         #expect(CardAccessibilityValue.text(for: BoardItem(kind: .reminder, title: "Ligar", reminder: reminder)) == "")
     }
 
-    @Test("Música diz o tipo e o artista; sem artista, só o tipo")
-    func music() {
-        let withArtist = MusicSnapshot(kind: .song, title: "Faixa", subtitle: "Artista")
-        let without = MusicSnapshot(kind: .song, title: "Faixa")
-        #expect(
-            CardAccessibilityValue.text(for: BoardItem(kind: .music, title: "Faixa", music: withArtist))
-                == "\(withArtist.kind.displayName), Artista")
-        #expect(
-            CardAccessibilityValue.text(for: BoardItem(kind: .music, title: "Faixa", music: without))
-                == without.kind.displayName)
+    @Test("Música diz só o tipo, também quando um mural antigo ainda guarda o artista", arguments: ["Artista", nil])
+    func music(artist: String?) {
+        let music = MusicSnapshot(kind: .song, title: "Faixa", subtitle: artist)
+        #expect(CardAccessibilityValue.text(for: BoardItem(kind: .music, title: "Faixa", music: music)) == music.kind.displayName)
     }
 
     @Test("Linha da barra lateral diz onde o mural está")

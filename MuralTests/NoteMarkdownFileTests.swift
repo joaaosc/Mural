@@ -421,7 +421,8 @@ struct NoteMarkdownFileTests {
         let saved = try String(contentsOf: folder.appendingPathComponent("Seleção.md"), encoding: .utf8)
         #expect(saved == first.text + "\n---\n\n" + last.text)
         #expect(saved.contains("Café e chá 🍵"))
-        #expect(saved.contains("Faixa Inventada — Artista"))
+        #expect(saved.contains("**Música** · Faixa Inventada"))
+        #expect(!saved.contains("Artista"))
         #expect(saved.components(separatedBy: "imagens/\(photo)").count == 3)
         #expect(try Data(contentsOf: folder.appendingPathComponent("imagens/\(photo)")) == bytes)
     }
@@ -462,7 +463,7 @@ struct NoteMarkdownFileTests {
         await session.handleWindowWillClose()
     }
 
-    @Test("a exportação respeita bloqueio, permissão e revogação de música por mural")
+    @Test("endereço solto do Apple Music sai igual com o mural bloqueado, liberado ou bloqueado de novo")
     func exportRespectsConsent() async throws {
         let directory = try makeDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }
@@ -472,16 +473,14 @@ struct NoteMarkdownFileTests {
         session.exportConsent = consent
         let address = "https://music.apple.com/br/song/faixa-inventada/2"
         let item = BoardItem(kind: .text, title: "Ouvir", text: address)
-        #expect(RemoteContentConsent.containsWebContent(Board(items: [item])))
+        #expect(!RemoteContentConsent.containsWebContent(Board(items: [item])))
         consent.block(session.boardID)
         let blocked = NoteMarkdownFile.output(for: item, model: model, includingImages: false)
         #expect(blocked.text.contains(address))
-        #expect(blocked.text.contains("Faixa inventada"))
+        #expect(!blocked.text.contains("Faixa inventada"))
         consent.allow(session.boardID)
         let allowed = NoteMarkdownFile.output(for: item, model: model, includingImages: false)
         #expect(allowed == blocked)
-        #expect(!allowed.text.contains("Artista"))
-        #expect(allowed.text.contains(address))
         consent.block(session.boardID)
         let revoked = NoteMarkdownFile.output(for: item, model: model, includingImages: false)
         #expect(revoked == blocked)
@@ -519,12 +518,15 @@ struct NoteMarkdownFileTests {
         let saved = try String(contentsOf: file, encoding: .utf8)
         #expect(saved == output.text)
         for expected in [
-            "# Roteiro", "Versão final", "Casa", "Início 🍂", "**Música** · Trem — Trio · Viagem · 1:02",
+            "# Roteiro", "Versão final", "Casa", "Início 🍂", "**Música** · Trem",
             "**Contato** · Ana", "- [x] Revisar", "[Artigo](https://example.com/artigo)", "Para ler", "Fim.",
         ] {
             #expect(saved.contains(expected))
         }
-        for omitted in ["555-0100", "ana@example.com", "lembrete-privado", "confidencial", "Particular", "mural-card:", "utm_source"] {
+        for omitted in [
+            "Trio", "Viagem", "1:02", "555-0100", "ana@example.com", "lembrete-privado", "confidencial", "Particular", "mural-card:",
+            "utm_source",
+        ] {
             #expect(!saved.contains(omitted))
         }
     }
