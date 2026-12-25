@@ -63,18 +63,18 @@ final class AppPurchaseSettingsUITests: XCTestCase {
         XCTAssertEqual(restore.label, "Restaurar compras")
         XCTAssertTrue(restore.isEnabled)
         XCTAssertFalse(app.descendants(matching: .any)["settings-supporter-badge"].firstMatch.exists)
-        // A seção fica no fim da aba Geral: rola até ela, como a pessoa faria, antes da captura.
-        let settings = app.windows.containing(.button, identifier: "settings-supporter-restore").firstMatch
-        settings.scrollViews.firstMatch.scroll(byDeltaX: 0, deltaY: -3_000)
-        XCTAssertTrue(settings.frame.contains(restore.frame), "a seção do apoio precisa ficar à vista ao rolar os Ajustes")
-        let attachment = XCTAttachment(screenshot: settings.screenshot())
-        attachment.name = "apoio-ajustes-geral"
-        attachment.lifetime = .keepAlways
-        add(attachment)
-
         try app.performAccessibilityAudit(for: [.sufficientElementDescription]) { issue in
             guard let element = issue.element else { return false }
             return !element.identifier.hasPrefix("settings-supporter-")
         }
+
+        // A seção fica no fim da aba Geral. Rola pelo teclado, como o teste do tema: a roda simulada não moveu este formulário.
+        for _ in 0..<6 where !restore.isHittable { app.typeKey(.pageDown, modifierFlags: []) }
+        XCTAssertTrue(restore.isHittable, "a seção do apoio precisa ficar à vista ao rolar os Ajustes")
+        let settings = app.windows.containing(.button, identifier: "settings-supporter-restore").firstMatch
+        let attachment = XCTAttachment(screenshot: settings.screenshot())
+        attachment.name = "apoio-ajustes-geral"
+        attachment.lifetime = .keepAlways
+        add(attachment)
     }
 }
