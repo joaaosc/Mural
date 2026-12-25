@@ -11,7 +11,7 @@ nonisolated struct OpenLibraryBookSearch: BookSearchProviding {
     /// A consulta mais longa enviada: o resto é cortado, para o endereço não crescer sem teto.
     static let maximumTermLength = 120
     /// Identificação do aplicativo pedida pelas diretrizes de uso da Open Library.
-    static let userAgent = "Buvard/0.3 (https://buvard.app)"
+    static let userAgent = "Buvard (https://buvard.pages.dev)"
     /// Campos mínimos pedidos à API para manter a resposta pequena (tipicamente 2–15 KiB) e localizar títulos por edição.
     static let requestedFields = "key,title,author_name,first_publish_year,subject,editions,editions.title,editions.language"
 
