@@ -308,7 +308,7 @@ struct CloudKitConversionTests {
 
         let freeText = BoardFreeText(
             id: UUID(), text: "a", position: BoardPoint(x: 1, y: 2), createdAt: SyncFixtures.fractionalDate,
-            size: BoardSize(width: 10, height: 20))
+            size: BoardSize(width: 10, height: 20), alignment: .leading)
         #expect(Set(CardRecordMapping.fields(for: freeText).keys) == Set(CloudSchema.RecordType.freeText.keys.map(\.rawValue)))
 
         let connector = BoardConnector(from: UUID(), to: UUID(), color: InkColor(red: 1, green: 2, blue: 3))

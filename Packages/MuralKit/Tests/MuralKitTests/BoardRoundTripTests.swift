@@ -207,15 +207,16 @@ struct BoardRoundTripTests {
         let firstExport = try await source.library.exportPackage(route)
 
         // A importação desliga o lembrete do app Lembretes e tira da referência a arquivo o que é só deste Mac (atalho de acesso,
-        // caminho e "sumiu"), e relê os metadados da imagem do arquivo. O resto do mural volta igual.
+        // caminho e "sumiu"), relê os metadados da imagem do arquivo e tira da música o que é do catálogo. O resto volta igual.
         let imported = try await destination.library.importPackage(from: firstExport)
         let first = try #require(try await destination.library.open(imported)).board
         #expect(first.items.map(\.id) == board.items.map(\.id), "a ordem ou os ids dos cartões mudaram")
         for (original, back) in zip(board.items, first.items) {
             let changed = original.changedFields(from: back)
             #expect(
-                changed.isSubset(of: [.imageMetadata, .reminder, .fileReference]),
+                changed.isSubset(of: [.imageMetadata, .reminder, .fileReference, .music]),
                 "\(original.kind): mudou \(changed.map(\.rawValue).sorted())")
+            #expect(back.music == original.music.map(SharedFieldPolicy.sharedMusic), "da música saiu mais que o catálogo e o id local")
         }
         #expect(first.freeTexts == board.freeTexts && first.ink == board.ink && first.connectors == board.connectors)
         #expect(first.formatVersion == board.formatVersion)
@@ -335,9 +336,13 @@ struct BoardRoundTripTests {
         return probe.formatVersion > build30FormatVersion
     }
 
+    /// O lugar do Mapas grava a origem (`AppLinkSnapshot.map`, formato 23): a build 30 a perderia ao regravar, e por isso o recusa.
+    private func hasMapPlace(_ board: Board) -> Bool { board.items.contains { $0.appLink?.map != nil } }
+
     /// Decodifica `data` com o tipo da build 30 e confere que ela vê os mesmos cartões, textos, posições e recursos que `board` tem.
+    /// Só o lugar do Mapas a faz recusar o mural.
     private func expectBuild30Reads(_ data: Data, matches board: Board, _ name: String) throws {
-        #expect(!build30Refuses(data), "\(name): a build 30 recusaria o mural (versão \(board.formatVersion))")
+        #expect(build30Refuses(data) == hasMapPlace(board), "\(name): a build 30 recusa o mural (versão \(board.formatVersion))?")
         let old = try decoder().decode(Build30Board.self, from: data)
         #expect(old.formatVersion == board.formatVersion && old.items.count == board.items.count, "\(name)")
         for (legacy, current) in zip(old.items, board.items) {
@@ -355,7 +360,7 @@ struct BoardRoundTripTests {
         #expect(old.freeTexts == board.freeTexts && old.ink == board.ink && old.connectors == board.connectors, "\(name)")
     }
 
-    @Test("a build 30 lê o board.json que esta branch grava e vê os mesmos cartões", arguments: RoundTripSample.all)
+    @Test("a build 30 só recusa o board.json com lugar do Mapas; nos outros vê os mesmos cartões", arguments: RoundTripSample.all)
     func build30ReadsWhatThisBranchWrites(_ sample: RoundTripSample) throws {
         try expectBuild30Reads(encoder().encode(sample.board), matches: sample.board, sample.name)
     }
@@ -375,12 +380,12 @@ struct BoardRoundTripTests {
     }
 
     @Test(
-        "o mural com diagrama grava a versão 20 e a build 30 o recusa; sem diagrama, nenhuma versão passa da 19",
+        "o mural com diagrama grava a versão 20 e a build 30 o recusa; sem diagrama, só o lugar do Mapas passa da 19",
         arguments: RoundTripSample.all)
-    func diagramsAreTheOnlyThingBuild30Refuses(_ sample: RoundTripSample) throws {
+    func diagramsAndMapPlacesAreAllBuild30Refuses(_ sample: RoundTripSample) throws {
         #expect(
-            sample.board.formatVersion <= build30FormatVersion,
-            "\(sample.name): grava a versão \(sample.board.formatVersion), que a build 30 recusa")
+            (sample.board.formatVersion > build30FormatVersion) == hasMapPlace(sample.board),
+            "\(sample.name): grava a versão \(sample.board.formatVersion)")
         let withDiagram = Board(
             items: sample.board.items, freeTexts: sample.board.freeTexts, ink: sample.board.ink, connectors: sample.board.connectors,
             diagrams: [BoardDiagram(diagram: Diagram(nodes: [.init(id: "A", label: "Olá")]))])

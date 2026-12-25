@@ -212,13 +212,15 @@ struct EmbeddedCardTests {
         #expect(result.attachments?[2] == item.attachments?[2])
     }
 
-    @Test("preservingLocalFields devolve as partes locais pelo nome do anexo, só se for o mesmo link ou a mesma música")
+    @Test("preservingLocalFields devolve as partes locais (não o catálogo) pelo nome do anexo, só se for o mesmo link ou a mesma música")
     func preservingRestoresEmbeddedLocalParts() {
         let local = BoardItem(
             kind: .text, title: "N", attachments: [attachment(cardID, .link(link())), attachment(otherID, .music(music()))])
         let incoming = SharedFieldPolicy.shared(local)
         let restored = SharedFieldPolicy.preservingLocalFields(of: local, in: incoming)
-        #expect(restored.attachments == local.attachments)
+        let musicWithoutCatalog = SharedFieldPolicy.strippingLegacyCatalogMetadata(from: music())
+        #expect(musicWithoutCatalog.libraryID == "L1", "a playlist local volta; artista e capa, não")
+        #expect(restored.attachments == [attachment(cardID, .link(link())), attachment(otherID, .music(musicWithoutCatalog))])
 
         var changedLink = link()
         changedLink.url = URL(string: "https://outro.example.com")!
