@@ -329,7 +329,13 @@ nonisolated public struct TextEditorDraft: Codable, Equatable, Sendable {
     {
         var embeds: [UUID: EmbeddedCard] = [:]
         for (key, card) in self.embeds {
-            if let id = UUID(uuidString: key) { embeds[id] = card }
+            guard let id = UUID(uuidString: key) else { continue }
+            // Rascunho de versão antiga pode trazer artista, capa e cores do Apple Music: nada disso volta a ser gravado.
+            if case .music(let music) = card {
+                embeds[id] = .music(SharedFieldPolicy.strippingLegacyCatalogMetadata(from: music))
+            } else {
+                embeds[id] = card
+            }
         }
         var found: [(token: UUID, image: Image, url: URL, size: Int)] = []
         var total = 0

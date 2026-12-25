@@ -28,6 +28,17 @@ struct TextEditorDraftTests {
         NSImage(size: NSSize(width: 4, height: 4)).tiffRepresentation ?? Data([1, 2, 3])
     }
 
+    @Test("Música de rascunho antigo volta sem os dados do catálogo, com o título e a referência")
+    func legacyMusicIsStripped() throws {
+        let id = UUID()
+        let legacy = MusicSnapshot(
+            kind: .album, catalogID: "1", title: "Disco", subtitle: "Artista", artworkFile: "capa.png", backgroundHex: "#0000ff",
+            trackCount: 9)
+        let draft = TextEditorDraft(text: "Oi", embeds: [id.uuidString: .music(legacy)])
+        let contents = try draft.contents(in: FileManager.default.temporaryDirectory)
+        #expect(contents.embeds[id] == .music(MusicSnapshot(kind: .album, catalogID: "1", title: "Disco")))
+    }
+
     @Test("Ida e volta: texto, cartões e imagens chegam iguais, e as imagens viram arquivos na pasta")
     func roundTrip() throws {
         let place = try folder()
