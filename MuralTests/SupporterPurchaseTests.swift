@@ -148,10 +148,11 @@ final class SupporterPurchaseTests {
         return (status, observer)
     }
 
-    /// A lista de direitos demora perto de 1 s para mostrar a compra, mesmo com a transação já entregue: espera-se a condição.
+    /// Compra datada de ontem: a lista de direitos usa o relógio da StoreKit, que atrasa o tempo em que o Mac dormiu, e uma compra
+    /// de agora ficaria "no futuro", fora da lista, por esse tempo todo.
     @discardableResult
     private func buyAndWaitForEntitlement() async throws -> Transaction {
-        try await session.buyProduct(identifier: SupporterStatus.productID)
+        try await session.buyProduct(identifier: SupporterStatus.productID, options: [.purchaseDate(.now - 86_400)])
         var owned: Transaction?
         await waitUntil("a compra virar direito") {
             for await case .verified(let transaction) in Transaction.currentEntitlements(for: SupporterStatus.productID) {
