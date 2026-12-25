@@ -45,14 +45,7 @@ enum CardAccessibilityValue {
             return String(localized: "Livro, \(item.title)", comment: "Rótulo falado do cartão de livro. O valor é o título.")
         case .appLink:
             guard let snapshot = item.appLink else { return item.title }
-            if snapshot.app == .maps {
-                // Anexo 6 §2.4: fora do mapa visível, VoiceOver fala apenas o título de autoria da pessoa ou o rótulo genérico.
-                let isUserAuthored = item.titleSetByUser || snapshot.map?.origin == .userProvided
-                return isUserAuthored && !item.title.isEmpty
-                    ? item.title
-                    : String(localized: "Lugar no Mapas", comment: "Rótulo genérico de um lugar do Mapas sem nome dado pela pessoa")
-            }
-            guard snapshot.app == .books else { return item.title }
+            guard snapshot.app == .books else { return name(for: item) }
             guard let author = snapshot.book?.author else {
                 return String(localized: "Livro, \(item.title)", comment: "Rótulo falado do cartão de livro. O valor é o título.")
             }
@@ -65,8 +58,15 @@ enum CardAccessibilityValue {
     }
 
     /// O nome visível de um cartão: o título; foto ou vídeo sem título (a pessoa o tirou) "Foto" ou "Vídeo". Cartões de outros tipos
-    /// sem título seguem vazios.
-    static func name(for item: BoardItem) -> String { name(kind: item.kind, title: item.title) }
+    /// sem título seguem vazios. Lugar do Mapas sem nome da pessoa: o rótulo genérico, porque o título guardado pode ter vindo do
+    /// MapKit e ele só aparece com o mapa à vista (Anexo 6 §2.4).
+    static func name(for item: BoardItem) -> String {
+        item.hasUnauthoredMapTitle ? unnamedMapPlace : name(kind: item.kind, title: item.title)
+    }
+
+    static var unnamedMapPlace: String {
+        String(localized: "Lugar no Mapas", comment: "Rótulo genérico de um lugar do Mapas sem nome dado pela pessoa")
+    }
 
     static func name(kind: ItemKind, title: String) -> String {
         guard title.isEmpty else { return title }

@@ -6,7 +6,9 @@ import MuralKit
 import Observation
 
 /// Resultado vivo em RAM da resolução de um cartão de lugar do Mapas (nunca persistido em disco).
-struct ResolvedMapPlace: @unchecked Sendable {
+/// Fica no ator principal: o `MKMapItem` não é `Sendable`.
+@MainActor
+struct ResolvedMapPlace {
     let place: PlaceInfo
     let placeID: String?
     let mapItem: MKMapItem?
@@ -24,9 +26,19 @@ final class MapPlaceEntryBox {
     private(set) var resolved: ResolvedMapPlace?
     private(set) var failed = false
 
+    /// Sobe quando o que estava guardado é descartado (30 minutos, revogação, memória, "Atualizar"): o cartão à vista resolve de novo.
+    private(set) var discards = 0
+
     fileprivate func setResolved(_ value: ResolvedMapPlace?) {
         resolved = value
         if value != nil { failed = false }
+    }
+
+    fileprivate func discard() {
+        guard resolved != nil || failed else { return }
+        resolved = nil
+        failed = false
+        discards &+= 1
     }
 
     fileprivate func setFailed(_ value: Bool) {
@@ -38,7 +50,7 @@ final class MapPlaceEntryBox {
 /// Cache somente em RAM de resoluções de lugares do MapKit (`MKMapItemRequest` / `MKGeocodingRequest` / links curtos).
 ///
 /// - TTL de 30 minutos com validação na leitura e teto LRU de 200 itens.
-/// - Single-flight por `dedupeKey` com cancelamento estruturado.
+/// - Uma consulta por `dedupeKey`, dividida por quem pediu; quando o último desiste, ela é cancelada.
 /// - Expurgo imediato em revogação de consentimento remoto e pressão de memória (`isolated deinit`).
 @MainActor
 final class MapPlaceResolutionCache {
@@ -49,8 +61,14 @@ final class MapPlaceResolutionCache {
 
     private var boxes: [String: MapPlaceEntryBox] = [:]
     private var lruOrder: [String] = []
-    private var inFlight: [String: Task<ResolvedMapPlace?, Never>] = [:]
-    private var generation = 0
+    /// Uma consulta em andamento e quantos esperam por ela.
+    private final class Pending {
+        var task: Task<ResolvedMapPlace?, Never>?
+        var waiters = 0
+    }
+
+    private var inFlight: [String: Pending] = [:]
+    private var expiration: Task<Void, Never>?
     private var memoryPressureSource: (any DispatchSourceMemoryPressure)?
 
     init(observeMemoryPressure: Bool = true) {
@@ -66,7 +84,8 @@ final class MapPlaceResolutionCache {
     }
 
     isolated deinit {
-        for task in inFlight.values { task.cancel() }
+        for pending in inFlight.values { pending.task?.cancel() }
+        expiration?.cancel()
         memoryPressureSource?.cancel()
     }
 
@@ -80,10 +99,28 @@ final class MapPlaceResolutionCache {
     func cached(for key: String, now: Date = .now) -> ResolvedMapPlace? {
         guard let box = boxes[key], let resolved = box.resolved else { return nil }
         if now.timeIntervalSince(resolved.resolvedAt) >= Self.ttl {
-            box.setResolved(nil)
+            box.discard()
             return nil
         }
         return resolved
+    }
+
+    /// Descarta o que passou do prazo mesmo sem ninguém ler: quem está na tela mostra a caixa, e não uma cópia, então perde o dado aqui.
+    func discardExpired(now: Date = .now) {
+        for key in lruOrder { _ = cached(for: key, now: now) }
+        lruOrder.removeAll { boxes[$0]?.resolved == nil }
+        scheduleExpiration(now: now)
+    }
+
+    private func scheduleExpiration(now: Date = .now) {
+        expiration?.cancel()
+        expiration = nil
+        guard let oldest = boxes.values.compactMap({ $0.resolved?.resolvedAt }).min() else { return }
+        let delay = max(1, Self.ttl - now.timeIntervalSince(oldest))
+        expiration = Task { [weak self] in
+            do { try await Task.sleep(for: .seconds(delay)) } catch { return }
+            self?.discardExpired()
+        }
     }
 
     /// Registra uma resolução viva em RAM (ex.: recém-escolhida na `PlaceSearchSheet` para exibição imediata no mural).
@@ -91,27 +128,25 @@ final class MapPlaceResolutionCache {
         touchLRU(key)
         box(for: key).setResolved(resolved)
         trimLRUIfNeeded()
+        // O prazo do mais antigo não muda quando entra um mais novo.
+        if expiration == nil { scheduleExpiration() }
     }
 
     func invalidate(for snapshot: AppLinkSnapshot) {
         let key = snapshot.dedupeKey
-        inFlight[key]?.cancel()
-        inFlight[key] = nil
+        inFlight.removeValue(forKey: key)?.task?.cancel()
         if let index = lruOrder.firstIndex(of: key) { lruOrder.remove(at: index) }
-        boxes[key]?.setResolved(nil)
-        boxes[key]?.setFailed(false)
+        boxes[key]?.discard()
     }
 
     /// Expurga todo o cache em RAM e cancela consultas em andamento.
     func purgeAll() {
-        generation &+= 1
-        for task in inFlight.values { task.cancel() }
+        for pending in inFlight.values { pending.task?.cancel() }
         inFlight.removeAll()
+        expiration?.cancel()
+        expiration = nil
         lruOrder.removeAll()
-        for box in boxes.values {
-            box.setResolved(nil)
-            box.setFailed(false)
-        }
+        for box in boxes.values { box.discard() }
     }
 
     /// Resolve o lugar em RAM se o mural permite conteúdo remoto. Nunca persiste em `BoardModel`.
@@ -125,20 +160,22 @@ final class MapPlaceResolutionCache {
         guard remoteContentAllowed, snapshot.app == .maps, snapshot.hasMapLocationReference else { return nil }
         let key = snapshot.dedupeKey
         if let existing = cached(for: key, now: now) { return existing }
-        if let task = inFlight[key] {
-            return await withTaskCancellationHandler {
-                await task.value
-            } onCancel: {
-                // Não cancela a tarefa compartilhada caso outro consumidor (cartão/detalhe) também aguarde.
-            }
+        let pending = inFlight[key] ?? start(key, snapshot: snapshot, resolver: resolver)
+        pending.waiters += 1
+        return await withTaskCancellationHandler {
+            await pending.task?.value
+        } onCancel: {
+            Task { @MainActor [self] in abandon(pending, key: key) }
         }
-        let currentGeneration = generation
-        let task = Task<ResolvedMapPlace?, Never> { @MainActor [weak self] in
-            defer {
-                if let self, self.generation == currentGeneration { self.inFlight[key] = nil }
-            }
+    }
+
+    private func start(_ key: String, snapshot: AppLinkSnapshot, resolver: MapLinkResolver) -> Pending {
+        let pending = Pending()
+        pending.task = Task { [weak self] in
             let result = await resolver.resolve(snapshot)
-            guard !Task.isCancelled, let self, self.generation == currentGeneration else { return nil }
+            // Só a consulta que ainda é a do cartão publica: "Atualizar" e a revogação a tiram de `inFlight`.
+            guard !Task.isCancelled, let self, self.inFlight[key] === pending else { return nil }
+            self.inFlight[key] = nil
             switch result {
             case .found(let found):
                 let mapItem = found.mapItem ?? Self.makeMapItem(for: found.place)
@@ -153,8 +190,16 @@ final class MapPlaceResolutionCache {
                 return nil
             }
         }
-        inFlight[key] = task
-        return await task.value
+        inFlight[key] = pending
+        return pending
+    }
+
+    /// Quem pediu desistiu (cartão saiu da tela); a consulta só é cancelada quando não resta ninguém.
+    private func abandon(_ pending: Pending, key: String) {
+        pending.waiters -= 1
+        guard pending.waiters <= 0 else { return }
+        pending.task?.cancel()
+        if inFlight[key] === pending { inFlight[key] = nil }
     }
 
     private func touchLRU(_ key: String) {

@@ -99,6 +99,7 @@ struct CardContextMenu: View {
                 // Limpa o cache em RAM do lugar e tenta resolver novamente sem gravar dados do MapKit no cartão.
                 Button("Atualizar") {
                     MapPlaceResolutionCache.shared.invalidate(for: snapshot)
+                    MapSnapshotCache.shared.forgetFailures()
                     MapResolveRetry.shared.request(itemID: item.id)
                 }
             }
@@ -107,7 +108,8 @@ struct CardContextMenu: View {
                 Button("Atualizar") {
                     if snapshot.place == nil, !model.isReadOnly { model.updateAppLinkPlace(itemID: item.id, place: nil, subtitle: nil) }
                     MapResolveRetry.shared.request(itemID: item.id)
-                    WeatherCenter.shared.refresh(snapshot.place)
+                    // Sem lugar não há previsão a renovar; `nil` renovaria a de todos os cartões.
+                    if let place = snapshot.place { WeatherCenter.shared.refresh(place) }
                 }
                 if let legal = WeatherCenter.shared.legalURL(for: snapshot.place) {
                     Button("Fontes de dados do tempo…") { NSWorkspace.shared.open(legal) }

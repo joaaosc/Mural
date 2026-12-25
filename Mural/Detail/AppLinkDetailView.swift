@@ -15,17 +15,18 @@ struct AppLinkDetailView: View {
     @Environment(\.isOwnBoard) private var isOwnBoard
     @Environment(\.remoteContentAllowed) private var remoteContentAllowed
     @Environment(\.systemProviders) private var providers
-    @State private var resolvedPlace: ResolvedMapPlace?
     @State private var showsPlaceDetail = false
-    @State private var noteDraft = ""
+    /// `nil` até a nota guardada ser lida: sair da página antes disso não pode gravar um texto vazio por cima dela.
+    @State private var noteDraft: String?
     @FocusState private var isNoteFocused: Bool
 
     var body: some View {
         if let snapshot = item.appLink {
             let app = AppleApp(snapshot.app)
             let isMaps = snapshot.app == .maps
-            let isUserAuthoredMap = item.titleSetByUser || snapshot.map?.origin == .userProvided
-            let activeMapPlace: ResolvedMapPlace? = (isMaps && remoteContentAllowed) ? resolvedPlace : nil
+            // Lido direto da caixa: o que ela descarta (prazo, revogação, memória) some daqui na hora.
+            let entryBox = resolutions.box(for: snapshot.dedupeKey)
+            let activeMapPlace: ResolvedMapPlace? = (isMaps && remoteContentAllowed) ? entryBox.resolved : nil
 
             VStack(spacing: 14) {
                 AppLinkHeader(app: app)
@@ -51,7 +52,7 @@ struct AppLinkDetailView: View {
                         title: item.title, author: snapshot.book?.author,
                         origin: .store(snapshot.book?.artworkURL(side: BookCoverLoader.coverSide)), width: 200)
                 }
-                Text(displayedTitle(snapshot: snapshot, isUserAuthoredMap: isUserAuthoredMap, activeMapPlace: activeMapPlace))
+                Text(displayedTitle(activeMapPlace: activeMapPlace))
                     .font(.title2.weight(.semibold))
                     .lineLimit(3)
                 if let author = snapshot.book?.author {
@@ -77,6 +78,8 @@ struct AppLinkDetailView: View {
                     HStack { buttons(for: snapshot, activeMapPlace: activeMapPlace) }
                     VStack { buttons(for: snapshot, activeMapPlace: activeMapPlace) }
                 }
+                // Uma vez só, por fora: o `ViewThatFits` monta as duas versões dos botões.
+                .mapItemDetailPopover(isPresented: $showsPlaceDetail, item: activeMapPlace?.mapItem, displaysMap: false)
             }
             .multilineTextAlignment(.center)
             .centeredDetailPage()
@@ -92,27 +95,19 @@ struct AppLinkDetailView: View {
                 if !focused { savePersonalNote() }
             }
             .onDisappear {
-                guard isMaps else { return }
+                guard isMaps, !model.isReadOnly, let noteDraft else { return }
                 session?.setCaptionDraft(noteDraft, for: item.id)
                 session?.commitCaptionDrafts()
                 savePersonalNote()
             }
             .onChange(of: remoteContentAllowed) { _, allowed in
-                if !allowed {
-                    showsPlaceDetail = false
-                    resolvedPlace = nil
-                }
+                if !allowed { showsPlaceDetail = false }
             }
-            .task(id: MapLoadKey(key: snapshot.dedupeKey, isAllowed: isMaps && remoteContentAllowed)) {
-                guard isMaps, remoteContentAllowed, snapshot.hasMapLocationReference else {
-                    resolvedPlace = nil
-                    showsPlaceDetail = false
-                    return
-                }
-                let found = await resolutions.resolve(for: snapshot, remoteContentAllowed: true)
-                if !Task.isCancelled, remoteContentAllowed {
-                    resolvedPlace = found
-                }
+            .task(
+                id: MapLoadKey(key: snapshot.dedupeKey, isAllowed: isMaps && remoteContentAllowed, discards: entryBox.discards)
+            ) {
+                guard isMaps, remoteContentAllowed, snapshot.hasMapLocationReference else { return }
+                _ = await resolutions.resolve(for: snapshot, remoteContentAllowed: true)
             }
         } else {
             Text(item.title)
@@ -122,6 +117,7 @@ struct AppLinkDetailView: View {
     private struct MapLoadKey: Equatable {
         let key: String
         let isAllowed: Bool
+        let discards: Int
     }
 
     @ViewBuilder
@@ -149,15 +145,10 @@ struct AppLinkDetailView: View {
         }
     }
 
-    private func displayedTitle(snapshot: AppLinkSnapshot, isUserAuthoredMap: Bool, activeMapPlace: ResolvedMapPlace?) -> String {
-        guard snapshot.app == .maps else { return item.title }
-        if isUserAuthoredMap, !item.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            return item.title
-        }
-        if let liveName = activeMapPlace?.place.name, !liveName.isEmpty {
-            return liveName
-        }
-        return String(localized: "Lugar no Mapas", comment: "Título genérico de um lugar do Mapas sem nome dado pela pessoa")
+    private func displayedTitle(activeMapPlace: ResolvedMapPlace?) -> String {
+        guard item.hasUnauthoredMapTitle else { return item.title }
+        if let liveName = activeMapPlace?.place.name, !liveName.isEmpty { return liveName }
+        return CardAccessibilityValue.unnamedMapPlace
     }
 
     @ViewBuilder
@@ -167,14 +158,14 @@ struct AppLinkDetailView: View {
                 Text("Nota pessoal")
                     .font(.caption.weight(.medium))
                     .foregroundStyle(.secondary)
-                TextField("Adicionar nota pessoal…", text: $noteDraft)
+                TextField("Adicionar nota pessoal…", text: Binding(get: { noteDraft ?? "" }, set: { noteDraft = $0 }))
                     .textFieldStyle(.bordered)
                     .textInputBorderShape(.roundedRectangle)
                     .multilineTextAlignment(.leading)
                     .focused($isNoteFocused)
                     .onSubmit { savePersonalNote() }
                     .onChange(of: noteDraft) { _, newValue in
-                        session?.setCaptionDraft(newValue, for: item.id)
+                        if let newValue { session?.setCaptionDraft(newValue, for: item.id) }
                     }
                     .task(id: noteDraft) {
                         // Grava meio segundo depois da última tecla sem aparar espaços enquanto a pessoa digita.
@@ -194,6 +185,7 @@ struct AppLinkDetailView: View {
     }
 
     private func savePersonalNote() {
+        guard !model.isReadOnly, let noteDraft else { return }
         let normalized = noteDraft.trimmingCharacters(in: .whitespacesAndNewlines)
         let current = model.item(id: item.id)?.caption ?? ""
         guard normalized != current else { return }
@@ -217,9 +209,8 @@ struct AppLinkDetailView: View {
             Button("Rodar") { report(AppLinkOpener.run(snapshot, ownBoard: isOwnBoard)) }
                 .accessibilityIdentifier("shortcut-run-detail")
         }
-        if snapshot.app == .maps, let mapItem = activeMapPlace?.mapItem {
+        if snapshot.app == .maps, activeMapPlace?.mapItem != nil {
             Button("Detalhes do Lugar") { showsPlaceDetail = true }
-                .mapItemDetailPopover(isPresented: $showsPlaceDetail, item: mapItem, displaysMap: false)
                 .accessibilityIdentifier("map-place-detail-popover")
         }
         Button("Copiar Link") { PasteboardExporter.copy(item, from: model) }
@@ -242,6 +233,9 @@ struct WeatherDetailAttribution: View {
             VStack(spacing: 4) {
                 if let resolvedMark {
                     Image(nsImage: resolvedMark).resizable().scaledToFit().frame(height: 14).accessibilityLabel(attribution.serviceName)
+                } else {
+                    // A marca desta aparência ainda não chegou (ou falhou): o nome do serviço não pode faltar ao lado do link.
+                    Text(attribution.serviceName).font(.footnote).foregroundStyle(.secondary)
                 }
                 if let legal = attribution.httpsLegalURL {
                     Link("Fontes de dados", destination: legal).font(.footnote).accessibilityIdentifier("weather-data-sources")

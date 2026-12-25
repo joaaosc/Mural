@@ -83,8 +83,8 @@ struct CardButton: View {
                         .environment(\.hoverVideoPreviewEnabled, allowsHoverVideo)
                         .environment(\.cardIsHovered, isHovering)
                         .environment(\.weatherSourcesInCardButton, true)
-                    // Notas, post-its e atalhos reservam o rodapé na própria face.
-                    if item.kind != .text, item.kind != .sticky, !(item.kind == .appLink && item.appLink?.app == .shortcuts) {
+                    // Notas, post-its, atalhos e lugares do Mapas reservam o rodapé na própria face.
+                    if item.kind != .text, item.kind != .sticky, item.appLink?.app != .shortcuts, item.appLink?.app != .maps {
                         VStack(alignment: .leading, spacing: 0) {
                             CardTagsRow(tags: item.tags)
                             CardCaptionView(title: item.shownMediaTitle, caption: item.caption)

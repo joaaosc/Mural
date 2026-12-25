@@ -32,8 +32,9 @@ enum QuickOpenSources {
     }
 
     /// O título com que o cartão entra no ⌘K; `nil` sem título: foto e vídeo sem título ficam de fora, para não encher a lista de
-    /// linhas iguais ("Foto", "Foto"…).
+    /// linhas iguais ("Foto", "Foto"…). O lugar do Mapas sem nome da pessoa também: o título guardado pode ter vindo do MapKit.
     static func listedTitle(of item: BoardItem) -> String? {
+        guard !item.hasUnauthoredMapTitle else { return nil }
         let title = item.title.trimmingCharacters(in: .whitespacesAndNewlines)
         return title.isEmpty ? nil : title
     }

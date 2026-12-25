@@ -375,13 +375,10 @@ private struct LoadedRootView: View {
         .task {
             setupPreviewCoordinators()
         }
-        // Revogar o consentimento do mural interrompe imediatamente as buscas de prévias, expurga RAM e para a reprodução do Apple Music.
+        // Revogar o consentimento do mural interrompe as buscas de prévias e para o Apple Music; a memória, quem expurga é `RemoteContentConsent`.
         .onChange(of: isRemoteContentBlocked) { _, blocked in
             if blocked {
                 linkPreviewCoordinator?.cancelAll()
-                MusicLiveSessionStore.shared.purgeAll()
-                MapPlaceResolutionCache.shared.purgeAll()
-                MapSnapshotCache.shared.purgeAll()
                 session.musicPlayback.stop(boardID: session.boardID)
             }
         }
@@ -1354,7 +1351,9 @@ private struct LoadedRootView: View {
         let item = model.item(id: itemID)
         // Foto e vídeo sem título da pessoa começam com o campo vazio: o nome do arquivo não é um título.
         let isMedia = item?.kind == .image || item?.kind == .video
-        cardNameDraft = isMedia && item?.titleSetByUser != true ? "" : item?.title ?? ""
+        // O lugar do Mapas sem nome da pessoa também: o título guardado pode ter vindo do MapKit.
+        let hidesTitle = (isMedia && item?.titleSetByUser != true) || item?.hasUnauthoredMapTitle == true
+        cardNameDraft = hidesTitle ? "" : item?.title ?? ""
         renamingCard = CardRenameRequest(id: itemID)
     }
 

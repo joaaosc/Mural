@@ -2,7 +2,7 @@ import AppKit
 import MuralKit
 import SwiftUI
 
-/// Cartão de lugar do Mapas (geometria fixa `240 × 240` para lugares com referência).
+/// Cartão de lugar do Mapas (`240 × 240` no mural; menor na prévia de pasta e nas colunas estreitas, com o mapa inteiro à vista).
 ///
 /// - Resolução e snapshot vivem exclusivamente em RAM (`MapPlaceResolutionCache` + `MapSnapshotCache`), sem gravar dados do MapKit em disco.
 /// - Trava rígida do Anexo 6 §2.4: nome/endereço vindos do MapKit só são exibidos quando o mapa Apple está visível na tela
@@ -15,6 +15,9 @@ struct MapPlaceCard: View {
     var titleSetByUser: Bool = false
     /// Mantido na assinatura para compatibilidade; o cartão nunca grava dados do MapKit de volta em `model`.
     let model: BoardModel?
+    /// Etiquetas e legenda no pé do cartão, abaixo do nome e da marca: por cima da face, elas cobririam os dois.
+    var tags: [String] = []
+    var caption: String?
     var snapshots: MapSnapshotCache = .shared
     var resolutions: MapPlaceResolutionCache = .shared
 
@@ -32,16 +35,11 @@ struct MapPlaceCard: View {
 
     private var app: AppleApp { .maps }
 
-    private var isUserAuthoredTitle: Bool {
-        titleSetByUser || snapshot.map?.origin == .userProvided
-    }
+    private var isUserAuthoredTitle: Bool { snapshot.hasAuthoredMapTitle(title, titleSetByUser: titleSetByUser) }
 
-    private var authoredDisplayTitle: String {
-        if isUserAuthoredTitle, !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            return title
-        }
-        return String(localized: "Lugar no Mapas", comment: "Título genérico de um lugar do Mapas sem nome dado pela pessoa")
-    }
+    private var authoredDisplayTitle: String { isUserAuthoredTitle ? title : CardAccessibilityValue.unnamedMapPlace }
+
+    private var hasFooter: Bool { !tags.isEmpty || caption?.isEmpty == false }
 
     var body: some View {
         let entryBox = resolutions.box(for: snapshot.dedupeKey)
@@ -52,13 +50,17 @@ struct MapPlaceCard: View {
             .task(
                 id: ResolveTrigger(
                     key: snapshot.dedupeKey, isAllowed: remoteContentAllowed && !isStaticExport,
-                    retry: MapResolveRetry.shared.tick)
+                    retry: MapResolveRetry.shared.tick(for: itemID), discards: entryBox.discards)
             ) {
                 guard remoteContentAllowed, !isStaticExport, snapshot.hasMapLocationReference else { return }
                 _ = await resolutions.resolve(for: snapshot, remoteContentAllowed: true)
             }
-            .task(id: ImageTrigger(key: snapshotKey(for: livePlace), isAllowed: remoteContentAllowed && !isStaticExport)) {
-                await loadImage(for: livePlace)
+            .task(
+                id: ImageTrigger(
+                    key: snapshotKey(for: livePlace), isAllowed: remoteContentAllowed && !isStaticExport,
+                    retry: MapResolveRetry.shared.tick(for: itemID), discards: entryBox.discards)
+            ) {
+                await keepImageFresh(for: livePlace)
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(authoredDisplayTitle)
@@ -69,11 +71,13 @@ struct MapPlaceCard: View {
         if snapshot.hasMapLocationReference {
             VStack(alignment: .leading, spacing: 0) {
                 mapArea(showsMap: showsLiveMapData)
+                    // O texto cede antes do mapa: a marca da Apple fica no canto da imagem.
+                    .layoutPriority(1)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(displayedTitle(livePlace: livePlace, showsLiveMapData: showsLiveMapData))
                         .font(CardType.title)
-                        .lineLimit(2)
-                    if showsLiveMapData, let address = livePlace?.address, !address.isEmpty {
+                        .lineLimit(hasFooter ? 1 : 2)
+                    if showsLiveMapData, !hasFooter, let address = livePlace?.address, !address.isEmpty {
                         Text(address)
                             .font(CardType.caption)
                             .foregroundStyle(Theme.cardMetadata)
@@ -97,6 +101,7 @@ struct MapPlaceCard: View {
                 .padding(.horizontal, Self.textInset)
                 .padding(.vertical, 8)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                footer
             }
             .background { ThemeFill(\.paper, in: Rectangle()) }
             .clipShape(Theme.cardShape)
@@ -111,19 +116,21 @@ struct MapPlaceCard: View {
                         .font(CardType.caption)
                         .foregroundStyle(Theme.cardMetadata)
                 }
+                footer
             }
             .paperSheet()
         }
     }
 
     private func displayedTitle(livePlace: PlaceInfo?, showsLiveMapData: Bool) -> String {
-        if isUserAuthoredTitle, !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            return title
-        }
-        if showsLiveMapData, let liveName = livePlace?.name, !liveName.isEmpty {
-            return liveName
-        }
-        return String(localized: "Lugar no Mapas", comment: "Título genérico de um lugar do Mapas sem nome dado pela pessoa")
+        if !isUserAuthoredTitle, showsLiveMapData, let liveName = livePlace?.name, !liveName.isEmpty { return liveName }
+        return authoredDisplayTitle
+    }
+
+    @ViewBuilder
+    private var footer: some View {
+        CardTagsRow(tags: tags)
+        CardCaptionView(caption: caption)
     }
 
     /// O símbolo e o nome do app, discretos, no pé do cartão (abaixo da área do mapa, sem cobrir os cantos do snapshot).
@@ -137,19 +144,18 @@ struct MapPlaceCard: View {
         .accessibilityHidden(true)
     }
 
-    /// Snapshot exato `240 × 140` em `.scaledToFit()` (sem crop nem overlays sobre os cantos de baixo) ou selo cartográfico vetorial.
+    /// Imagem do mapa inteira (`240 × 140`), ou o selo cartográfico vetorial. Num cartão mais estreito ela encolhe junto, sem corte: a
+    /// marca da Apple e o "Legal" ficam nos cantos de baixo.
     private func mapArea(showsMap: Bool) -> some View {
         ZStack {
             if showsMap, let image {
-                Image(nsImage: image)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: Self.mapWidth, height: Self.mapHeight)
+                Image(nsImage: image).resizable()
             } else {
                 MapEditorialStamp()
             }
         }
-        .frame(width: Self.mapWidth, height: Self.mapHeight)
+        .aspectRatio(Self.mapWidth / Self.mapHeight, contentMode: .fit)
+        .frame(maxWidth: .infinity)
         .accessibilityHidden(true)
     }
 
@@ -158,12 +164,15 @@ struct MapPlaceCard: View {
     private struct ImageTrigger: Equatable {
         var key: MapSnapshotCache.Key?
         var isAllowed: Bool
+        var retry: Int
+        var discards: Int
     }
 
     private struct ResolveTrigger: Equatable {
         var key: String
         var isAllowed: Bool
         var retry: Int
+        var discards: Int
     }
 
     private func snapshotKey(for place: PlaceInfo?) -> MapSnapshotCache.Key? {
@@ -173,11 +182,17 @@ struct MapPlaceCard: View {
             isDark: colorScheme == .dark, scale: displayScale)
     }
 
-    private func loadImage(for place: PlaceInfo?) async {
+    /// Carrega o mapa e o renova quando ele vence (30 minutos): o cartão à vista não segura a imagem além do prazo.
+    private func keepImageFresh(for place: PlaceInfo?) async {
         image = nil
-        guard !Task.isCancelled, remoteContentAllowed, !isStaticExport, let key = snapshotKey(for: place) else { return }
-        let loaded = await snapshots.image(for: key)
-        if !Task.isCancelled { image = loaded }
+        guard remoteContentAllowed, !isStaticExport, let key = snapshotKey(for: place) else { return }
+        while !Task.isCancelled {
+            let loaded = await snapshots.image(for: key)
+            guard !Task.isCancelled else { return }
+            image = loaded
+            guard loaded != nil, let life = snapshots.timeToLive(for: key) else { return }
+            do { try await Task.sleep(for: .seconds(max(1, life))) } catch { return }
+        }
     }
 }
 

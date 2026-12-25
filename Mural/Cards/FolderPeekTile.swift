@@ -33,7 +33,7 @@ struct FolderPeekItem: Identifiable, Equatable {
                 FolderPeekItem(
                     id: child.id,
                     kind: child.kind,
-                    title: child.title,
+                    title: child.hasUnauthoredMapTitle ? CardAccessibilityValue.name(for: child) : child.title,
                     fileURL: url,
                     stickyColor: child.stickyColor))
         }
@@ -55,8 +55,6 @@ extension FolderPeekItem {
 struct FolderPeekTile: View {
     let item: FolderPeekItem
     let size: CGSize
-    /// Falso na imagem exportada do mural: a capa do Apple Music só aparece dentro do app.
-    @Environment(\.showsMusicArtwork) private var showsMusicArtwork
     /// Falso na imagem exportada do mural: prévias raspadas de sites de terceiros ficam de fora do PNG.
     @Environment(\.showsLinkPreviews) private var showsLinkPreviews
 

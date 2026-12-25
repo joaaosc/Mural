@@ -93,7 +93,9 @@ struct ContentPresentationTests {
     @Test("O bloqueio vale para a imagem já carregada, para o cache e para as exportações")
     func mapSnapshot() async throws {
         let place = PlaceInfo(latitude: 11.2345, longitude: 22.3456, name: "Teste M01")
-        let draft = try #require(PlaceSearchModel.draft(for: place, mode: .place))
+        let draft = try #require(
+            AppLinkClassifier.classify(
+                URL(string: "https://maps.apple.com/place?coordinate=11.2345,22.3456&name=Teste%20M01")!))
         let item = BoardItem(kind: .appLink, title: "M01", appLink: draft.snapshot)
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }

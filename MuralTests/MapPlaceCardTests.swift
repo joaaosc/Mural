@@ -35,6 +35,46 @@ struct MapPlaceCardTests {
         #expect(cache.box(for: "maps|I123").resolved == nil)
     }
 
+    @Test("Quem está na tela perde o lugar vencido, e o descarte pede outra resolução")
+    func expiredEntryLeavesTheBox() {
+        let cache = MapPlaceResolutionCache(observeMemoryPressure: false)
+        let now = Date()
+        let place = PlaceInfo(latitude: 1, longitude: 2, name: "Café")
+        cache.store(ResolvedMapPlace(place: place, placeID: nil, mapItem: nil, resolvedAt: now), forKey: "k")
+        let box = cache.box(for: "k")
+        cache.discardExpired(now: now.addingTimeInterval(60))
+        #expect(box.resolved != nil && box.discards == 0)
+        cache.discardExpired(now: now.addingTimeInterval(MapPlaceResolutionCache.ttl + 1))
+        #expect(box.resolved == nil && box.discards == 1)
+    }
+
+    @Test("Atualizar no meio de uma consulta: a antiga não publica nem derruba a nova")
+    func invalidateDuringResolve() async throws {
+        let cache = MapPlaceResolutionCache(observeMemoryPressure: false)
+        let url = try #require(URL(string: "https://maps.apple.com/place?place-id=I9"))
+        let snapshot = AppLinkSnapshot(app: .maps, url: url, title: "Mapas", map: AppLinkMap(origin: .applePlaceID, placeID: "I9"))
+        var answers: [CheckedContinuation<MapResolveResult, Never>] = []
+        var resolver = MapLinkResolver()
+        resolver.lookup = { _ in await withCheckedContinuation { answers.append($0) } }
+        func found(_ name: String) -> MapResolveResult {
+            .found(MapResolution(place: PlaceInfo(latitude: 1, longitude: 2, name: name)))
+        }
+
+        let old = Task { await cache.resolve(for: snapshot, remoteContentAllowed: true, resolver: resolver) }
+        await waitUntil("a primeira consulta") { answers.count == 1 }
+        cache.invalidate(for: snapshot)
+        let new = Task { await cache.resolve(for: snapshot, remoteContentAllowed: true, resolver: resolver) }
+        await waitUntil("a segunda consulta") { answers.count == 2 }
+        answers[0].resume(returning: found("Antigo"))
+        #expect(await old.value == nil)
+        let joined = Task { await cache.resolve(for: snapshot, remoteContentAllowed: true, resolver: resolver) }
+        for _ in 0..<20 { await Task.yield() }
+        #expect(answers.count == 2, "quem chega depois divide a consulta nova")
+        answers[1].resume(returning: found("Novo"))
+        #expect(await new.value?.place.name == "Novo")
+        #expect(await joined.value?.place.name == "Novo")
+    }
+
     @Test("Revogar consentimento remoto expurga caches em RAM do MapKit")
     func consentBlockPurgesMapCaches() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
@@ -51,7 +91,7 @@ struct MapPlaceCardTests {
             MapSnapshotCache.shared.purgeAll()
         }
 
-        try await consent.block(BoardID())
+        consent.block(BoardID())
         #expect(MapPlaceResolutionCache.shared.cached(for: key) == nil)
         #expect(MapSnapshotCache.shared.cachedImage(for: snapshotKey) == nil)
     }

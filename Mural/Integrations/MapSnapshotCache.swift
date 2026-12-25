@@ -106,6 +106,9 @@ final class MapSnapshotCache {
         failures.removeAll()
     }
 
+    /// "Atualizar" do cartão: esquece as falhas lembradas por 60 s, para a imagem ser pedida já.
+    func forgetFailures() { failures.removeAll() }
+
     #if DEBUG
     func setCachedImage(_ image: NSImage?, for key: Key, storedAt: Date = Date()) {
         if let image {
@@ -123,6 +126,12 @@ final class MapSnapshotCache {
             return nil
         }
         return entry.image
+    }
+
+    /// Quanto falta para a imagem guardada vencer; `nil` se não há imagem válida.
+    func timeToLive(for key: Key, now: Date = Date()) -> TimeInterval? {
+        guard cachedImage(for: key, now: now) != nil, let entry = cache.object(forKey: key.cacheName) else { return nil }
+        return Self.ttl - now.timeIntervalSince(entry.storedAt)
     }
 
     func image(for key: Key, now: Date = Date()) async -> NSImage? {

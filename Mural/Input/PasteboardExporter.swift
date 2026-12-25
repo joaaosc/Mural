@@ -20,12 +20,7 @@ enum PasteboardExporter {
             let exportURL =
                 appLink.app == .maps
                 ? appLink.sanitizedMapsExportURL(cardTitle: item.title, titleSetByUser: item.titleSetByUser) : appLink.url
-            let exportTitle: String
-            if appLink.app == .maps, !(item.titleSetByUser || appLink.map?.origin == .userProvided) {
-                exportTitle = AppLinkApp.maps.displayName
-            } else {
-                exportTitle = item.title
-            }
+            let exportTitle = item.hasUnauthoredMapTitle ? AppLinkApp.maps.displayName : item.title
             let address = exportURL.absoluteString
             let entry = NSPasteboardItem()
             entry.setString(address, forType: .URL)

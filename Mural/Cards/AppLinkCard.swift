@@ -10,8 +10,9 @@ struct AppLinkCard: View {
     var itemID = UUID()
     var titleSetByUser = false
     var model: BoardModel?
-    var shortcutTags: [String] = []
-    var shortcutCaption: String?
+    /// Só o Atalhos e o Mapas desenham o próprio rodapé (ver `CardButton`).
+    var footerTags: [String] = []
+    var footerCaption: String?
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.systemProviders) private var providers
@@ -21,7 +22,10 @@ struct AppLinkCard: View {
         switch snapshot.app {
         case .notes: notes
         case .shortcuts: shortcuts
-        case .maps: MapPlaceCard(snapshot: snapshot, title: title, itemID: itemID, titleSetByUser: titleSetByUser, model: model)
+        case .maps:
+            MapPlaceCard(
+                snapshot: snapshot, title: title, itemID: itemID, titleSetByUser: titleSetByUser, model: model, tags: footerTags,
+                caption: footerCaption)
         case .weather: WeatherCard(snapshot: snapshot, title: title, itemID: itemID, model: model, center: weather ?? .shared)
         case .calendar:
             if let event = snapshot.event {
@@ -82,7 +86,7 @@ struct AppLinkCard: View {
             .foregroundStyle(.white)
             .padding([.horizontal, .top], 10)
             Spacer(minLength: 0)
-            ShortcutsCardFooter(tags: shortcutTags, caption: shortcutCaption)
+            ShortcutsCardFooter(tags: footerTags, caption: footerCaption)
                 .layoutPriority(1)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
