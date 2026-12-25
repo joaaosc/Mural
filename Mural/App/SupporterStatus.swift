@@ -94,9 +94,11 @@ final class SupporterStatus {
         }
         // Transação de outro produto fica sem `finish()`: quem a entregar é que a encerra.
         guard transaction.productID == Self.productID else { return }
-        if transaction.signedDate >= lastSigned {
+        // Assinadas no mesmo instante, a do reembolso vence, seja qual for a ordem de chegada.
+        let isRevoked = transaction.revocationDate != nil
+        if transaction.signedDate > lastSigned || (transaction.signedDate == lastSigned && isRevoked) {
             lastSigned = transaction.signedDate
-            isSupporter = transaction.revocationDate == nil
+            isSupporter = !isRevoked
         }
         await transaction.finish()
     }
