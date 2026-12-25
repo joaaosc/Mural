@@ -139,4 +139,23 @@ struct MapSnapshotCacheTests {
         #expect(await again.image(for: key()) != nil)
         #expect(retried == 1)
     }
+
+    @Test("Snapshot em RAM expira após 30 minutos e purgeAll limpa cache imediatamente")
+    func ttlAndPurge() async {
+        var renders = 0
+        let cache = MapSnapshotCache(observeMemoryPressure: false) { _ in
+            renders += 1
+            return NSImage(size: NSSize(width: 1, height: 1))
+        }
+        let target = key()
+        let first = await cache.image(for: target)
+        #expect(first != nil && renders == 1)
+        #expect(cache.cachedImage(for: target, now: Date().addingTimeInterval(MapSnapshotCache.ttl - 10)) != nil)
+        #expect(cache.cachedImage(for: target, now: Date().addingTimeInterval(MapSnapshotCache.ttl + 1)) == nil)
+
+        _ = await cache.image(for: target)
+        #expect(renders == 2)
+        cache.purgeAll()
+        #expect(cache.cachedImage(for: target) == nil)
+    }
 }

@@ -8,6 +8,7 @@ struct AppLinkCard: View {
     let snapshot: AppLinkSnapshot
     let title: String
     var itemID = UUID()
+    var titleSetByUser = false
     var model: BoardModel?
     var shortcutTags: [String] = []
     var shortcutCaption: String?
@@ -20,7 +21,7 @@ struct AppLinkCard: View {
         switch snapshot.app {
         case .notes: notes
         case .shortcuts: shortcuts
-        case .maps: MapPlaceCard(snapshot: snapshot, title: title, itemID: itemID, model: model)
+        case .maps: MapPlaceCard(snapshot: snapshot, title: title, itemID: itemID, titleSetByUser: titleSetByUser, model: model)
         case .weather: WeatherCard(snapshot: snapshot, title: title, itemID: itemID, model: model, center: weather ?? .shared)
         case .calendar:
             if let event = snapshot.event {

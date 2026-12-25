@@ -523,7 +523,8 @@ public actor BoardPortablePackageService {
         guard let appLink = item.appLink, item.fileName == nil, item.title.count <= 1_000,
             AppLinkClassifier.classify(appLink.url)?.app == appLink.app,
             appLink.title.count <= 1_000, (appLink.subtitle?.count ?? 0) <= 500,
-            appLink.place.map(isValid) ?? true, appLink.event.map(isValid) ?? true
+            appLink.place.map(isValid) ?? true, appLink.event.map(isValid) ?? true,
+            appLink.map.map({ appLink.app == .maps && ($0.placeID.map { AppLinkMap.sanitizedPlaceID($0) == $0 } ?? true) }) ?? true
         else { throw BoardPortablePackageError.invalidAppLink(item.id) }
     }
 

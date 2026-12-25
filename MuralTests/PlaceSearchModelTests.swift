@@ -27,7 +27,7 @@ struct PlaceSearchModelTests {
         PlaceSuggestion(id: title, title: AttributedString(title), plainTitle: title, subtitle: "São Paulo, SP")
     }
 
-    @Test("O ID da busca identifica o lugar no link sem expor endereço ou coordenadas")
+    @Test("O ID da busca identifica o lugar no link sem persistir endereço, coordenadas ou nome do MapKit")
     func identifiedPlace() async throws {
         let stub = Stub()
         let place = PlaceInfo(latitude: 11, longitude: 22, name: "Praça", address: "Rua Teste")
@@ -36,16 +36,24 @@ struct PlaceSearchModelTests {
         model.query = "Pra"
         stub.onResults?(.success([suggestion("Praça")]))
         await model.select("Praça")?.value
-        let snapshot = try #require(model.draft?.snapshot)
+        let draft = try #require(model.draft)
+        let snapshot = draft.snapshot
         #expect(snapshot.url.absoluteString == "https://maps.apple.com/place?place-id=I123")
+        #expect(snapshot.place == nil && snapshot.subtitle == nil)
+        #expect(snapshot.map == AppLinkMap(origin: .applePlaceID, placeID: "I123"))
+        #expect(!draft.titleSetByUser && draft.title == "Mapas")
         let reopened = try JSONDecoder().decode(AppLinkSnapshot.self, from: JSONEncoder().encode(snapshot))
         #expect(reopened == snapshot)
-        #expect(reopened.place == place)
+        #expect(reopened.place == nil)
+        model.customTitle = "Almoço dia 2"
+        model.personalNote = "Reservar às 13h"
+        let authored = try #require(model.draft)
+        #expect(authored.title == "Almoço dia 2" && authored.titleSetByUser && authored.caption == "Reservar às 13h")
         model.query = ""
         #expect(model.draft == nil)
     }
 
-    @Test("sugestões aparecem e escolher resolve o lugar")
+    @Test("sugestões aparecem e escolher resolve o lugar; sem Place ID exige referência confirmada pela pessoa")
     func suggestionsAndSelection() async {
         let stub = Stub()
         let model = PlaceSearchModel(mode: .place, provider: stub, resolveDelay: .zero)
@@ -56,8 +64,46 @@ struct PlaceSearchModelTests {
         #expect(model.status == .idle)
         await model.select("Centro")?.value
         #expect(model.place?.name == "Centro")
+        #expect(model.requiresManualReference)
+        // Pré-preenche só o que a pessoa digitou (nunca o endereço do MapKit).
+        #expect(model.manualReference == "Cen")
+        #expect(model.showsShortReferenceWarning)
+        model.manualReference = "Rua Augusta, 1500 — São Paulo"
+        #expect(!model.showsShortReferenceWarning)
         #expect(model.draft?.app == .maps)
-        #expect(model.draft?.place?.latitude == -23.55)
+        #expect(model.draft?.place == nil)
+        #expect(model.draft?.map == AppLinkMap(origin: .userProvided))
+        #expect(model.draft?.url.absoluteString.contains("Rua%20Augusta") == true)
+    }
+
+    @Test("Modo manual offline cria lugar .userProvided sem consultar o MapKit")
+    func manualOfflineEntry() throws {
+        let stub = Stub()
+        let model = PlaceSearchModel(mode: .place, provider: stub, resolveDelay: .zero)
+        model.isManualEntry = true
+        #expect(model.draft == nil)
+        model.customTitle = "Hotel em Quioto"
+        model.manualReference = "Nakagyo Ward, Kyoto"
+        model.personalNote = "Check-in 15h"
+        let draft = try #require(model.draft)
+        #expect(draft.app == .maps && draft.title == "Hotel em Quioto" && draft.titleSetByUser)
+        #expect(draft.caption == "Check-in 15h")
+        #expect(draft.place == nil && draft.subtitle == nil)
+        #expect(draft.map == AppLinkMap(origin: .userProvided))
+        #expect(draft.url.absoluteString == "https://maps.apple.com/?q=Nakagyo%20Ward,%20Kyoto")
+    }
+
+    @Test("Usar o que digitei copia apenas o texto da busca, nunca o nome do MKMapItem")
+    func useTypedQueryAsTitle() async {
+        let stub = Stub()
+        stub.resolution = .success(
+            MapResolution(place: PlaceInfo(latitude: 1, longitude: 2, name: "Nome Oficial MapKit"), placeID: "I99"))
+        let model = PlaceSearchModel(mode: .place, provider: stub, resolveDelay: .zero)
+        model.query = "Meu café favorito"
+        stub.onResults?(.success([suggestion("Nome Oficial MapKit")]))
+        await model.select("Nome Oficial MapKit")?.value
+        model.useTypedQueryAsTitle()
+        #expect(model.customTitle == "Meu café favorito")
     }
 
     @Test("a URL de cidade classifica para o Tempo com o lugar")
@@ -68,12 +114,14 @@ struct PlaceSearchModelTests {
         #expect(draft?.title == "Rio de Janeiro")
     }
 
-    @Test("a URL de lugar leva nome e endereço, mesmo com caracteres especiais")
+    @Test("a URL de lugar classifica como Mapas sem persistir place nem subtitle")
     func placeDraft() {
         let info = PlaceInfo(latitude: -23.5, longitude: -46.6, name: "Café & Cia", address: "Rua A, 10 — São Paulo")
         let draft = PlaceSearchModel.draft(for: info, mode: .place)
         #expect(draft?.app == .maps)
-        #expect(draft?.place == info)
+        #expect(draft?.title == "Café & Cia")
+        #expect(draft?.place == nil && draft?.subtitle == nil)
+        #expect(draft?.map == AppLinkMap(origin: .userProvided))
     }
 
     @Test("falha passageira não limpa a lista")

@@ -61,7 +61,7 @@ struct CardView: View {
         case .appLink:
             if let snapshot = item.appLink {
                 AppLinkCard(
-                    snapshot: snapshot, title: item.title, itemID: item.id, model: model,
+                    snapshot: snapshot, title: item.title, itemID: item.id, titleSetByUser: item.titleSetByUser, model: model,
                     shortcutTags: showsFooter ? item.tags : [], shortcutCaption: showsFooter ? item.caption : nil
                 )
                 .colorTagDot(item.colorTag)

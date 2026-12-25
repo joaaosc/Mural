@@ -162,6 +162,41 @@ struct AppLinkSnapshotTests {
         #expect(exported.identifier.isEmpty && exported.externalIdentifier == nil && !exported.isMissing)
     }
 
+    @Test("Mapas: legado sem map não é reclassificado e compartilhamento é fail-closed sem coordenadas ou endereço")
+    func mapsLegacyPreservedAndShareFailClosed() throws {
+        let legacyJSON =
+            #"{"app":"maps","url":"https://maps.apple.com/place?coordinate=-23.55,-46.63&name=Cafe&address=Rua%20A","#
+            + #""title":"Cafe","subtitle":"Rua A","#
+            + #""place":{"latitude":-23.55,"longitude":-46.63,"name":"Cafe","address":"Rua A"}}"#
+        let decoded = try JSONDecoder().decode(AppLinkSnapshot.self, from: Data(legacyJSON.utf8))
+        #expect(decoded.map == nil, "legado nunca é reclassificado como .userProvided")
+        #expect(decoded.spokenDetails == [AppLinkApp.maps.displayName])
+
+        let legacyItem = BoardItem(kind: .appLink, title: "Cafe", appLink: decoded, titleSetByUser: false)
+        let exportedNoTitle = try BoardShareExporter.sharedItem(legacyItem, sizes: [:])
+        #expect(exportedNoTitle.appLink?.place == nil && exportedNoTitle.appLink?.subtitle == nil)
+        #expect(exportedNoTitle.appLink?.url.absoluteString == "https://maps.apple.com/")
+        #expect(exportedNoTitle.title == AppLinkApp.maps.displayName)
+
+        let authoredLegacy = BoardItem(kind: .appLink, title: "Meu Café", appLink: decoded, titleSetByUser: true)
+        let exportedAuthored = try BoardShareExporter.sharedItem(authoredLegacy, sizes: [:])
+        #expect(exportedAuthored.appLink?.place == nil && exportedAuthored.appLink?.subtitle == nil)
+        #expect(exportedAuthored.appLink?.url.absoluteString == "https://maps.apple.com/?q=Meu%20Caf%C3%A9")
+        #expect(exportedAuthored.title == "Meu Café")
+
+        let placeIDItem = BoardItem(
+            kind: .appLink, title: "Restaurante",
+            appLink: AppLinkSnapshot(
+                app: .maps, url: try #require(URL(string: "https://maps.apple.com/place?place-id=I999&coordinate=1,2")),
+                title: "Restaurante", subtitle: "Rua X", place: PlaceInfo(latitude: 1, longitude: 2, name: "R", address: "Rua X")),
+            titleSetByUser: false)
+        let exportedPlaceID = try BoardShareExporter.sharedItem(placeIDItem, sizes: [:])
+        #expect(exportedPlaceID.appLink?.url.absoluteString == "https://maps.apple.com/place?place-id=I999")
+        #expect(exportedPlaceID.appLink?.map == AppLinkMap(origin: .applePlaceID, placeID: "I999"))
+        #expect(exportedPlaceID.appLink?.place == nil && exportedPlaceID.appLink?.subtitle == nil)
+        #expect(exportedPlaceID.title == AppLinkApp.maps.displayName)
+    }
+
     // MARK: Versão e pacote
 
     @Test("Cartão de app exige a versão 18, também no iCloud; sem ele, o mural volta à versão de antes")
@@ -258,6 +293,10 @@ struct AppLinkSnapshotTests {
         #expect(model.updateAppLinkPlace(itemID: created[0], place: place, subtitle: "Rua B"))
         #expect(model.item(id: created[0])?.appLink?.place == place)
         #expect(!model.updateAppLinkPlace(itemID: created[0], place: place, subtitle: "Rua B"), "nada mudou")
+
+        // Cartões do Mapas nunca aceitam gravação de `place`/`subtitle` vindos do MapKit (Anexo 6 §2.5).
+        let mapsID = try #require(model.board.items.first { $0.appLink?.app == .maps }?.id)
+        #expect(!model.updateAppLinkPlace(itemID: mapsID, place: place, subtitle: "Rua Nova"))
     }
 
     @Test("Evento repetido: cada ocorrência (dia civil no fuso do evento) tem a sua chave")

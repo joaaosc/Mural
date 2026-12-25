@@ -66,9 +66,30 @@ struct BoardShareExporter {
             copy.reminder = reminder
         }
         // O evento do cartão de app também vai sem vínculo com o Calendário de quem exporta.
+        // Para Mapas, sanitização fail-closed antes de normalizar URLs: zero coordenadas/endereços/nomes MapKit na cópia compartilhada.
         if var appLink = copy.appLink {
             appLink.event?.identifier = ""
             appLink.event?.externalIdentifier = nil
+            if appLink.app == .maps {
+                appLink.place = nil
+                appLink.subtitle = nil
+                if let placeID = appLink.map?.placeID ?? AppLinkSnapshot.placeID(in: appLink.url),
+                    let canonical = AppLinkSnapshot.canonicalPlaceURL(placeID: placeID)
+                {
+                    appLink.url = canonical
+                    appLink.map = AppLinkMap(origin: .applePlaceID, placeID: placeID)
+                    if !copy.titleSetByUser {
+                        copy.title = AppLinkApp.maps.displayName
+                        appLink.title = AppLinkApp.maps.displayName
+                    }
+                } else {
+                    appLink.url = appLink.sanitizedMapsExportURL(cardTitle: copy.title, titleSetByUser: copy.titleSetByUser)
+                    if appLink.map == nil, !copy.titleSetByUser {
+                        copy.title = AppLinkApp.maps.displayName
+                        appLink.title = AppLinkApp.maps.displayName
+                    }
+                }
+            }
             if let sanitized = Self.sanitizedOptionalURL(appLink.url) { appLink.url = sanitized }
             copy.appLink = appLink
         }

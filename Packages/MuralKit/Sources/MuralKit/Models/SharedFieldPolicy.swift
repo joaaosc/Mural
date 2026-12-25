@@ -168,6 +168,10 @@ public enum SharedFieldPolicy {
             copy.fileReference = reference
         }
         copy.appLink?.event?.isMissing = false
+        if copy.appLink?.app == .maps {
+            copy.appLink?.place = nil
+            copy.appLink?.subtitle = nil
+        }
         return copy
     }
 

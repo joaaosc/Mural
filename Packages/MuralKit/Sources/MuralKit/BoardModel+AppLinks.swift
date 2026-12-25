@@ -18,23 +18,26 @@ extension BoardModel {
         for draft in drafts {
             let snapshot = draft.snapshot
             guard seen.insert(snapshot.dedupeKey).inserted else { continue }
+            let trimmedCaption = draft.caption?.trimmingCharacters(in: .whitespacesAndNewlines)
             pending.append(
                 BoardItem(
                     kind: .appLink, title: snapshot.displayName, createdAt: now.addingTimeInterval(Double(pending.count) * 0.001),
-                    parentID: parentID, appLink: snapshot))
+                    parentID: parentID, caption: trimmedCaption?.isEmpty == false ? trimmedCaption : nil, appLink: snapshot,
+                    titleSetByUser: draft.titleSetByUser))
         }
         let created = insertBatch(pending, anchor: anchor)
         if !created.isEmpty { persist() }
         return created.map(\.id)
     }
 
-    /// Guarda o lugar resolvido de um cartão de Mapas (por exemplo, o do link curto) e o subtítulo, como o endereço.
-    /// Num mural só para ver (`isReadOnly`) fica como está: o lugar vai para as outras pessoas.
-    /// - Returns: `false`, sem gravar, se o cartão não é de app ou nada mudou.
+    /// Guarda o lugar resolvido de um cartão de app (ex.: Tempo). Recusa cartões do Mapas (`app == .maps`) para não persistir
+    /// coordenadas ou endereços retornados pelo MapKit em disco (Anexo 6 §2.5).
+    /// - Returns: `false`, sem gravar, se o cartão não é de app, é `.maps` ou nada mudou.
     @discardableResult
     public func updateAppLinkPlace(itemID: UUID, place: PlaceInfo?, subtitle: String?) -> Bool {
         guard !isReadOnly else { return false }
         guard var item = item(id: itemID), item.kind == .appLink, var snapshot = item.appLink,
+            snapshot.app != .maps,
             snapshot.place != place || snapshot.subtitle != subtitle
         else { return false }
         snapshot.place = place

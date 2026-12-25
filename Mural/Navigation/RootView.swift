@@ -380,6 +380,8 @@ private struct LoadedRootView: View {
             if blocked {
                 linkPreviewCoordinator?.cancelAll()
                 MusicLiveSessionStore.shared.purgeAll()
+                MapPlaceResolutionCache.shared.purgeAll()
+                MapSnapshotCache.shared.purgeAll()
                 session.musicPlayback.stop(boardID: session.boardID)
             }
         }

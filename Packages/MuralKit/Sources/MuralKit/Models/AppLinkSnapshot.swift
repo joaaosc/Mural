@@ -169,6 +169,42 @@ public struct AppLinkBook: Codable, Hashable, Sendable {
     }
 }
 
+/// Origem e identificador oficial de um cartão de lugar do Mapas (formato 23).
+/// Mantém apenas o `Place ID` oficial (isento do Anexo 6 §2.5) ou marcação de entrada fornecida pela pessoa, sem persistir
+/// coordenadas, endereços ou nomes retornados pelo MapKit.
+public struct AppLinkMap: Codable, Hashable, Sendable {
+    public enum Origin: String, Codable, Sendable {
+        case applePlaceID
+        case userProvided
+    }
+
+    public var origin: Origin
+    /// Identificador oficial de lugar do Apple Maps (`MKMapItem.Identifier.rawValue`), sanitizado (ASCII imprimível sem espaços, ≤ 256).
+    public var placeID: String?
+
+    private static let maxPlaceIDBytes = 256
+
+    public init(origin: Origin, placeID: String? = nil) {
+        self.origin = origin
+        self.placeID = Self.sanitizedPlaceID(placeID)
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        origin = try container.decode(Origin.self, forKey: .origin)
+        placeID = Self.sanitizedPlaceID(try container.decodeIfPresent(String.self, forKey: .placeID))
+    }
+
+    /// Aceita apenas ASCII imprimível sem espaços (`0x21...0x7E`), entre 1 e 256 bytes.
+    public static func sanitizedPlaceID(_ text: String?) -> String? {
+        guard let trimmed = text?.trimmingCharacters(in: .whitespacesAndNewlines),
+            (1...maxPlaceIDBytes).contains(trimmed.utf8.count),
+            trimmed.utf8.allSatisfy({ (0x21...0x7E).contains($0) })
+        else { return nil }
+        return trimmed
+    }
+}
+
 /// O cartão de um app da Apple (Notas, Atalhos, Mapas, Calendário, Tempo, Livros): o link que o app deu ao "Copiar Link" e o que já se sabe
 /// dele. O que muda por app fica nos subcampos opcionais; a previsão do tempo não é guardada (é buscada ao vivo).
 public struct AppLinkSnapshot: Codable, Hashable, Sendable {
@@ -176,16 +212,18 @@ public struct AppLinkSnapshot: Codable, Hashable, Sendable {
     public var url: URL
     public var title: String
     public var subtitle: String?
-    /// Lugar de Mapas e do Tempo, quando o link traz coordenadas.
+    /// Lugar do Tempo (e legado de Mapas anteriores ao formato 23); novos cartões `.maps` deixam `place == nil`.
     public var place: PlaceInfo?
     /// Evento do Calendário.
     public var event: EventInfo?
     /// Livro do app Livros (formato 19); só existe quando `app == .books`.
     public var book: AppLinkBook?
+    /// Identidade/origem de um lugar do Mapas (formato 23); só existe quando `app == .maps`. `nil` em cartões legados.
+    public var map: AppLinkMap?
 
     public init(
         app: AppLinkApp, url: URL, title: String, subtitle: String? = nil, place: PlaceInfo? = nil, event: EventInfo? = nil,
-        book: AppLinkBook? = nil
+        book: AppLinkBook? = nil, map: AppLinkMap? = nil
     ) {
         self.app = app
         self.url = url
@@ -194,10 +232,11 @@ public struct AppLinkSnapshot: Codable, Hashable, Sendable {
         self.place = place
         self.event = event
         self.book = book
+        self.map = app == .maps ? map : nil
     }
 
     private enum CodingKeys: String, CodingKey {
-        case app, url, title, subtitle, place, event, book
+        case app, url, title, subtitle, place, event, book, map
     }
 
     /// App, endereço e título são obrigatórios, e o endereço tem de ser de um link que `AppLinkClassifier` reconhece como o mesmo app
@@ -242,6 +281,10 @@ public struct AppLinkSnapshot: Codable, Hashable, Sendable {
         // O livro só vale no cartão do Livros e, vazio, nem é guardado: o cartão de antes e o de agora gravam os mesmos bytes.
         let decodedBook = (try? container.decodeIfPresent(AppLinkBook.self, forKey: .book)) ?? nil
         book = app == .books ? decodedBook.flatMap { $0.isEmpty ? nil : $0 } : nil
+
+        // Preserva `map == nil` em murais legados (2.1.5 build 30–40): nunca reclassifica legados como `.userProvided`.
+        let decodedMap = (try? container.decodeIfPresent(AppLinkMap.self, forKey: .map)) ?? nil
+        map = app == .maps ? decodedMap : nil
     }
 
     /// Tetos de texto na leitura, os mesmos que o pacote exportado confere (`BoardPortablePackage`). O de título também vale para
@@ -258,6 +301,91 @@ public struct AppLinkSnapshot: Codable, Hashable, Sendable {
         try container.encodeIfPresent(place, forKey: .place)
         try container.encodeIfPresent(event, forKey: .event)
         try container.encodeIfPresent(book, forKey: .book)
+        try container.encodeIfPresent(map, forKey: .map)
+    }
+
+    /// Extrai e sanitiza o `place-id` de uma URL do Apple Maps.
+    public static func placeID(in url: URL) -> String? {
+        guard let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems else { return nil }
+        for item in items where item.name.lowercased() == "place-id" {
+            if let sanitized = AppLinkMap.sanitizedPlaceID(item.value) { return sanitized }
+        }
+        return nil
+    }
+
+    /// Constrói a URL canônica do Apple Maps contendo apenas `place-id`.
+    public static func canonicalPlaceURL(placeID: String) -> URL? {
+        guard let sanitized = AppLinkMap.sanitizedPlaceID(placeID) else { return nil }
+        var components = URLComponents(string: "https://maps.apple.com/place")
+        var allowed = CharacterSet.urlQueryAllowed
+        allowed.remove(charactersIn: "+&=")
+        components?.percentEncodedQueryItems = [
+            URLQueryItem(name: "place-id", value: sanitized.addingPercentEncoding(withAllowedCharacters: allowed))
+        ]
+        return components?.url
+    }
+
+    /// Constrói uma URL do Apple Maps com o texto fornecido pela própria pessoa (`?q=`).
+    public static func userSearchURL(query: String) -> URL? {
+        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return nil }
+        var components = URLComponents(string: "https://maps.apple.com/")
+        var allowed = CharacterSet.urlQueryAllowed
+        allowed.remove(charactersIn: "+&=")
+        components?.percentEncodedQueryItems = [
+            URLQueryItem(name: "q", value: trimmed.addingPercentEncoding(withAllowedCharacters: allowed))
+        ]
+        return components?.url
+    }
+
+    /// Indica se o cartão do Mapas aponta para um lugar concreto (Place ID, link curto, consulta ou legado com coordenadas),
+    /// mantendo a geometria estável (`240 × 240`) online e offline.
+    public var hasMapLocationReference: Bool {
+        guard app == .maps else { return false }
+        if map?.placeID != nil || place != nil { return true }
+        guard let components = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return false }
+        if components.host?.lowercased() == "maps.apple", components.path.hasPrefix("/p/") { return true }
+        let keys = Set(
+            (components.queryItems ?? []).compactMap { item -> String? in
+                guard let value = item.value, !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
+                return item.name.lowercased()
+            })
+        return !keys.isDisjoint(with: ["place-id", "coordinate", "ll", "q", "address"])
+    }
+
+    /// URL segura para compartilhamento ou área de transferência de um cartão `.maps` (fail-closed: nunca vaza
+    /// `coordinate`/`ll`/`address`/`name` de cartões sem `place-id`).
+    public func sanitizedMapsExportURL(cardTitle: String, titleSetByUser: Bool) -> URL {
+        if let placeID = map?.placeID ?? Self.placeID(in: url), let canonical = Self.canonicalPlaceURL(placeID: placeID) {
+            return canonical
+        }
+        if map?.origin == .userProvided,
+            let cleaned = WebLink.removingCredentials(from: url),
+            let components = URLComponents(url: cleaned, resolvingAgainstBaseURL: false)
+        {
+            if components.host?.lowercased() == "maps.apple", components.path.hasPrefix("/p/") {
+                return cleaned
+            }
+            let query = Dictionary(
+                (components.queryItems ?? []).compactMap { item -> (String, String)? in
+                    guard let value = item.value else { return nil }
+                    return (item.name.lowercased(), value)
+                },
+                uniquingKeysWith: { first, _ in first }
+            )
+            let hasSensitiveParams = query["coordinate"] != nil || query["ll"] != nil || query["address"] != nil
+            if !hasSensitiveParams {
+                return cleaned
+            }
+            if let q = query["q"], let queryURL = Self.userSearchURL(query: q) {
+                return queryURL
+            }
+        }
+        // Legado (map == nil) ou URL sem place-id com parâmetros de lugar: nunca redistribui coordenadas/endereços.
+        if titleSetByUser, let queryURL = Self.userSearchURL(query: cardTitle) {
+            return queryURL
+        }
+        return URL(string: "https://maps.apple.com/")!
     }
 
     /// Chave para reconhecer o mesmo item copiado duas vezes: no Calendário, o evento (o id entre aparelhos, senão o deste Mac) mais o
@@ -269,6 +397,8 @@ public struct AppLinkSnapshot: Codable, Hashable, Sendable {
         }
         // O mesmo livro tem o mesmo número em qualquer loja (`/br/book/…` e `/us/book/…`).
         if app == .books, let id = book?.storeID { return "books|\(id)" }
+        // O mesmo lugar identificado por Place ID tem identidade única independentemente de parâmetros extras na URL.
+        if app == .maps, let id = map?.placeID ?? Self.placeID(in: url) { return "maps|\(id)" }
         return WebLink.dedupeKey(for: url)
     }
 
@@ -279,9 +409,10 @@ public struct AppLinkSnapshot: Codable, Hashable, Sendable {
     }
 
     /// O app, o subtítulo e o aviso de não encontrado, na ordem em que a voz os lê; o título fica por conta do rótulo do cartão.
+    /// Em Mapas, nunca lê `subtitle` nem endereço persistido sem mapa visível (Anexo 6 §2.4).
     public var spokenDetails: [String] {
         var parts = [app.displayName]
-        if let subtitle, !subtitle.isEmpty { parts.append(subtitle) }
+        if app != .maps, let subtitle, !subtitle.isEmpty { parts.append(subtitle) }
         if event?.isMissing == true {
             parts.append(
                 String(

@@ -95,11 +95,10 @@ struct CardContextMenu: View {
                 Button("Rodar Atalho") { reportAppLink(AppLinkOpener.run(snapshot, ownBoard: isOwnBoard)) }
             }
             Button("Copiar Link") { PasteboardExporter.copy(item, from: model) }
-            if snapshot.app == .maps, snapshot.place == nil, !model.isReadOnly, remoteContentAllowed {
-                // Limpa o aviso gravado e a espera entre tentativas: o cartão localiza de novo. Sem entrada de desfazer de
-                // propósito: só apaga um aviso local, e o lugar achado depois não é uma ação da pessoa.
+            if snapshot.app == .maps, snapshot.hasMapLocationReference, remoteContentAllowed {
+                // Limpa o cache em RAM do lugar e tenta resolver novamente sem gravar dados do MapKit no cartão.
                 Button("Atualizar") {
-                    model.updateAppLinkPlace(itemID: item.id, place: nil, subtitle: nil)
+                    MapPlaceResolutionCache.shared.invalidate(for: snapshot)
                     MapResolveRetry.shared.request(itemID: item.id)
                 }
             }

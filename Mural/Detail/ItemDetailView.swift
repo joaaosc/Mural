@@ -63,7 +63,7 @@ struct ItemDetailView: View {
         case .fileReference:
             FileReferenceDetailView(item: item, model: model)
         case .appLink:
-            AppLinkDetailView(item: item, model: model)
+            AppLinkDetailView(item: item, model: model, session: session)
         case .pdf:
             PDFDetailView(itemID: item.id, url: model.fileURL(for: item), session: session)
         case .book:

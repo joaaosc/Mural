@@ -45,6 +45,8 @@ final class RemoteContentConsent {
     func block(_ id: BoardID) {
         MusicLiveSessionStore.shared.purgeAll()
         MusicPlayback.shared.stop(boardID: id)
+        MapPlaceResolutionCache.shared.purgeAll()
+        MapSnapshotCache.shared.purgeAll()
         do {
             try blockStrictly(id)
         } catch {
@@ -57,6 +59,8 @@ final class RemoteContentConsent {
     func blockStrictly(_ id: BoardID) throws {
         MusicLiveSessionStore.shared.purgeAll()
         MusicPlayback.shared.stop(boardID: id)
+        MapPlaceResolutionCache.shared.purgeAll()
+        MapSnapshotCache.shared.purgeAll()
         try store.blockStrictly(id)
         temporaryBlocks.remove(id)
         revision &+= 1
@@ -80,6 +84,8 @@ final class RemoteContentConsent {
 extension EnvironmentValues {
     /// O mural da janela pode buscar prévias e capas na internet. `true` fora do app (nas prévias do Xcode).
     @Entry var remoteContentAllowed = true
+    /// Verdadeiro na capa do mural e na imagem PNG exportada: omite textos transitórios de rede.
+    @Entry var isStaticExport = false
 }
 
 extension EnvironmentValues {

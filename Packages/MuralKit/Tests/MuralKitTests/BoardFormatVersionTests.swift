@@ -234,6 +234,28 @@ struct BoardFormatVersionTests {
         #expect(board.formatVersion == Board.booksAppFormatVersion, "removido o cartão Open Library, volta à 19")
     }
 
+    @Test("Cartão de Mapas com AppLinkMap exige versão 23; cartões legados sem map permanecem na 18")
+    func mapPlaceRequiresVersion23Conditionally() throws {
+        #expect(Board.mapPlaceFormatVersion == 23)
+        #expect(Board.currentFormatVersion == Board.mapPlaceFormatVersion)
+        let legacyMap = BoardItem(
+            kind: .appLink, title: "Legado",
+            appLink: AppLinkSnapshot(app: .maps, url: try #require(URL(string: "https://maps.apple.com/?q=x")), title: "Legado"))
+        let modernMap = BoardItem(
+            kind: .appLink, title: "Lugar",
+            appLink: AppLinkSnapshot(
+                app: .maps, url: try #require(URL(string: "https://maps.apple.com/place?place-id=I123")), title: "Lugar",
+                map: AppLinkMap(origin: .applePlaceID, placeID: "I123")))
+        var board = Board(items: [legacyMap])
+        #expect(board.formatVersion == Board.integrationsFormatVersion, "legado sem map permanece na 18")
+        board.add(modernMap)
+        #expect(board.formatVersion == Board.mapPlaceFormatVersion)
+        #expect(board.requiredFormatVersion == Board.mapPlaceFormatVersion)
+        #expect(board.syncFormatVersion == Board.mapPlaceFormatVersion)
+        _ = board.remove(id: modernMap.id)
+        #expect(board.formatVersion == Board.integrationsFormatVersion)
+    }
+
     @Test("Cartão sem etiqueta não grava a chave tags e lê a lista vazia; com etiquetas, vai e volta igual")
     func tagsAreEncodedOnlyWhenPresent() throws {
         let plainData = try JSONEncoder().encode(note)

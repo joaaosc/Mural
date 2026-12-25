@@ -165,6 +165,11 @@ enum BoardImportNormalizer {
         item.appLink?.event?.identifier = ""
         item.appLink?.event?.externalIdentifier = nil
         item.appLink?.event?.isMissing = false
+        // Cartões do Mapas importados chegam sem coordenadas nem endereços MapKit persistidos (Anexo 6 §2.5).
+        if item.appLink?.app == .maps {
+            item.appLink?.place = nil
+            item.appLink?.subtitle = nil
+        }
         // O lembrete chega desligado do app Lembretes: sem identificador, nenhum arquivo consegue ler nem marcar um lembrete real.
         if var reminder = item.reminder {
             reminder.identifier = ""

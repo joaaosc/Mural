@@ -52,10 +52,8 @@ public enum BoardLayout {
         }
         guard item.kind == .appLink, let appLink = item.appLink else { return cardSize(for: item.kind) }
         switch appLink.app {
-        // O tamanho muda quando o lugar é resolvido (240 × 120 → 240 × 240, quadrado, o dobro): o cartão ganha espaço
-        // para o mapa só quando há o que mostrar, e um link que nunca resolve não ocupa a área de um mapa vazio. Aceito: o cartão
-        // cresce uma vez, sobre o vizinho.
-        case .maps where appLink.place != nil: return (240, 240)
+        // Todo cartão de lugar do Mapas com referência tem geometria fixa 240 × 240 online e offline (evita salto ao resolver em RAM).
+        case .maps where appLink.hasMapLocationReference: return (240, 240)
         // A previsão empilha cabeçalho, cidade, temperatura, condição, máxima e mínima e a marca: não cabe em 120 pt de altura.
         case .weather: return (240, 240)
         case .shortcuts: return (120, 120)

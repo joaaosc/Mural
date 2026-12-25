@@ -108,11 +108,12 @@ struct ContentExportTests {
             let track = try #require(board.items.first { $0.music != nil }?.music)
             #expect(track.artworkFile == nil && track.libraryID == nil && track.subtitle == nil)
             #expect(board.items.contains { $0.title == "Meu01" && $0.titleSetByUser })
-            #expect(board.items.contains { $0.appLink?.place?.address == "Rua01" })
+            let sharedMap = try #require(board.items.first { $0.appLink?.app == .maps }?.appLink)
+            #expect(sharedMap.place == nil && sharedMap.subtitle == nil)
             #expect(board.items.contains { $0.appLink?.app == .weather && $0.appLink?.place?.latitude == 12.25 })
             #expect(board.items.contains { $0.appLink?.book?.author == "Autor01" })
             let json = try String(contentsOf: package.appendingPathComponent("board.json"), encoding: .utf8)
-            for marker in ["Sinopse01", "Resumo01", "Grupo01", "LIB01", "arte.png", "pagina.png", "icone.png", "utm_source"] {
+            for marker in ["Sinopse01", "Resumo01", "Grupo01", "LIB01", "arte.png", "pagina.png", "icone.png", "utm_source", "Rua01"] {
                 #expect(!json.contains(marker))
             }
             let imported = try await library.importPackageWithReport(

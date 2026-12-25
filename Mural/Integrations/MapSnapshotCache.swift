@@ -1,12 +1,16 @@
 import AppKit
+import Dispatch
 import MapKit
 
-/// Imagens de mapa dos cartões de lugar, em cache de memória. Uma tarefa por chave, no máximo `maxConcurrent` ao mesmo tempo:
-/// um mural com muitos lugares não dispara dezenas de pedidos ao MapKit de uma vez. Quando o último cartão que esperava por uma
-/// imagem sai da tela, o pedido é cancelado; uma falha fica registrada por `failureInterval`, para a rolagem não repetir o pedido.
+/// Imagens de mapa dos cartões de lugar, em cache de memória com TTL de 30 minutos. Uma tarefa por chave, no máximo `maxConcurrent`
+/// ao mesmo tempo: um mural com muitos lugares não dispara dezenas de pedidos ao MapKit de uma vez. Expurga sob pressão de memória
+/// (`isolated deinit`) e ao revogar o consentimento remoto de um mural.
 @MainActor
 final class MapSnapshotCache {
     static let shared = MapSnapshotCache()
+
+    /// Tempo máximo de permanência em RAM de um snapshot renderizado (Anexo 6 §2.5).
+    static let ttl: TimeInterval = 30 * 60
 
     /// Coordenada arredondada a 0,0001° (~11 m), tamanho do mapa em pontos e aparência.
     struct Key: Hashable, Sendable {
@@ -33,6 +37,16 @@ final class MapSnapshotCache {
         fileprivate var cacheName: NSString { "\(latitudeE4),\(longitudeE4),\(width)x\(height),\(isDark),\(scale)" as NSString }
     }
 
+    private final class CachedEntry {
+        let image: NSImage
+        let storedAt: Date
+
+        init(image: NSImage, storedAt: Date) {
+            self.image = image
+            self.storedAt = storedAt
+        }
+    }
+
     /// Um pedido em andamento e quantos cartões esperam por ele.
     private final class Pending {
         var task: Task<NSImage?, Never>?
@@ -42,13 +56,15 @@ final class MapSnapshotCache {
     /// Quanto tempo uma falha vale antes de o MapKit ser perguntado de novo.
     static let failureInterval: TimeInterval = 60
 
-    private let cache = NSCache<NSString, NSImage>()
+    private let cache = NSCache<NSString, CachedEntry>()
     private var inFlight: [Key: Pending] = [:]
     private var failures: [Key: Date] = [:]
     private var running = 0
     private var waiters: [CheckedContinuation<Void, Never>] = []
     private let maxConcurrent: Int
     private let render: (Key) async -> NSImage?
+    private var generation = 0
+    private var memoryPressureSource: (any DispatchSourceMemoryPressure)?
 
     /// O teto de pixels guardados: os mapas de cartões que saíram da tela não passam disso, qualquer que seja o tamanho deles.
     static let defaultByteLimit = 32 * 1024 * 1024
@@ -57,28 +73,60 @@ final class MapSnapshotCache {
 
     init(
         maxConcurrent: Int = 2, byteLimit: Int = MapSnapshotCache.defaultByteLimit,
+        observeMemoryPressure: Bool = true,
         render: @escaping (Key) async -> NSImage? = MapSnapshotCache.renderWithMapKit
     ) {
         self.maxConcurrent = maxConcurrent
         self.render = render
         cache.countLimit = 60
         cache.totalCostLimit = byteLimit
+        if observeMemoryPressure {
+            let source = DispatchSource.makeMemoryPressureSource(eventMask: [.warning, .critical], queue: .main)
+            source.setEventHandler { [weak self] in
+                Task { @MainActor [weak self] in
+                    self?.purgeAll()
+                }
+            }
+            source.resume()
+            memoryPressureSource = source
+        }
+    }
+
+    isolated deinit {
+        for pending in inFlight.values { pending.task?.cancel() }
+        memoryPressureSource?.cancel()
+    }
+
+    /// Expurga todo o cache em RAM e cancela renders em andamento (revogação de consentimento ou pressão de memória).
+    func purgeAll() {
+        generation &+= 1
+        cache.removeAllObjects()
+        for pending in inFlight.values { pending.task?.cancel() }
+        inFlight.removeAll()
+        failures.removeAll()
     }
 
     #if DEBUG
-    func setCachedImage(_ image: NSImage?, for key: Key) {
+    func setCachedImage(_ image: NSImage?, for key: Key, storedAt: Date = Date()) {
         if let image {
-            cache.setObject(image, forKey: key.cacheName, cost: key.byteCost)
+            cache.setObject(CachedEntry(image: image, storedAt: storedAt), forKey: key.cacheName, cost: key.byteCost)
         } else {
             cache.removeObject(forKey: key.cacheName)
         }
     }
     #endif
 
-    func cachedImage(for key: Key) -> NSImage? { cache.object(forKey: key.cacheName) }
+    func cachedImage(for key: Key, now: Date = Date()) -> NSImage? {
+        guard let entry = cache.object(forKey: key.cacheName) else { return nil }
+        if now.timeIntervalSince(entry.storedAt) >= Self.ttl {
+            cache.removeObject(forKey: key.cacheName)
+            return nil
+        }
+        return entry.image
+    }
 
     func image(for key: Key, now: Date = Date()) async -> NSImage? {
-        if let cached = cachedImage(for: key) { return cached }
+        if let cached = cachedImage(for: key, now: now) { return cached }
         if let failed = failures[key], now.timeIntervalSince(failed) < Self.failureInterval { return nil }
         let pending = inFlight[key] ?? start(key)
         pending.waiters += 1
@@ -92,13 +140,15 @@ final class MapSnapshotCache {
     /// Tarefa solta de quem pediu: cancelar uma view não derruba a de quem também espera; só o último a sair cancela o render.
     private func start(_ key: Key) -> Pending {
         let pending = Pending()
+        let currentGeneration = generation
         pending.task = Task { @MainActor [self] () -> NSImage? in
             await acquire()
             defer { release() }
             let image = Task.isCancelled ? nil : await render(key)
             if inFlight[key] === pending { inFlight[key] = nil }
+            guard generation == currentGeneration else { return nil }
             if let image {
-                cache.setObject(image, forKey: key.cacheName, cost: key.byteCost)
+                cache.setObject(CachedEntry(image: image, storedAt: Date()), forKey: key.cacheName, cost: key.byteCost)
             } else if !Task.isCancelled {
                 failures[key] = Date()
             }

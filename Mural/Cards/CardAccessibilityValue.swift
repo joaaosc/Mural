@@ -44,7 +44,15 @@ enum CardAccessibilityValue {
         case .book:
             return String(localized: "Livro, \(item.title)", comment: "Rótulo falado do cartão de livro. O valor é o título.")
         case .appLink:
-            guard let snapshot = item.appLink, snapshot.app == .books else { return item.title }
+            guard let snapshot = item.appLink else { return item.title }
+            if snapshot.app == .maps {
+                // Anexo 6 §2.4: fora do mapa visível, VoiceOver fala apenas o título de autoria da pessoa ou o rótulo genérico.
+                let isUserAuthored = item.titleSetByUser || snapshot.map?.origin == .userProvided
+                return isUserAuthored && !item.title.isEmpty
+                    ? item.title
+                    : String(localized: "Lugar no Mapas", comment: "Rótulo genérico de um lugar do Mapas sem nome dado pela pessoa")
+            }
+            guard snapshot.app == .books else { return item.title }
             guard let author = snapshot.book?.author else {
                 return String(localized: "Livro, \(item.title)", comment: "Rótulo falado do cartão de livro. O valor é o título.")
             }

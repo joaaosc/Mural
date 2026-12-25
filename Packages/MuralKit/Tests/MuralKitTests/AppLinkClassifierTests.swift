@@ -48,37 +48,38 @@ struct AppLinkClassifierTests {
 
     // MARK: Mapas
 
-    @Test("Mapas no formato unificado: coordenada, nome e endereço")
+    @Test("Mapas no formato unificado: classifica sem persistir place nem subtitle")
     func mapsUnified() throws {
         let draft = try #require(
             try classify(
                 "https://maps.apple.com/place?coordinate=-22.9519,-43.2105&name=Cristo%20Redentor&address=Parque%20Nacional%20da%20Tijuca"
             ))
-        #expect(draft.app == .maps && draft.title == "Cristo Redentor" && draft.subtitle == "Parque Nacional da Tijuca")
-        let place = try #require(draft.place)
-        #expect(place.latitude == -22.9519 && place.longitude == -43.2105)
-        #expect(place.name == "Cristo Redentor" && place.address == "Parque Nacional da Tijuca")
+        #expect(draft.app == .maps && draft.title == "Cristo Redentor" && draft.titleSetByUser)
+        #expect(draft.place == nil && draft.subtitle == nil)
+        #expect(draft.map == AppLinkMap(origin: .userProvided))
     }
 
-    @Test("Mapas nos formatos antigos: ll, q e place-id")
+    @Test("Mapas nos formatos antigos: ll, q e place-id sem persistir place nem subtitle")
     func mapsLegacy() throws {
         let ll = try #require(try classify("https://maps.apple.com/?ll=48.8584,2.2945&q=Torre%20Eiffel"))
-        #expect(ll.title == "Torre Eiffel" && ll.place?.latitude == 48.8584 && ll.place?.name == "Torre Eiffel")
+        #expect(ll.title == "Torre Eiffel" && ll.place == nil && ll.subtitle == nil && ll.titleSetByUser)
 
         let search = try #require(try classify("https://maps.apple.com/?q=padaria"))
-        #expect(search.title == "padaria" && search.place == nil)
+        #expect(search.title == "padaria" && search.place == nil && search.titleSetByUser)
 
-        let placeID = try #require(try classify("https://maps.apple.com/place?place-id=I1234&name=Caf%C3%A9"))
-        #expect(placeID.title == "Café" && placeID.place == nil, "sem coordenada, o lugar fica para quem abre o cartão")
+        let placeID = try #require(try classify("https://maps.apple.com/place?place-id=I1234&name=Caf%C3%A9&coordinate=1,2"))
+        #expect(placeID.title == "Café" && placeID.place == nil && !placeID.titleSetByUser)
+        #expect(placeID.url.absoluteString == "https://maps.apple.com/place?place-id=I1234")
+        #expect(placeID.map == AppLinkMap(origin: .applePlaceID, placeID: "I1234"))
 
         let outOfRange = try #require(try classify("https://maps.apple.com/?ll=91,10"))
-        #expect(outOfRange.place == nil && outOfRange.title == "Mapas")
+        #expect(outOfRange.place == nil && outOfRange.title == "Mapas" && !outOfRange.titleSetByUser)
     }
 
     @Test("Link curto de Mapas é reconhecido sem lugar")
     func mapsShort() throws {
         let draft = try #require(try classify("https://maps.apple/p/AbC123"))
-        #expect(draft.app == .maps && draft.place == nil && draft.title == "Mapas")
+        #expect(draft.app == .maps && draft.place == nil && draft.title == "Mapas" && draft.map == AppLinkMap(origin: .userProvided))
         #expect(try classify("https://maps.apple/x/AbC123") == nil)
     }
 
@@ -171,12 +172,12 @@ struct AppLinkClassifierTests {
         #expect(!AppLinkClassifier.isAppLink(url))
     }
 
-    @Test("Título passa de 200 caracteres e endereço de 500: cortados com reticências")
+    @Test("Título passa de 200 caracteres: cortado com reticências; endereço não é persistido em Mapas")
     func textsAreClipped() throws {
         let longName = String(repeating: "a", count: 300)
         let longAddress = String(repeating: "r", count: 900)
         let draft = try #require(try classify("https://maps.apple.com/?q=\(longName)&address=\(longAddress)"))
         #expect(draft.title?.count == 200 && draft.title?.hasSuffix("…") == true)
-        #expect(draft.subtitle?.count == 500 && draft.subtitle?.hasSuffix("…") == true)
+        #expect(draft.subtitle == nil)
     }
 }
