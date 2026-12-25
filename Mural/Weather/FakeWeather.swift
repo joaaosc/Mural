@@ -8,7 +8,7 @@ actor FakeWeather: WeatherProviding {
 
     /// Imagem determinística para a previsão falsa e os testes; não representa a marca oficial.
     nonisolated static let fixturePNG = Data(
-        base64Encoded: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR4nGNgYAAAAAMAASsJTYQAAAAASUVORK5CYII=")!
+        base64Encoded: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGD4DwABBAEAX+XDSwAAAABJRU5ErkJggg==")!
 
     private(set) var calls = 0
     private(set) var locations: [CLLocation] = []
