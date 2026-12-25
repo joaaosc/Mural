@@ -478,6 +478,8 @@ for helper in helpers:
             errors.append(f'{label}: {key} {hinfo.get(key)} diferente do app ({info.get(key)}).')
     check_privacy_manifest(label, helper / 'Contents/Resources/PrivacyInfo.xcprivacy', helper_reasons)
 check_unverified_code(app, {app.resolve(), *(helper.resolve() for helper in helpers)})
+for test_store in sorted(app.rglob('*.storekit')):
+    errors.append(f'arquivo de loja de testes dentro do app: {test_store.relative_to(app)}.')
 if ent.get('com.apple.developer.weatherkit') is not True:
     errors.append('com.apple.developer.weatherkit ausente; o cartão de Tempo ficará sem dados.')
 for error in errors:
