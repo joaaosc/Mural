@@ -68,6 +68,8 @@ struct CardView: View {
             } else {
                 CardTitleFallback(title: item.title)
             }
+        case .table:
+            CardTitleFallback(title: item.title)
         case .audio:
             AudioCard(url: model.fileURL(for: item), title: item.title)
                 .colorTagDot(item.colorTag)

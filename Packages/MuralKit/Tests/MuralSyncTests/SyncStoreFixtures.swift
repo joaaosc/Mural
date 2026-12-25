@@ -66,10 +66,14 @@ extension SyncFixtures {
             appLink: AppLinkSnapshot(
                 app: .maps, url: URL(string: "https://maps.apple.com/?ll=1,2&q=Padaria")!, title: "Padaria",
                 place: PlaceInfo(latitude: 1, longitude: 2, name: "Padaria")))
+        let table = BoardItem(
+            kind: .table, title: "Vendas",
+            table: TableSnapshot(columns: [.init(name: "Mês"), .init(name: "Valor", kind: .number)], rows: [[.text("Jan"), .number(1.5)]]))
         let freeText = BoardFreeText(text: "Oi", position: BoardPoint(x: 5, y: 6), createdAt: fractionalDate)
         return Board(
             items: [
                 folder, subfolder, sticky, note, image, video, pdf, list, link, reminder, music, contact, audio, reference, appLink, book,
+                table,
             ],
             freeTexts: [freeText])
     }

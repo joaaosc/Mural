@@ -113,6 +113,13 @@ enum SyncFixtures {
                 event: EventInfo(
                     identifier: "EV-1", externalIdentifier: "EV-EXT-1", start: otherFractionalDate, end: thirdFractionalDate,
                     isAllDay: false, location: "Sala 2", calendarTitle: "Trabalho", calendarColorHex: "#336699", isMissing: true)),
+            table: TableSnapshot(
+                columns: [.init(name: "Mês"), .init(name: "Valor", kind: .number, format: .init(style: .currency, currencyCode: "BRL"))],
+                rows: [[.text("Janeiro"), .number(1234.56)], [.date(otherFractionalDate), .empty]],
+                chart: .init(kind: .line, category: 0, values: [1], title: "Vendas", unit: "R$"), showsChart: true,
+                source: .init(
+                    file: FileReferenceInfo(displayName: "a.xlsx", bookmark: Data([1, 2]), path: "/Users/fulana/a.xlsx", isMissing: true),
+                    sheet: "Plan1", readAt: thirdFractionalDate)),
             colorTag: .purple,
             tags: ["Viagem", "Cliente 001"],
             highlights: [

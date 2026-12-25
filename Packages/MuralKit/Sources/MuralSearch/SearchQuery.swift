@@ -58,6 +58,7 @@ public struct SearchQuery: Equatable, Sendable {
         "music": .card(.music), "contato": .card(.contact), "contact": .card(.contact), "pasta": .card(.folder),
         "audio": .card(.audio), "arquivo": .card(.fileReference), "file": .card(.fileReference), "app": .card(.appLink),
         "folder": .card(.folder), "texto": .freeText, "text": .freeText, "livro": .card(.book), "book": .card(.book),
+        "tabela": .card(.table), "table": .card(.table),
     ]
 
     private static let colorNames: [String: TagColor] = [

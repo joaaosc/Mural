@@ -148,6 +148,7 @@ nonisolated enum EditorSymbols {
         case .contact: "person.crop.circle"
         case .fileReference: "document"
         case .appLink: "app"
+        case .table: "tablecells"
         }
     }
 

@@ -144,6 +144,16 @@ public enum CloudSchemaSample {
             BoardItem(
                 kind: .book, title: "Livro de exemplo", createdAt: date(17), position: place(7, 0),
                 fileName: "\(UUID().uuidString).epub"),
+            BoardItem(
+                kind: .table, title: "Tabela de exemplo", createdAt: date(18), position: place(8, 0),
+                table: TableSnapshot(
+                    columns: [
+                        TableSnapshot.Column(name: "Mês"), TableSnapshot.Column(name: "Valor", kind: .number, format: .init(decimals: 2)),
+                        TableSnapshot.Column(name: "Data", kind: .date),
+                    ],
+                    rows: [[.text("Janeiro"), .number(1234.56), .date(date(19))], [.text("Fevereiro"), .empty, .empty]],
+                    chart: TableSnapshot.Chart(kind: .bar, category: 0, values: [1], title: "Vendas", unit: "R$"), showsChart: true,
+                    source: TableSnapshot.Source(file: FileReferenceInfo(displayName: "Vendas.xlsx"), sheet: "2026", readAt: date(20)))),
         ]
     }
 }

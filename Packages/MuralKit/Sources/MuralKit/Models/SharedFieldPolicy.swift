@@ -21,8 +21,8 @@ public enum SharedFieldPolicy {
         case .keySentences:
             .local
         case .kind, .title, .createdAt, .parentID, .position, .fileName, .text, .caption, .checklist, .stickyColor, .imageMetadata,
-            .tag, .link, .reminder, .music, .contact, .fileReference, .appLink, .colorTag, .tags, .highlights, .attachments,
-            .folderPosition, .size, .titleSetByUser:
+            .tag, .link, .reminder, .music, .contact, .fileReference, .appLink, .table, .colorTag, .tags, .highlights,
+            .attachments, .folderPosition, .size, .titleSetByUser:
             .shared
         }
     }
@@ -115,6 +115,23 @@ public enum SharedFieldPolicy {
         }
     }
 
+    /// A referência sem o marcador, o caminho e o "não encontrado", que só dizem algo no Mac que a criou.
+    static func sharedReference(_ reference: FileReferenceInfo) -> FileReferenceInfo {
+        var copy = reference
+        copy.bookmark = nil
+        copy.path = nil
+        copy.isMissing = false
+        return copy
+    }
+
+    private static func preservingLocalParts(of local: FileReferenceInfo, in incoming: FileReferenceInfo) -> FileReferenceInfo {
+        var copy = incoming
+        copy.bookmark = local.bookmark
+        copy.path = local.path
+        copy.isMissing = local.isMissing
+        return copy
+    }
+
     /// O cartão embutido que chegou, com as partes locais do que este Mac já tinha quando os dois são o mesmo link ou a mesma
     /// música (mesmos critérios dos cartões avulsos).
     private static func preservingLocalFields(ofCard local: EmbeddedCard, in incoming: EmbeddedCard) -> EmbeddedCard {
@@ -161,12 +178,8 @@ public enum SharedFieldPolicy {
         if let music = copy.music {
             copy.music = sharedMusic(music)
         }
-        if var reference = copy.fileReference {
-            reference.bookmark = nil
-            reference.path = nil
-            reference.isMissing = false
-            copy.fileReference = reference
-        }
+        copy.fileReference = copy.fileReference.map(sharedReference)
+        if let source = copy.table?.source { copy.table?.source?.file = sharedReference(source.file) }
         copy.appLink?.event?.isMissing = false
         if copy.appLink?.app == .maps {
             copy.appLink?.place = nil
@@ -208,11 +221,11 @@ public enum SharedFieldPolicy {
         }
         // Pelo id do cartão, sem exigir o mesmo `dedupeKey`: o tamanho muda quando o arquivo é editado, e perder o marcador
         // seria irreversível (a sandbox não devolve o acesso).
-        if let localReference = local.fileReference, var reference = result.fileReference {
-            reference.bookmark = localReference.bookmark
-            reference.path = localReference.path
-            reference.isMissing = localReference.isMissing
-            result.fileReference = reference
+        if let localReference = local.fileReference, let reference = result.fileReference {
+            result.fileReference = preservingLocalParts(of: localReference, in: reference)
+        }
+        if let localFile = local.table?.source?.file, let file = result.table?.source?.file {
+            result.table?.source?.file = preservingLocalParts(of: localFile, in: file)
         }
         if let localAppLink = local.appLink, let localEvent = localAppLink.event, result.appLink?.event != nil,
             localAppLink.dedupeKey == result.appLink?.dedupeKey

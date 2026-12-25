@@ -58,6 +58,7 @@ public enum BoardPortablePackageError: Error, Equatable, Sendable {
     case invalidContact(UUID)
     case invalidFileReference(UUID)
     case invalidAppLink(UUID)
+    case invalidTable(UUID)
     case missingAsset(String)
     case duplicateAsset(String)
     case unreferencedAsset(String)
@@ -409,6 +410,7 @@ public actor BoardPortablePackageService {
             try validateContact(of: item, forImport: forImport)
             try validateFileReference(of: item)
             try validateAppLink(of: item)
+            try validateTable(of: item)
             if item.kind.storesFile {
                 guard let fileName = item.fileName else {
                     throw BoardPortablePackageError.missingAsset("\(item.id.uuidString):fileName")
@@ -526,6 +528,17 @@ public actor BoardPortablePackageService {
             appLink.place.map(isValid) ?? true, appLink.event.map(isValid) ?? true,
             appLink.map.map({ appLink.app == .maps && ($0.placeID.map { AppLinkMap.sanitizedPlaceID($0) == $0 } ?? true) }) ?? true
         else { throw BoardPortablePackageError.invalidAppLink(item.id) }
+    }
+
+    /// Uma tabela guarda só os dados, sem arquivo, dentro dos tetos com que o app a cria (`TableSnapshot.isValid`).
+    private func validateTable(of item: BoardItem) throws {
+        guard item.kind == .table else {
+            if item.table != nil { throw BoardPortablePackageError.invalidTable(item.id) }
+            return
+        }
+        guard item.table?.isValid == true, item.fileName == nil, item.title.count <= 1_000 else {
+            throw BoardPortablePackageError.invalidTable(item.id)
+        }
     }
 
     private func validateLink(of item: BoardItem) throws {

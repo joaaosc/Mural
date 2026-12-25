@@ -155,12 +155,8 @@ enum BoardImportNormalizer {
             item.music = SharedFieldPolicy.sharedMusic(music)
         }
         // O marcador de acesso e o caminho são do Mac de quem exportou: aqui não abrem nada, e o caminho não diz nada.
-        if var reference = item.fileReference {
-            reference.bookmark = nil
-            reference.path = nil
-            reference.isMissing = false
-            item.fileReference = reference
-        }
+        item.fileReference = item.fileReference.map(SharedFieldPolicy.sharedReference)
+        if let source = item.table?.source { item.table?.source?.file = SharedFieldPolicy.sharedReference(source.file) }
         // O evento do cartão de app chega desligado do Calendário, como o lembrete logo abaixo.
         item.appLink?.event?.identifier = ""
         item.appLink?.event?.externalIdentifier = nil

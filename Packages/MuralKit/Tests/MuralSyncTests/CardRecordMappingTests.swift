@@ -294,6 +294,30 @@ struct CardRecordMappingTests {
         #expect(decoded.music?.artworkFile == nil && decoded.music?.libraryID == nil)
     }
 
+    @Test("A tabela vai e volta pelo iCloud sem mudar um valor, sem o caminho do arquivo; uma fora dos limites é recusada")
+    func tableRoundTrip() throws {
+        typealias Table = TableSnapshot
+        let table = Table(
+            columns: [.init(name: "Mês"), .init(name: "Valor", kind: .number, format: .init(style: .percent, decimals: 1))],
+            rows: [[.text("Jan"), .number(0.235)], [.date(Date(timeIntervalSinceReferenceDate: 86_400)), .empty]],
+            chart: .init(kind: .pie, category: 0, values: [1]), showsChart: true,
+            source: .init(
+                file: FileReferenceInfo(displayName: "a.xlsx", bookmark: Data([1]), path: "/Users/ana/a.xlsx"), sheet: "Plan1",
+                readAt: Date(timeIntervalSinceReferenceDate: 1)))
+        let item = BoardItem(kind: .table, title: "Vendas", createdAt: Date(timeIntervalSinceReferenceDate: 0), table: table)
+        var record = try SyncFixtures.cardRecord(item)
+        guard case .card(let decoded, _) = try CardRecordMapping.card(from: record) else {
+            Issue.record("a tabela não foi lida")
+            return
+        }
+        #expect(decoded == SharedFieldPolicy.shared(item))
+        #expect(decoded.table?.rows == table.rows && decoded.table?.source?.file.path == nil)
+
+        let wide = Table(columns: Array(repeating: .init(), count: Table.maximumColumns + 1), rows: [])
+        record.fields["table"] = .data(try JSONEncoder().encode(wide))
+        #expect(throws: CardRecordMappingError.self) { try CardRecordMapping.card(from: record) }
+    }
+
     // MARK: Cartão: versão do formato
 
     @Test("A versão do formato do registro é a que o cartão exige")
@@ -310,6 +334,7 @@ struct CardRecordMappingTests {
             ("contato", BoardItem(kind: .contact, title: "c", contact: ContactSnapshot(givenName: "Ana")), 14),
             ("lugar na pasta", BoardItem(kind: .sticky, title: "p", parentID: UUID(), folderPosition: BoardPoint(x: 1, y: 2)), 9),
             ("legenda", BoardItem(kind: .image, title: "i", caption: "legenda"), 10),
+            ("tabela", BoardItem(kind: .table, title: "t", table: TableSnapshot(columns: [.init(name: "A")], rows: [])), 24),
             ("tamanho", BoardItem(kind: .sticky, title: "t", size: BoardSize(width: 200, height: 150)), 11),
             ("tamanho de imagem", BoardItem(kind: .image, title: "i", size: BoardSize(width: 200, height: 150)), 12),
             (

@@ -59,6 +59,11 @@ public struct BoardItem: Codable, Identifiable, Hashable, Sendable {
         get { kindData?.values.appLink }
         set { kindValues.appLink = newValue }
     }
+    /// Os dados e o gráfico, quando `kind == .table`; murais anteriores à versão 24 não têm o campo.
+    public var table: TableSnapshot? {
+        get { kindData?.values.table }
+        set { kindValues.table = newValue }
+    }
     /// Cor escolhida pela pessoa no menu do cartão, como as tags do Finder.
     public var colorTag: TagColor?
     /// Etiquetas com nome, como as tags do Finder: várias por cartão ou pasta, na forma de `TagName.normalize`. A cor de cada nome
@@ -77,10 +82,10 @@ public struct BoardItem: Codable, Identifiable, Hashable, Sendable {
     /// Por ora só post-its mudam de tamanho (`BoardLayout.isResizable`). Dentro de uma pasta o campo é ignorado, porque a pasta
     /// usa o próprio layout, mas continua guardado para quando o post-it voltar ao mural. Murais antigos não têm o campo.
     public var size: BoardSize?
-    /// Os dados que só um tipo de cartão usa (link, lembrete, música, contato, arquivo, app), fora da linha do cartão. Guardados
+    /// Os dados que só um tipo de cartão usa (link, lembrete, música, contato, arquivo, app, tabela), fora da linha do cartão. Guardados
     /// direto no valor, somavam ~1 KB em TODO cartão (1 384 bytes por cartão, contra ~370 assim), e a lista do mural, o cache da
     /// raiz e cada cópia feita ao editar pagavam isso por cartão. A caixa é imutável: mudar um campo troca a caixa, então as cópias
-    /// do cartão continuam valores independentes. `nil` quando os seis campos estão vazios.
+    /// do cartão continuam valores independentes. `nil` quando os sete campos estão vazios.
     private var kindData: KindData?
 
     private var kindValues: KindValues {
@@ -109,6 +114,7 @@ public struct BoardItem: Codable, Identifiable, Hashable, Sendable {
         contact: ContactSnapshot? = nil,
         fileReference: FileReferenceInfo? = nil,
         appLink: AppLinkSnapshot? = nil,
+        table: TableSnapshot? = nil,
         colorTag: TagColor? = nil,
         tags: [String] = [],
         highlights: [PDFHighlight] = [],
@@ -134,7 +140,8 @@ public struct BoardItem: Codable, Identifiable, Hashable, Sendable {
         self.keySentences = keySentences
         self.kindData = KindData(
             KindValues(
-                link: link, reminder: reminder, music: music, contact: contact, fileReference: fileReference, appLink: appLink))
+                link: link, reminder: reminder, music: music, contact: contact, fileReference: fileReference, appLink: appLink,
+                table: table))
         self.colorTag = colorTag
         self.tags = tags
         self.highlights = highlights
@@ -153,13 +160,14 @@ extension BoardItem {
         var contact: ContactSnapshot?
         var fileReference: FileReferenceInfo?
         var appLink: AppLinkSnapshot?
+        var table: TableSnapshot?
     }
 
     /// Caixa imutável de `KindValues`; compara e espalha pelo conteúdo, para o cartão ser igual com caixas diferentes.
     final class KindData: Hashable, Sendable {
         let values: KindValues
 
-        /// `nil` para os seis campos vazios: os cartões comuns não alocam caixa nenhuma.
+        /// `nil` para os sete campos vazios: os cartões comuns não alocam caixa nenhuma.
         init?(_ values: KindValues) {
             guard values != KindValues() else { return nil }
             self.values = values
@@ -175,7 +183,7 @@ extension BoardItem {
     private enum CodingKeys: String, CodingKey {
         case id, kind, title, createdAt, parentID, position, fileName, text, caption
         case checklist, stickyColor, imageMetadata, tag, keySentences, link, reminder, music, contact, fileReference, appLink
-        case colorTag, tags, highlights, attachments, folderPosition, size, titleSetByUser
+        case table, colorTag, tags, highlights, attachments, folderPosition, size, titleSetByUser
     }
 
     public init(from decoder: any Decoder) throws {
@@ -204,6 +212,7 @@ extension BoardItem {
             contact: try container.decodeIfPresent(ContactSnapshot.self, forKey: .contact),
             fileReference: try container.decodeIfPresent(FileReferenceInfo.self, forKey: .fileReference),
             appLink: try container.decodeIfPresent(AppLinkSnapshot.self, forKey: .appLink),
+            table: try container.decodeIfPresent(TableSnapshot.self, forKey: .table),
             colorTag: try container.decodeIfPresent(TagColor.self, forKey: .colorTag),
             tags: try container.decodeIfPresent([String].self, forKey: .tags) ?? [],
             highlights: try container.decodeIfPresent(PDFHighlightList.self, forKey: .highlights)?.highlights ?? [],
@@ -235,6 +244,7 @@ extension BoardItem {
         try container.encodeIfPresent(contact, forKey: .contact)
         try container.encodeIfPresent(fileReference, forKey: .fileReference)
         try container.encodeIfPresent(appLink, forKey: .appLink)
+        try container.encodeIfPresent(table, forKey: .table)
         try container.encodeIfPresent(colorTag, forKey: .colorTag)
         // Sem etiqueta, a chave fica de fora: o cartão grava os mesmos bytes de antes da versão 16.
         if !tags.isEmpty {
@@ -258,7 +268,7 @@ extension BoardItem {
     public enum Field: String, CaseIterable, Sendable {
         case kind, title, createdAt, parentID, position, fileName, text, caption
         case checklist, stickyColor, imageMetadata, tag, keySentences, link, reminder, music, contact, fileReference, appLink
-        case colorTag, tags, highlights, attachments, folderPosition, size
+        case table, colorTag, tags, highlights, attachments, folderPosition, size
         case titleSetByUser
     }
 
@@ -289,6 +299,7 @@ extension BoardItem {
         case .contact: contact != other.contact
         case .fileReference: fileReference != other.fileReference
         case .appLink: appLink != other.appLink
+        case .table: table != other.table
         case .colorTag: colorTag != other.colorTag
         case .tags: tags != other.tags
         case .highlights: highlights != other.highlights

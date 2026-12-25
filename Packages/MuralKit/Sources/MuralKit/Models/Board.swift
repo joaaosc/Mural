@@ -34,7 +34,8 @@ public struct Board: Codable, Equatable, Sendable {
     /// - 22: cartão de livro com referência da Open Library (`openlibrary.org` em `AppLinkApp.books`); builds antigas só
     ///   reconheciam `books.apple.com` para `.books` e recusariam o cartão como corrompido.
     /// - 23: cartão de lugar do Mapas com metadados de origem/Place ID (`AppLinkSnapshot.map`).
-    public static let currentFormatVersion = mapPlaceFormatVersion
+    /// - 24: cartão de tabela, mostrado também como gráfico (`ItemKind.table`, `BoardItem.table`).
+    public static let currentFormatVersion = tablesFormatVersion
 
     /// A versão que as etiquetas com nome exigem. Fica num literal só, usado pela regra e pelos testes, porque outro trabalho em
     /// paralelo também sobe o formato: se ele entrar antes, este número vira 17 num lugar só.
@@ -68,6 +69,9 @@ public struct Board: Codable, Equatable, Sendable {
 
     /// A versão que um cartão de Mapas com `AppLinkMap` (`origin`/`placeID`) exige.
     static let mapPlaceFormatVersion = 23
+
+    /// A versão que o cartão de tabela exige.
+    static let tablesFormatVersion = 24
 
     /// Quantos níveis de pasta podem ficar uns dentro dos outros. Uma pasta solta no mural é o nível 1;
     /// uma pasta nunca fica abaixo do nível 8. Cartões que não são pasta cabem em qualquer pasta.
@@ -254,6 +258,7 @@ public struct Board: Codable, Equatable, Sendable {
         if items.contains(where: { $0.appLink?.map != nil }) {
             version = max(version, mapPlaceFormatVersion)
         }
+        if items.contains(where: { $0.kind == .table }) { version = max(version, tablesFormatVersion) }
         return version
     }
 

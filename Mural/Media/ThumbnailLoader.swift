@@ -34,7 +34,7 @@ enum ThumbnailLoader {
             image = await BookCoverLoader.decode(data, maxPixelSize: maxPixelSize)
         case .pdf:
             image = pdfThumbnail(at: url, maxPixelSize: maxPixelSize)
-        case .text, .checklist, .sticky, .link, .reminder, .music, .contact, .folder, .audio, .fileReference, .appLink:
+        case .text, .checklist, .sticky, .link, .reminder, .music, .contact, .folder, .audio, .fileReference, .appLink, .table:
             return nil
         }
         return Task.isCancelled ? nil : image

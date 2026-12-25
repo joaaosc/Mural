@@ -30,6 +30,8 @@ public enum ItemKind: String, Codable, Sendable, CaseIterable {
     /// Cartão de um app da Apple (Notas, Atalhos, Mapas, Calendário, Tempo): o link que o app deu e o último estado conhecido
     /// (`BoardItem.appLink`).
     case appLink
+    /// Tabela copiada do Excel, do Numbers ou de um arquivo, mostrada também como gráfico (`BoardItem.table`).
+    case table
     /// Pasta que agrupa outros cartões (uma coleção).
     case folder
 
@@ -37,7 +39,7 @@ public enum ItemKind: String, Codable, Sendable, CaseIterable {
     public var storesFile: Bool {
         switch self {
         case .image, .video, .audio, .pdf, .book: true
-        case .text, .checklist, .sticky, .link, .reminder, .music, .contact, .fileReference, .appLink, .folder: false
+        case .text, .checklist, .sticky, .link, .reminder, .music, .contact, .fileReference, .appLink, .table, .folder: false
         }
     }
 }

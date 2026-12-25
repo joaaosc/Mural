@@ -19,11 +19,11 @@ public enum CardSizeStep: Int, CaseIterable, Sendable {
 
 extension BoardLayout {
     /// Se o cartão muda de tamanho só pelos passos de `CardSizeStep` (menu de contexto, sem alças): nota, checklist, PDF, link da web,
-    /// livro, música e o cartão de app de Livros. Fica de fora de `isResizable(_:)` de propósito, porque a tela desenha alças
+    /// livro, música, tabela e o cartão de app de Livros. Fica de fora de `isResizable(_:)` de propósito, porque a tela desenha alças
     /// para tudo o que é redimensionável.
     public static func supportsSizeSteps(_ item: BoardItem) -> Bool {
         switch item.kind {
-        case .text, .checklist, .pdf, .link, .book, .music: true
+        case .text, .checklist, .pdf, .link, .book, .music, .table: true
         case .appLink: item.appLink?.app == .books
         default: false
         }

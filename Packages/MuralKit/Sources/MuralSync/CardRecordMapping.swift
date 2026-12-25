@@ -90,6 +90,7 @@ public enum CardRecordMapping {
         values[.contact] = try shared.contact.map { .data(try SyncJSON.encode($0)) }
         values[.fileReference] = try shared.fileReference.map { .data(try SyncJSON.encode($0)) }
         values[.appLink] = try shared.appLink.map { .data(try SyncJSON.encode($0)) }
+        values[.table] = try shared.table.map { .data(try SyncJSON.encode($0)) }
         values[.attachments] = try shared.attachments.map { .data(try SyncJSON.encode($0)) }
         // Sem etiqueta não há campo, como no arquivo: o registro de um cartão sem etiquetas fica igual ao de antes.
         values[.tags] = shared.tags.isEmpty ? nil : .data(try SyncJSON.encode(shared.tags))
@@ -150,6 +151,9 @@ public enum CardRecordMapping {
         // O decodificador de AppLinkSnapshot verifica app e endereço e descarta coordenadas inválidas.
         let appLink = try reader.json(AppLinkSnapshot.self, .appLink)
 
+        let table = try reader.json(TableSnapshot.self, .table)
+        guard table?.isValid != false else { throw CardRecordMappingError.invalidRecord("tabela fora dos limites") }
+
         let fileName = try reader.string(.fileName)
         let attachments = try reader.json([NoteAttachment].self, .attachments)
         // O nome vem de outra pessoa e vira caminho em `Items/`: nada de sair da pasta.
@@ -190,6 +194,7 @@ public enum CardRecordMapping {
             contact: try reader.json(ContactSnapshot.self, .contact),
             fileReference: try reader.json(FileReferenceInfo.self, .fileReference),
             appLink: appLink,
+            table: table,
             colorTag: colorTag,
             tags: try reader.json([String].self, .tags) ?? [],
             // Vem de outra pessoa: um destaque ilegível some e a lista passa pelos tetos, como ao importar um pacote.

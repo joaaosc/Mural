@@ -391,6 +391,7 @@ public enum BoardMerge {
         case .contact: target.contact = source.contact
         case .fileReference: target.fileReference = source.fileReference
         case .appLink: target.appLink = source.appLink
+        case .table: target.table = source.table
         case .colorTag: target.colorTag = source.colorTag
         case .tags: target.tags = source.tags
         case .highlights: target.highlights = source.highlights

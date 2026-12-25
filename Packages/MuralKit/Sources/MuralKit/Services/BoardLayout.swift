@@ -31,7 +31,7 @@ public enum BoardLayout {
         // Sem a proporção do arquivo (`cardSize(for: item)` a usa), a foto e o vídeo partem de um quadrado de lado 240.
         case .image, .video: (240, 240)
         case .audio, .reminder, .contact, .fileReference, .appLink: (240, 120)
-        case .text, .checklist, .pdf, .link: (240, 240)
+        case .text, .checklist, .pdf, .link, .table: (240, 240)
         case .book: (120, 180)
         case .sticky, .folder: (120, 120)
         case .music: (120, 240)
@@ -204,6 +204,7 @@ public enum BoardLayout {
         case .book: 2.0 / 3.0
         case .text, .checklist, .folder: 0.72
         case .sticky: 1.25
+        case .table: 1
         case .link: 0.85
         case .reminder, .contact: 1.6
         case .fileReference: 3.9

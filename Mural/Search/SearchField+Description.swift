@@ -21,6 +21,8 @@ extension SearchField {
             String(
                 localized: "no cartão de app",
                 comment: "Resultado de busca: onde o termo foi achado: num cartão que abre um app ou item de app")
+        case .table:
+            String(localized: "na tabela", comment: "Resultado de busca: onde o termo foi achado: numa célula ou coluna de uma tabela")
         case .embedded:
             String(
                 localized: "no cartão embutido", comment: "Resultado de busca: onde o termo foi achado: num cartão embutido dentro de outro"

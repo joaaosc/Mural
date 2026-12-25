@@ -57,7 +57,7 @@ struct CloudSchemaTests {
                 "stickyColor", "colorTag", "tag", "checklist", "imageMetadata", "link", "reminder", "music", "contact", "attachments",
                 "width", "height", "formatVersion", "name", "file", "cardID", "tags", "fromID", "toID", "head", "color",
                 "fileReference", "appLink", "highlights", "diagram", "titleSetByUser",
-                "alignment",
+                "alignment", "table",
             ])
     }
 

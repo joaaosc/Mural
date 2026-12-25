@@ -97,6 +97,10 @@ struct SearchDocumentTests {
                 fileReference: FileReferenceInfo(displayName: "Relatório.zip", path: "/Users/ana/Projeto X/Relatório.zip")),
             BoardItem(kind: .audio, title: "Gravação", caption: "Reunião"),
             BoardItem(
+                kind: .table, title: "T",
+                table: TableSnapshot(
+                    columns: [.init(name: "Cidade"), .init(name: "Habitantes", kind: .number)], rows: [[.text("Quioto"), .number(1)]])),
+            BoardItem(
                 kind: .appLink, title: "A",
                 appLink: AppLinkSnapshot(
                     app: .maps, url: URL(string: "https://maps.apple.com/?q=Cristo")!, title: "Cristo", subtitle: "Rio",
@@ -112,6 +116,7 @@ struct SearchDocumentTests {
         let place = try document(titled: AppLinkApp.maps.displayName, in: board)
         #expect(place.fields[.appLink] == "Mapas")
         #expect(place.fields[.title] == nil, "Mapas sem autoria não expõe título legado, nem na linha do resultado")
+        #expect(try document(titled: "T", in: board).fields[.table] == "Cidade\nHabitantes\nQuioto")
         let audio = try document(titled: "Gravação", in: board)
         #expect(audio.fields == [.title: "Gravação", .caption: "Reunião"], "áudio: só título e legenda")
     }

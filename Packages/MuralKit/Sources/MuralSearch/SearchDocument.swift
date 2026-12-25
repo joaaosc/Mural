@@ -12,6 +12,8 @@ public enum SearchField: String, CaseIterable, Sendable {
     case fileReference
     /// Título, subtítulo, lugar e nome do app de um cartão de app.
     case appLink
+    /// Nomes das colunas e células de texto de uma tabela.
+    case table
     /// O texto extraído do PDF ou EPUB do cartão (não entra em `SearchDocument.fields`: vive em pedaços no índice).
     case documentText
 }
@@ -98,6 +100,11 @@ public struct SearchDocument: Identifiable, Sendable, Equatable {
             }
             if let reference = item.fileReference {
                 fields[.fileReference] = joined([reference.displayName, reference.path])
+            }
+            if let table = item.table {
+                fields[.table] = joined(
+                    table.columns.map(\.name) + [table.chart?.title]
+                        + table.rows.joined().map { if case .text(let text) = $0 { text } else { nil } })
             }
             if let appLink = item.appLink {
                 if appLink.app == .maps {

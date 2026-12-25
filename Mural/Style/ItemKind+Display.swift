@@ -24,6 +24,7 @@ extension ItemKind {
             )
         case .appLink:
             String(localized: "\(quantity) cartões de app", comment: "Contagem de cartões de apps da Apple; o valor é a quantidade")
+        case .table: String(localized: "\(quantity) tabelas", comment: "Contagem de tabelas; o valor é a quantidade")
         case .folder: String(localized: "\(quantity) pastas", comment: "Contagem de pastas; o valor é a quantidade")
         }
     }

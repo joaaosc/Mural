@@ -1,0 +1,290 @@
+import Foundation
+
+/// O conteúdo de um cartão de tabela (`ItemKind.table`): uma cópia dos dados, que o cartão mostra como tabela ou como gráfico.
+///
+/// O gráfico é só uma escolha de desenho guardada ao lado dos dados (`chart`, `showsChart`): ir e voltar nunca muda uma célula. Tudo
+/// mora no `board.json`, como o contato e o diagrama, para o desfazer, a cópia e a junção do iCloud valerem sem caso especial.
+public struct TableSnapshot: Hashable, Sendable {
+    public static let maximumRows = 2_000
+    public static let maximumColumns = 50
+    /// O mesmo teto do `BoardDiagram`: o registro do iCloud aceita perto de 1 MB, somando todos os campos do cartão.
+    public static let maximumEncodedBytes = 850_000
+    public static let maximumTextCharacters = 32_767
+
+    public var columns: [Column]
+    /// Uma lista por linha, sempre com `columns.count` células.
+    public private(set) var rows: [[Value]]
+    /// O desenho escolhido para o gráfico; continua guardado quando o cartão volta a mostrar a tabela.
+    public var chart: Chart?
+    public var showsChart: Bool
+    /// De onde a cópia veio; `nil` para o que foi colado.
+    public var source: Source?
+
+    /// Linhas curtas ganham células vazias e linhas longas ganham colunas sem nome: nenhuma célula fica de fora.
+    public init(
+        columns: [Column], rows: [[Value]], chart: Chart? = nil, showsChart: Bool = false, source: Source? = nil
+    ) {
+        let width = max(columns.count, rows.lazy.map(\.count).max() ?? 0)
+        self.columns = columns + Array(repeating: Column(), count: width - columns.count)
+        self.rows = rows.map { $0.count == width ? $0 : $0 + Array(repeating: .empty, count: width - $0.count) }
+        self.chart = chart.flatMap { $0.fits(columnCount: width) ? $0 : nil }
+        self.showsChart = showsChart && self.chart != nil
+        self.source = source
+    }
+
+    /// Só o tamanho e o cabeçalho: espalhar as 100 mil células a cada `Set` ou `Dictionary` de cartões custaria caro.
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(columns)
+        hasher.combine(rows.count)
+        hasher.combine(rows.first)
+    }
+}
+
+extension TableSnapshot {
+    public enum Value: Hashable, Sendable {
+        case empty
+        case text(String)
+        case number(Double)
+        /// Data (e hora) de calendário, sem fuso: o instante é lido e escrito sempre em `TableSnapshot.calendar` (GMT), senão
+        /// "31/01" viraria "30/01" ao abrir o mural em outro fuso.
+        case date(Date)
+    }
+
+    public struct Column: Codable, Hashable, Sendable {
+        /// O tipo da maioria das células; cada célula guarda o próprio valor, então um texto numa coluna de números continua texto.
+        public enum Kind: String, Codable, Sendable {
+            case text, number, date
+        }
+
+        public var name: String
+        public var kind: Kind
+        /// Como mostrar os números; `nil` fora das colunas de número.
+        public var format: NumberFormat?
+
+        public init(name: String = "", kind: Kind = .text, format: NumberFormat? = nil) {
+            self.name = name
+            self.kind = kind
+            self.format = format
+        }
+    }
+
+    public struct NumberFormat: Codable, Hashable, Sendable {
+        public enum Style: String, Codable, Sendable {
+            case decimal, percent, currency
+        }
+
+        public var style: Style
+        /// Casas depois da vírgula; `nil` mostra as que o número tiver.
+        public var decimals: Int?
+        /// Separador de milhar; sem ele, o ano 2026 não vira "2.026".
+        public var usesGrouping: Bool
+        /// Código da moeda (BRL, USD…), só em `currency`.
+        public var currencyCode: String?
+
+        public init(style: Style = .decimal, decimals: Int? = nil, usesGrouping: Bool = false, currencyCode: String? = nil) {
+            self.style = style
+            self.decimals = decimals
+            self.usesGrouping = usesGrouping
+            self.currencyCode = currencyCode
+        }
+    }
+
+    public struct Chart: Codable, Hashable, Sendable {
+        public enum Kind: String, Codable, Sendable, CaseIterable {
+            case bar, line, pie
+        }
+
+        public var kind: Kind
+        /// A coluna do eixo X (ou o nome das fatias); `nil` usa o número da linha.
+        public var category: Int?
+        public var values: [Int]
+        public var title: String?
+        public var unit: String?
+
+        public init(kind: Kind, category: Int?, values: [Int], title: String? = nil, unit: String? = nil) {
+            self.kind = kind
+            self.category = category
+            self.values = values
+            self.title = title
+            self.unit = unit
+        }
+
+        func fits(columnCount: Int) -> Bool {
+            !values.isEmpty && (values + (category.map { [$0] } ?? [])).allSatisfy { (0..<columnCount).contains($0) }
+        }
+    }
+
+    public struct Source: Codable, Hashable, Sendable {
+        /// O arquivo de origem. O marcador de acesso e o caminho são só deste Mac, como no cartão de arquivo (`SharedFieldPolicy`).
+        public var file: FileReferenceInfo
+        /// A planilha lida, num arquivo com várias.
+        public var sheet: String?
+        public var readAt: Date
+
+        public init(file: FileReferenceInfo, sheet: String? = nil, readAt: Date) {
+            self.file = file
+            self.sheet = sheet
+            self.readAt = readAt
+        }
+    }
+}
+
+// MARK: Limites
+
+extension TableSnapshot {
+    /// A tabela que cabe nos limites e quanto ficou de fora, para quem importa avisar: nada é cortado em silêncio.
+    public func fitted() -> (table: TableSnapshot, omittedRows: Int, omittedColumns: Int) {
+        var table = self
+        if columns.count > Self.maximumColumns {
+            table = TableSnapshot(
+                columns: Array(columns.prefix(Self.maximumColumns)), rows: rows.map { Array($0.prefix(Self.maximumColumns)) },
+                chart: chart, showsChart: showsChart, source: source)
+        }
+        var header = table
+        header.rows = []
+        let encoder = JSONEncoder()
+        var bytes = (try? encoder.encode(header).count) ?? 0
+        var kept = 0
+        for row in table.rows.prefix(Self.maximumRows) {
+            bytes += ((try? encoder.encode(row).count) ?? Self.maximumEncodedBytes) + 1
+            guard bytes <= Self.maximumEncodedBytes else { break }
+            kept += 1
+        }
+        table.rows = Array(table.rows.prefix(kept))
+        return (table, rows.count - kept, columns.count - table.columns.count)
+    }
+
+    /// Se a tabela respeita os limites; quem recebe de fora (pacote, iCloud) recusa o cartão quando não.
+    public var isValid: Bool {
+        (1...Self.maximumColumns).contains(columns.count) && rows.count <= Self.maximumRows
+            && columns.allSatisfy { $0.name.count <= Self.maximumTextCharacters }
+            && (chart?.title?.count ?? 0) <= 1_000 && (chart?.unit?.count ?? 0) <= 100
+            && (source.map { $0.file.displayName.count <= 255 && ($0.sheet?.count ?? 0) <= 255 } ?? true)
+            && ((try? JSONEncoder().encode(self).count) ?? Int.max) <= Self.maximumEncodedBytes
+    }
+}
+
+// MARK: Texto
+
+extension TableSnapshot {
+    /// O calendário das datas da tabela (ver `Value.date`).
+    public static let calendar: Calendar = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .gmt
+        return calendar
+    }()
+
+    /// O nome da coluna, ou a letra dela (A, B… AA), como nas planilhas, quando não tem nome.
+    public func columnName(_ index: Int) -> String {
+        guard columns.indices.contains(index), !columns[index].name.isEmpty else { return Self.letters(index) }
+        return columns[index].name
+    }
+
+    static func letters(_ index: Int) -> String {
+        var rest = index + 1
+        var letters = ""
+        while rest > 0 {
+            letters = String(UnicodeScalar(UInt8(65 + (rest - 1) % 26))) + letters
+            rest = (rest - 1) / 26
+        }
+        return letters
+    }
+
+    /// A célula como a pessoa a lê, no idioma e na região do Mac.
+    public func text(row: Int, column: Int, locale: Locale = .autoupdatingCurrent) -> String {
+        Self.text(rows[row][column], format: columns[column].format, locale: locale)
+    }
+
+    public static func text(_ value: Value, format: NumberFormat? = nil, locale: Locale = .autoupdatingCurrent) -> String {
+        switch value {
+        case .empty: return ""
+        case .text(let text): return text
+        case .number(let number):
+            let format = format ?? NumberFormat()
+            let places = format.decimals.map { $0...$0 } ?? 0...10
+            let grouping: NumberFormatStyleConfiguration.Grouping = format.usesGrouping ? .automatic : .never
+            switch format.style {
+            case .decimal: return number.formatted(.number.precision(.fractionLength(places)).grouping(grouping).locale(locale))
+            case .percent: return number.formatted(.percent.precision(.fractionLength(places)).grouping(grouping).locale(locale))
+            case .currency:
+                return number.formatted(
+                    .currency(code: format.currencyCode ?? "XXX").precision(.fractionLength(places)).grouping(grouping).locale(locale))
+            }
+        case .date(let date):
+            let hasTime = date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 86_400) != 0
+            return date.formatted(
+                Date.FormatStyle(
+                    date: .numeric, time: hasTime ? .shortened : .omitted, locale: locale, calendar: calendar, timeZone: .gmt))
+        }
+    }
+}
+
+// MARK: JSON
+
+extension TableSnapshot: Codable {
+    private enum CodingKeys: String, CodingKey {
+        case columns, rows, chart, showsChart, source
+    }
+
+    /// Um gráfico ilegível some sozinho; os dados continuam.
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            columns: try container.decode([Column].self, forKey: .columns),
+            rows: try container.decode([[Value]].self, forKey: .rows),
+            chart: try? container.decodeIfPresent(Chart.self, forKey: .chart),
+            showsChart: try container.decodeIfPresent(Bool.self, forKey: .showsChart) ?? false,
+            source: try container.decodeIfPresent(Source.self, forKey: .source))
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(columns, forKey: .columns)
+        try container.encode(rows, forKey: .rows)
+        try container.encodeIfPresent(chart, forKey: .chart)
+        if showsChart { try container.encode(true, forKey: .showsChart) }
+        try container.encodeIfPresent(source, forKey: .source)
+    }
+}
+
+/// Uma célula no JSON é o próprio valor (`null`, texto ou número); a data é `{"d": segundos}`, para não se confundir com um número.
+extension TableSnapshot.Value: Codable {
+    private enum CodingKeys: String, CodingKey {
+        case date = "d"
+    }
+
+    /// Uma célula ilegível vira vazia: uma célula estranha não pode impedir o mural de abrir.
+    public init(from decoder: any Decoder) throws {
+        if let container = try? decoder.singleValueContainer() {
+            if let number = try? container.decode(Double.self) {
+                self = .number(number)
+                return
+            }
+            if let text = try? container.decode(String.self) {
+                self = .text(text)
+                return
+            }
+        }
+        let seconds = try? decoder.container(keyedBy: CodingKeys.self).decode(Double.self, forKey: .date)
+        self = seconds.map { .date(Date(timeIntervalSinceReferenceDate: $0)) } ?? .empty
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        switch self {
+        case .empty:
+            var container = encoder.singleValueContainer()
+            try container.encodeNil()
+        case .text(let text):
+            var container = encoder.singleValueContainer()
+            try container.encode(text)
+        // O JSON não tem infinito nem NaN, e um só derrubaria a gravação do mural inteiro.
+        case .number(let number):
+            var container = encoder.singleValueContainer()
+            if number.isFinite { try container.encode(number) } else { try container.encodeNil() }
+        case .date(let date):
+            var container = encoder.container(keyedBy: CodingKeys.self)
+            let seconds = date.timeIntervalSinceReferenceDate
+            try container.encode(seconds.isFinite ? seconds : 0, forKey: .date)
+        }
+    }
+}

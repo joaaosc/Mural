@@ -237,7 +237,7 @@ struct BoardFormatVersionTests {
     @Test("Cartão de Mapas com AppLinkMap exige versão 23; cartões legados sem map permanecem na 18")
     func mapPlaceRequiresVersion23Conditionally() throws {
         #expect(Board.mapPlaceFormatVersion == 23)
-        #expect(Board.currentFormatVersion == Board.mapPlaceFormatVersion)
+        #expect(Board.currentFormatVersion >= Board.mapPlaceFormatVersion)
         let legacyMap = BoardItem(
             kind: .appLink, title: "Legado",
             appLink: AppLinkSnapshot(app: .maps, url: try #require(URL(string: "https://maps.apple.com/?q=x")), title: "Legado"))

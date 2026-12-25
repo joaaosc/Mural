@@ -5568,6 +5568,35 @@
           }
         }
       }
+    },
+    "O pacote tem um cartão de tabela inválido." : {
+      "comment" : "Erro ao importar: um cartão de tabela está danificado.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Das Paket enthält eine ungültige Tabellenkarte."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "The package has an invalid table card."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El paquete tiene una tarjeta de tabla no válida."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le paquet contient une carte de tableau non valide."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

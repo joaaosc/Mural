@@ -63,6 +63,7 @@ private func fullItem() -> BoardItem {
         contact: ContactSnapshot(givenName: "Fulana", familyName: "de Tal"),
         fileReference: FileReferenceInfo(displayName: "Relatório.zip", byteCount: 10, typeIdentifier: "public.zip-archive"),
         appLink: AppLinkSnapshot(app: .notes, url: URL(string: "applenotes:note/1")!, title: "Nota"),
+        table: TableSnapshot(columns: [.init(name: "Valor", kind: .number)], rows: [[.number(1)]]),
         colorTag: .red,
         tags: ["Viagem", "Cliente 001"],
         highlights: [PDFHighlight(id: id(35), page: 1, start: 2, length: 3, createdAt: date(35), text: "trecho")],
@@ -82,7 +83,7 @@ struct BoardItemFieldTests {
         let expected = Set(BoardItem.Field.allCases.map(\.rawValue)).union(["id"])
         let difference = Set(object.keys).symmetricDifference(expected)
         #expect(difference.isEmpty, "propriedade de BoardItem sem BoardItem.Field (ou o contrário): \(difference.sorted())")
-        #expect(BoardItem.Field.allCases.count == 26)
+        #expect(BoardItem.Field.allCases.count == 27)
     }
 
     @Test("Os nomes das propriedades guardadas também são o id e os campos, mesmo que o cartão do teste não as preencha")
@@ -129,6 +130,7 @@ struct BoardItemFieldTests {
         edit(.contact) { $0.contact?.givenName = "Outra" }
         edit(.fileReference) { $0.fileReference?.byteCount = 99 }
         edit(.appLink) { $0.appLink?.title = "Outra nota" }
+        edit(.table) { $0.table = TableSnapshot(columns: [.init(name: "Valor", kind: .number)], rows: [[.number(2)]]) }
         edit(.colorTag) { $0.colorTag = .blue }
         edit(.tags) { $0.tags = ["Outra"] }
         edit(.highlights) { $0.highlights = [] }
