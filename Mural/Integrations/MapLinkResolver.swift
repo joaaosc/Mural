@@ -5,7 +5,9 @@ import MuralKit
 import Observation
 
 /// O lugar que um link do Mapas acabou apontando (mantido apenas em RAM).
-nonisolated struct MapResolution: Equatable, @unchecked Sendable {
+/// Fica no ator principal: o `MKMapItem` não é `Sendable`.
+@MainActor
+struct MapResolution: @MainActor Equatable {
     var place: PlaceInfo
     var placeID: String?
     /// Item vivo do MapKit em RAM, usado por `Marker(item:)` e `.mapItemDetailPopover`; nunca persistido nem comparado em igualdade.
@@ -24,7 +26,8 @@ nonisolated struct MapResolution: Equatable, @unchecked Sendable {
 
 /// O resultado de tentar localizar: só `.notFound` é definitivo (o link não aponta para lugar nenhum) e vira o aviso gravado no
 /// cartão; `.unavailable` (sem rede, servidor fora do ar, limite do MapKit) não grava nada e o cartão tenta de novo depois.
-enum MapResolveResult: Equatable, Sendable {
+@MainActor
+enum MapResolveResult: @MainActor Equatable {
     case found(MapResolution)
     case notFound
     case unavailable
@@ -48,9 +51,9 @@ struct MapLinkResolver: Sendable {
     var isAllowedAddress: @Sendable (URL) -> Bool = { NetworkAddressPolicy.isPublicWebAddress($0) }
     var session: URLSession = MapLinkResolver.sharedSession
     /// `place-id` → lugar (`MKMapItemRequest`).
-    var lookup: @Sendable (String) async -> MapResolveResult = { await MapKitLookup.item(identifier: $0) }
+    var lookup: @MainActor @Sendable (String) async -> MapResolveResult = { await MapKitLookup.item(identifier: $0) }
     /// Endereço escrito → lugar (`MKGeocodingRequest`).
-    var geocode: @Sendable (String) async -> MapResolveResult = {
+    var geocode: @MainActor @Sendable (String) async -> MapResolveResult = {
         #if DEBUG
         await LaunchConfiguration.isUITesting ? MapLinkResolver.uiTestingGeocode($0) : MapKitLookup.geocode($0)
         #else
@@ -59,7 +62,7 @@ struct MapLinkResolver: Sendable {
     }
     #if DEBUG
     /// Nos testes de interface não há rede: o geocódigo devolve sempre o mesmo lugar (centro de São Paulo).
-    static let uiTestingGeocode: @Sendable (String) async -> MapResolveResult = { _ in
+    static let uiTestingGeocode: @MainActor @Sendable (String) async -> MapResolveResult = { _ in
         .found(MapResolution(place: PlaceInfo(latitude: -23.5505, longitude: -46.6333, address: "São Paulo, SP")))
     }
     #endif
@@ -68,28 +71,9 @@ struct MapLinkResolver: Sendable {
     static let maximumRedirects = 3
     /// Subtítulo gravado quando o link não aponta para lugar nenhum; o cartão não tenta de novo até a pessoa pedir "Atualizar".
     static let failureSubtitle = "Não foi possível localizar"
-    /// Espera mínima entre duas tentativas de um mesmo cartão depois de uma falha passageira.
-    static let retryInterval: TimeInterval = 60
 
-    /// Última tentativa por cartão, só em memória: falha passageira não grava nada, então sem isto cada aparição do cartão
-    /// (rolagem, troca de aba) repetiria o pedido.
-    @MainActor private static var lastAttempts: [UUID: Date] = [:]
-
-    /// Diz se o cartão pode tentar agora e já registra a tentativa.
-    @MainActor
-    static func shouldAttempt(itemID: UUID, now: Date = Date()) -> Bool {
-        if let last = lastAttempts[itemID], now.timeIntervalSince(last) < retryInterval { return false }
-        if lastAttempts.count >= 256 {
-            lastAttempts = lastAttempts.filter { now.timeIntervalSince($0.value) < retryInterval }
-        }
-        lastAttempts[itemID] = now
-        return true
-    }
-
-    @MainActor
-    static func forgetAttempt(itemID: UUID) { lastAttempts[itemID] = nil }
-
-    /// Falta o lugar de um cartão do Tempo com cidade digitada (Mapas resolve exclusivamente em RAM via `MapPlaceResolutionCache`).
+    /// Falta o lugar de um cartão do Tempo com cidade digitada: quem o acha é a lista de cidades do app (`GeoNamesCityStore`), nunca o
+    /// MapKit. O Mapas resolve só em memória, no `MapPlaceResolutionCache`.
     static func needsResolution(_ snapshot: AppLinkSnapshot, remoteAllowed: Bool, isReadOnly: Bool) -> Bool {
         snapshot.app == .weather && snapshot.place == nil && snapshot.subtitle != failureSubtitle && remoteAllowed && !isReadOnly
     }
@@ -133,11 +117,11 @@ struct MapLinkResolver: Sendable {
         if let inlinePlace = Self.placeFromQuery(query) {
             return .found(MapResolution(place: inlinePlace))
         }
-        guard let text = query["address"] ?? query["q"] ?? query["name"] ?? query["city"] else { return .notFound }
+        guard let text = query["address"] ?? query["q"] ?? query["name"] else { return .notFound }
         let geocoded = await geocode(text)
         guard case .found(var found) = geocoded else { return geocoded }
-        // O nome do link vale mais que o do mapa, que pode ser uma rua; no Tempo, a cidade digitada.
-        if let name = query["name"] ?? query["city"] { found.place.name = name }
+        // O nome do link vale mais que o do mapa, que pode ser uma rua.
+        if let name = query["name"] { found.place.name = name }
         return .found(found)
     }
 
@@ -191,16 +175,30 @@ struct MapLinkResolver: Sendable {
     }
 }
 
-/// "Atualizar" do menu do cartão: esquece a espera e faz os cartões de lugar tentarem de novo.
+/// "Atualizar" do menu do cartão: faz só aquele cartão tentar de novo.
 @MainActor
-@Observable
 final class MapResolveRetry {
     static let shared = MapResolveRetry()
-    private(set) var tick = 0
+
+    @Observable
+    final class Counter {
+        fileprivate(set) var value = 0
+    }
+
+    private var counters: [UUID: Counter] = [:]
+
+    /// Quantas vezes a pessoa pediu "Atualizar" neste cartão; só ele é reavaliado.
+    func tick(for itemID: UUID) -> Int { counter(itemID).value }
 
     func request(itemID: UUID) {
-        MapLinkResolver.forgetAttempt(itemID: itemID)
-        tick &+= 1
+        counter(itemID).value &+= 1
+    }
+
+    private func counter(_ itemID: UUID) -> Counter {
+        if let existing = counters[itemID] { return existing }
+        let created = Counter()
+        counters[itemID] = created
+        return created
     }
 }
 
@@ -236,25 +234,32 @@ nonisolated final class NoRedirects: NSObject, URLSessionTaskDelegate, Sendable 
     }
 }
 
+/// Leva um pedido do MapKit ao fechamento de cancelamento, que volta ao ator principal para cancelar.
+@MainActor
+final class MainActorBox<Value> {
+    let value: Value
+    init(_ value: Value) { self.value = value }
+}
+
 /// As consultas ao MapKit, no ator principal (as chamadas respondem nele).
 @MainActor
 enum MapKitLookup {
     static func item(identifier: String) async -> MapResolveResult {
         guard let id = MKMapItem.Identifier(rawValue: identifier) else { return .notFound }
-        let request = MKMapItemRequest(mapItemIdentifier: id)
-        do {
-            return result([try await request.mapItem], nil)
-        } catch {
-            return result(nil, error)
+        let box = MainActorBox(MKMapItemRequest(mapItemIdentifier: id))
+        return await withTaskCancellationHandler {
+            do { return result([try await box.value.mapItem], nil) } catch { return result(nil, error) }
+        } onCancel: {
+            Task { @MainActor in box.value.cancel() }
         }
     }
 
     static func geocode(_ address: String) async -> MapResolveResult {
-        guard let request = MKGeocodingRequest(addressString: address) else { return .notFound }
-        do {
-            return result(try await request.mapItems, nil)
-        } catch {
-            return result(nil, error)
+        guard let box = MKGeocodingRequest(addressString: address).map(MainActorBox.init) else { return .notFound }
+        return await withTaskCancellationHandler {
+            do { return result(try await box.value.mapItems, nil) } catch { return result(nil, error) }
+        } onCancel: {
+            Task { @MainActor in box.value.cancel() }
         }
     }
 

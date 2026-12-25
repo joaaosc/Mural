@@ -23,14 +23,39 @@ nonisolated struct GeoNamesCity: Hashable, Sendable {
     }
 }
 
-/// Carrega e consulta o índice comprimido `GeoNamesCities.tsv.zlib` embutido no bundle do app.
+/// A lista de cidades carregada. É uma classe para o `GeoNamesCityStore` a segurar sem posse: ela sai da memória com quem a usa.
+nonisolated final class GeoNamesCityList: Sendable {
+    let cities: [GeoNamesCity]
+    init(_ cities: [GeoNamesCity]) { self.cities = cities }
+}
+
+/// Lê a lista do bundle uma vez por uso: pedidos simultâneos dividem a leitura, e fechar a folha de busca devolve a memória
+/// (cerca de 34 mil cidades).
+actor GeoNamesCityStore {
+    static let shared = GeoNamesCityStore()
+
+    private weak var list: GeoNamesCityList?
+    private var loading: Task<GeoNamesCityList, Never>?
+
+    func load() async -> GeoNamesCityList {
+        if let list { return list }
+        if let loading { return await loading.value }
+        let task = Task { await Self.read() }
+        loading = task
+        let loaded = await task.value
+        list = loaded
+        loading = nil
+        return loaded
+    }
+
+    @concurrent
+    private static func read() async -> GeoNamesCityList { GeoNamesCityList(GeoNamesCityIndex.loadBundledCities()) }
+}
+
+/// Lê e consulta o índice comprimido `GeoNamesCities.tsv.zlib` embutido no bundle do app.
 nonisolated enum GeoNamesCityIndex {
-    private static let cachedCities: [GeoNamesCity] = loadBundledCities()
-
-    /// Cidades carregadas do recurso do bundle (ordenadas por população decrescente).
-    static var bundled: [GeoNamesCity] { cachedCities }
-
-    private static func loadBundledCities() -> [GeoNamesCity] {
+    /// Cidades do recurso do bundle (ordenadas por população decrescente). Demora: quem está no app passa pelo `GeoNamesCityStore`.
+    static func loadBundledCities() -> [GeoNamesCity] {
         guard let url = Bundle.main.url(forResource: "GeoNamesCities", withExtension: "tsv.zlib"),
             let compressed = try? Data(contentsOf: url)
         else { return [] }
@@ -79,13 +104,52 @@ nonisolated enum GeoNamesCityIndex {
         let highlightRange: Range<String.Index>?
     }
 
-    /// Busca cidades por nome, exônimo (ex.: "Londres", "Munique", "Nova York"), região ou país.
+    /// Busca cidades por nome, exônimo (ex.: "Londres", "Munique", "Nova York"), região ou país. Aceita também a cidade seguida de
+    /// região ou país, com ou sem vírgula ("Springfield, Illinois", "São Paulo, SP", "Cambridge UK").
     /// Como `cities` já vem ordenado por população decrescente, cidades maiores aparecem primeiro dentro de cada faixa de relevância.
-    static func search(
-        _ query: String, in cities: [GeoNamesCity] = bundled, locale: Locale = .current, limit: Int = 25
-    ) -> [Match] {
-        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+    static func search(_ query: String, in cities: [GeoNamesCity], locale: Locale = .current, limit: Int = 25) -> [Match] {
+        let parts = query.split(separator: ",").map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+        guard let city = parts.first else { return [] }
+        let found = search(city: city, places: Array(parts.dropFirst()), in: cities, locale: locale, limit: limit)
+        guard found.isEmpty, parts.count == 1 else { return found }
+        // Sem vírgula e sem resultado: as últimas palavras podem ser a região ou o país.
+        let words = city.split(whereSeparator: \.isWhitespace)
+        for count in (1..<max(1, words.count)).reversed() {
+            let name = words[..<count].joined(separator: " ")
+            let place = words[count...].joined(separator: " ")
+            let matches = search(city: name, places: [place], in: cities, locale: locale, limit: limit)
+            if !matches.isEmpty { return matches }
+        }
+        return []
+    }
+
+    /// A cidade de um cartão do Tempo com o nome digitado: só vale o nome exato ou o começo dele, a maior primeiro.
+    @concurrent
+    static func firstCity(named name: String, in list: GeoNamesCityList, locale: Locale = .current) async -> Match? {
+        search(name, in: list.cities, locale: locale, limit: 25).first {
+            let city = GeoNamesCity.fold(name.split(separator: ",").first.map(String.init) ?? name)
+            let found = GeoNamesCity.fold($0.displayName)
+            return found.hasPrefix(city) || city.hasPrefix(found)
+        }
+    }
+
+    /// "Illinois", "IL", "Estados Unidos", "US" ou "UK" valem para a cidade. Com duas letras vale também a sigla da região: a primeira
+    /// letra é a do nome e a segunda aparece depois dela ("SP", "TX", "MG").
+    private static func matches(_ place: String, _ city: GeoNamesCity, country: String) -> Bool {
+        let code = city.countryCode.lowercased()
+        if place == code || (countryNicknames[place] ?? "") == code { return true }
+        if place.count == 2, let first = place.first, let last = place.last {
+            return city.foldedRegion.first == first && city.foldedRegion.dropFirst().contains(last)
+        }
+        return city.foldedRegion.hasPrefix(place) || country.hasPrefix(place)
+            || GeoNamesCity.fold(GeoNamesCity.posixLocale.localizedString(forRegionCode: city.countryCode) ?? "").hasPrefix(place)
+    }
+
+    private static let countryNicknames = ["uk": "gb", "usa": "us", "eua": "us", "uae": "ae"]
+
+    private static func search(city trimmed: String, places: [String], in cities: [GeoNamesCity], locale: Locale, limit: Int) -> [Match] {
         guard !trimmed.isEmpty, limit > 0 else { return [] }
+        let places = places.map(GeoNamesCity.fold)
         let needle = GeoNamesCity.fold(trimmed)
         guard !needle.isEmpty else { return [] }
 
@@ -106,6 +170,8 @@ nonisolated enum GeoNamesCityIndex {
 
         for city in cities {
             if exact.count >= limit { break }
+            // A pessoa já digitou outra letra: a resposta desta busca seria jogada fora.
+            if Task.isCancelled { return [] }
             let rank: Int
             let chosenName: String
 
@@ -127,6 +193,8 @@ nonisolated enum GeoNamesCityIndex {
             } else if let aliasIndex = city.foldedAliases.firstIndex(where: { $0.contains(needle) }) {
                 rank = 2
                 chosenName = city.aliases[aliasIndex]
+            } else if !places.isEmpty {
+                continue
             } else {
                 // Só consulta o nome localizado do país quando ainda há vaga no balde de contexto.
                 guard exact.count + prefix.count + contains.count + context.count < limit else { continue }
@@ -140,6 +208,7 @@ nonisolated enum GeoNamesCityIndex {
             }
 
             let country = localizedCountry(city.countryCode)
+            guard places.allSatisfy({ matches($0, city, country: country.folded) }) else { continue }
             let subtitle =
                 city.region.isEmpty || city.region.caseInsensitiveCompare(chosenName) == .orderedSame
                 ? country.name
@@ -163,13 +232,16 @@ nonisolated enum GeoNamesCityIndex {
 @MainActor
 final class GeoNamesCitySearch: PlaceSearchProviding {
     var onResults: ((Result<[PlaceSuggestion], PlaceSearchFailure>) -> Void)?
-    private let cities: [GeoNamesCity]?
+    /// Fica com quem busca: a folha fechada devolve a memória.
+    private var list: GeoNamesCityList?
     private let locale: Locale
+    /// Espera curta entre as letras, para não varrer a lista a cada tecla.
+    private static let typingDelay: Duration = .milliseconds(120)
     private var entries: [String: PlaceInfo] = [:]
     private var searchTask: Task<Void, Never>?
 
     init(cities: [GeoNamesCity]? = nil, locale: Locale = .current) {
-        self.cities = cities
+        list = cities.map(GeoNamesCityList.init)
         self.locale = locale
     }
 
@@ -185,10 +257,11 @@ final class GeoNamesCitySearch: PlaceSearchProviding {
             onResults?(.success([]))
             return
         }
-        let source = cities
         let locale = self.locale
         searchTask = Task { [weak self] in
-            let matches = await Self.runSearch(trimmed, in: source, locale: locale)
+            do { try await Task.sleep(for: Self.typingDelay) } catch { return }
+            guard let list = await self?.loadedList() else { return }
+            let matches = await Self.runSearch(trimmed, in: list, locale: locale)
             guard !Task.isCancelled, let self else { return }
             var map: [String: PlaceInfo] = [:]
             let suggestions = matches.enumerated().map { index, match -> PlaceSuggestion in
@@ -210,10 +283,17 @@ final class GeoNamesCitySearch: PlaceSearchProviding {
         return .success(MapResolution(place: place, placeID: nil))
     }
 
+    private func loadedList() async -> GeoNamesCityList {
+        if let list { return list }
+        let loaded = await GeoNamesCityStore.shared.load()
+        list = loaded
+        return loaded
+    }
+
     @concurrent
     private nonisolated static func runSearch(
-        _ query: String, in cities: [GeoNamesCity]?, locale: Locale
+        _ query: String, in list: GeoNamesCityList, locale: Locale
     ) async -> [GeoNamesCityIndex.Match] {
-        GeoNamesCityIndex.search(query, in: cities ?? GeoNamesCityIndex.bundled, locale: locale)
+        GeoNamesCityIndex.search(query, in: list.cities, locale: locale)
     }
 }

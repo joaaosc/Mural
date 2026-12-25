@@ -91,7 +91,12 @@ final class WeatherCenter {
         return revision
     }
 
-    isolated deinit { expiration?.cancel() }
+    isolated deinit {
+        expiration?.cancel()
+        for task in renewals.values { task.cancel() }
+        for task in inFlight.values { task.cancel() }
+        for task in imageTasks.values { task.cancel() }
+    }
 
     #if DEBUG
     var cachedForecastCount: Int { entries.count }
@@ -167,6 +172,12 @@ final class WeatherCenter {
             // A renovação do lugar recomeça do zero: a contagem de falhas e o sono longo não valem mais depois do pedido da pessoa.
             if renewals.removeValue(forKey: key)?.cancel() != nil, watchers[key] != nil { startRenewal(place, key: key) }
         } else {
+            for key in Set(inFlight.keys).union(revisions.keys) { generations[key, default: 0] += 1 }
+            for task in inFlight.values { task.cancel() }
+            inFlight.removeAll()
+            failures.removeAll()
+            entries.removeAll()
+            scheduleExpiration()
             for revision in revisions.values {
                 revision.value += 1
                 revision.refreshes += 1
@@ -196,9 +207,15 @@ final class WeatherCenter {
         if let failed = failures[key], now().timeIntervalSince(failed) < Self.failureBackoff { return nil }
         let provider = self.provider
         let location = CLLocation(latitude: place.latitude, longitude: place.longitude)
-        let task = Task { () -> FetchOutcome in
+        let task = Task { [weak self] () -> FetchOutcome in
             do {
                 let data = try await provider.forecast(for: location)
+                guard !Task.isCancelled, let self else { return .cancelled }
+                // A Apple exige a marca gráfica oficial junto de qualquer dado meteorológico. Ela faz parte da mesma tarefa: quem
+                // divide a busca também espera por ela, e ninguém recomeça a previsão enquanto a imagem baixa.
+                guard self.usable(data), await self.mark(at: data.attribution.markDarkURL) != nil else {
+                    return Task.isCancelled ? .cancelled : .failed
+                }
                 return Task.isCancelled ? .cancelled : .loaded(data)
             } catch {
                 // Cancelar a busca (troca de lugar, janela fechada ou URLError cancelado) não é falha do serviço.
@@ -219,14 +236,6 @@ final class WeatherCenter {
         inFlight[key] = nil
         switch outcome {
         case .loaded(let data) where usable(data):
-            // A Apple exige a marca gráfica oficial junto de qualquer dado meteorológico: aguarda a imagem antes de publicar.
-            let loadedMark = await mark(at: data.attribution.markDarkURL)
-            guard !Task.isCancelled, generations[key, default: 0] == generation else { return nil }
-            guard loadedMark != nil, usable(data) else {
-                failures[key] = now()
-                revision(for: key).value += 1
-                return nil
-            }
             entries[key] = data
             if data.expires < (nextExpiration ?? .distantFuture) { scheduleExpiration() }
             failures[key] = nil
@@ -276,6 +285,7 @@ final class WeatherCenter {
 
     /// O cartão saiu da tela; quando o último do lugar sai, a renovação para.
     func unwatch(_ place: PlaceInfo) {
+        guard place.hasValidCoordinates else { return }
         let key = Key(place)
         guard let count = watchers[key] else { return }
         if count > 1 {

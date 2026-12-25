@@ -394,9 +394,11 @@ struct WeatherCenterTests {
         await loader.waitUntilCalled()
 
         #expect(center.cached(for: saoPaulo) == nil, "não exibe temperatura antes da marca oficial")
+        let joined = Task.immediate { @MainActor in await center.forecast(for: saoPaulo) }
         await loader.resume(with: FakeWeather.fixturePNG)
         let data = await forecastTask.value
         #expect(data != nil)
+        #expect(await joined.value == data, "quem divide a busca também espera a marca")
         #expect(center.cached(for: saoPaulo) == data)
         #expect(center.cachedMark(at: markURL) != nil)
     }

@@ -43,6 +43,8 @@ private struct PlaceSearchContent: View {
     @State private var addTask: Task<Void, Never>?
     @State private var isAdding = false
     @State private var cameraPosition: MapCameraPosition = .automatic
+    /// Altura natural dos campos de autoria; antes da primeira medida, a do conjunto mais comum.
+    @State private var fieldsHeight: CGFloat = 150
     @FocusState private var isListFocused: Bool
 
     private var app: AppleApp { request.app }
@@ -64,7 +66,8 @@ private struct PlaceSearchContent: View {
             Divider()
             HStack(spacing: 0) {
                 // A coluna de busca acompanha a folha: parte de 240 pt e cresce até 360 pt; o resto vai para o mapa.
-                searchColumn.frame(minWidth: 240, idealWidth: 240, maxWidth: 360)
+                // No modo manual ela fica parada: o cartão sai do que está escrito à direita, e um clique na lista o criaria.
+                searchColumn.frame(minWidth: 240, idealWidth: 240, maxWidth: 360).disabled(model.isManualEntry)
                 Divider()
                 preview.frame(maxWidth: .infinity, maxHeight: .infinity)
             }
@@ -86,6 +89,7 @@ private struct PlaceSearchContent: View {
                             ? String(localized: "Voltar à busca", comment: "Volta para a busca no Mapas")
                             : String(localized: "Adicionar manualmente", comment: "Cria um lugar sem buscar no Mapas")
                     ) {
+                        addTask?.cancel()
                         model.isManualEntry.toggle()
                         errorMessage = nil
                     }
@@ -171,7 +175,7 @@ private struct PlaceSearchContent: View {
                 addTask = Task {
                     await resolving?.value
                     // Cancelar a folha ou trocar a escolha no meio da espera não cria cartão.
-                    guard !Task.isCancelled, model.selectedID == id else { return }
+                    guard !Task.isCancelled, !model.isManualEntry, model.selectedID == id else { return }
                     add()
                 }
             }
@@ -240,7 +244,17 @@ private struct PlaceSearchContent: View {
 
             if model.resolution != nil {
                 Divider()
-                placeAuthorshipFields
+                // O mapa fica com o que sobra (no mínimo 170 pt); se nem assim os campos cabem, eles rolam.
+                ScrollView {
+                    placeAuthorshipFields.onGeometryChange(for: CGFloat.self) {
+                        $0.size.height
+                    } action: {
+                        fieldsHeight = $0
+                    }
+                }
+                .scrollBounceBehavior(.basedOnSize)
+                .frame(maxHeight: fieldsHeight)
+                .layoutPriority(1)
             }
         }
     }
@@ -254,6 +268,7 @@ private struct PlaceSearchContent: View {
                     TextField("Ex.: Rua Augusta, 1500 — São Paulo", text: $model.manualReference)
                         .textFieldStyle(.bordered)
                         .textInputBorderShape(.roundedRectangle)
+                        .accessibilityLabel("Endereço ou referência a guardar")
                         .accessibilityIdentifier("place-manual-reference")
                     if model.showsShortReferenceWarning {
                         Text("Informe um endereço ou referência completa para encontrar este lugar depois.")
@@ -276,6 +291,7 @@ private struct PlaceSearchContent: View {
                 TextField("Ex.: Hotel em Quioto, Museu, Almoço dia 2…", text: $model.customTitle)
                     .textFieldStyle(.bordered)
                     .textInputBorderShape(.roundedRectangle)
+                    .accessibilityLabel("Nome no mural")
                     .accessibilityIdentifier("place-custom-title")
                 Text("Aparece também sem internet")
                     .font(.caption2)
@@ -287,6 +303,7 @@ private struct PlaceSearchContent: View {
                 TextField("Opcional (horário, reserva, dica…)", text: $model.personalNote)
                     .textFieldStyle(.bordered)
                     .textInputBorderShape(.roundedRectangle)
+                    .accessibilityLabel("Nota pessoal")
                     .accessibilityIdentifier("place-personal-note")
             }
         }
@@ -295,55 +312,55 @@ private struct PlaceSearchContent: View {
 
     /// Flow 3: criação manual/offline de referência pessoal de lugar.
     private var manualPlaceForm: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Adicionar lugar manualmente")
-                .font(.headline)
-            Text("Funciona mesmo sem internet. O Buvard guarda apenas o que você escrever aqui.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Nome no mural")
-                    .font(.caption.weight(.medium))
-                TextField("Ex.: Hotel em Quioto, Museu, Almoço dia 2…", text: $model.customTitle)
-                    .textFieldStyle(.bordered)
-                    .textInputBorderShape(.roundedRectangle)
-                    .accessibilityIdentifier("place-custom-title")
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Adicionar lugar manualmente")
+                    .font(.headline)
+                Text("Funciona mesmo sem internet. O Buvard guarda apenas o que você escrever aqui.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Nome no mural")
+                        .font(.caption.weight(.medium))
+                    TextField("Ex.: Hotel em Quioto, Museu, Almoço dia 2…", text: $model.customTitle)
+                        .textFieldStyle(.bordered)
+                        .textInputBorderShape(.roundedRectangle)
+                        .accessibilityLabel("Nome no mural")
+                        .accessibilityIdentifier("place-custom-title")
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Endereço ou referência a guardar")
+                        .font(.caption.weight(.medium))
+                    TextField("Endereço, cidade ou coordenadas", text: $model.manualReference)
+                        .textFieldStyle(.bordered)
+                        .textInputBorderShape(.roundedRectangle)
+                        .accessibilityLabel("Endereço ou referência a guardar")
+                        .accessibilityIdentifier("place-manual-reference")
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Nota pessoal")
+                        .font(.caption.weight(.medium))
+                    TextField("Opcional (horário, reserva, dica…)", text: $model.personalNote)
+                        .textFieldStyle(.bordered)
+                        .textInputBorderShape(.roundedRectangle)
+                        .accessibilityLabel("Nota pessoal")
+                        .accessibilityIdentifier("place-personal-note")
+                }
             }
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Endereço ou referência a guardar")
-                    .font(.caption.weight(.medium))
-                TextField("Endereço, cidade ou coordenadas", text: $model.manualReference)
-                    .textFieldStyle(.bordered)
-                    .textInputBorderShape(.roundedRectangle)
-                    .accessibilityIdentifier("place-manual-reference")
-            }
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Nota pessoal")
-                    .font(.caption.weight(.medium))
-                TextField("Opcional (horário, reserva, dica…)", text: $model.personalNote)
-                    .textFieldStyle(.bordered)
-                    .textInputBorderShape(.roundedRectangle)
-                    .accessibilityIdentifier("place-personal-note")
-            }
-            Spacer(minLength: 0)
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .topLeading)
         }
-        .padding(16)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .scrollBounceBehavior(.basedOnSize)
     }
 
     // MARK: Ações
 
     private func add() {
         guard let draft = model.draft else { return }
-        if !isCity, let resolved = model.resolution {
-            let live = ResolvedMapPlace(
-                place: resolved.place, placeID: resolved.placeID, mapItem: resolved.mapItem, resolvedAt: Date())
-            MapPlaceResolutionCache.shared.store(live, forKey: draft.snapshot.dedupeKey)
-        }
-        create(draft)
+        create(draft, live: model.liveResolution)
     }
 
-    private func create(_ draft: AppLinkDraft) {
+    private func create(_ draft: AppLinkDraft, live: MapResolution? = nil) {
         // Return no campo e o botão padrão disparam as duas ações: só a primeira vale.
         guard !isAdding else { return }
         isAdding = true
@@ -352,6 +369,12 @@ private struct PlaceSearchContent: View {
             errorMessage = message
             AccessibilityNotification.Announcement(message).post()
         } else {
+            // Só depois de o cartão existir: uma criação recusada não deixa o lugar guardado.
+            if let live {
+                MapPlaceResolutionCache.shared.store(
+                    ResolvedMapPlace(place: live.place, placeID: live.placeID, mapItem: live.mapItem, resolvedAt: .now),
+                    forKey: draft.snapshot.dedupeKey)
+            }
             dismiss()
         }
     }

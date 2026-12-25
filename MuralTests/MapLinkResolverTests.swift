@@ -204,15 +204,4 @@ struct MapLinkResolverTests {
         }.value
         #expect(answered)
     }
-
-    @Test("Falha passageira só tenta de novo depois da espera")
-    func retryThrottle() {
-        let id = UUID()
-        let start = Date()
-        #expect(MapLinkResolver.shouldAttempt(itemID: id, now: start))
-        #expect(!MapLinkResolver.shouldAttempt(itemID: id, now: start.addingTimeInterval(30)))
-        #expect(MapLinkResolver.shouldAttempt(itemID: id, now: start.addingTimeInterval(MapLinkResolver.retryInterval + 1)))
-        MapLinkResolver.forgetAttempt(itemID: id)
-        #expect(MapLinkResolver.shouldAttempt(itemID: id, now: start.addingTimeInterval(61)))
-    }
 }

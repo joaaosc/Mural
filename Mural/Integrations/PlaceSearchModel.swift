@@ -46,6 +46,8 @@ final class PlaceSearchModel {
     var personalNote = ""
     /// Texto confirmado pela pessoa no Flow 2 (quando `placeID == nil`) ou no modo manual offline (Flow 3).
     var manualReference = ""
+    /// O que o app pôs em `manualReference`: se a pessoa não mexeu, a próxima escolha troca; se mexeu, o texto dela fica.
+    @ObservationIgnored private var prefilledReference = ""
     /// Modo manual/offline na folha de Mapas (Flow 3): cria um cartão `.userProvided` sem consultar o MapKit.
     var isManualEntry = false
 
@@ -97,6 +99,10 @@ final class PlaceSearchModel {
         customTitle = typed
     }
 
+    /// O lugar vivo da busca, para o cartão novo já nascer com o mapa. No modo manual não há: o cartão é do texto escrito, e não do
+    /// que estava escolhido na busca.
+    var liveResolution: MapResolution? { mode == .place && !isManualEntry ? resolution : nil }
+
     /// O cartão que a escolha gera.
     /// - Em `.city` (Tempo): preserva o fluxo GeoNames (`weather://` com coordenadas da base aberta).
     /// - Em `.place` (Mapas): nunca persiste `place` nem `subtitle` vindos do MapKit (Anexo 6 §2.5).
@@ -105,7 +111,7 @@ final class PlaceSearchModel {
             guard let place else { return nil }
             var info = place
             info.name = place.name ?? selected?.plainTitle
-            return Self.draft(for: info, mode: .city)
+            return Self.cityDraft(for: info)
         }
         let trimmedTitle = customTitle.trimmingCharacters(in: .whitespacesAndNewlines)
         let trimmedNote = personalNote.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -140,26 +146,17 @@ final class PlaceSearchModel {
             titleSetByUser: true, caption: caption)
     }
 
-    static func draft(for place: PlaceInfo, mode: Mode) -> AppLinkDraft? {
-        guard let url = url(for: place, mode: mode), let draft = AppLinkClassifier.classify(url) else { return nil }
-        return draft.app == (mode == .place ? .maps : .weather) ? draft : nil
+    /// O cartão do Tempo de uma cidade da lista do app.
+    static func cityDraft(for place: PlaceInfo) -> AppLinkDraft? {
+        guard let url = cityURL(for: place), let draft = AppLinkClassifier.classify(url), draft.app == .weather else { return nil }
+        return draft
     }
 
-    static func url(for place: PlaceInfo, mode: Mode) -> URL? {
-        var components: URLComponents?
-        var items: [URLQueryItem]
-        switch mode {
-        case .place:
-            components = URLComponents(string: "https://maps.apple.com/place")
-            items = [URLQueryItem(name: "coordinate", value: "\(place.latitude),\(place.longitude)")]
-            if let name = place.name { items.append(URLQueryItem(name: "name", value: name)) }
-            if let address = place.address { items.append(URLQueryItem(name: "address", value: address)) }
-        case .city:
-            components = URLComponents(string: "weather://")
-            items = [URLQueryItem(name: "lat", value: "\(place.latitude)"), URLQueryItem(name: "lng", value: "\(place.longitude)")]
-            if let name = place.name { items.append(URLQueryItem(name: "city", value: name)) }
-        }
-        // O URLComponents deixa `+` e `&` literais num valor: o Mapas leria espaço, ou cortaria o nome no `&`.
+    static func cityURL(for place: PlaceInfo) -> URL? {
+        var components = URLComponents(string: "weather://")
+        var items = [URLQueryItem(name: "lat", value: "\(place.latitude)"), URLQueryItem(name: "lng", value: "\(place.longitude)")]
+        if let name = place.name { items.append(URLQueryItem(name: "city", value: name)) }
+        // O URLComponents deixa `+` e `&` literais num valor: quem lê o link entenderia espaço, ou cortaria o nome no `&`.
         var allowed = CharacterSet.urlQueryAllowed
         allowed.remove(charactersIn: "+&=")
         components?.percentEncodedQueryItems = items.map {
@@ -237,10 +234,12 @@ final class PlaceSearchModel {
             case .success(let info):
                 resolution = info
                 // No Flow 2 (sem Place ID), pré-preenche apenas com o que a própria pessoa digitou (nunca MKMapItem.address).
+                let reference = manualReference.trimmingCharacters(in: .whitespacesAndNewlines)
                 if mode == .place, AppLinkMap.sanitizedPlaceID(info.placeID) == nil,
-                    manualReference.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                    reference.isEmpty || reference == prefilledReference
                 {
-                    manualReference = query.trimmingCharacters(in: .whitespacesAndNewlines)
+                    prefilledReference = query.trimmingCharacters(in: .whitespacesAndNewlines)
+                    manualReference = prefilledReference
                 }
             case .failure(let failure):
                 switch failure {
@@ -354,10 +353,10 @@ final class MapKitPlaceSearch: NSObject, PlaceSearchProviding {
     func resolve(_ suggestion: PlaceSuggestion) async -> Result<MapResolution, PlaceSearchFailure> {
         guard let completion = completions[suggestion.id] else { return .failure(.notFound) }
         guard !Task.isCancelled else { return .failure(.failed) }
-        let box = SearchBox(MKLocalSearch(request: MKLocalSearch.Request(completion: completion)))
+        let box = MainActorBox(MKLocalSearch(request: MKLocalSearch.Request(completion: completion)))
         return await withTaskCancellationHandler {
             do {
-                let response = try await box.search.start()
+                let response = try await box.value.start()
                 guard let place = response.mapItems.first.flatMap({ MapKitLookup.resolution(from: $0) }) else {
                     return .failure(.notFound)
                 }
@@ -366,14 +365,8 @@ final class MapKitPlaceSearch: NSObject, PlaceSearchProviding {
                 return .failure(Self.failure(for: error))
             }
         } onCancel: {
-            Task { @MainActor in box.search.cancel() }
+            Task { @MainActor in box.value.cancel() }
         }
-    }
-
-    /// Leva a busca ao fechamento de cancelamento (que volta ao ator principal para cancelar).
-    @MainActor private final class SearchBox {
-        let search: MKLocalSearch
-        init(_ search: MKLocalSearch) { self.search = search }
     }
 
     nonisolated private static func failure(for error: Error?) -> PlaceSearchFailure {

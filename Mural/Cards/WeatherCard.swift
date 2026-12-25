@@ -21,19 +21,16 @@ struct WeatherCard: View {
 
     @Environment(\.remoteContentAllowed) private var remoteContentAllowed
     @Environment(\.weatherSourcesInCardButton) private var weatherSourcesInCardButton
-    @State private var mark: NSImage?
-    @State private var loadedMarkURL: URL?
-    /// A busca do lugar falhou de forma passageira (sem rede); "Atualizar" tenta de novo.
+    /// A lista de cidades não pôde ser lida; "Atualizar" tenta de novo.
     @State private var gaveUp = false
 
     private var city: String { snapshot.place?.name ?? title }
     private var forecast: (data: WeatherCardData, mark: NSImage)? {
-        guard remoteContentAllowed, let place = snapshot.place, let data = center.cached(for: place) else { return nil }
-        let resolvedMark =
-            center.cachedMark(at: data.attribution.markDarkURL)
-            ?? (loadedMarkURL == data.attribution.markDarkURL ? mark : nil)
-        guard let resolvedMark else { return nil }
-        return (data, resolvedMark)
+        // O centro só devolve a previsão com a marca da Apple já carregada.
+        guard remoteContentAllowed, let place = snapshot.place, let data = center.cached(for: place),
+            let mark = center.cachedMark(at: data.attribution.markDarkURL)
+        else { return nil }
+        return (data, mark)
     }
 
     private var needsResolution: Bool {
@@ -64,26 +61,9 @@ struct WeatherCard: View {
         }
         .clipShape(Theme.cardShape)
         .cardShadow()
-        .task(id: ResolveKey(needed: needsResolution, retry: MapResolveRetry.shared.tick)) { await resolveIfNeeded() }
+        .task(id: ResolveKey(needed: needsResolution, retry: MapResolveRetry.shared.tick(for: itemID))) { await resolveIfNeeded() }
         .task(id: PlaceKey(place: snapshot.place, allowed: remoteContentAllowed, refresh: refreshCount)) {
             await keepForecastFresh()
-        }
-        .task(id: MarkKey(url: data?.attribution.markDarkURL, expires: data?.expires)) {
-            guard !Task.isCancelled else { return }
-            guard remoteContentAllowed, let url = data?.attribution.markDarkURL else {
-                mark = nil
-                loadedMarkURL = nil
-                return
-            }
-            if let cached = center.cachedMark(at: url) {
-                mark = cached
-                loadedMarkURL = url
-                return
-            }
-            let image = await center.mark(at: url)
-            guard !Task.isCancelled else { return }
-            mark = image
-            loadedMarkURL = image == nil ? nil : url
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(
@@ -173,12 +153,6 @@ struct WeatherCard: View {
         var refresh: Int
     }
 
-    /// Muda quando a previsão troca de marca ou é renovada (`expires` novo): é o que reabre a tentativa de baixar a imagem.
-    private struct MarkKey: Hashable {
-        var url: URL?
-        var expires: Date?
-    }
-
     private struct ResolveKey: Hashable {
         var needed: Bool
         var retry: Int
@@ -195,20 +169,25 @@ struct WeatherCard: View {
         }
     }
 
+    /// Acha a cidade digitada na lista do próprio app, sem rede: o lugar fica gravado no cartão, e por isso não pode vir do MapKit.
     private func resolveIfNeeded() async {
         gaveUp = false
         guard !Task.isCancelled, needsResolution, let model else { return }
-        // Falha passageira não grava nada: uma nova aparição só tenta depois de `retryInterval`.
-        guard MapLinkResolver.shouldAttempt(itemID: itemID) else {
+        let list = await GeoNamesCityStore.shared.load()
+        guard !Task.isCancelled else { return }
+        guard !list.cities.isEmpty else {
             gaveUp = true
             return
         }
-        let result = await MapLinkResolver.shared.resolve(snapshot)
+        let query = URLComponents(url: snapshot.url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "city" }?.value
+        let name = query ?? title
+        let match = await GeoNamesCityIndex.firstCity(named: name, in: list)
         guard !Task.isCancelled else { return }
-        switch result {
-        case .found(let found): model.updateAppLinkPlace(itemID: itemID, place: found.place, subtitle: found.place.address)
-        case .notFound: model.updateAppLinkPlace(itemID: itemID, place: nil, subtitle: MapLinkResolver.failureSubtitle)
-        case .unavailable: gaveUp = true
+        if let match {
+            let place = PlaceInfo(latitude: match.city.latitude, longitude: match.city.longitude, name: name)
+            model.updateAppLinkPlace(itemID: itemID, place: place, subtitle: match.subtitle)
+        } else {
+            model.updateAppLinkPlace(itemID: itemID, place: nil, subtitle: MapLinkResolver.failureSubtitle)
         }
     }
 }

@@ -108,20 +108,41 @@ struct PlaceSearchModelTests {
 
     @Test("a URL de cidade classifica para o Tempo com o lugar")
     func cityDraft() {
-        let draft = PlaceSearchModel.draft(for: PlaceInfo(latitude: -22.9, longitude: -43.17, name: "Rio de Janeiro"), mode: .city)
+        let draft = PlaceSearchModel.cityDraft(for: PlaceInfo(latitude: -22.9, longitude: -43.17, name: "Rio de Janeiro"))
         #expect(draft?.app == .weather)
         #expect(draft?.place?.name == "Rio de Janeiro")
         #expect(draft?.title == "Rio de Janeiro")
     }
 
-    @Test("a URL de lugar classifica como Mapas sem persistir place nem subtitle")
-    func placeDraft() {
-        let info = PlaceInfo(latitude: -23.5, longitude: -46.6, name: "Café & Cia", address: "Rua A, 10 — São Paulo")
-        let draft = PlaceSearchModel.draft(for: info, mode: .place)
-        #expect(draft?.app == .maps)
-        #expect(draft?.title == "Café & Cia")
-        #expect(draft?.place == nil && draft?.subtitle == nil)
-        #expect(draft?.map == AppLinkMap(origin: .userProvided))
+    @Test("Referência do lugar sem identificador acompanha a busca nova, menos quando a pessoa a editou")
+    func manualReferenceFollowsNewSearch() async {
+        let stub = Stub()
+        let model = PlaceSearchModel(mode: .place, provider: stub, resolveDelay: .zero)
+        model.query = "Rua A, 10"
+        stub.onResults?(.success([suggestion("A")]))
+        await model.select("A")?.value
+        #expect(model.manualReference == "Rua A, 10")
+        model.query = "Rua B, 20"
+        stub.onResults?(.success([suggestion("B")]))
+        await model.select("B")?.value
+        #expect(model.manualReference == "Rua B, 20")
+        model.manualReference = "Casa da Ana"
+        model.query = "Rua C, 30"
+        stub.onResults?(.success([suggestion("C")]))
+        await model.select("C")?.value
+        #expect(model.manualReference == "Casa da Ana")
+    }
+
+    @Test("No modo manual o lugar escolhido antes na busca não acompanha o cartão")
+    func manualEntryHasNoLivePlace() async {
+        let stub = Stub()
+        let searched = PlaceSearchModel(mode: .place, provider: stub, resolveDelay: .zero)
+        searched.query = "x"
+        stub.onResults?(.success([suggestion("Centro")]))
+        await searched.select("Centro")?.value
+        #expect(searched.liveResolution != nil)
+        searched.isManualEntry = true
+        #expect(searched.liveResolution == nil)
     }
 
     @Test("falha passageira não limpa a lista")
@@ -236,10 +257,10 @@ struct PlaceSearchModelTests {
 
     @Test("a URL final codifica o + e o &")
     func finalURLString() {
-        let plus = PlaceSearchModel.url(for: PlaceInfo(latitude: -23.5, longitude: -46.6, name: "Rua + 1"), mode: .place)
-        #expect(plus?.absoluteString.contains("name=Rua%20%2B%201") == true)
-        let amp = PlaceSearchModel.url(for: PlaceInfo(latitude: -23.5, longitude: -46.6, name: "São João & Cia"), mode: .place)
-        #expect(amp?.absoluteString.contains("name=S%C3%A3o%20Jo%C3%A3o%20%26%20Cia") == true)
+        let plus = PlaceSearchModel.cityURL(for: PlaceInfo(latitude: -23.5, longitude: -46.6, name: "Rua + 1"))
+        #expect(plus?.absoluteString.contains("city=Rua%20%2B%201") == true)
+        let amp = PlaceSearchModel.cityURL(for: PlaceInfo(latitude: -23.5, longitude: -46.6, name: "São João & Cia"))
+        #expect(amp?.absoluteString.contains("city=S%C3%A3o%20Jo%C3%A3o%20%26%20Cia") == true)
     }
 
     @Test("o provedor falso devolve sugestões fixas e coordenadas")
