@@ -65,7 +65,8 @@ struct OpenLibraryBookSearchTests {
                   "title": "Atomic Habits",
                   "author_name": ["James Clear"],
                   "first_publish_year": 2016,
-                  "subject": ["nyt:advice-how-to-and-miscellaneous", "Accessible book", "Habit", "Self-actualization"],
+                  "subject": ["nyt:advice-how-to-and-miscellaneous", "Accessible book", "Habit",
+                    "Assunto comprido demais, que passa de quarenta letras", "Self-actualization"],
                   "editions": {
                     "docs": [
                       {"title": "HABITOS ATOMICOS", "language": ["por"]},
@@ -95,7 +96,7 @@ struct OpenLibraryBookSearchTests {
         #expect(habits.storeURL.absoluteString == "https://openlibrary.org/works/OL17930368W")
         #expect(habits.thumbnailURL == nil && habits.coverURL == nil && habits.summary == nil)
         #expect(habits.artworkTemplate == nil)
-        #expect(habits.genres == ["Habit", "Self-actualization"])
+        #expect(habits.genres == ["Habit", "Self-actualization"], "assunto longo sai inteiro, sem corte no meio")
         #expect(habits.releaseYear == 2016)
 
         let arado = books[1]

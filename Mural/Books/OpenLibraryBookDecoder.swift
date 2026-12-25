@@ -162,7 +162,7 @@ nonisolated enum OpenLibraryBookDecoder {
         var output: [String] = []
         for entry in subjects {
             guard output.count < maximumGenres else { break }
-            guard let item = text(entry, limit: maximumGenreLength),
+            guard let item = text(entry, limit: maximumGenreLength + 1),
                 item.count <= maximumGenreLength,
                 !item.contains("--"), !item.contains("[")
             else { continue }

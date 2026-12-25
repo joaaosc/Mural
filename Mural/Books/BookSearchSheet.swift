@@ -141,9 +141,11 @@ private struct BookSearchContent: View {
             .contextMenu(forSelectionType: BookSearchResult.ID.self) { _ in
             } primaryAction: { ids in
                 // Duplo clique e Return numa linha: escolhe e adiciona (todos os dados já vieram na lista).
+                // Na linha já escolhida, o título e o autor que a pessoa corrigiu valem.
+                let isNewSelection = ids.first != model.selectedID
                 model.selectedID = ids.first
                 if let book = model.selected {
-                    syncEditedFields(with: book)
+                    if isNewSelection { syncEditedFields(with: book) }
                     add(book)
                 }
             }
