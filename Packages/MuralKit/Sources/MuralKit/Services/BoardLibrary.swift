@@ -476,9 +476,9 @@ public actor BoardLibrary {
     /// Exports a board as an isolated package under `Transfers`.
     ///
     /// `.mirror` (padrão) é o pacote completo de sempre. `.share` prepara a cópia privada para outras pessoas (ver
-    /// `BoardShareExporter`) e, com `previewsDirectory`, leva as imagens das prévias de link e das capas de música.
+    /// `BoardShareExporter`).
     public func exportPackage(
-        _ route: BoardRoute, profile: BoardExportProfile = .mirror, previewsDirectory: URL? = nil
+        _ route: BoardRoute, profile: BoardExportProfile = .mirror
     ) async throws -> URL {
         let source = try packageSource(for: route)
         try makeDirectories()
@@ -487,8 +487,7 @@ public actor BoardLibrary {
         case .mirror:
             exporter = nil
         case .share(let includeLocation):
-            exporter = BoardShareExporter(
-                includeLocation: includeLocation, previewsDirectory: previewsDirectory, sanitizeVideo: videoSanitizer, now: .now)
+            exporter = BoardShareExporter(includeLocation: includeLocation, sanitizeVideo: videoSanitizer, now: .now)
         }
         return try await assemblePackage(from: source, in: transfersDirectory, named: "\(UUID().uuidString).mural", sharing: exporter)
     }

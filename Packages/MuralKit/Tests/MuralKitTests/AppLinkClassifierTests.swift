@@ -68,7 +68,7 @@ struct AppLinkClassifierTests {
         #expect(search.title == "padaria" && search.place == nil && search.titleSetByUser)
 
         let placeID = try #require(try classify("https://maps.apple.com/place?place-id=I1234&name=Caf%C3%A9&coordinate=1,2"))
-        #expect(placeID.title == "Café" && placeID.place == nil && !placeID.titleSetByUser)
+        #expect(placeID.title == "Mapas" && placeID.place == nil && !placeID.titleSetByUser)
         #expect(placeID.url.absoluteString == "https://maps.apple.com/place?place-id=I1234")
         #expect(placeID.map == AppLinkMap(origin: .applePlaceID, placeID: "I1234"))
 
@@ -150,6 +150,8 @@ struct AppLinkClassifierTests {
             "https://openlibrary.org/works/OLabcW", "https://openlibrary.org/works/OLW",
             "https://openlibrary.org:8443/works/OL1003040W", "https://u:p@openlibrary.org/works/OL1003040W",
             "https://openlibrary.org.evil.test/works/OL1003040W",
+            "https://openlibrary.org/works/OL1003040W/../../account/login",
+            "https://openlibrary.org/works/OL1003040W/%2e%2e", "https://openlibrary.org/works/OL1003040W/a/b",
         ])
     func openLibraryRejects(_ text: String) throws {
         let url = try #require(URL(string: text))

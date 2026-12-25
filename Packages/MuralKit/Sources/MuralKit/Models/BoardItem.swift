@@ -334,6 +334,13 @@ extension BoardItem {
         (attachments ?? []).filter(\.isCard)
     }
 
+    /// Lugar do Mapas sem título escrito pela pessoa: o `title` guardado pode ter vindo do MapKit e não aparece fora do mapa visível
+    /// (busca, Abrir Rápido, pastas, voz, cópias). Ver `AppLinkSnapshot.hasAuthoredMapTitle`.
+    public var hasUnauthoredMapTitle: Bool {
+        guard let appLink, appLink.app == .maps else { return false }
+        return !appLink.hasAuthoredMapTitle(title, titleSetByUser: titleSetByUser)
+    }
+
     /// O cartão embutido de id `id`, se a nota o guarda.
     public func embeddedCard(id: UUID) -> EmbeddedCard? {
         (attachments ?? []).first { $0.cardID == id }?.card

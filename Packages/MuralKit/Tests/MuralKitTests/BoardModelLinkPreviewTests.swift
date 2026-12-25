@@ -599,6 +599,21 @@ struct BoardModelLinkPreviewTests {
         #expect(try link(model, none.id).previewImageFile == nil, "controle: o cartão sem arquivos não entra")
     }
 
+    @Test("referencedLinkPreviewFiles inclui os arquivos de links e contatos embutidos numa nota")
+    func referencedEmbeddedFiles() throws {
+        let store = makeStore()
+        defer { try? FileManager.default.removeItem(at: store.directory) }
+        let cards: [EmbeddedCard] = [
+            .link(LinkInfo(url: try url("https://exemplo.org"), previewImageFile: "nota.jpg", iconFile: "nota.png")),
+            .contact(ContactSnapshot(givenName: "Ana", thumbnailFile: "ana.png")),
+        ]
+        let note = BoardItem(
+            kind: .text, title: "Nota", text: "x",
+            attachments: cards.map { NoteAttachment(fileName: "\(UUID().uuidString).card", pixelWidth: 0, pixelHeight: 0, card: $0) })
+        let model = BoardModel(board: Board(items: [note]), store: store)
+        #expect(model.referencedLinkPreviewFiles == ["nota.jpg", "nota.png", "ana.png"])
+    }
+
     @Test("Os nomes aplicados por applyLinkPreviews passam a contar como em uso")
     func appliedFilesBecomeReferenced() throws {
         let store = makeStore()

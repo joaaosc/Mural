@@ -355,7 +355,7 @@ struct ShareExportTests {
         let fixture = try await makeFixture()
         defer { try? FileManager.default.removeItem(at: fixture.root) }
         let package = try await fixture.library.exportPackage(
-            fixture.route, profile: .share(includeLocation: false), previewsDirectory: fixture.previews)
+            fixture.route, profile: .share(includeLocation: false))
 
         let board = try decodeJSON(Board.self, at: package.appendingPathComponent("board.json"))
         let reminder = try #require(board.items.first { $0.id == fixture.reminderItem }?.reminder)
@@ -382,7 +382,7 @@ struct ShareExportTests {
         let fixture = try await makeFixture(ink: [stroke])
         defer { try? FileManager.default.removeItem(at: fixture.root) }
         let package = try await fixture.library.exportPackage(
-            fixture.route, profile: .share(includeLocation: false), previewsDirectory: fixture.previews)
+            fixture.route, profile: .share(includeLocation: false))
 
         let board = try decodeJSON(Board.self, at: package.appendingPathComponent("board.json"))
         #expect(board.ink == [stroke])
@@ -404,7 +404,7 @@ struct ShareExportTests {
         let fixture = try await makeFixture(noteAttachments: [reminder, link])
         defer { try? FileManager.default.removeItem(at: fixture.root) }
         let package = try await fixture.library.exportPackage(
-            fixture.route, profile: .share(includeLocation: false), previewsDirectory: fixture.previews)
+            fixture.route, profile: .share(includeLocation: false))
 
         let board = try decodeJSON(Board.self, at: package.appendingPathComponent("board.json"))
         let attachments = try #require(board.items.first { $0.id == fixture.noteItem }?.attachments)
@@ -427,7 +427,7 @@ struct ShareExportTests {
         try writeImage(fixture.previews.appendingPathComponent("sobra.png"), type: .png, withIdentifyingMetadata: false)
 
         let package = try await fixture.library.exportPackage(
-            fixture.route, profile: .share(includeLocation: false), previewsDirectory: fixture.previews)
+            fixture.route, profile: .share(includeLocation: false))
         #expect(!FileManager.default.fileExists(atPath: package.appendingPathComponent("Previews").path))
         #expect(attributeNames(of: fixture.previews.appendingPathComponent("link-image.png")).contains(locationKey))
 
@@ -441,22 +441,19 @@ struct ShareExportTests {
         #expect(board.items.first { $0.id == fixture.musicItem }?.music?.catalogID == "1")
     }
 
-    @Test("Com ou sem pasta de prévias, a cópia compartilhada nunca redistribui arquivos de prévia e deixa o link pendente")
+    @Test("A cópia compartilhada nunca redistribui arquivos de prévia e deixa o link pendente")
     func noPreviewsMeansPending() async throws {
         let fixture = try await makeFixture(previewFiles: ["link-icon.png"])
         defer { try? FileManager.default.removeItem(at: fixture.root) }
 
-        for directory in [nil, fixture.previews] {
-            let package = try await fixture.library.exportPackage(
-                fixture.route, profile: .share(includeLocation: false), previewsDirectory: directory)
-            #expect(!FileManager.default.fileExists(atPath: package.appendingPathComponent("Previews").path))
-            let manifest = try decodeJSON(BoardManifest.self, at: package.appendingPathComponent("manifest.json"))
-            #expect(manifest.schemaVersion == 1 && manifest.previewsIncluded == nil)
-            let board = try decodeJSON(Board.self, at: package.appendingPathComponent("board.json"))
-            let link = try #require(board.items.first { $0.id == fixture.linkItem }?.link)
-            #expect(link.previewImageFile == nil && link.iconFile == nil && link.summary == nil && link.preview == .pending)
-            #expect(board.items.first { $0.id == fixture.musicItem }?.music?.artworkFile == nil)
-        }
+        let package = try await fixture.library.exportPackage(fixture.route, profile: .share(includeLocation: false))
+        #expect(!FileManager.default.fileExists(atPath: package.appendingPathComponent("Previews").path))
+        let manifest = try decodeJSON(BoardManifest.self, at: package.appendingPathComponent("manifest.json"))
+        #expect(manifest.schemaVersion == 1 && manifest.previewsIncluded == nil)
+        let board = try decodeJSON(Board.self, at: package.appendingPathComponent("board.json"))
+        let link = try #require(board.items.first { $0.id == fixture.linkItem }?.link)
+        #expect(link.previewImageFile == nil && link.iconFile == nil && link.summary == nil && link.preview == .pending)
+        #expect(board.items.first { $0.id == fixture.musicItem }?.music?.artworkFile == nil)
     }
 
     @Test("Uma prévia grande na pasta local não impede a exportação compartilhada")
@@ -465,7 +462,7 @@ struct ShareExportTests {
         defer { try? FileManager.default.removeItem(at: fixture.root) }
         try Data(count: LinkPreviewFiles.maximumEmbeddedBytes + 1).write(to: fixture.previews.appendingPathComponent("capa.png"))
         let package = try await fixture.library.exportPackage(
-            fixture.route, profile: .share(includeLocation: false), previewsDirectory: fixture.previews)
+            fixture.route, profile: .share(includeLocation: false))
         #expect(!FileManager.default.fileExists(atPath: package.appendingPathComponent("Previews").path))
     }
 
@@ -537,7 +534,7 @@ struct ShareExportTests {
         let fixture = try await makeFixture()
         defer { try? FileManager.default.removeItem(at: fixture.root) }
         let package = try await fixture.library.exportPackage(
-            fixture.route, profile: .share(includeLocation: false), previewsDirectory: fixture.previews)
+            fixture.route, profile: .share(includeLocation: false))
         try addLegacyWebPreviews(to: package, fixture: fixture)
 
         let target = fixture.root.appendingPathComponent("PrevewsImportadas", isDirectory: true)
@@ -562,7 +559,7 @@ struct ShareExportTests {
         let fixture = try await makeFixture()
         defer { try? FileManager.default.removeItem(at: fixture.root) }
         let package = try await fixture.library.exportPackage(
-            fixture.route, profile: .share(includeLocation: false), previewsDirectory: fixture.previews)
+            fixture.route, profile: .share(includeLocation: false))
         try addLegacyWebPreviews(to: package, fixture: fixture)
         let previews = package.appendingPathComponent("Previews")
         // Não é imagem, nome citado por um cartão.
@@ -594,7 +591,7 @@ struct ShareExportTests {
         let fixture = try await makeFixture()
         defer { try? FileManager.default.removeItem(at: fixture.root) }
         let package = try await fixture.library.exportPackage(
-            fixture.route, profile: .share(includeLocation: false), previewsDirectory: fixture.previews)
+            fixture.route, profile: .share(includeLocation: false))
         try addLegacyWebPreviews(to: package, fixture: fixture)
         let route = try await fixture.library.importPackage(from: package)
         let snapshot = try #require(await fixture.library.open(route))
@@ -607,7 +604,7 @@ struct ShareExportTests {
         let fixture = try await makeFixture()
         defer { try? FileManager.default.removeItem(at: fixture.root) }
         let package = try await fixture.library.exportPackage(
-            fixture.route, profile: .share(includeLocation: false), previewsDirectory: fixture.previews)
+            fixture.route, profile: .share(includeLocation: false))
         try addLegacyWebPreviews(to: package, fixture: fixture)
         let previews = package.appendingPathComponent("Previews")
         try FileManager.default.createDirectory(at: previews.appendingPathComponent("subpasta"), withIntermediateDirectories: true)

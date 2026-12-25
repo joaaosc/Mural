@@ -1981,10 +1981,9 @@ final class BoardWindowSession {
         guard !isClosed, !isPresentationSuspended, presentationEpoch == capturedEpoch else { return }
         let capturedGeneration = generation
         do {
-            // Cópia privada: sem dados do Mac de origem e com as imagens das prévias (a cópia do iCloud Drive e o backup não passam por aqui).
+            // Cópia privada: sem dados do Mac de origem nem as prévias dos sites (a cópia do iCloud Drive e o backup não passam por aqui).
             let packageURL = try await registry.library.exportPackage(
-                route, profile: .share(includeLocation: includeLocation),
-                previewsDirectory: LaunchConfiguration.linkPreviewsDirectory(for: capturedBoardID))
+                route, profile: .share(includeLocation: includeLocation))
             guard !isClosed, !isPresentationSuspended, presentationEpoch == capturedEpoch else {
                 try? await cleanupTransferOperation(packageURL)
                 return

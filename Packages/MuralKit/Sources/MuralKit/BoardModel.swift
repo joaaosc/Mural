@@ -1023,12 +1023,12 @@ public final class BoardModel {
         guard var item = item(id: itemID) else { return false }
         let clean = name.trimmingCharacters(in: .whitespacesAndNewlines)
         // A marca de "título da pessoa" só é gravada em foto/vídeo (o título só aparece depois que a pessoa o dá) e em cartões
-        // do Calendário (para distinguir um título escolhido pela pessoa do nome padrão do app em outro idioma). Nos demais
-        // cartões, gravá-la mudaria os bytes sem efeito.
+        // do Calendário e do Mapas (para distinguir um título escolhido pela pessoa do nome padrão do app; no Mapas, só o título da
+        // pessoa aparece fora do mapa). Nos demais cartões, gravá-la mudaria os bytes sem efeito.
         let isMedia = item.kind == .image || item.kind == .video
         let isExplicitNoteFallback =
             item.kind == .text && ContentClassifier.shouldMarkExplicitNoteTitle(cleanTitle: clean, body: item.text)
-        let marksTitle = isMedia || item.appLink?.app == .calendar || isExplicitNoteFallback
+        let marksTitle = isMedia || item.appLink?.app == .calendar || item.appLink?.app == .maps || isExplicitNoteFallback
         // Nome vazio tira a marca da pessoa apenas em foto e vídeo.
         if clean.isEmpty {
             guard isMedia, item.titleSetByUser else { return false }

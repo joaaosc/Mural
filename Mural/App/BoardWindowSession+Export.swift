@@ -74,8 +74,7 @@ extension BoardWindowSession {
         }
         let capturedGeneration = generation
         let packageURL = try await registry.library.exportPackage(
-            capturedRoute, profile: .share(includeLocation: false),
-            previewsDirectory: LaunchConfiguration.linkPreviewsDirectory(for: capturedBoardID))
+            capturedRoute, profile: .share(includeLocation: false))
         guard boardID == capturedBoardID, generation == capturedGeneration else {
             try? await registry.library.cleanupTransfer(packageURL)
             throw BoardCopyShareError.changedDuringExport

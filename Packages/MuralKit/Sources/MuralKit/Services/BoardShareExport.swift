@@ -8,21 +8,19 @@ public enum BoardExportProfile: Sendable, Equatable {
     /// O pacote completo de sempre: é o que a cópia do iCloud Drive e o backup usam, sem nenhuma limpeza.
     case mirror
     /// Cópia privada para enviar a outras pessoas: sem dados do Mac de origem (vínculos, origem dos downloads, números de série,
-    /// posição de leitura) e com as imagens das prévias. `includeLocation` mantém a localização de fotos e vídeos.
+    /// posição de leitura) e sem as prévias dos sites. `includeLocation` mantém a localização de fotos e vídeos.
     case share(includeLocation: Bool)
 }
 
 /// Deixa a pasta de passagem de um pacote pronta para ser enviada a outras pessoas.
 ///
 /// Só mexe na pasta de passagem montada em `Transfers/`: os arquivos dali são clones do mural interno, e trocar o clone por um
-/// arquivo novo (ou tirar os atributos dele) não altera o original. Nada aqui lê ou grava no mural interno além de copiar as
-/// imagens das prévias.
+/// arquivo novo (ou tirar os atributos dele) não altera o original. Nada aqui lê ou grava no mural interno.
 struct BoardShareExporter {
     /// Grava em `destination` uma cópia de `source` sem os metadados de localização, no mesmo contêiner.
     typealias VideoSanitizer = @Sendable (_ source: URL, _ destination: URL, _ fileType: AVFileType) async throws -> Void
 
     let includeLocation: Bool
-    let previewsDirectory: URL?
     let sanitizeVideo: VideoSanitizer
     let now: Date
 
@@ -78,17 +76,12 @@ struct BoardShareExporter {
                 {
                     appLink.url = canonical
                     appLink.map = AppLinkMap(origin: .applePlaceID, placeID: placeID)
-                    if !copy.titleSetByUser {
-                        copy.title = AppLinkApp.maps.displayName
-                        appLink.title = AppLinkApp.maps.displayName
-                    }
                 } else {
                     appLink.url = appLink.sanitizedMapsExportURL(cardTitle: copy.title, titleSetByUser: copy.titleSetByUser)
-                    if appLink.map == nil, !copy.titleSetByUser {
-                        copy.title = AppLinkApp.maps.displayName
-                        appLink.title = AppLinkApp.maps.displayName
-                    }
                 }
+                // O título guardado no link acompanha o do cartão: num cartão renomeado, ele ainda seria o nome vindo do MapKit.
+                if item.hasUnauthoredMapTitle { copy.title = AppLinkApp.maps.displayName }
+                appLink.title = copy.title
             }
             if let sanitized = Self.sanitizedOptionalURL(appLink.url) { appLink.url = sanitized }
             copy.appLink = appLink

@@ -41,18 +41,24 @@ extension BoardModel {
 
     // MARK: Prévias
 
-    /// Nomes dos arquivos de prévia (imagem e ícone dos links, capa das músicas, foto dos contatos) que algum cartão do mural usa.
+    /// Nomes dos arquivos de prévia (imagem e ícone dos links, foto dos contatos) que algum cartão do mural usa, solto ou embutido numa
+    /// nota.
     ///
     /// É o que `LinkPreviewFiles.sweep(keeping:minimumAge:now:)` precisa para apagar o resto.
     public var referencedLinkPreviewFiles: Set<String> {
         var names = Set<String>()
+        func insert(_ link: LinkInfo?, _ contact: ContactSnapshot?) {
+            names.formUnion([link?.previewImageFile, link?.iconFile, contact?.thumbnailFile].compactMap(\.self))
+        }
         for item in board.items {
-            if let link = item.link {
-                if let image = link.previewImageFile { names.insert(image) }
-                if let icon = link.iconFile { names.insert(icon) }
-            }
-            if let thumbnail = item.contact?.thumbnailFile {
-                names.insert(thumbnail)
+            insert(item.link, item.contact)
+            // Link e contato embutidos numa nota usam os mesmos arquivos dos cartões soltos.
+            for attachment in item.embeddedCards {
+                switch attachment.card {
+                case .link(let link)?: insert(link, nil)
+                case .contact(let contact)?: insert(nil, contact)
+                case .music?, .reminder?, nil: break
+                }
             }
         }
         return names

@@ -338,6 +338,17 @@ public struct AppLinkSnapshot: Codable, Hashable, Sendable {
         return components?.url
     }
 
+    /// Se o título de um cartão `.maps` foi escrito pela pessoa. Só assim ele pode aparecer sem o mapa Apple visível: o que não tem
+    /// autoria pode ter vindo do MapKit (Anexo 6 §2.4). Um link colado sem nome guarda só o nome do app, que não é autoria.
+    public func hasAuthoredMapTitle(_ title: String, titleSetByUser: Bool) -> Bool {
+        let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return false }
+        return titleSetByUser || (map?.origin == .userProvided && !Self.defaultMapTitles.contains(trimmed))
+    }
+
+    /// O nome do app Mapas nos idiomas do Buvard: um link colado num idioma e aberto em outro continua sem título próprio.
+    private static let defaultMapTitles: Set<String> = ["Mapas", "Maps", "Karten", "Plans"]
+
     /// Indica se o cartão do Mapas aponta para um lugar concreto (Place ID, link curto, consulta ou legado com coordenadas),
     /// mantendo a geometria estável (`240 × 240`) online e offline.
     public var hasMapLocationReference: Bool {

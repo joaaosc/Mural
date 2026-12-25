@@ -96,8 +96,9 @@ public enum AppLinkClassifier {
             host == "openlibrary.org" || host == "www.openlibrary.org",
             components.user == nil, components.password == nil, components.port == nil
         else { return false }
+        // Só `/works/OL…W` ou `/works/OL…W/<nome>`: `..`, `%2e%2e` ou mais um nível levariam o navegador a outra página do site.
         let segments = components.path.split(separator: "/")
-        guard segments.count >= 2 else { return false }
+        guard (2...3).contains(segments.count), !segments.contains(where: { $0.allSatisfy { $0 == "." } }) else { return false }
         let kind = segments[0].lowercased()
         let expectedSuffix: Character
         switch kind {
@@ -112,15 +113,17 @@ public enum AppLinkClassifier {
     }
 
     /// Links do Apple Maps colados pela pessoa: nunca persistem `place` nem `subtitle` (coordenadas/endereços são resolvidos só em
-    /// RAM ao renderizar o mapa, em conformidade com o Anexo 6 §§2.4–2.5).
+    /// RAM ao renderizar o mapa, em conformidade com o Anexo 6 §§2.4–2.5). Num link com `place-id`, o `name` é do Mapas e também não
+    /// é guardado; só vale o título que veio à parte, sem nome no próprio link.
     private static func maps(_ url: URL, query: [String: String], title: String?) -> AppLinkDraft {
         let label = clipped(query["name"], to: maximumTitleLength) ?? clipped(query["q"], to: maximumTitleLength)
         let userTitle = label ?? title
         if let placeID = AppLinkMap.sanitizedPlaceID(query["place-id"]) {
             let canonical = AppLinkSnapshot.canonicalPlaceURL(placeID: placeID) ?? url
+            let authored = label == nil ? title : nil
             return AppLinkDraft(
-                app: .maps, url: canonical, title: userTitle ?? AppLinkApp.maps.displayName,
-                map: AppLinkMap(origin: .applePlaceID, placeID: placeID), titleSetByUser: title != nil && label == nil)
+                app: .maps, url: canonical, title: authored ?? AppLinkApp.maps.displayName,
+                map: AppLinkMap(origin: .applePlaceID, placeID: placeID), titleSetByUser: authored != nil)
         }
         return AppLinkDraft(
             app: .maps, url: url, title: userTitle ?? AppLinkApp.maps.displayName,

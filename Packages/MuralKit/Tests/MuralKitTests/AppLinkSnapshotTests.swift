@@ -195,6 +195,45 @@ struct AppLinkSnapshotTests {
         #expect(exportedPlaceID.appLink?.map == AppLinkMap(origin: .applePlaceID, placeID: "I999"))
         #expect(exportedPlaceID.appLink?.place == nil && exportedPlaceID.appLink?.subtitle == nil)
         #expect(exportedPlaceID.title == AppLinkApp.maps.displayName)
+
+        // Cartão renomeado: o nome que veio do MapKit também sai do título guardado no link.
+        var renamed = placeIDItem
+        renamed.title = "Jantar"
+        renamed.titleSetByUser = true
+        let exportedRenamed = try BoardShareExporter.sharedItem(renamed, sizes: [:])
+        #expect(exportedRenamed.title == "Jantar" && exportedRenamed.appLink?.title == "Jantar")
+    }
+
+    @Test("Título de lugar do Mapas só conta como da pessoa quando ela o escreveu; o nome do app não é título")
+    func mapTitleAuthorship() throws {
+        func item(_ title: String, map: AppLinkMap?, byUser: Bool = false) throws -> BoardItem {
+            let url = try #require(URL(string: "https://maps.apple/p/abc"))
+            return BoardItem(
+                kind: .appLink, title: title, appLink: AppLinkSnapshot(app: .maps, url: url, title: title, map: map),
+                titleSetByUser: byUser)
+        }
+        #expect(try item("Mapas", map: AppLinkMap(origin: .userProvided)).hasUnauthoredMapTitle)
+        #expect(try item("Maps", map: AppLinkMap(origin: .userProvided)).hasUnauthoredMapTitle)
+        #expect(try item("Café", map: nil).hasUnauthoredMapTitle)
+        #expect(try item("Café", map: AppLinkMap(origin: .applePlaceID, placeID: "I1")).hasUnauthoredMapTitle)
+        #expect(try !item("Casa da vó", map: AppLinkMap(origin: .userProvided)).hasUnauthoredMapTitle)
+        #expect(try !item("Mapas", map: nil, byUser: true).hasUnauthoredMapTitle)
+        #expect(!BoardItem(kind: .sticky, title: "Mapas").hasUnauthoredMapTitle)
+    }
+
+    @Test("Renomear um lugar do Mapas marca o título como da pessoa")
+    @MainActor
+    func renamingMapPlace() throws {
+        let url = try #require(AppLinkSnapshot.canonicalPlaceURL(placeID: "I1"))
+        let snapshot = AppLinkSnapshot(
+            app: .maps, url: url, title: "Mapas", map: AppLinkMap(origin: .applePlaceID, placeID: "I1"))
+        let item = BoardItem(kind: .appLink, title: "Mapas", appLink: snapshot)
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("MuralMaps-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let model = BoardModel(board: Board(items: [item]), store: BoardStore(directory: directory))
+        #expect(model.renameItem(item.id, to: "Hotel"))
+        let renamed = try #require(model.item(id: item.id))
+        #expect(renamed.title == "Hotel" && renamed.titleSetByUser && !renamed.hasUnauthoredMapTitle)
     }
 
     // MARK: Versão e pacote

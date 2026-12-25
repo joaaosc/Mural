@@ -102,8 +102,7 @@ public struct SearchDocument: Identifiable, Sendable, Equatable {
             if let appLink = item.appLink {
                 if appLink.app == .maps {
                     // Anexo 6 §2.4: nunca indexa place.name, place.address, subtitle nem título legado sem autoria da pessoa.
-                    let isUserAuthored = item.titleSetByUser || appLink.map?.origin == .userProvided
-                    if !isUserAuthored { fields[.title] = nil }
+                    if item.hasUnauthoredMapTitle { fields[.title] = nil }
                     fields[.appLink] = joined([appLink.app.displayName])
                 } else {
                     fields[.appLink] = joined(
@@ -116,7 +115,8 @@ public struct SearchDocument: Identifiable, Sendable, Equatable {
             result.append(
                 SearchDocument(
                     id: .item(boardID, item.id), boardID: boardID, boardName: boardName, kind: .card(item.kind),
-                    title: item.title, path: path(of: item, in: byID), parentID: item.parentID, colorTag: item.colorTag,
+                    title: item.hasUnauthoredMapTitle ? AppLinkApp.maps.displayName : item.title, path: path(of: item, in: byID),
+                    parentID: item.parentID, colorTag: item.colorTag,
                     tags: item.tags, fields: compact(fields), updatedAt: updatedAt, attachmentCount: item.attachments?.count ?? 0,
                     openTaskCount: tasks.total - tasks.done, doneTaskCount: tasks.done, highlightCount: item.highlights.count))
         }
