@@ -2461,31 +2461,31 @@
         }
       }
     },
-    "Inserir tabela, linha divisória, fotos, músicas, lembretes, links e contatos" : {
+    "Inserir tabela, linha divisória, fotos, links e outros itens" : {
       "comment" : "Dica do menu Inserir da barra do editor: lista o que ele insere.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Tabelle, Trennlinie, Fotos, Musik, Erinnerungen, Links und Kontakte einfügen"
+            "value" : "Tabelle, Trennlinie, Fotos, Links und mehr einfügen"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Insert a table, divider, photos, music, reminders, links, and contacts"
+            "value" : "Insert a table, divider, photos, links, and more"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Insertar tabla, línea divisoria, fotos, canciones, recordatorios, enlaces y contactos"
+            "value" : "Insertar tabla, línea divisoria, fotos, enlaces y otros elementos"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Insérer un tableau, une ligne de séparation, des photos, de la musique, des rappels, des liens et des contacts"
+            "value" : "Insérer un tableau, une ligne de séparation, des photos, des liens et d’autres éléments"
           }
         }
       }
@@ -3384,35 +3384,6 @@
         }
       }
     },
-    "O Apple Music não está disponível para a região desta conta." : {
-      "comment" : "Descrição quando o catálogo do Apple Music não está disponível na região da conta.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Apple Music ist für die Region dieses Accounts nicht verfügbar."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Apple Music isn’t available for this account’s region."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Apple Music no está disponible para la región de esta cuenta."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Apple Music n’est pas disponible pour la région de ce compte."
-          }
-        }
-      }
-    },
     "O Apple Music não autorizou a busca neste app. Tente novamente mais tarde." : {
       "comment" : "Falha na autorização do aplicativo pelo serviço Apple Music.",
       "localizations" : {
@@ -3438,6 +3409,35 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Apple Music n’a pas autorisé la recherche dans cette app. Réessayez plus tard."
+          }
+        }
+      }
+    },
+    "O Apple Music não está disponível para a região desta conta." : {
+      "comment" : "Descrição quando o catálogo do Apple Music não está disponível na região da conta.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Apple Music ist für die Region dieses Accounts nicht verfügbar."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Apple Music isn’t available for this account’s region."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Apple Music no está disponible para la región de esta cuenta."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Apple Music n’est pas disponible pour la région de ce compte."
           }
         }
       }

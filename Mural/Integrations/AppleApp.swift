@@ -123,7 +123,7 @@ enum AppleApp: String, CaseIterable, Identifiable {
         case .calendar: String(localized: "Adicionar um evento do Calendário", comment: "Ajuda do botão para importar um evento")
         case .weather: String(localized: "Adicionar a previsão do tempo de um lugar", comment: "Ajuda do botão para importar a previsão")
         case .books:
-            String(localized: "Buscar um livro na loja do Livros e adicioná-lo ao mural", comment: "Ajuda do botão para importar um livro")
+            String(localized: "Buscar um livro e adicioná-lo ao mural", comment: "Ajuda do botão para importar um livro")
         case .contacts:
             String(
                 localized: "Escolher arquivos de contato (.vcf) exportados do app Contatos e adicioná-los ao mural",

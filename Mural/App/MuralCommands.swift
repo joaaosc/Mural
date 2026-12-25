@@ -107,8 +107,8 @@ struct MuralCommands: Commands {
             // Sem checar se o app Calendário está instalado: a folha usa o EventKit e não depende dele.
             Button("Adicionar do app Calendário…", action: { actions?.addFromApp(.calendar) })
                 .disabled(!(actions?.canCreateContent ?? false))
-            // A busca na loja do Livros usa a rede e não depende do app estar instalado para criar o cartão.
-            Button("Adicionar do app Livros…", action: { actions?.addFromApp(.books) })
+            // A busca de livros usa a rede e não depende do app estar instalado para criar o cartão.
+            Button("Adicionar Livro…", action: { actions?.addFromApp(.books) })
                 .disabled(!(actions?.canCreateContent ?? false))
             // O painel de arquivos escolhe vCards exportados do app Contatos; não depende do app estar aberto.
             Button("Adicionar Contato…", action: { actions?.addFromApp(.contacts) })

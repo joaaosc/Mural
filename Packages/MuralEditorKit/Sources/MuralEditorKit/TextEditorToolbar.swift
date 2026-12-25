@@ -177,7 +177,7 @@ struct TextEditorToolbar: ToolbarContent {
             }
             .help(
                 String(
-                    localized: "Inserir tabela, linha divisória, fotos, músicas, lembretes, links e contatos", bundle: #bundle,
+                    localized: "Inserir tabela, linha divisória, fotos, links e outros itens", bundle: #bundle,
                     comment: "Dica do menu Inserir da barra do editor: lista o que ele insere.")
             )
             .accessibilityIdentifier("text-editor-insert")
@@ -191,7 +191,7 @@ struct TextEditorToolbar: ToolbarContent {
             .disabled(true)
             .help(
                 String(
-                    localized: "Inserir tabela, linha divisória, fotos, músicas, lembretes, links e contatos", bundle: #bundle,
+                    localized: "Inserir tabela, linha divisória, fotos, links e outros itens", bundle: #bundle,
                     comment: "Dica do menu Inserir da barra do editor: lista o que ele insere.")
             )
             .accessibilityIdentifier("text-editor-insert")

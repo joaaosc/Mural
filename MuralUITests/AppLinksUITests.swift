@@ -399,7 +399,7 @@ final class AppLinksUITests: XCTestCase {
     @MainActor
     func testBookCardsDarkCapture() throws { captureBookCards(dark: true) }
 
-    /// O item "Adicionar do app Livros…" do menu Arquivo abre a mesma folha de busca.
+    /// O item "Adicionar Livro…" do menu Arquivo abre a mesma folha de busca.
     @MainActor
     func testFileMenuOpensBookSearch() throws {
         let app = launch()
@@ -415,8 +415,8 @@ final class AppLinksUITests: XCTestCase {
         let hittable = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isHittable == true"), object: file)
         XCTAssertEqual(XCTWaiter.wait(for: [hittable], timeout: 5), .completed)
         file.click()
-        let item = file.menuItems["Adicionar do app Livros…"].firstMatch
-        XCTAssertTrue(item.waitForExistence(timeout: 5), "o menu Arquivo tem Adicionar do app Livros…")
+        let item = file.menuItems["Adicionar Livro…"].firstMatch
+        XCTAssertTrue(item.waitForExistence(timeout: 5), "o menu Arquivo tem Adicionar Livro…")
         item.click()
         XCTAssertTrue(app.textFields["book-search-field"].waitForExistence(timeout: 5), "o item abre a folha de busca de livros")
         app.typeKey(.escape, modifierFlags: [])

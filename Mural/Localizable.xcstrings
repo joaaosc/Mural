@@ -1,298 +1,6 @@
 {
   "sourceLanguage" : "pt-BR",
   "strings" : {
-    "A busca bibliográfica de livros consulta metadados abertos da Open Library (Internet Archive), disponibilizados sob dedicação ao domínio público CC0." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Die bibliografische Buchsuche nutzt offene Metadaten von Open Library (Internet Archive), veröffentlicht unter der CC0-Public-Domain-Widmung."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bibliographic book search queries open metadata from Open Library (Internet Archive), made available under the CC0 public domain dedication."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La búsqueda bibliográfica de libros consulta metadatos abiertos de Open Library (Internet Archive), disponibles bajo dedicación al dominio público CC0."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La recherche bibliographique de livres consulte les métadonnées ouvertes d’Open Library (Internet Archive), placées dans le domaine public sous licence CC0."
-          }
-        }
-      }
-    },
-    "A lista offline de cidades usada nos cartões do Tempo inclui dados derivados do conjunto cities15000 do GeoNames (filtrados e indexados localmente), sob licença Creative Commons Attribution 4.0 International (CC BY 4.0)." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Die Offline-Städteliste für Wetterkarten enthält Daten aus dem Datensatz cities15000 von GeoNames (lokal gefiltert und indiziert), lizenziert unter Creative Commons Attribution 4.0 International (CC BY 4.0)."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The offline city list used in Weather cards includes data derived from the GeoNames cities15000 dataset (filtered and indexed locally), licensed under Creative Commons Attribution 4.0 International (CC BY 4.0)."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La lista sin conexión de ciudades usada en las tarjetas de Tiempo incluye datos derivados del conjunto cities15000 de GeoNames (filtrados e indexados localmente), bajo licencia Creative Commons Attribution 4.0 International (CC BY 4.0)."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La liste hors ligne des villes utilisée dans les cartes Météo inclut des données dérivées du jeu cities15000 de GeoNames (filtrées et indexées localement), sous licence Creative Commons Attribution 4.0 International (CC BY 4.0)."
-          }
-        }
-      }
-    },
-    "Apple Weather (WeatherKit)" : {
-      "comment" : "Seção de avisos legais sobre WeatherKit",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apple Weather (WeatherKit)"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apple Weather (WeatherKit)"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apple Weather (WeatherKit)"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apple Weather (WeatherKit)"
-          }
-        }
-      }
-    },
-    "As previsões meteorológicas são fornecidas pelo serviço Apple Weather. Os dados exibidos têm caráter informativo e podem variar conforme as condições reais." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wettervorhersagen werden vom Apple Weather-Dienst bereitgestellt. Die angezeigten Daten dienen nur zu Informationszwecken und können von den tatsächlichen Bedingungen abweichen."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Weather forecasts are provided by the Apple Weather service. Displayed data is for informational purposes and may vary from actual conditions."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Los pronósticos meteorológicos son proporcionados por el servicio Apple Weather. Los datos mostrados tienen carácter informativo y pueden variar respecto a las condiciones reales."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les prévisions météorologiques sont fournies par le service Apple Weather. Les données affichées sont fournies à titre informatif et peuvent différer des conditions réelles."
-          }
-        }
-      }
-    },
-    "Avisos Legais" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rechtliche Hinweise"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Legal Notices"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Avisos legales"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mentions légales"
-          }
-        }
-      }
-    },
-    "Avisos Legais…" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rechtliche Hinweise…"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Legal Notices…"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Avisos legales…"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mentions légales…"
-          }
-        }
-      }
-    },
-    "Cidades: GeoNames (CC BY 4.0)" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Städte: GeoNames (CC BY 4.0)"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cities: GeoNames (CC BY 4.0)"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ciudades: GeoNames (CC BY 4.0)"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Villes : GeoNames (CC BY 4.0)"
-          }
-        }
-      }
-    },
-    "GeoNames" : {
-      "shouldTranslate" : false
-    },
-    "GeoNames (CC BY 4.0)" : {
-      "comment" : "Seção de avisos legais sobre GeoNames",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "GeoNames (CC BY 4.0)"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "GeoNames (CC BY 4.0)"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "GeoNames (CC BY 4.0)"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "GeoNames (CC BY 4.0)"
-          }
-        }
-      }
-    },
-    "Licença CC BY 4.0" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lizenz CC BY 4.0"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "CC BY 4.0 License"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Licencia CC BY 4.0"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Licence CC BY 4.0"
-          }
-        }
-      }
-    },
-    "Open Library" : {
-      "shouldTranslate" : false
-    },
-    "Open Library (CC0)" : {
-      "comment" : "Seção de avisos legais sobre Open Library",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Open Library (CC0)"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Open Library (CC0)"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Open Library (CC0)"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Open Library (CC0)"
-          }
-        }
-      }
-    },
-    "YOUR USE OF THIS REAL TIME WEATHER GUIDANCE APPLICATION OR WEBSITE IS AT YOUR SOLE RISK. WEATHER DATA MAY NOT BE ACCURATE. Apple Weather Data may vary from actual conditions due to variable factors, such as signal issues and geopolitical events, that can affect the accuracy of Apple Weather Data." : {
-      "shouldTranslate" : false
-    },
     " %@ %@ " : {
       "localizations" : {
         "pt-BR" : {
@@ -6650,6 +6358,34 @@
         }
       }
     },
+    "A busca bibliográfica de livros consulta metadados abertos da Open Library (Internet Archive), disponibilizados sob dedicação ao domínio público CC0." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die bibliografische Buchsuche nutzt offene Metadaten von Open Library (Internet Archive), veröffentlicht unter der CC0-Public-Domain-Widmung."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bibliographic book search queries open metadata from Open Library (Internet Archive), made available under the CC0 public domain dedication."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La búsqueda bibliográfica de libros consulta metadatos abiertos de Open Library (Internet Archive), disponibles bajo dedicación al dominio público CC0."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La recherche bibliographique de livres consulte les métadonnées ouvertes d’Open Library (Internet Archive), placées dans le domaine public sous licence CC0."
+          }
+        }
+      }
+    },
     "A compra aguarda aprovação. O selo aparece aqui quando ela for aprovada." : {
       "comment" : "Resposta à compra do apoio que depende de um responsável, nos Ajustes",
       "localizations" : {
@@ -7079,6 +6815,34 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "La fenêtre est trop étroite pour afficher les tableaux à côté du tableau"
+          }
+        }
+      }
+    },
+    "A lista offline de cidades usada nos cartões do Tempo inclui dados derivados do conjunto cities15000 do GeoNames (filtrados e indexados localmente), sob licença Creative Commons Attribution 4.0 International (CC BY 4.0)." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Offline-Städteliste für Wetterkarten enthält Daten aus dem Datensatz cities15000 von GeoNames (lokal gefiltert und indiziert), lizenziert unter Creative Commons Attribution 4.0 International (CC BY 4.0)."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The offline city list used in Weather cards includes data derived from the GeoNames cities15000 dataset (filtered and indexed locally), licensed under Creative Commons Attribution 4.0 International (CC BY 4.0)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La lista sin conexión de ciudades usada en las tarjetas de Tiempo incluye datos derivados del conjunto cities15000 de GeoNames (filtrados e indexados localmente), bajo licencia Creative Commons Attribution 4.0 International (CC BY 4.0)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La liste hors ligne des villes utilisée dans les cartes Météo inclut des données dérivées du jeu cities15000 de GeoNames (filtrées et indexées localement), sous licence Creative Commons Attribution 4.0 International (CC BY 4.0)."
           }
         }
       }
@@ -9501,34 +9265,6 @@
         }
       }
     },
-    "Adicionar do app Livros…" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Aus Bücher hinzufügen…"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Add from Books…"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Añadir desde la app Libros…"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Ajouter depuis l’app Livres…"
-          }
-        }
-      }
-    },
     "Adicionar etiquetas…" : {
       "localizations" : {
         "de" : {
@@ -9754,6 +9490,92 @@
         }
       }
     },
+    "Adicionar Livro…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Buch hinzufügen…"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Add Book…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Añadir libro…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ajouter un livre…"
+          }
+        }
+      }
+    },
+    "Adicionar lugar manualmente" : {
+      "comment" : "Título do formulário manual offline de lugar",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ort manuell hinzufügen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add place manually"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añadir lugar manualmente"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter un lieu manuellement"
+          }
+        }
+      }
+    },
+    "Adicionar manualmente" : {
+      "comment" : "Cria um lugar sem buscar no Mapas",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manuell hinzufügen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add Manually"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añadir manualmente"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter manuellement"
+          }
+        }
+      }
+    },
     "Adicionar Música" : {
       "localizations" : {
         "de" : {
@@ -9806,6 +9628,35 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Ajouter des morceaux"
+          }
+        }
+      }
+    },
+    "Adicionar nota pessoal…" : {
+      "comment" : "Placeholder do campo de nota pessoal na página do lugar",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Persönliche Notiz hinzufügen …"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add personal note…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añadir nota personal…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter une note personnelle…"
           }
         }
       }
@@ -11660,6 +11511,35 @@
         }
       }
     },
+    "Aparece também sem internet" : {
+      "comment" : "Ajuda explicando que o nome escrito pela pessoa fica visível offline",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auch offline sichtbar"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Also visible offline"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "También visible sin conexión"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Également visible hors ligne"
+          }
+        }
+      }
+    },
     "Aparência" : {
       "comment" : "Nome do botão de aparência\nNome do botão de aparência na paleta de personalização\nRótulo acessível do botão de aparência\nTítulo do menu de aparência",
       "localizations" : {
@@ -11854,6 +11734,35 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "App Store"
+          }
+        }
+      }
+    },
+    "Apple Weather (WeatherKit)" : {
+      "comment" : "Seção de avisos legais sobre WeatherKit",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Weather (WeatherKit)"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Weather (WeatherKit)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Weather (WeatherKit)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Weather (WeatherKit)"
           }
         }
       }
@@ -12689,6 +12598,34 @@
         }
       }
     },
+    "As previsões meteorológicas são fornecidas pelo serviço Apple Weather. Os dados exibidos têm caráter informativo e podem variar conforme as condições reais." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wettervorhersagen werden vom Apple Weather-Dienst bereitgestellt. Die angezeigten Daten dienen nur zu Informationszwecken und können von den tatsächlichen Bedingungen abweichen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weather forecasts are provided by the Apple Weather service. Displayed data is for informational purposes and may vary from actual conditions."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los pronósticos meteorológicos son proporcionados por el servicio Apple Weather. Los datos mostrados tienen carácter informativo y pueden variar respecto a las condiciones reales."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les prévisions météorologiques sont fournies par le service Apple Weather. Les données affichées sont fournies à titre informatif et peuvent différer des conditions réelles."
+          }
+        }
+      }
+    },
     "Aspas para uma frase exata: \"café da manhã\"" : {
       "comment" : "Ajuda da busca avançada: exemplo de frase exata entre aspas",
       "localizations" : {
@@ -13339,6 +13276,62 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Avion"
+          }
+        }
+      }
+    },
+    "Avisos Legais" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rechtliche Hinweise"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legal Notices"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avisos legales"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mentions légales"
+          }
+        }
+      }
+    },
+    "Avisos Legais…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rechtliche Hinweise…"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legal Notices…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avisos legales…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mentions légales…"
           }
         }
       }
@@ -14175,31 +14168,31 @@
         }
       }
     },
-    "Buscar um livro na loja do Livros e adicioná-lo ao mural" : {
+    "Buscar um livro e adicioná-lo ao mural" : {
       "comment" : "Ajuda do botão para importar um livro",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Buch im Bücher-Store suchen und zum Board hinzufügen"
+            "value" : "Buch suchen und zum Board hinzufügen"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Search for a book in the Books store and add it to the board"
+            "value" : "Search for a book and add it to the board"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Buscar un libro en la tienda de Libros y añadirlo al tablero"
+            "value" : "Buscar un libro y añadirlo al tablero"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Rechercher un livre dans la librairie de Livres et l’ajouter au tableau"
+            "value" : "Rechercher un livre et l’ajouter au tableau"
           }
         }
       }
@@ -15620,6 +15613,34 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Ciel"
+          }
+        }
+      }
+    },
+    "Cidades: GeoNames (CC BY 4.0)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Städte: GeoNames (CC BY 4.0)"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cities: GeoNames (CC BY 4.0)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ciudades: GeoNames (CC BY 4.0)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Villes : GeoNames (CC BY 4.0)"
           }
         }
       }
@@ -19386,6 +19407,35 @@
         }
       }
     },
+    "Detalhes do Lugar" : {
+      "comment" : "Botão que abre o popover oficial do Apple Maps com detalhes do lugar",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ortsdetails"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Place Details"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Detalles del lugar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Détails du lieu"
+          }
+        }
+      }
+    },
     "Dia inteiro" : {
       "comment" : "Rótulo de um evento sem hora marcada",
       "localizations" : {
@@ -20525,6 +20575,64 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Emoji…"
+          }
+        }
+      }
+    },
+    "Endereço ou referência a guardar" : {
+      "comment" : "Rótulo do campo de endereço ou referência confirmada pela pessoa",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adresse oder Referenz zum Speichern"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Address or reference to save"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dirección o referencia a guardar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adresse ou référence à enregistrer"
+          }
+        }
+      }
+    },
+    "Endereço, cidade ou coordenadas" : {
+      "comment" : "Placeholder do campo de referência no modo manual de lugar",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adresse, Stadt oder Koordinaten"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Address, city, or coordinates"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dirección, ciudad o coordenadas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adresse, ville ou coordonnées"
           }
         }
       }
@@ -22299,6 +22407,64 @@
         }
       }
     },
+    "Ex.: Hotel em Quioto, Museu, Almoço dia 2…" : {
+      "comment" : "Exemplo de nome no mural para um lugar",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Z. B. Hotel in Kyoto, Museum, Mittagessen Tag 2 …"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "e.g. Hotel in Kyoto, Museum, Lunch Day 2…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ej.: Hotel en Kioto, Museo, Almuerzo día 2…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ex. : Hôtel à Kyoto, Musée, Déjeuner jour 2…"
+          }
+        }
+      }
+    },
+    "Ex.: Rua Augusta, 1500 — São Paulo" : {
+      "comment" : "Exemplo de endereço completo digitado pela pessoa",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Z. B. Friedrichstraße 150, Berlin"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "e.g. 1 Infinite Loop, Cupertino"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ej.: Calle Mayor 15, Madrid"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ex. : 10 rue de Rivoli, Paris"
+          }
+        }
+      }
+    },
     "Expande o player" : {
       "localizations" : {
         "de" : {
@@ -23749,6 +23915,35 @@
         }
       }
     },
+    "Funciona mesmo sem internet. O Buvard guarda apenas o que você escrever aqui." : {
+      "comment" : "Explicação do formulário manual offline de lugar",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Funktioniert auch offline. Buvard speichert nur das, was du hier eingibst."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Works even offline. Buvard saves only what you write here."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Funciona incluso sin conexión. Buvard guarda solo lo que escribas aquí."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fonctionne même hors ligne. Buvard n’enregistre que ce que vous saisissez ici."
+          }
+        }
+      }
+    },
     "Galeria de murais" : {
       "localizations" : {
         "de" : {
@@ -23831,6 +24026,38 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Galerie en liste"
+          }
+        }
+      }
+    },
+    "GeoNames" : {
+      "shouldTranslate" : false
+    },
+    "GeoNames (CC BY 4.0)" : {
+      "comment" : "Seção de avisos legais sobre GeoNames",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GeoNames (CC BY 4.0)"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GeoNames (CC BY 4.0)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GeoNames (CC BY 4.0)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GeoNames (CC BY 4.0)"
           }
         }
       }
@@ -25491,6 +25718,35 @@
         }
       }
     },
+    "Informe um endereço ou referência completa para encontrar este lugar depois." : {
+      "comment" : "Aviso suave quando a referência manual digitada é curta demais",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gib eine vollständige Adresse oder Referenz ein, um diesen Ort später wiederzufinden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter a full address or reference to find this place again later."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Introduce una dirección o referencia completa para volver a encontrar este lugar después."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saisissez une adresse ou une référence complète pour retrouver ce lieu plus tard."
+          }
+        }
+      }
+    },
     "Início" : {
       "comment" : "Achado da busca na nota antes do primeiro título",
       "localizations" : {
@@ -26294,6 +26550,34 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Déplacer vers la barre latérale"
+          }
+        }
+      }
+    },
+    "Licença CC BY 4.0" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lizenz CC BY 4.0"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CC BY 4.0 License"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Licencia CC BY 4.0"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Licence CC BY 4.0"
           }
         }
       }
@@ -27201,6 +27485,35 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Localisation…"
+          }
+        }
+      }
+    },
+    "Lugar no Mapas" : {
+      "comment" : "Título genérico de um lugar do Mapas sem nome dado pela pessoa",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ort in Karten"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Place in Maps"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lugar en Mapas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lieu dans Plans"
           }
         }
       }
@@ -34683,6 +34996,35 @@
         }
       }
     },
+    "Nome no mural" : {
+      "comment" : "Rótulo do campo de nome autoral de um lugar no mural",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name auf der Pinnwand"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name on board"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nombre en el tablero"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nom sur le tableau"
+          }
+        }
+      }
+    },
     "Normal" : {
       "comment" : "Entrelinha da leitura",
       "localizations" : {
@@ -34795,6 +35137,35 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Note non enregistrée"
+          }
+        }
+      }
+    },
+    "Nota pessoal" : {
+      "comment" : "Rótulo do campo de anotação pessoal de um lugar",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Persönliche Notiz"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Personal note"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nota personal"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Note personnelle"
           }
         }
       }
@@ -38430,6 +38801,67 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Olive"
+          }
+        }
+      }
+    },
+    "Opcional (horário, reserva, dica…)" : {
+      "comment" : "Exemplo para nota pessoal de um lugar",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Optional (Uhrzeit, Reservierung, Tipp …)"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Optional (time, booking, tip…)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opcional (horario, reserva, consejo…)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Facultatif (horaire, réservation, conseil…)"
+          }
+        }
+      }
+    },
+    "Open Library" : {
+      "shouldTranslate" : false
+    },
+    "Open Library (CC0)" : {
+      "comment" : "Seção de avisos legais sobre Open Library",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Library (CC0)"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Library (CC0)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Library (CC0)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Library (CC0)"
           }
         }
       }
@@ -47371,6 +47803,35 @@
         }
       }
     },
+    "Usar o que digitei" : {
+      "comment" : "Copia o texto digitado pela pessoa na busca para o nome no mural",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meine Eingabe verwenden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use what I typed"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usar lo que escribí"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utiliser ma saisie"
+          }
+        }
+      }
+    },
     "Use Arquivo › Salvar uma Cópia… para criar um arquivo .mural. Abra a cópia em outro Mac com o Buvard. As alterações ficam em cada Mac." : {
       "comment" : "Instrução completa sobre o envio de cópias",
       "localizations" : {
@@ -48034,6 +48495,35 @@
         }
       }
     },
+    "Voltar à busca" : {
+      "comment" : "Volta para a busca no Mapas",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zurück zur Suche"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Back to Search"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volver a la búsqueda"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retour à la recherche"
+          }
+        }
+      }
+    },
     "Voltar ao miniplayer" : {
       "comment" : "Ajuda do controle para devolver a música ao miniplayer",
       "localizations" : {
@@ -48091,6 +48581,9 @@
         }
       }
     },
+    "YOUR USE OF THIS REAL TIME WEATHER GUIDANCE APPLICATION OR WEBSITE IS AT YOUR SOLE RISK. WEATHER DATA MAY NOT BE ACCURATE. Apple Weather Data may vary from actual conditions due to variable factors, such as signal issues and geopolitical events, that can affect the accuracy of Apple Weather Data." : {
+      "shouldTranslate" : false
+    },
     "Zoom" : {
       "comment" : "Campo do nível de zoom do mural\nNome do botão de zoom da barra da janela\nTítulo do menu de zoom",
       "localizations" : {
@@ -48145,499 +48638,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Zoom du tableau"
-          }
-        }
-      }
-    },
-    "Lugar no Mapas" : {
-      "comment" : "Título genérico de um lugar do Mapas sem nome dado pela pessoa",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ort in Karten"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Place in Maps"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lugar en Mapas"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lieu dans Plans"
-          }
-        }
-      }
-    },
-    "Adicionar manualmente" : {
-      "comment" : "Cria um lugar sem buscar no Mapas",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Manuell hinzufügen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Add Manually"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Añadir manualmente"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ajouter manuellement"
-          }
-        }
-      }
-    },
-    "Voltar à busca" : {
-      "comment" : "Volta para a busca no Mapas",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zurück zur Suche"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Back to Search"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Volver a la búsqueda"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Retour à la recherche"
-          }
-        }
-      }
-    },
-    "Nome no mural" : {
-      "comment" : "Rótulo do campo de nome autoral de um lugar no mural",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Name auf der Pinnwand"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Name on board"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nombre en el tablero"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nom sur le tableau"
-          }
-        }
-      }
-    },
-    "Usar o que digitei" : {
-      "comment" : "Copia o texto digitado pela pessoa na busca para o nome no mural",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Meine Eingabe verwenden"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Use what I typed"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Usar lo que escribí"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Utiliser ma saisie"
-          }
-        }
-      }
-    },
-    "Ex.: Hotel em Quioto, Museu, Almoço dia 2…" : {
-      "comment" : "Exemplo de nome no mural para um lugar",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Z. B. Hotel in Kyoto, Museum, Mittagessen Tag 2 …"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "e.g. Hotel in Kyoto, Museum, Lunch Day 2…"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ej.: Hotel en Kioto, Museo, Almuerzo día 2…"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ex. : Hôtel à Kyoto, Musée, Déjeuner jour 2…"
-          }
-        }
-      }
-    },
-    "Aparece também sem internet" : {
-      "comment" : "Ajuda explicando que o nome escrito pela pessoa fica visível offline",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Auch offline sichtbar"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Also visible offline"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "También visible sin conexión"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Également visible hors ligne"
-          }
-        }
-      }
-    },
-    "Nota pessoal" : {
-      "comment" : "Rótulo do campo de anotação pessoal de um lugar",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Persönliche Notiz"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Personal note"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nota personal"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Note personnelle"
-          }
-        }
-      }
-    },
-    "Opcional (horário, reserva, dica…)" : {
-      "comment" : "Exemplo para nota pessoal de um lugar",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Optional (Uhrzeit, Reservierung, Tipp …)"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Optional (time, booking, tip…)"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Opcional (horario, reserva, consejo…)"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Facultatif (horaire, réservation, conseil…)"
-          }
-        }
-      }
-    },
-    "Endereço ou referência a guardar" : {
-      "comment" : "Rótulo do campo de endereço ou referência confirmada pela pessoa",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Adresse oder Referenz zum Speichern"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Address or reference to save"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dirección o referencia a guardar"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Adresse ou référence à enregistrer"
-          }
-        }
-      }
-    },
-    "Ex.: Rua Augusta, 1500 — São Paulo" : {
-      "comment" : "Exemplo de endereço completo digitado pela pessoa",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Z. B. Friedrichstraße 150, Berlin"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "e.g. 1 Infinite Loop, Cupertino"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ej.: Calle Mayor 15, Madrid"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ex. : 10 rue de Rivoli, Paris"
-          }
-        }
-      }
-    },
-    "Informe um endereço ou referência completa para encontrar este lugar depois." : {
-      "comment" : "Aviso suave quando a referência manual digitada é curta demais",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gib eine vollständige Adresse oder Referenz ein, um diesen Ort später wiederzufinden."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enter a full address or reference to find this place again later."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Introduce una dirección o referencia completa para volver a encontrar este lugar después."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Saisissez une adresse ou une référence complète pour retrouver ce lieu plus tard."
-          }
-        }
-      }
-    },
-    "Adicionar lugar manualmente" : {
-      "comment" : "Título do formulário manual offline de lugar",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ort manuell hinzufügen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Add place manually"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Añadir lugar manualmente"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ajouter un lieu manuellement"
-          }
-        }
-      }
-    },
-    "Funciona mesmo sem internet. O Buvard guarda apenas o que você escrever aqui." : {
-      "comment" : "Explicação do formulário manual offline de lugar",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Funktioniert auch offline. Buvard speichert nur das, was du hier eingibst."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Works even offline. Buvard saves only what you write here."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Funciona incluso sin conexión. Buvard guarda solo lo que escribas aquí."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fonctionne même hors ligne. Buvard n’enregistre que ce que vous saisissez ici."
-          }
-        }
-      }
-    },
-    "Endereço, cidade ou coordenadas" : {
-      "comment" : "Placeholder do campo de referência no modo manual de lugar",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Adresse, Stadt oder Koordinaten"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Address, city, or coordinates"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dirección, ciudad o coordenadas"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Adresse, ville ou coordonnées"
-          }
-        }
-      }
-    },
-    "Adicionar nota pessoal…" : {
-      "comment" : "Placeholder do campo de nota pessoal na página do lugar",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Persönliche Notiz hinzufügen …"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Add personal note…"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Añadir nota personal…"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ajouter une note personnelle…"
-          }
-        }
-      }
-    },
-    "Detalhes do Lugar" : {
-      "comment" : "Botão que abre o popover oficial do Apple Maps com detalhes do lugar",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ortsdetails"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Place Details"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Detalles del lugar"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Détails du lieu"
           }
         }
       }
