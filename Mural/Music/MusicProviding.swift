@@ -88,7 +88,8 @@ protocol MusicProviding: AnyObject {
     func setRepeat(_ mode: MusicRepeat)
     /// Leva a reprodução para esta posição, em segundos, dentro da entrada atual.
     func seek(to time: TimeInterval)
-    func tracks(for snapshot: MusicSnapshot) async throws -> [MusicTrackRow]
+    /// `isAllowed` diz, depois de cada espera, se o mural ainda permite conteúdo da internet.
+    func tracks(for snapshot: MusicSnapshot, isAllowed: @MainActor () -> Bool) async throws -> [MusicTrackRow]
     /// Procura músicas, álbuns e playlists no catálogo do Apple Music.
     func search(term: String) async throws -> [MusicSnapshot]
 }

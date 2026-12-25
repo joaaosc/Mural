@@ -17,7 +17,8 @@ final class MuralEditorServices: EditorServices {
     var appName: String { "Buvard" }
 
     func cardStrip(for card: EmbeddedCard, title: String) -> AnyView {
-        AnyView(EmbeddedCardStrip(card: card, title: title))
+        // O editor guarda a tira como imagem: capa e dados do Apple Music só podem aparecer ao vivo.
+        AnyView(EmbeddedCardStrip(card: card, title: title).environment(\.showsMusicArtwork, false))
     }
 
     func cardLabel(for card: EmbeddedCard, title: String) -> String {
@@ -87,7 +88,7 @@ private struct MuralMusicSearchRow: View {
                 .clipShape(.rect(cornerRadius: 5))
             VStack(alignment: .leading, spacing: 1) {
                 Text(music.title).lineLimit(1)
-                Text([live?.subtitle, detail].compactMap(\.self).joined(separator: " · "))
+                Text([live?.subtitle, detail].compactMap(\.self).filter { !$0.isEmpty }.joined(separator: " · "))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)

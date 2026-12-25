@@ -25,14 +25,17 @@ final class MusicTrackList {
     /// Número do pedido mais novo; resposta de um pedido antigo é descartada.
     @ObservationIgnored private var generation = 0
 
-    func load(_ music: MusicSnapshot, playback: MusicPlayback, remoteContentAllowed: Bool = true) async {
+    /// `remoteContentAllowed` é relido depois de cada espera: a permissão do mural pode cair no meio da consulta.
+    func load(
+        _ music: MusicSnapshot, playback: MusicPlayback, remoteContentAllowed: @autoclosure @MainActor () -> Bool = true
+    ) async {
         generation += 1
         let mine = generation
         guard music.kind == .album || music.kind == .playlist else {
             state = .hidden
             return
         }
-        guard remoteContentAllowed else {
+        guard remoteContentAllowed() else {
             state = .blocked
             return
         }
@@ -47,14 +50,14 @@ final class MusicTrackList {
             state = .loading
             let result: State
             do {
-                let rows = try await playback.tracks(for: music)
+                let rows = try await playback.tracks(for: music, isAllowed: remoteContentAllowed)
                 result = rows.isEmpty ? .unavailable : .loaded(rows)
             } catch MusicPlaybackError.regionUnavailable {
                 result = .regionUnavailable
             } catch {
                 result = .unavailable
             }
-            if mine == generation, !Task.isCancelled { state = result }
+            if mine == generation, !Task.isCancelled { state = remoteContentAllowed() ? result : .blocked }
         }
     }
 

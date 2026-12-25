@@ -29,6 +29,38 @@ struct MusicLiveSessionStoreTests {
         #expect(lastBox.metadata == nil)
     }
 
+    @Test("Purga e permissão nova fazem os cartões pedirem de novo; o despejo por excesso não")
+    func discardsTriggerNewRequests() {
+        let store = MusicLiveSessionStore(observeMemoryPressure: false)
+        var released = 0
+        store.onPurge = { released += 1 }
+        let kept = store.box(for: "song:catalog:guardada")
+        let missing = store.box(for: "song:catalog:faltando")
+        store.store(MusicLiveMetadata(subtitle: "Artista"), forKey: "song:catalog:guardada")
+
+        store.accessGranted()
+        #expect(kept.discards == 0 && kept.metadata != nil && missing.discards == 1)
+
+        store.purgeAll()
+        #expect(kept.discards == 1 && missing.discards == 2 && released == 1)
+
+        for index in 0...MusicLiveSessionStore.maximumEntries {
+            store.store(MusicLiveMetadata(subtitle: "\(index)"), forKey: "song:catalog:\(index)")
+        }
+        #expect(store.box(for: "song:catalog:0").discards == 0)
+    }
+
+    @Test("Uma falha vale por cinco minutos e some com a permissão nova")
+    func failuresExpire() {
+        let store = MusicLiveSessionStore(observeMemoryPressure: false)
+        let start = Date(timeIntervalSinceReferenceDate: 0)
+        store.markFailed("album:catalog:1", at: start)
+        #expect(store.hasRecentFailure("album:catalog:1", now: start.addingTimeInterval(299)))
+        #expect(!store.hasRecentFailure("album:catalog:1", now: start.addingTimeInterval(300)))
+        store.accessGranted()
+        #expect(!store.hasRecentFailure("album:catalog:1", now: start))
+    }
+
     @Test("Revogar consentimento remoto expurga imediatamente o cache em RAM do MusicKit")
     func consentRevocationPurgesLiveStore() throws {
         let directory = FileManager.default.temporaryDirectory

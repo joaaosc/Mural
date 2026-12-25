@@ -213,8 +213,8 @@ final class MusicPlayback {
         await provider.requestAccess()
     }
 
-    func tracks(for snapshot: MusicSnapshot) async throws -> [MusicTrackRow] {
-        try await provider.tracks(for: snapshot)
+    func tracks(for snapshot: MusicSnapshot, isAllowed: @MainActor () -> Bool) async throws -> [MusicTrackRow] {
+        try await provider.tracks(for: snapshot, isAllowed: isAllowed)
     }
 
     func stop(itemID: UUID) {

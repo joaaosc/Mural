@@ -43,10 +43,6 @@ final class RemoteContentConsent {
 
     /// Mural recém-importado de um arquivo ou recém-recebido por convite: sem permissão até a pessoa dar.
     func block(_ id: BoardID) {
-        MusicLiveSessionStore.shared.purgeAll()
-        MusicPlayback.shared.stop(boardID: id)
-        MapPlaceResolutionCache.shared.purgeAll()
-        MapSnapshotCache.shared.purgeAll()
         do {
             try blockStrictly(id)
         } catch {

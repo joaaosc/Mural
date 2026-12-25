@@ -62,9 +62,16 @@ struct MusicLiveMetadata: Equatable, Sendable {
 @Observable
 final class MusicLiveEntryBox {
     private(set) var metadata: MusicLiveMetadata?
+    /// Sobe quando vale pedir de novo: a purga jogou o item fora ou a permissão do Apple Music acabou de sair.
+    private(set) var discards = 0
 
     fileprivate func update(_ value: MusicLiveMetadata?) {
         if metadata != value { metadata = value }
+    }
+
+    fileprivate func discard() {
+        update(nil)
+        discards &+= 1
     }
 }
 
@@ -84,12 +91,17 @@ final class MusicLiveSessionStore {
     static let batchChunkSize = 25
     /// Janela curta para agrupar cartões montados no mesmo quadro de abertura de mural.
     private static let batchCoalesceDelay: Duration = .milliseconds(60)
+    /// Por quanto tempo um item que falhou não é pedido de novo.
+    static let failureLifetime: TimeInterval = 300
+
+    /// Quem mais guarda itens do Apple Music em memória (o tocador) os solta junto com a purga.
+    var onPurge: (() -> Void)?
 
     private var boxes: [String: MusicLiveEntryBox] = [:]
     private var lruOrder: [String] = []
     private var pendingSnapshots: [String: MusicSnapshot] = [:]
     private var inFlightKeys: Set<String> = []
-    private var failedKeys: Set<String> = []
+    private var failures: [String: Date] = [:]
     private var batchScheduleTask: Task<Void, Never>?
     private var activeBatchTasks: [UUID: Task<Void, Never>] = [:]
     private var generation = 0
@@ -123,7 +135,8 @@ final class MusicLiveSessionStore {
 
     /// Registra metadados vivos em RAM (usado pela busca, pelo tocador e pela resolução em lote).
     func store(_ metadata: MusicLiveMetadata, forKey key: String) {
-        failedKeys.remove(key)
+        failures[key] = nil
+        pendingSnapshots[key] = nil
         touchLRU(key)
         box(for: key).update(metadata)
         trimLRUIfNeeded()
@@ -157,7 +170,7 @@ final class MusicLiveSessionStore {
         #endif
         guard MusicAuthorization.currentStatus == .authorized else { return }
         let key = snapshot.dedupeKey
-        guard boxes[key]?.metadata == nil, !inFlightKeys.contains(key), !failedKeys.contains(key) else { return }
+        guard boxes[key]?.metadata == nil, !inFlightKeys.contains(key), !hasRecentFailure(key) else { return }
         guard
             snapshot.catalogID != nil
                 || (snapshot.kind == .playlist && (snapshot.libraryID != nil || snapshot.libraryPlaylistName != nil))
@@ -176,11 +189,25 @@ final class MusicLiveSessionStore {
         activeBatchTasks.removeAll()
         pendingSnapshots.removeAll()
         inFlightKeys.removeAll()
-        failedKeys.removeAll()
+        failures.removeAll()
         lruOrder.removeAll()
-        for box in boxes.values {
-            box.update(nil)
-        }
+        for box in boxes.values { box.discard() }
+        onPurge?()
+    }
+
+    /// A permissão do Apple Music saiu agora: os cartões à vista, que já tinham pedido sem ela, pedem de novo.
+    func accessGranted() {
+        failures.removeAll()
+        for box in boxes.values where box.metadata == nil { box.discard() }
+    }
+
+    func markFailed(_ key: String, at date: Date = .now) {
+        failures = failures.filter { date.timeIntervalSince($0.value) < Self.failureLifetime }
+        failures[key] = date
+    }
+
+    func hasRecentFailure(_ key: String, now: Date = .now) -> Bool {
+        failures[key].map { now.timeIntervalSince($0) < Self.failureLifetime } ?? false
     }
 
     // MARK: Lotes
@@ -207,7 +234,8 @@ final class MusicLiveSessionStore {
         let currentGeneration = generation
         let task = Task { [weak self] in
             defer {
-                if let self {
+                // Depois de uma purga as chaves já são do lote seguinte.
+                if let self, self.generation == currentGeneration {
                     self.activeBatchTasks[taskID] = nil
                     for snapshot in snapshots { self.inFlightKeys.remove(snapshot.dedupeKey) }
                 }
@@ -255,17 +283,16 @@ final class MusicLiveSessionStore {
                 request.options = [.findEquivalents]
                 let response = try await request.response()
                 guard !Task.isCancelled, generation == expected else { return }
-                let byID = Dictionary(response.items.map { ($0.id.rawValue, $0) }, uniquingKeysWith: { first, _ in first })
                 for entry in chunk {
-                    if let song = byID[entry.id] ?? (chunk.count == 1 ? response.items.first : nil) {
+                    if let song = response.item(for: MusicItemID(entry.id)) {
                         record(song: song, key: entry.key)
                     } else {
-                        failedKeys.insert(entry.key)
+                        markFailed(entry.key)
                     }
                 }
             } catch {
                 guard !Task.isCancelled, generation == expected else { return }
-                for entry in chunk { failedKeys.insert(entry.key) }
+                for entry in chunk { markFailed(entry.key) }
             }
         }
     }
@@ -279,17 +306,16 @@ final class MusicLiveSessionStore {
                 request.options = [.findEquivalents]
                 let response = try await request.response()
                 guard !Task.isCancelled, generation == expected else { return }
-                let byID = Dictionary(response.items.map { ($0.id.rawValue, $0) }, uniquingKeysWith: { first, _ in first })
                 for entry in chunk {
-                    if let album = byID[entry.id] ?? (chunk.count == 1 ? response.items.first : nil) {
+                    if let album = response.item(for: MusicItemID(entry.id)) {
                         record(album: album, key: entry.key)
                     } else {
-                        failedKeys.insert(entry.key)
+                        markFailed(entry.key)
                     }
                 }
             } catch {
                 guard !Task.isCancelled, generation == expected else { return }
-                for entry in chunk { failedKeys.insert(entry.key) }
+                for entry in chunk { markFailed(entry.key) }
             }
         }
     }
@@ -303,17 +329,16 @@ final class MusicLiveSessionStore {
                 let request = MusicCatalogResourceRequest<Playlist>(matching: \.id, memberOf: ids)
                 let response = try await request.response()
                 guard !Task.isCancelled, generation == expected else { return }
-                let byID = Dictionary(response.items.map { ($0.id.rawValue, $0) }, uniquingKeysWith: { first, _ in first })
                 for entry in chunk {
-                    if let playlist = byID[entry.id] {
+                    if let playlist = response.item(for: MusicItemID(entry.id)) {
                         record(playlist: playlist, key: entry.key)
                     } else {
-                        failedKeys.insert(entry.key)
+                        markFailed(entry.key)
                     }
                 }
             } catch {
                 guard !Task.isCancelled, generation == expected else { return }
-                for entry in chunk { failedKeys.insert(entry.key) }
+                for entry in chunk { markFailed(entry.key) }
             }
         }
     }
@@ -326,17 +351,16 @@ final class MusicLiveSessionStore {
                 let request = MusicCatalogResourceRequest<Station>(matching: \.id, memberOf: ids)
                 let response = try await request.response()
                 guard !Task.isCancelled, generation == expected else { return }
-                let byID = Dictionary(response.items.map { ($0.id.rawValue, $0) }, uniquingKeysWith: { first, _ in first })
                 for entry in chunk {
-                    if let station = byID[entry.id] {
+                    if let station = response.item(for: MusicItemID(entry.id)) {
                         record(station: station, key: entry.key)
                     } else {
-                        failedKeys.insert(entry.key)
+                        markFailed(entry.key)
                     }
                 }
             } catch {
                 guard !Task.isCancelled, generation == expected else { return }
-                for entry in chunk { failedKeys.insert(entry.key) }
+                for entry in chunk { markFailed(entry.key) }
             }
         }
     }
@@ -364,10 +388,10 @@ final class MusicLiveSessionStore {
                         continue
                     }
                 }
-                failedKeys.insert(snapshot.dedupeKey)
+                markFailed(snapshot.dedupeKey)
             } catch {
                 guard !Task.isCancelled, generation == expected else { return }
-                failedKeys.insert(snapshot.dedupeKey)
+                markFailed(snapshot.dedupeKey)
             }
         }
     }
@@ -514,4 +538,34 @@ struct MusicEditorialCover: View {
                 .accessibilityHidden(true)
         }
     }
+}
+
+/// Pede os dados vivos de uma música enquanto a view está à vista, e de novo depois de uma purga ou da permissão.
+private struct LiveMusicLoader: ViewModifier {
+    let music: MusicSnapshot?
+
+    @Environment(\.remoteContentAllowed) private var remoteContentAllowed
+    @Environment(\.showsMusicArtwork) private var showsMusicArtwork
+
+    func body(content: Content) -> some View {
+        content.task(id: trigger) {
+            guard let music, trigger != nil else { return }
+            MusicLiveSessionStore.shared.request(music, remoteContentAllowed: true)
+        }
+    }
+
+    private var trigger: Trigger? {
+        guard let music, remoteContentAllowed, showsMusicArtwork else { return nil }
+        let key = music.dedupeKey
+        return Trigger(key: key, discards: MusicLiveSessionStore.shared.box(for: key).discards)
+    }
+
+    private struct Trigger: Equatable {
+        let key: String
+        let discards: Int
+    }
+}
+
+extension View {
+    func loadsLiveMusic(_ music: MusicSnapshot?) -> some View { modifier(LiveMusicLoader(music: music)) }
 }

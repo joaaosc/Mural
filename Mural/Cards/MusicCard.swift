@@ -14,10 +14,12 @@ struct MusicArtwork: View {
     @Environment(\.remoteContentAllowed) private var remoteContentAllowed
 
     var body: some View {
-        let liveBox = MusicLiveSessionStore.shared.box(for: music.dedupeKey)
+        // Sem permissão ou em desenho estático não se cria caixa: nada vivo vai aparecer ali.
+        let artwork =
+            showsArtwork && remoteContentAllowed ? MusicLiveSessionStore.shared.box(for: music.dedupeKey).metadata?.artwork : nil
         Color.clear
             .overlay {
-                if showsArtwork, remoteContentAllowed, let artwork = liveBox.metadata?.artwork {
+                if let artwork {
                     GeometryReader { proxy in
                         ArtworkImage(artwork, width: max(proxy.size.width, 1), height: max(proxy.size.height, 1))
                             .frame(width: proxy.size.width, height: proxy.size.height)
@@ -37,23 +39,13 @@ struct MusicArtwork: View {
 struct MusicCard: View {
     let item: BoardItem
 
-    @Environment(\.remoteContentAllowed) private var remoteContentAllowed
-    @Environment(\.showsMusicArtwork) private var showsMusicArtwork
-
     var body: some View {
         if let music = item.music {
             MusicCardContent(music: music, title: item.title, seedID: item.id, colorTag: item.colorTag)
-                .task(id: LiveTrigger(key: music.dedupeKey, isAllowed: remoteContentAllowed && showsMusicArtwork)) {
-                    MusicLiveSessionStore.shared.request(music, remoteContentAllowed: remoteContentAllowed && showsMusicArtwork)
-                }
+                .loadsLiveMusic(music)
         } else {
             CardTitleFallback(title: item.title)
         }
-    }
-
-    private struct LiveTrigger: Equatable {
-        let key: String
-        let isAllowed: Bool
     }
 }
 

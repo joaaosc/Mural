@@ -187,7 +187,7 @@ final class FakeMusic: MusicProviding {
             entryID: entry.id, title: entry.title, subtitle: entry.subtitle, duration: entry.duration, artwork: nil)
     }
 
-    func tracks(for snapshot: MusicSnapshot) async throws -> [MusicTrackRow] {
+    func tracks(for snapshot: MusicSnapshot, isAllowed: @MainActor () -> Bool) async throws -> [MusicTrackRow] {
         trackRequests += 1
         if let delay = tracksDelay[snapshot.title] { try await Task.sleep(for: delay) }
         if let tracksError { throw tracksError }

@@ -48,6 +48,10 @@ final class MusicKitService: MusicProviding {
     @ObservationIgnored private var queueObservation: Task<Void, Never>?
     @ObservationIgnored private var playerStartGeneration = 0
 
+    init() {
+        MusicLiveSessionStore.shared.onPurge = { [weak self] in self?.resolved.removeAll() }
+    }
+
     deinit {
         observation?.cancel()
         queueObservation?.cancel()
@@ -159,6 +163,7 @@ final class MusicKitService: MusicProviding {
 
     func requestAccess() async -> MusicAccess {
         _ = await MusicAuthorization.request()
+        if access == .granted { MusicLiveSessionStore.shared.accessGranted() }
         return access
     }
 
@@ -337,7 +342,7 @@ final class MusicKitService: MusicProviding {
     // MARK: Resolver
 
     private func resolve(
-        _ snapshot: MusicSnapshot, isAllowed: @MainActor () -> Bool = { true }
+        _ snapshot: MusicSnapshot, isAllowed: @MainActor () -> Bool
     ) async throws -> (Resolved, MusicSnapshot) {
         if let cached = resolved[snapshot.dedupeKey] { return (cached, snapshot) }
         var snapshot = snapshot
@@ -349,37 +354,41 @@ final class MusicKitService: MusicProviding {
                 var request = MusicCatalogResourceRequest<Album>(matching: \.id, equalTo: id)
                 request.options = [.findEquivalents]
                 guard let found = try await request.response().items.first else { throw MusicPlaybackError.notFound }
-                MusicLiveSessionStore.shared.record(album: found, key: snapshot.dedupeKey)
                 item = .album(found)
             case .song:
                 var request = MusicCatalogResourceRequest<Song>(matching: \.id, equalTo: id)
                 request.options = [.findEquivalents]
                 guard let found = try await request.response().items.first else { throw MusicPlaybackError.notFound }
-                MusicLiveSessionStore.shared.record(song: found, key: snapshot.dedupeKey)
                 item = .song(found)
             case .playlist:
                 // A API da Apple documenta equivalência de catálogo para álbuns, músicas e videoclipes; playlists vão na consulta direta.
                 let request = MusicCatalogResourceRequest<Playlist>(matching: \.id, equalTo: id)
                 guard let found = try await request.response().items.first else { throw MusicPlaybackError.notFound }
-                MusicLiveSessionStore.shared.record(playlist: found, key: snapshot.dedupeKey)
                 item = .playlist(found)
             case .station:
                 let request = MusicCatalogResourceRequest<Station>(matching: \.id, equalTo: id)
                 guard let found = try await request.response().items.first else { throw MusicPlaybackError.notFound }
-                MusicLiveSessionStore.shared.record(station: found, key: snapshot.dedupeKey)
                 item = .station(found)
             }
         } else if snapshot.kind == .playlist, snapshot.libraryID != nil || snapshot.libraryPlaylistName != nil {
             let playlist = try await libraryPlaylist(for: snapshot, isAllowed: isAllowed)
             snapshot.libraryID = playlist.id.rawValue
-            MusicLiveSessionStore.shared.record(playlist: playlist, key: snapshot.dedupeKey)
             item = .playlist(playlist)
         } else {
             throw MusicPlaybackError.notPlayable
         }
+        // A permissão pode ter caído durante a consulta: nada fica em memória sem ela.
+        try checkPlaybackAllowed(isAllowed)
+        let key = snapshot.dedupeKey
+        switch item {
+        case .album(let album): MusicLiveSessionStore.shared.record(album: album, key: key)
+        case .song(let song): MusicLiveSessionStore.shared.record(song: song, key: key)
+        case .playlist(let playlist): MusicLiveSessionStore.shared.record(playlist: playlist, key: key)
+        case .station(let station): MusicLiveSessionStore.shared.record(station: station, key: key)
+        }
         // Pequeno: guarda só os últimos itens.
         if resolved.count >= 20 { resolved.removeAll() }
-        resolved[snapshot.dedupeKey] = item
+        resolved[key] = item
         return (item, snapshot)
     }
 
@@ -405,10 +414,12 @@ final class MusicKitService: MusicProviding {
 
     // MARK: Faixas e capa
 
-    func tracks(for snapshot: MusicSnapshot) async throws -> [MusicTrackRow] {
+    func tracks(for snapshot: MusicSnapshot, isAllowed: @MainActor () -> Bool) async throws -> [MusicTrackRow] {
         guard snapshot.kind == .album || snapshot.kind == .playlist else { return [] }
+        try checkPlaybackAllowed(isAllowed)
         let item: Resolved
-        do { item = try await resolve(snapshot).0 } catch {
+        do { item = try await resolve(snapshot, isAllowed: isAllowed).0 } catch {
+            try checkPlaybackAllowed(isAllowed)
             throw await mapPlaybackError(error)
         }
         do {

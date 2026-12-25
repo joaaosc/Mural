@@ -64,15 +64,7 @@ struct EmbeddedCardStrip: View {
         .frame(height: Self.height)
         .background { background(live: live) }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .task(id: music.map { LiveTrigger(key: $0.dedupeKey, isAllowed: remoteContentAllowed && showsMusicArtwork) }) {
-            guard let music else { return }
-            MusicLiveSessionStore.shared.request(music, remoteContentAllowed: remoteContentAllowed && showsMusicArtwork)
-        }
-    }
-
-    private struct LiveTrigger: Equatable {
-        let key: String
-        let isAllowed: Bool
+        .loadsLiveMusic(music)
     }
 
     private func detailText(live: MusicLiveMetadata?) -> String? {

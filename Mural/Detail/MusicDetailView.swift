@@ -33,18 +33,17 @@ struct MusicDetailView: View {
                     await trackList.allowAccess(music, playback: session.musicPlayback) {
                         session.allowsRemoteMusicContent()
                     }
-                    if session.allowsRemoteMusicContent() {
-                        MusicLiveSessionStore.shared.request(music, remoteContentAllowed: true)
-                    }
                 }
             }
         )
+        .loadsLiveMusic(item.music)
         .onDisappear { accessTask?.cancel() }
         .task(id: LoadKey(itemID: item.id, remoteContentAllowed: remoteContentAllowed)) {
             accessTask?.cancel()
             guard let session, let music = item.music else { return }
-            MusicLiveSessionStore.shared.request(music, remoteContentAllowed: remoteContentAllowed)
-            await trackList.load(music, playback: session.musicPlayback, remoteContentAllowed: remoteContentAllowed)
+            await trackList.load(
+                music, playback: session.musicPlayback,
+                remoteContentAllowed: remoteContentAllowed && session.allowsRemoteMusicContent())
         }
     }
 }
