@@ -66,6 +66,7 @@ struct BoardCoverView: View {
         // A capa nunca busca nada na rede: o cartão de lugar desenha o selo cartográfico e a música usa capa editorial.
         .environment(\.remoteContentAllowed, false)
         .environment(\.showsMusicArtwork, false)
+        .environment(\.isStaticExport, true)
     }
 }
 

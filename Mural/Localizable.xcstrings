@@ -47988,6 +47988,499 @@
           }
         }
       }
+    },
+    "Lugar no Mapas" : {
+      "comment" : "Título genérico de um lugar do Mapas sem nome dado pela pessoa",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ort in Karten"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Place in Maps"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lugar en Mapas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lieu dans Plans"
+          }
+        }
+      }
+    },
+    "Adicionar manualmente" : {
+      "comment" : "Cria um lugar sem buscar no Mapas",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manuell hinzufügen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add Manually"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añadir manualmente"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter manuellement"
+          }
+        }
+      }
+    },
+    "Voltar à busca" : {
+      "comment" : "Volta para a busca no Mapas",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zurück zur Suche"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Back to Search"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volver a la búsqueda"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retour à la recherche"
+          }
+        }
+      }
+    },
+    "Nome no mural" : {
+      "comment" : "Rótulo do campo de nome autoral de um lugar no mural",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name auf der Pinnwand"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name on board"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nombre en el tablero"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nom sur le tableau"
+          }
+        }
+      }
+    },
+    "Usar o que digitei" : {
+      "comment" : "Copia o texto digitado pela pessoa na busca para o nome no mural",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meine Eingabe verwenden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use what I typed"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usar lo que escribí"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utiliser ma saisie"
+          }
+        }
+      }
+    },
+    "Ex.: Hotel em Quioto, Museu, Almoço dia 2…" : {
+      "comment" : "Exemplo de nome no mural para um lugar",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Z. B. Hotel in Kyoto, Museum, Mittagessen Tag 2 …"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "e.g. Hotel in Kyoto, Museum, Lunch Day 2…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ej.: Hotel en Kioto, Museo, Almuerzo día 2…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ex. : Hôtel à Kyoto, Musée, Déjeuner jour 2…"
+          }
+        }
+      }
+    },
+    "Aparece também sem internet" : {
+      "comment" : "Ajuda explicando que o nome escrito pela pessoa fica visível offline",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auch offline sichtbar"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Also visible offline"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "También visible sin conexión"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Également visible hors ligne"
+          }
+        }
+      }
+    },
+    "Nota pessoal" : {
+      "comment" : "Rótulo do campo de anotação pessoal de um lugar",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Persönliche Notiz"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Personal note"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nota personal"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Note personnelle"
+          }
+        }
+      }
+    },
+    "Opcional (horário, reserva, dica…)" : {
+      "comment" : "Exemplo para nota pessoal de um lugar",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Optional (Uhrzeit, Reservierung, Tipp …)"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Optional (time, booking, tip…)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opcional (horario, reserva, consejo…)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Facultatif (horaire, réservation, conseil…)"
+          }
+        }
+      }
+    },
+    "Endereço ou referência a guardar" : {
+      "comment" : "Rótulo do campo de endereço ou referência confirmada pela pessoa",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adresse oder Referenz zum Speichern"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Address or reference to save"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dirección o referencia a guardar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adresse ou référence à enregistrer"
+          }
+        }
+      }
+    },
+    "Ex.: Rua Augusta, 1500 — São Paulo" : {
+      "comment" : "Exemplo de endereço completo digitado pela pessoa",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Z. B. Friedrichstraße 150, Berlin"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "e.g. 1 Infinite Loop, Cupertino"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ej.: Calle Mayor 15, Madrid"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ex. : 10 rue de Rivoli, Paris"
+          }
+        }
+      }
+    },
+    "Informe um endereço ou referência completa para encontrar este lugar depois." : {
+      "comment" : "Aviso suave quando a referência manual digitada é curta demais",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gib eine vollständige Adresse oder Referenz ein, um diesen Ort später wiederzufinden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter a full address or reference to find this place again later."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Introduce una dirección o referencia completa para volver a encontrar este lugar después."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saisissez une adresse ou une référence complète pour retrouver ce lieu plus tard."
+          }
+        }
+      }
+    },
+    "Adicionar lugar manualmente" : {
+      "comment" : "Título do formulário manual offline de lugar",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ort manuell hinzufügen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add place manually"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añadir lugar manualmente"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter un lieu manuellement"
+          }
+        }
+      }
+    },
+    "Funciona mesmo sem internet. O Buvard guarda apenas o que você escrever aqui." : {
+      "comment" : "Explicação do formulário manual offline de lugar",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Funktioniert auch offline. Buvard speichert nur das, was du hier eingibst."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Works even offline. Buvard saves only what you write here."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Funciona incluso sin conexión. Buvard guarda solo lo que escribas aquí."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fonctionne même hors ligne. Buvard n’enregistre que ce que vous saisissez ici."
+          }
+        }
+      }
+    },
+    "Endereço, cidade ou coordenadas" : {
+      "comment" : "Placeholder do campo de referência no modo manual de lugar",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adresse, Stadt oder Koordinaten"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Address, city, or coordinates"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dirección, ciudad o coordenadas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adresse, ville ou coordonnées"
+          }
+        }
+      }
+    },
+    "Adicionar nota pessoal…" : {
+      "comment" : "Placeholder do campo de nota pessoal na página do lugar",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Persönliche Notiz hinzufügen …"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add personal note…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añadir nota personal…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter une note personnelle…"
+          }
+        }
+      }
+    },
+    "Detalhes do Lugar" : {
+      "comment" : "Botão que abre o popover oficial do Apple Maps com detalhes do lugar",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ortsdetails"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Place Details"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Detalles del lugar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Détails du lieu"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

@@ -55,6 +55,7 @@ struct BoardExportView: View {
         .environment(\.showsMusicArtwork, false)
         // Imagens, ícones e resumos raspados de sites de terceiros também ficam fora do PNG exportado (Guideline 5.2.2).
         .environment(\.showsLinkPreviews, false)
+        .environment(\.isStaticExport, true)
     }
 
     /// Onde um ponto do mural cai na imagem: o canto do conteúdo vai para a margem.

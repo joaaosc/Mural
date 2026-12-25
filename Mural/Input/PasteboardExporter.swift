@@ -17,10 +17,19 @@ enum PasteboardExporter {
             entry.setString(address, forType: .string)
             pasteboard.writeObjects([entry])
         } else if item.kind == .appLink, let appLink = item.appLink {
-            let address = appLink.url.absoluteString
+            let exportURL =
+                appLink.app == .maps
+                ? appLink.sanitizedMapsExportURL(cardTitle: item.title, titleSetByUser: item.titleSetByUser) : appLink.url
+            let exportTitle: String
+            if appLink.app == .maps, !(item.titleSetByUser || appLink.map?.origin == .userProvided) {
+                exportTitle = AppLinkApp.maps.displayName
+            } else {
+                exportTitle = item.title
+            }
+            let address = exportURL.absoluteString
             let entry = NSPasteboardItem()
             entry.setString(address, forType: .URL)
-            entry.setString(item.title, forType: urlNameType)
+            entry.setString(exportTitle, forType: urlNameType)
             entry.setString(address, forType: .string)
             pasteboard.writeObjects([entry])
         } else if item.kind == .music, let music = item.music {

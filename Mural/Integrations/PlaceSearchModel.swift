@@ -40,9 +40,19 @@ final class PlaceSearchModel {
     var selectedID: PlaceSuggestion.ID? {
         didSet { if selectedID != oldValue { startResolving() } }
     }
+    /// Nome opcional dado pela pessoa para o cartão no mural ("Nome no mural"). Jamais preenchido com `MKMapItem.name`.
+    var customTitle = ""
+    /// Nota pessoal opcional do cartão (`BoardItem.caption`).
+    var personalNote = ""
+    /// Texto confirmado pela pessoa no Flow 2 (quando `placeID == nil`) ou no modo manual offline (Flow 3).
+    var manualReference = ""
+    /// Modo manual/offline na folha de Mapas (Flow 3): cria um cartão `.userProvided` sem consultar o MapKit.
+    var isManualEntry = false
+
     private(set) var suggestions: [PlaceSuggestion] = []
-    private var resolution: MapResolution?
+    private(set) var resolution: MapResolution?
     var place: PlaceInfo? { resolution?.place }
+    var resolvedMapItem: MKMapItem? { resolution?.mapItem }
     private(set) var status: Status = .idle
     /// Falha ao resolver a sugestão escolhida (a lista não muda).
     private(set) var resolveStatus: Status = .idle
@@ -61,20 +71,73 @@ final class PlaceSearchModel {
 
     var selected: PlaceSuggestion? { suggestions.first { $0.id == selectedID } }
 
-    /// O cartão que a escolha gera. A URL passa pelo classificador, como se a pessoa tivesse colado o link do app.
+    /// Verdadeiro no Flow 2: a busca no Mapas encontrou um local sem `MKMapItem.Identifier` (ex.: endereço residencial),
+    /// exigindo texto confirmado pela própria pessoa em vez de copiar dados do `MKMapItem`.
+    var requiresManualReference: Bool {
+        mode == .place && !isManualEntry && resolution != nil && sanitizedPlaceID == nil
+    }
+
+    /// Aviso suave no Flow 2 quando o texto digitado pela pessoa é curto ou genérico demais para reencontrar o endereço depois.
+    var showsShortReferenceWarning: Bool {
+        guard requiresManualReference else { return false }
+        let trimmed = manualReference.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return false }
+        let words = trimmed.split(whereSeparator: \.isWhitespace)
+        return trimmed.count < 5 || (words.count == 1 && trimmed.count < 10)
+    }
+
+    private var sanitizedPlaceID: String? {
+        AppLinkMap.sanitizedPlaceID(resolution?.placeID)
+    }
+
+    /// Copia exclusivamente o texto digitado pela pessoa no campo de busca para "Nome no mural" (jamais `MKMapItem.name`).
+    func useTypedQueryAsTitle() {
+        let typed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !typed.isEmpty else { return }
+        customTitle = typed
+    }
+
+    /// O cartão que a escolha gera.
+    /// - Em `.city` (Tempo): preserva o fluxo GeoNames (`weather://` com coordenadas da base aberta).
+    /// - Em `.place` (Mapas): nunca persiste `place` nem `subtitle` vindos do MapKit (Anexo 6 §2.5).
     var draft: AppLinkDraft? {
-        guard let place else { return nil }
-        let name = place.name ?? selected?.plainTitle
-        var info = place
-        info.name = name
-        guard var draft = Self.draft(for: info, mode: mode) else { return nil }
-        // O link compartilhado identifica o lugar sem repetir o endereço ou as coordenadas.
-        if mode == .place, let id = resolution?.placeID, !id.isEmpty {
-            var components = URLComponents(string: "https://maps.apple.com/place")
-            components?.queryItems = [URLQueryItem(name: "place-id", value: id)]
-            if let url = components?.url { draft.url = url }
+        if mode == .city {
+            guard let place else { return nil }
+            var info = place
+            info.name = place.name ?? selected?.plainTitle
+            return Self.draft(for: info, mode: .city)
         }
-        return draft
+        let trimmedTitle = customTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmedNote = personalNote.trimmingCharacters(in: .whitespacesAndNewlines)
+        let caption = trimmedNote.isEmpty ? nil : trimmedNote
+
+        // Flow 3: entrada manual/offline fornecida pela pessoa.
+        if isManualEntry {
+            let trimmedRef = manualReference.trimmingCharacters(in: .whitespacesAndNewlines)
+            let searchSeed = trimmedRef.isEmpty ? trimmedTitle : trimmedRef
+            guard !searchSeed.isEmpty, let url = AppLinkSnapshot.userSearchURL(query: searchSeed) else { return nil }
+            let cardTitle = trimmedTitle.isEmpty ? trimmedRef : trimmedTitle
+            return AppLinkDraft(
+                app: .maps, url: url, title: cardTitle, map: AppLinkMap(origin: .userProvided),
+                titleSetByUser: true, caption: caption)
+        }
+
+        // Flow 1: lugar com MKMapItem.Identifier oficial (isento do Anexo 6 §2.5).
+        if let placeID = sanitizedPlaceID, let url = AppLinkSnapshot.canonicalPlaceURL(placeID: placeID) {
+            return AppLinkDraft(
+                app: .maps, url: url, title: trimmedTitle.isEmpty ? AppLinkApp.maps.displayName : trimmedTitle,
+                map: AppLinkMap(origin: .applePlaceID, placeID: placeID),
+                titleSetByUser: !trimmedTitle.isEmpty, caption: caption)
+        }
+
+        // Flow 2: lugar sem Place ID — exige referência confirmada pela pessoa (jamais MKMapItem.address).
+        guard resolution != nil else { return nil }
+        let trimmedRef = manualReference.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedRef.isEmpty, let url = AppLinkSnapshot.userSearchURL(query: trimmedRef) else { return nil }
+        let cardTitle = trimmedTitle.isEmpty ? trimmedRef : trimmedTitle
+        return AppLinkDraft(
+            app: .maps, url: url, title: cardTitle, map: AppLinkMap(origin: .userProvided),
+            titleSetByUser: true, caption: caption)
     }
 
     static func draft(for place: PlaceInfo, mode: Mode) -> AppLinkDraft? {
@@ -171,7 +234,14 @@ final class PlaceSearchModel {
             let result = await provider.resolve(suggestion)
             guard let self, !Task.isCancelled, selectedID == suggestion.id else { return }
             switch result {
-            case .success(let info): resolution = info
+            case .success(let info):
+                resolution = info
+                // No Flow 2 (sem Place ID), pré-preenche apenas com o que a própria pessoa digitou (nunca MKMapItem.address).
+                if mode == .place, AppLinkMap.sanitizedPlaceID(info.placeID) == nil,
+                    manualReference.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                {
+                    manualReference = query.trimmingCharacters(in: .whitespacesAndNewlines)
+                }
             case .failure(let failure):
                 switch failure {
                 case .busy: resolveStatus = .busy
@@ -215,22 +285,25 @@ final class PlaceSearchModel {
 @MainActor
 final class FakePlaceSearch: PlaceSearchProviding {
     var onResults: ((Result<[PlaceSuggestion], PlaceSearchFailure>) -> Void)?
-    private let entries: [(title: String, subtitle: String, place: PlaceInfo)]
+    private let entries: [(title: String, subtitle: String, placeID: String?, place: PlaceInfo)]
 
     init(mode: PlaceSearchModel.Mode) {
         switch mode {
         case .place:
             entries = [
-                ("Centro", "São Paulo, SP", PlaceInfo(latitude: -23.5505, longitude: -46.6333, name: "Centro", address: "São Paulo, SP")),
                 (
-                    "Avenida Paulista", "São Paulo, SP",
+                    "Centro", "São Paulo, SP", "I-FAKE-CENTRO",
+                    PlaceInfo(latitude: -23.5505, longitude: -46.6333, name: "Centro", address: "São Paulo, SP")
+                ),
+                (
+                    "Avenida Paulista", "São Paulo, SP", "I-FAKE-PAULISTA",
                     PlaceInfo(latitude: -23.5614, longitude: -46.6559, name: "Avenida Paulista", address: "São Paulo, SP")
                 ),
             ]
         case .city:
             entries = [
-                ("São Paulo", "SP, Brasil", PlaceInfo(latitude: -23.5505, longitude: -46.6333, name: "São Paulo")),
-                ("Rio de Janeiro", "RJ, Brasil", PlaceInfo(latitude: -22.9068, longitude: -43.1729, name: "Rio de Janeiro")),
+                ("São Paulo", "SP, Brasil", nil, PlaceInfo(latitude: -23.5505, longitude: -46.6333, name: "São Paulo")),
+                ("Rio de Janeiro", "RJ, Brasil", nil, PlaceInfo(latitude: -22.9068, longitude: -43.1729, name: "Rio de Janeiro")),
             ]
         }
     }
@@ -249,7 +322,7 @@ final class FakePlaceSearch: PlaceSearchProviding {
 
     func resolve(_ suggestion: PlaceSuggestion) async -> Result<MapResolution, PlaceSearchFailure> {
         guard let index = Int(suggestion.id.dropFirst(5)), entries.indices.contains(index) else { return .failure(.notFound) }
-        return .success(MapResolution(place: entries[index].place))
+        return .success(MapResolution(place: entries[index].place, placeID: entries[index].placeID))
     }
 }
 #endif

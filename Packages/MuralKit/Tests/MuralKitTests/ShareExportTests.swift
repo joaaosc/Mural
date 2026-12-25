@@ -786,7 +786,10 @@ struct ShareFormatTests {
             music: MusicSnapshot(kind: .song, url: URL(string: "https://ana:segredo@music.apple.com/br/song/1"), title: "Música"))
         let appLink = BoardItem(
             kind: .appLink, title: "Mapa",
-            appLink: AppLinkSnapshot(app: .maps, url: URL(string: "https://ana:segredo@maps.apple.com/?q=x")!, title: "Mapa"))
+            appLink: AppLinkSnapshot(
+                app: .maps, url: URL(string: "https://ana:segredo@maps.apple.com/?q=x")!, title: "Mapa",
+                map: AppLinkMap(origin: .userProvided)),
+            titleSetByUser: true)
 
         let sharedReminder = try BoardShareExporter.sharedItem(reminder, sizes: [:])
         let sharedMusic = try BoardShareExporter.sharedItem(music, sizes: [:])

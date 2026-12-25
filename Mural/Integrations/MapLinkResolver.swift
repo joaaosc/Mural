@@ -4,10 +4,22 @@ import MapKit
 import MuralKit
 import Observation
 
-/// O lugar que um link do Mapas acabou apontando.
-struct MapResolution: Equatable, Sendable {
+/// O lugar que um link do Mapas acabou apontando (mantido apenas em RAM).
+nonisolated struct MapResolution: Equatable, @unchecked Sendable {
     var place: PlaceInfo
     var placeID: String?
+    /// Item vivo do MapKit em RAM, usado por `Marker(item:)` e `.mapItemDetailPopover`; nunca persistido nem comparado em igualdade.
+    var mapItem: MKMapItem?
+
+    init(place: PlaceInfo, placeID: String? = nil, mapItem: MKMapItem? = nil) {
+        self.place = place
+        self.placeID = placeID
+        self.mapItem = mapItem
+    }
+
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.place == rhs.place && lhs.placeID == rhs.placeID
+    }
 }
 
 /// O resultado de tentar localizar: só `.notFound` é definitivo (o link não aponta para lugar nenhum) e vira o aviso gravado no
@@ -77,11 +89,9 @@ struct MapLinkResolver: Sendable {
     @MainActor
     static func forgetAttempt(itemID: UUID) { lastAttempts[itemID] = nil }
 
-    /// Falta o lugar (Mapas ou Tempo com cidade digitada), ainda não falhou (o aviso gravado vale até "Atualizar"), é permitido
-    /// buscar na rede e o mural aceita gravar.
+    /// Falta o lugar de um cartão do Tempo com cidade digitada (Mapas resolve exclusivamente em RAM via `MapPlaceResolutionCache`).
     static func needsResolution(_ snapshot: AppLinkSnapshot, remoteAllowed: Bool, isReadOnly: Bool) -> Bool {
-        (snapshot.app == .maps || snapshot.app == .weather) && snapshot.place == nil && snapshot.subtitle != failureSubtitle
-            && remoteAllowed && !isReadOnly
+        snapshot.app == .weather && snapshot.place == nil && snapshot.subtitle != failureSubtitle && remoteAllowed && !isReadOnly
     }
 
     static func makeSession() -> URLSession {
@@ -108,22 +118,41 @@ struct MapLinkResolver: Sendable {
     }
 
     private func resolveUncapped(_ snapshot: AppLinkSnapshot) async -> MapResolveResult {
+        if let placeID = snapshot.map?.placeID {
+            return await lookup(placeID)
+        }
         var url = snapshot.url
         if let host = url.host(percentEncoded: false)?.lowercased(), shortLinkHosts.contains(host) {
             let final: URL
             do { final = try await followShortLink(url) } catch Stop.unavailable { return .unavailable } catch { return .notFound }
             guard let draft = AppLinkClassifier.classify(final), draft.app == .maps else { return .notFound }
-            if let place = draft.place { return .found(MapResolution(place: place)) }
             url = final
         }
         let query = Self.query(of: url)
         if let identifier = query["place-id"] { return await lookup(identifier) }
+        if let inlinePlace = Self.placeFromQuery(query) {
+            return .found(MapResolution(place: inlinePlace))
+        }
         guard let text = query["address"] ?? query["q"] ?? query["name"] ?? query["city"] else { return .notFound }
         let geocoded = await geocode(text)
         guard case .found(var found) = geocoded else { return geocoded }
         // O nome do link vale mais que o do mapa, que pode ser uma rua; no Tempo, a cidade digitada.
         if let name = query["name"] ?? query["city"] { found.place.name = name }
         return .found(found)
+    }
+
+    /// Extrai coordenadas da URL colada apenas em RAM (nunca gravadas em `AppLinkSnapshot.place`).
+    private static func placeFromQuery(_ query: [String: String]) -> PlaceInfo? {
+        guard let raw = query["coordinate"] ?? query["ll"] else { return nil }
+        let parts = raw.split(separator: ",", omittingEmptySubsequences: false)
+        guard parts.count == 2,
+            let latitude = Double(parts[0].trimmingCharacters(in: .whitespaces)),
+            let longitude = Double(parts[1].trimmingCharacters(in: .whitespaces))
+        else { return nil }
+        let label = query["name"] ?? query["q"]
+        let address = query["address"]
+        let place = PlaceInfo(latitude: latitude, longitude: longitude, name: label, address: address)
+        return place.hasValidCoordinates ? place : nil
     }
 
     /// Segue o link curto à mão, até `maximumRedirects` saltos, só para hosts permitidos: nenhum salto automático do sistema. Para no
@@ -242,6 +271,6 @@ enum MapKitLookup {
         let place = PlaceInfo(
             latitude: location.latitude, longitude: location.longitude, name: item.name,
             address: item.addressRepresentations?.fullAddress(includingRegion: false, singleLine: true))
-        return place.hasValidCoordinates ? MapResolution(place: place, placeID: item.identifier?.rawValue) : nil
+        return place.hasValidCoordinates ? MapResolution(place: place, placeID: item.identifier?.rawValue, mapItem: item) : nil
     }
 }

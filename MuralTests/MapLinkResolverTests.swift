@@ -96,13 +96,15 @@ struct MapLinkResolverTests {
         #expect(await resolver(server).resolve(try snapshot("https://maps.apple.com/")) == .notFound)
     }
 
-    @Test("Falha gravada não é tentada de novo; sem permissão ou em mural só leitura também não")
+    @Test("Resolução persistente em disco só vale para o Tempo; Mapas sempre resolve em RAM")
     func needsResolution() throws {
-        let fresh = AppLinkSnapshot(app: .maps, url: try #require(URL(string: "https://maps.apple.com/?q=Casa")), title: "Casa")
-        #expect(MapLinkResolver.needsResolution(fresh, remoteAllowed: true, isReadOnly: false))
-        #expect(!MapLinkResolver.needsResolution(fresh, remoteAllowed: false, isReadOnly: false))
-        #expect(!MapLinkResolver.needsResolution(fresh, remoteAllowed: true, isReadOnly: true))
-        var failed = fresh
+        let maps = AppLinkSnapshot(app: .maps, url: try #require(URL(string: "https://maps.apple.com/?q=Casa")), title: "Casa")
+        #expect(!MapLinkResolver.needsResolution(maps, remoteAllowed: true, isReadOnly: false))
+        let weather = AppLinkSnapshot(app: .weather, url: try #require(URL(string: "weather://?city=Casa")), title: "Casa")
+        #expect(MapLinkResolver.needsResolution(weather, remoteAllowed: true, isReadOnly: false))
+        #expect(!MapLinkResolver.needsResolution(weather, remoteAllowed: false, isReadOnly: false))
+        #expect(!MapLinkResolver.needsResolution(weather, remoteAllowed: true, isReadOnly: true))
+        var failed = weather
         failed.subtitle = MapLinkResolver.failureSubtitle
         #expect(!MapLinkResolver.needsResolution(failed, remoteAllowed: true, isReadOnly: false))
     }

@@ -32,11 +32,11 @@ struct ContentPresentationTests {
         }
     }
 
-    @Test("Sem imagem, a previsão ainda identifica o serviço e abre a fonte correta", arguments: Surface.allCases, [false, true])
+    @Test("Com a marca carregada, a previsão identifica o serviço e abre a fonte correta", arguments: Surface.allCases, [false, true])
     func weather(surface: Surface, dark: Bool) async throws {
         let place = PlaceInfo(latitude: 1, longitude: 2, name: "Cidade Teste")
         let snapshot = AppLinkSnapshot(app: .weather, url: URL(string: "weather://")!, title: "Cidade Teste", place: place)
-        let center = WeatherCenter(provider: FakeWeather())
+        let center = WeatherCenter(provider: FakeWeather(), loadImage: { _ in FakeWeather.fixturePNG })
         let data = try #require(await center.forecast(for: place))
         let links = Links()
         let item = BoardItem(kind: .appLink, title: snapshot.title, appLink: snapshot)
@@ -135,17 +135,24 @@ struct ContentPresentationTests {
         let data = try #require(drawing.tiffRepresentation)
         let marker = try #require(NSImage(data: data))
         let snapshots = MapSnapshotCache { _ in marker }
+        let resolutions = MapPlaceResolutionCache(observeMemoryPressure: false)
         let keys = [1.0, 2.0].map {
             MapSnapshotCache.Key(latitude: place.latitude, longitude: place.longitude, width: 240, height: 140, isDark: false, scale: $0)
         }
         for key in keys { MapSnapshotCache.shared.setCachedImage(marker, for: key) }
-        defer { for key in keys { MapSnapshotCache.shared.setCachedImage(nil, for: key) } }
+        defer {
+            for key in keys { MapSnapshotCache.shared.setCachedImage(nil, for: key) }
+            resolutions.purgeAll()
+        }
         func card(_ allowed: Bool) -> some View {
-            MapPlaceCard(snapshot: draft.snapshot, title: item.title, itemID: item.id, model: nil, snapshots: snapshots)
-                .environment(\.remoteContentAllowed, allowed)
-                .environment(\.colorScheme, .light)
-                .environment(\.displayScale, 2)
-                .frame(width: 240, height: 300)
+            MapPlaceCard(
+                snapshot: draft.snapshot, title: item.title, itemID: item.id, model: nil,
+                snapshots: snapshots, resolutions: resolutions
+            )
+            .environment(\.remoteContentAllowed, allowed)
+            .environment(\.colorScheme, .light)
+            .environment(\.displayScale, 2)
+            .frame(width: 240, height: 300)
         }
         let host = NSHostingView(rootView: card(true))
         let window = window(for: host, width: 240, height: 300, dark: false)

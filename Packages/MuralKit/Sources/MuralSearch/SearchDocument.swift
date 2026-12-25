@@ -100,8 +100,15 @@ public struct SearchDocument: Identifiable, Sendable, Equatable {
                 fields[.fileReference] = joined([reference.displayName, reference.path])
             }
             if let appLink = item.appLink {
-                fields[.appLink] = joined(
-                    [appLink.title, appLink.subtitle, appLink.place?.name, appLink.place?.address, appLink.app.displayName])
+                if appLink.app == .maps {
+                    // Anexo 6 §2.4: nunca indexa place.name, place.address, subtitle nem título legado sem autoria da pessoa.
+                    let isUserAuthored = item.titleSetByUser || appLink.map?.origin == .userProvided
+                    if !isUserAuthored { fields[.title] = nil }
+                    fields[.appLink] = joined([appLink.app.displayName])
+                } else {
+                    fields[.appLink] = joined(
+                        [appLink.title, appLink.subtitle, appLink.place?.name, appLink.place?.address, appLink.app.displayName])
+                }
             }
             fields[.embedded] = joined(item.embeddedCards.compactMap { $0.card?.title })
             let tasks = item.checklist?.progress ?? (done: 0, total: 0)

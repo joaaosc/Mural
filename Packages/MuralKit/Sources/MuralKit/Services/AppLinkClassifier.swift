@@ -70,8 +70,12 @@ public enum AppLinkClassifier {
         case "maps.apple.com":
             return maps(url, query: query, title: title)
         case "maps.apple":
-            // Link curto (`/p/<id>`): o lugar só sai seguindo o redirecionamento, o que fica para quem abre o cartão.
-            return path.hasPrefix("/p/") ? AppLinkDraft(app: .maps, url: url, title: title ?? AppLinkApp.maps.displayName) : nil
+            // Link curto (`/p/<id>`): resolvido apenas em RAM ao exibir o mapa; título só se fornecido junto com o link.
+            return path.hasPrefix("/p/")
+                ? AppLinkDraft(
+                    app: .maps, url: url, title: title ?? AppLinkApp.maps.displayName,
+                    map: AppLinkMap(origin: .userProvided), titleSetByUser: title != nil)
+                : nil
         case "weather.apple.com":
             return weather(url, query: query, title: title)
         case "books.apple.com":
@@ -107,15 +111,20 @@ public enum AppLinkClassifier {
         return (1...20).contains(digits.utf8.count) && digits.utf8.allSatisfy { (0x30...0x39).contains($0) }
     }
 
-    /// Formato unificado (`/place?coordinate=…&name=…&address=…`, macOS 15.4+) e os antigos (`?ll=`, `?q=`, `?address=`).
+    /// Links do Apple Maps colados pela pessoa: nunca persistem `place` nem `subtitle` (coordenadas/endereços são resolvidos só em
+    /// RAM ao renderizar o mapa, em conformidade com o Anexo 6 §§2.4–2.5).
     private static func maps(_ url: URL, query: [String: String], title: String?) -> AppLinkDraft {
         let label = clipped(query["name"], to: maximumTitleLength) ?? clipped(query["q"], to: maximumTitleLength)
-        let address = clipped(query["address"], to: maximumDetailLength)
-        let place = coordinates(query["coordinate"] ?? query["ll"]).map {
-            PlaceInfo(latitude: $0.latitude, longitude: $0.longitude, name: label, address: address)
+        let userTitle = label ?? title
+        if let placeID = AppLinkMap.sanitizedPlaceID(query["place-id"]) {
+            let canonical = AppLinkSnapshot.canonicalPlaceURL(placeID: placeID) ?? url
+            return AppLinkDraft(
+                app: .maps, url: canonical, title: userTitle ?? AppLinkApp.maps.displayName,
+                map: AppLinkMap(origin: .applePlaceID, placeID: placeID), titleSetByUser: title != nil && label == nil)
         }
         return AppLinkDraft(
-            app: .maps, url: url, title: label ?? title ?? AppLinkApp.maps.displayName, subtitle: address, place: place)
+            app: .maps, url: url, title: userTitle ?? AppLinkApp.maps.displayName,
+            map: AppLinkMap(origin: .userProvided), titleSetByUser: userTitle != nil)
     }
 
     /// Link do Livros (`/br/book/<nome>/id<número>`): o número da loja sai do próprio endereço; autor e capa só vêm de uma busca,

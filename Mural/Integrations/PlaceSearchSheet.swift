@@ -42,6 +42,7 @@ private struct PlaceSearchContent: View {
     @State private var previewItemID = UUID()
     @State private var addTask: Task<Void, Never>?
     @State private var isAdding = false
+    @State private var cameraPosition: MapCameraPosition = .automatic
     @FocusState private var isListFocused: Bool
 
     private var app: AppleApp { request.app }
@@ -79,6 +80,17 @@ private struct PlaceSearchContent: View {
                 addTitle: String(localized: "Adicionar", comment: "Botão que adiciona o lugar ao mural"),
                 addID: "place-search-add", canAdd: model.draft != nil, onCancel: { dismiss() }, onAdd: add
             ) {
+                if !isCity {
+                    Button(
+                        model.isManualEntry
+                            ? String(localized: "Voltar à busca", comment: "Volta para a busca no Mapas")
+                            : String(localized: "Adicionar manualmente", comment: "Cria um lugar sem buscar no Mapas")
+                    ) {
+                        model.isManualEntry.toggle()
+                        errorMessage = nil
+                    }
+                    .accessibilityIdentifier("place-search-manual")
+                }
                 // Leitura explícita, por gesto: ler a área de transferência ao abrir faria o macOS pedir permissão sem contexto.
                 Button("Colar link do \(appName)", action: pasteLink)
                     .accessibilityIdentifier("place-search-paste")
@@ -87,6 +99,11 @@ private struct PlaceSearchContent: View {
             }
         }
         .onChange(of: model.selectedID) { errorMessage = nil }
+        .onChange(of: model.place) { _, newPlace in
+            guard !isCity, let newPlace else { return }
+            let center = CLLocationCoordinate2D(latitude: newPlace.latitude, longitude: newPlace.longitude)
+            cameraPosition = .region(MKCoordinateRegion(center: center, latitudinalMeters: 1_500, longitudinalMeters: 1_500))
+        }
         .onChange(of: model.statusMessage) { _, message in
             if let message { AccessibilityNotification.Announcement(message).post() }
         }
@@ -166,58 +183,163 @@ private struct PlaceSearchContent: View {
 
     @ViewBuilder
     private var preview: some View {
-        if let place = model.place, let draft = model.draft {
-            if isCity {
-                VStack(spacing: 12) {
-                    WeatherCard(snapshot: draft.snapshot, title: draft.title ?? "", itemID: previewItemID, model: nil)
-                        .environment(\.remoteContentAllowed, true)
-                        .frame(width: 240, height: 160)
-                        .clipShape(RoundedRectangle(cornerRadius: 14))
-                    if let subtitle = model.selected?.subtitle, !subtitle.isEmpty {
-                        Text(subtitle)
-                            .font(.callout)
-                            .foregroundStyle(.secondary)
-                    }
-                    Text("Cidades: GeoNames (CC BY 4.0)")
-                        .font(.caption)
+        if isCity {
+            cityPreview
+        } else if model.isManualEntry {
+            manualPlaceForm
+        } else {
+            placeSearchPreview
+        }
+    }
+
+    @ViewBuilder
+    private var cityPreview: some View {
+        if let draft = model.draft {
+            VStack(spacing: 12) {
+                WeatherCard(snapshot: draft.snapshot, title: draft.title ?? "", itemID: previewItemID, model: nil)
+                    .environment(\.remoteContentAllowed, true)
+                    .frame(width: 240, height: 160)
+                    .clipShape(RoundedRectangle(cornerRadius: 14))
+                if let subtitle = model.selected?.subtitle, !subtitle.isEmpty {
+                    Text(subtitle)
+                        .font(.callout)
                         .foregroundStyle(.secondary)
                 }
-                .padding(16)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else {
-                placeMap(place)
+                Text("Cidades: GeoNames (CC BY 4.0)")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
+            .padding(16)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             VStack(spacing: 8) {
-                Text(
-                    isCity
-                        ? String(localized: "Escolha uma cidade", comment: "Estado vazio da prévia do Tempo")
-                        : String(localized: "Escolha um lugar", comment: "Estado vazio da prévia do Mapas")
-                )
-                .foregroundStyle(.secondary)
-                if isCity {
-                    Text("Cidades: GeoNames (CC BY 4.0)")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
+                Text("Escolha uma cidade")
+                    .foregroundStyle(.secondary)
+                Text("Cidades: GeoNames (CC BY 4.0)")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 
-    private func placeMap(_ place: PlaceInfo) -> some View {
-        let center = CLLocationCoordinate2D(latitude: place.latitude, longitude: place.longitude)
-        return Map(initialPosition: .region(MKCoordinateRegion(center: center, latitudinalMeters: 1_500, longitudinalMeters: 1_500))) {
-            Marker(place.name ?? "", coordinate: center)
+    /// Painel direito do Mapas: `Map` sempre visível desde a abertura (Anexo 6 §2.4), seguido pelos campos de autoria pessoal.
+    private var placeSearchPreview: some View {
+        VStack(spacing: 0) {
+            Map(position: $cameraPosition) {
+                if let mapItem = model.resolvedMapItem {
+                    Marker(item: mapItem)
+                        .mapItemDetailSelectionAccessory(.automatic)
+                } else if let place = model.place {
+                    let center = CLLocationCoordinate2D(latitude: place.latitude, longitude: place.longitude)
+                    Marker(place.name ?? "", coordinate: center)
+                }
+            }
+            .mapControls { MapZoomStepper() }
+            .frame(minHeight: 170, maxHeight: .infinity)
+
+            if model.resolution != nil {
+                Divider()
+                placeAuthorshipFields
+            }
         }
-        .mapControls { MapZoomStepper() }
-        .id(place)
+    }
+
+    private var placeAuthorshipFields: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if model.requiresManualReference {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Endereço ou referência a guardar")
+                        .font(.caption.weight(.medium))
+                    TextField("Ex.: Rua Augusta, 1500 — São Paulo", text: $model.manualReference)
+                        .textFieldStyle(.bordered)
+                        .textInputBorderShape(.roundedRectangle)
+                        .accessibilityIdentifier("place-manual-reference")
+                    if model.showsShortReferenceWarning {
+                        Text("Informe um endereço ou referência completa para encontrar este lugar depois.")
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                HStack {
+                    Text("Nome no mural")
+                        .font(.caption.weight(.medium))
+                    Spacer()
+                    if !model.query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                        Button("Usar o que digitei") { model.useTypedQueryAsTitle() }
+                            .buttonStyle(.link)
+                            .font(.caption)
+                    }
+                }
+                TextField("Ex.: Hotel em Quioto, Museu, Almoço dia 2…", text: $model.customTitle)
+                    .textFieldStyle(.bordered)
+                    .textInputBorderShape(.roundedRectangle)
+                    .accessibilityIdentifier("place-custom-title")
+                Text("Aparece também sem internet")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Nota pessoal")
+                    .font(.caption.weight(.medium))
+                TextField("Opcional (horário, reserva, dica…)", text: $model.personalNote)
+                    .textFieldStyle(.bordered)
+                    .textInputBorderShape(.roundedRectangle)
+                    .accessibilityIdentifier("place-personal-note")
+            }
+        }
+        .padding(12)
+    }
+
+    /// Flow 3: criação manual/offline de referência pessoal de lugar.
+    private var manualPlaceForm: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Adicionar lugar manualmente")
+                .font(.headline)
+            Text("Funciona mesmo sem internet. O Buvard guarda apenas o que você escrever aqui.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Nome no mural")
+                    .font(.caption.weight(.medium))
+                TextField("Ex.: Hotel em Quioto, Museu, Almoço dia 2…", text: $model.customTitle)
+                    .textFieldStyle(.bordered)
+                    .textInputBorderShape(.roundedRectangle)
+                    .accessibilityIdentifier("place-custom-title")
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Endereço ou referência a guardar")
+                    .font(.caption.weight(.medium))
+                TextField("Endereço, cidade ou coordenadas", text: $model.manualReference)
+                    .textFieldStyle(.bordered)
+                    .textInputBorderShape(.roundedRectangle)
+                    .accessibilityIdentifier("place-manual-reference")
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Nota pessoal")
+                    .font(.caption.weight(.medium))
+                TextField("Opcional (horário, reserva, dica…)", text: $model.personalNote)
+                    .textFieldStyle(.bordered)
+                    .textInputBorderShape(.roundedRectangle)
+                    .accessibilityIdentifier("place-personal-note")
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
     // MARK: Ações
 
     private func add() {
         guard let draft = model.draft else { return }
+        if !isCity, let resolved = model.resolution {
+            let live = ResolvedMapPlace(
+                place: resolved.place, placeID: resolved.placeID, mapItem: resolved.mapItem, resolvedAt: Date())
+            MapPlaceResolutionCache.shared.store(live, forKey: draft.snapshot.dedupeKey)
+        }
         create(draft)
     }
 

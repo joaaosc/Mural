@@ -119,11 +119,24 @@ struct AppLinkCardTests {
         #expect(CardAccessibilityValue.text(for: item) == "Notas")
     }
 
-    @Test("Mapas: o valor traz o endereço")
+    @Test("Mapas: não expõe endereço sem mapa visível e só usa título autoral no rótulo")
     func maps() throws {
-        let item = try item("https://maps.apple.com/place?coordinate=-23.5505,-46.6333&name=Centro&address=S%C3%A3o%20Paulo")
-        #expect(item.title == "Centro")
-        #expect(CardAccessibilityValue.text(for: item) == "Mapas, São Paulo")
+        let authored = try item("https://maps.apple.com/place?coordinate=-23.5505,-46.6333&name=Centro&address=S%C3%A3o%20Paulo")
+        #expect(authored.title == "Centro")
+        #expect(CardAccessibilityValue.text(for: authored) == "Mapas")
+
+        let placeIDItem = BoardItem(
+            kind: .appLink, title: "Restaurante",
+            appLink: AppLinkSnapshot(
+                app: .maps, url: try #require(URL(string: "https://maps.apple.com/place?place-id=I123")), title: "Restaurante",
+                map: AppLinkMap(origin: .applePlaceID, placeID: "I123")),
+            titleSetByUser: false)
+        #expect(CardAccessibilityValue.label(for: placeIDItem) == "Lugar no Mapas")
+
+        var renamed = placeIDItem
+        renamed.title = "Almoço dia 2"
+        renamed.titleSetByUser = true
+        #expect(CardAccessibilityValue.label(for: renamed) == "Almoço dia 2")
     }
 
     @Test("Atalhos: o valor diz o app")

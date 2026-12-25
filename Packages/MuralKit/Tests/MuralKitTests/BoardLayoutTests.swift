@@ -109,12 +109,14 @@ struct BoardLayoutTests {
         }
         let map = try item("https://maps.apple.com/?ll=1,2&q=Lugar")
         let search = try item("https://maps.apple.com/?q=Lugar")
+        let bareMap = try item("https://maps.apple.com/")
         let weather = try item("weather://?lat=1&lng=2&city=Rio")
         let note = try item("applenotes:note/1")
         let book = try item("https://books.apple.com/br/book/dom-casmurro/id548161153")
         func sides(_ size: (width: Double, height: Double)) -> [Double] { [size.width, size.height] }
         #expect(sides(BoardLayout.cardSize(for: map)) == [240, 240] && sides(BoardLayout.size(of: map)) == [240, 240])
-        #expect(sides(BoardLayout.cardSize(for: search)) == [240, 120], "sem lugar, o mapa não aparece")
+        #expect(sides(BoardLayout.cardSize(for: search)) == [240, 240], "geometria fixa 240×240 para lugar com referência")
+        #expect(sides(BoardLayout.cardSize(for: bareMap)) == [240, 120], "URL nua sem referência fica compacta")
         #expect(sides(BoardLayout.cardSize(for: weather)) == [240, 240])
         #expect(sides(BoardLayout.cardSize(for: note)) == [240, 120] && sides(BoardLayout.cardSize(for: .appLink)) == [240, 120])
         #expect(sides(BoardLayout.cardSize(for: book)) == [120, 180], "livro: capa em pé")
