@@ -207,6 +207,9 @@ extension TableSnapshot {
             let places = format.decimals.map { min(max($0, 0), 15) }.map { $0...$0 } ?? 0...10
             let grouping: NumberFormatStyleConfiguration.Grouping = format.usesGrouping ? .automatic : .never
             switch format.style {
+            // Sem casas escolhidas, 1,6 × 10⁻¹⁹ apareceria como "0" e 6 × 10²³ como uma fila de zeros, que passa por código e não por número.
+            case .decimal where format.decimals == nil && number != 0 && !(1e-6..<1e15).contains(abs(number)):
+                return number.formatted(.number.notation(.scientific).precision(.significantDigits(1...15)).locale(locale))
             case .decimal: return number.formatted(.number.precision(.fractionLength(places)).grouping(grouping).locale(locale))
             case .percent: return number.formatted(.percent.precision(.fractionLength(places)).grouping(grouping).locale(locale))
             case .currency:

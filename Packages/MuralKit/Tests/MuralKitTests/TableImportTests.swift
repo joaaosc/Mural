@@ -368,6 +368,26 @@ struct SpreadsheetFileTests {
         return try file.table(from: file.suggestedSheet, locale: brazil)
     }
 
+    @Test("Número muito pequeno ou muito grande aparece em potência de dez, e a coluna segue de números, pronta para o gráfico")
+    func extremeNumbers() throws {
+        let rows = """
+            <row r="1"><c r="A1" t="inlineStr"><is><t>Carga</t></is></c><c r="B1" t="inlineStr"><is><t>N</t></is></c></row>
+            <row r="2"><c r="A2"><v>1.602176634E-19</v></c><c r="B2"><v>6.02214076E+23</v></c></row>
+            <row r="3"><c r="A3"><v>-2.5E-7</v></c><c r="B3"><v>12</v></c></row>
+            """
+        let table = try read(workbook(rows)).table
+        #expect(table.columns.map(\.kind) == [.number, .number])
+        #expect(table.rows == [[.number(1.602176634e-19), .number(6.02214076e23)], [.number(-2.5e-7), .number(12)]])
+        let shown = (0..<2).map { row in (0..<2).map { table.text(row: row, column: $0, locale: brazil) } }
+        #expect(shown == [["1,602176634E-19", "6,02214076E23"], ["-2,5E-7", "12"]])
+        #expect(TableSnapshot.text(.number(0), locale: brazil) == "0")
+        #expect(TableSnapshot.text(.number(0.000_012_5), locale: brazil) == "0,0000125")
+        #expect(TableSnapshot.text(.number(999_999_999_999_999), locale: brazil) == "999999999999999")
+        #expect(
+            TableSnapshot.text(.number(1e-9), format: .init(decimals: 2), locale: brazil) == "0,00",
+            "com casas escolhidas na planilha, vale o que ela mostrava")
+    }
+
     @Test("O arquivo gravado pelo Excel: valores inteiros, datas, porcentagem, erro, célula vazia, mesclada e planilha oculta")
     func excelFile() throws {
         let file = try fixture("excel")
