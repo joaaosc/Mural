@@ -151,6 +151,7 @@ final class NoteBodyEditorController {
     /// Troca a linha do marcador no texto vivo, desfazível.
     /// - Returns: `false` se o marcador não está mais no texto.
     func replacePending(_ token: UUID, with markdown: String) -> Bool {
+        (textView as? MarkdownSourceTextView)?.settledTokens.insert(token)
         guard let textView,
             let newText = NoteImageMarkup.replacingPending(token, with: markdown, in: textView.string)
         else { return false }
@@ -189,6 +190,8 @@ class MarkdownSourceTextView: NSTextView {
     var onEscape: (() -> Void)?
     var onFirstResponderChange: ((Bool) -> Void)?
     var onWindowChange: (() -> Void)?
+    /// Marcadores de imagem já atendidos: ninguém mais troca a linha provisória deles.
+    var settledTokens: Set<UUID> = []
 
     override var readablePasteboardTypes: [NSPasteboard.PasteboardType] {
         var types = super.readablePasteboardTypes
@@ -248,7 +251,26 @@ class MarkdownSourceTextView: NSTextView {
 
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
+        let center = NotificationCenter.default
+        for name in [Notification.Name.NSUndoManagerDidUndoChange, .NSUndoManagerDidRedoChange] {
+            center.removeObserver(self, name: name, object: nil)
+            if window != nil { center.addObserver(self, selector: #selector(skipSettledPending), name: name, object: nil) }
+        }
         if window != nil { onWindowChange?() }
+    }
+
+    /// Colar uma imagem são dois passos no desfazer: a linha provisória e a troca dela pela imagem. Para a pessoa é um só: o ⌘Z (ou o
+    /// ⇧⌘Z) que para numa linha provisória já atendida segue até o passo seguinte. Refazer uma imagem desfeita antes de chegar volta.
+    /// shortcut: o que foi digitado enquanto a imagem chegava é desfeito junto; separar se a espera um dia passar de um instante.
+    @objc private func skipSettledPending(_ notification: Notification) {
+        guard let undoManager, notification.object as? UndoManager === undoManager,
+            settledTokens.contains(where: { string.contains(NoteImageMarkup.pendingLine(token: $0)) })
+        else { return }
+        if notification.name == .NSUndoManagerDidRedoChange, undoManager.canRedo {
+            undoManager.redo()
+        } else if undoManager.canUndo {
+            undoManager.undo()
+        }
     }
 }
 

@@ -276,6 +276,43 @@ struct NoteBodyEditorTests {
         #expect(!controller.replacePending(UUID(), with: "![x](f.png)"))
     }
 
+    /// No app cada evento é um passo do desfazer; nos testes não há eventos, e colar e receber a imagem cairiam num passo só.
+    private func undoStep<Value>(_ undoManager: UndoManager, _ change: () -> Value) -> Value {
+        undoManager.beginUndoGrouping()
+        defer { undoManager.endUndoGrouping() }
+        return change()
+    }
+
+    @Test("Um ⌘Z desfaz a imagem colada inteira, sem parar na linha provisória, e um ⇧⌘Z a devolve")
+    func undoSkipsSettledPendingLine() throws {
+        let (textView, controller, window) = makeEditor(text: "antes")
+        let undoManager = try #require(window.undoManager)
+        undoManager.groupsByEvent = false
+        textView.setSelectedRange(NSRange(location: 5, length: 0))
+        let source = NoteImagePaste.Piece.image(.data(try TestImage.png(width: 8, height: 8), fileExtension: "png"))
+        let token = try #require(undoStep(undoManager) { controller.insert([source]).first?.token })
+        #expect(undoStep(undoManager) { controller.replacePending(token, with: "![x](f.png)") })
+
+        undoManager.undo()
+        #expect(textView.string == "antes")
+        undoManager.redo()
+        #expect(textView.string == "antes\n\n![x](f.png)")
+    }
+
+    @Test("Imagem desfeita antes de chegar não volta como linha provisória ao refazer")
+    func redoOfUnfinishedImageLeavesNoPendingLine() throws {
+        let (textView, controller, window) = makeEditor(text: "antes")
+        let undoManager = try #require(window.undoManager)
+        undoManager.groupsByEvent = false
+        textView.setSelectedRange(NSRange(location: 5, length: 0))
+        let source = NoteImagePaste.Piece.image(.data(try TestImage.png(width: 8, height: 8), fileExtension: "png"))
+        let token = try #require(undoStep(undoManager) { controller.insert([source]).first?.token })
+        undoManager.undo()
+        #expect(!controller.replacePending(token, with: "![x](f.png)"))
+        undoManager.redo()
+        #expect(textView.string == "antes")
+    }
+
     @Test func appendAtEndSeparatesImageWithBlankLine() throws {
         let (textView, controller, _) = makeEditor(text: "texto")
         textView.setSelectedRange(NSRange(location: 0, length: 0))
