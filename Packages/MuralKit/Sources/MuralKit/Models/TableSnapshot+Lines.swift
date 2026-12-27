@@ -63,9 +63,12 @@ extension TableSnapshot {
     /// O texto que o Excel e o Numbers colam em células: colunas por tabulação, linhas por quebra, com os valores como aparecem na
     /// tela. `rows` são os lugares das linhas, na ordem pedida; sem eles, a tabela inteira com os nomes das colunas.
     public func tabSeparated(rows picked: [Int]? = nil, locale: Locale = .autoupdatingCurrent) -> String {
-        var output: [[String]] = picked == nil && hasColumnNames ? [columns.map(\.name)] : []
+        var output: [[String]] = picked == nil && hasColumnNames ? [columns.map { Self.inert($0.name) }] : []
         for row in picked ?? Array(rows.indices) {
-            output.append(columns.indices.map { text(row: row, column: $0, locale: locale) })
+            output.append(
+                columns.indices.map {
+                    if case .text(let text) = rows[row][$0] { Self.inert(text) } else { text(row: row, column: $0, locale: locale) }
+                })
         }
         return output.map { $0.map { Self.quoted($0, separator: "\t") }.joined(separator: "\t") }.joined(separator: "\n")
     }
@@ -74,23 +77,32 @@ extension TableSnapshot {
     /// qualquer programa lê igual. Com vírgula decimal o separador é ";", como o Excel espera no Brasil.
     public func csv(locale: Locale = .autoupdatingCurrent) -> String {
         let separator: Character = locale.decimalSeparator == "," ? ";" : ","
-        var output: [[String]] = hasColumnNames ? [columns.map(\.name)] : []
+        var output: [[String]] = hasColumnNames ? [columns.map { Self.inert($0.name) }] : []
         for row in rows {
             output.append(zip(row, columns).map { $0.exact(percent: $1.format?.style == .percent, locale: locale) })
         }
-        return output.map { $0.map { Self.quoted($0, separator: separator) }.joined(separator: String(separator)) + "\r\n" }.joined()
+        // Com uma coluna só, o separador não aparece no arquivo, e quem o lê tomaria a vírgula de "1,5" por ele: aspas a protegem.
+        let isSingle = columns.count == 1
+        return output.map { cells in
+            cells.map { Self.quoted($0, separator: isSingle && $0.contains(",") ? "," : separator) }.joined(separator: String(separator))
+                + "\r\n"
+        }.joined()
     }
+
+    /// Até onde os espaços alinham uma coluna em Markdown. Sem teto, uma célula de 10 mil letras encheria de espaços todas as linhas, e o
+    /// rascunho passaria do tamanho que o Editor grava.
+    private static let maximumAlignedWidth = 80
 
     /// A tabela em Markdown, com as colunas alinhadas por espaços: a nota a mostra em letra de largura fixa, como está escrita.
     public func markdown(locale: Locale = .autoupdatingCurrent) -> String {
         let lines = ([columns.map(\.name)] + rows.indices.map { row in columns.indices.map { text(row: row, column: $0, locale: locale) } })
             .map { $0.map { $0.replacing("|", with: "\\|").split(whereSeparator: \.isNewline).joined(separator: " ") } }
-        let widths = columns.indices.map { column in max(3, lines.map { $0[column].count }.max() ?? 0) }
+        let widths = columns.indices.map { column in min(max(3, lines.map { $0[column].count }.max() ?? 0), Self.maximumAlignedWidth) }
         func line(_ cells: [String]) -> String { "| \(cells.joined(separator: " | ")) |" }
         var output = lines.map { cells in
             line(
                 columns.indices.map { column in
-                    let space = String(repeating: " ", count: widths[column] - cells[column].count)
+                    let space = String(repeating: " ", count: max(0, widths[column] - cells[column].count))
                     return columns[column].kind == .number ? space + cells[column] : cells[column] + space
                 })
         }
@@ -102,6 +114,14 @@ extension TableSnapshot {
                 }),
             at: 1)
         return output.joined(separator: "\n")
+    }
+
+    /// Um texto que a planilha executaria como fórmula sai com um apóstrofo na frente; `TableText` o tira ao ler de volta. O mural pode ter
+    /// vindo de outra pessoa. "-5 °C" e "+55 11…" não são fórmula e ficam como estão.
+    static func inert(_ text: String) -> String {
+        guard text.count > 1, let first = text.first, "=+-@".contains(first) else { return text }
+        let isFormula = first == "=" || text.dropFirst().first?.isLetter == true && text.contains { "(|!".contains($0) }
+        return isFormula ? "'" + text : text
     }
 
     /// Aspas só quando o texto as pede: separador, quebra de linha ou aspas dentro.
@@ -116,7 +136,7 @@ extension TableSnapshot.Value {
     fileprivate func exact(percent: Bool, locale: Locale) -> String {
         switch self {
         case .empty: ""
-        case .text(let text): text
+        case .text(let text): TableSnapshot.inert(text)
         case .number(let number) where percent:
             number.formatted(.percent.grouping(.never).precision(.significantDigits(1...15)).locale(locale))
         case .number(let number): number.formatted(.number.grouping(.never).precision(.significantDigits(1...17)).locale(locale))

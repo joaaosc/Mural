@@ -35,13 +35,19 @@ struct TableBuilder {
     /// Folga para o título, as linhas vazias acima da tabela e o cabeçalho.
     static let keptRows = TableSnapshot.maximumRows + 20
 
+    /// O teto do título de um cartão de tabela no pacote (`BoardPortablePackage`).
+    static let maximumTitleCharacters = 1_000
+
     /// - Parameter overflowRows: linhas preenchidas que o leitor contou, mas não guardou.
     static func build(_ source: [Row], overflowRows: Int = 0) throws(TableImportError) -> TableImport {
         var rows = trimmed(source[...])
         guard !rows.isEmpty else { throw .empty }
 
         var title: String?
-        if rows.count > 1, rows[rows.startIndex].count == 1, case .text(let text) = rows[rows.startIndex][0].cell.value {
+        if rows.count > 1, rows[rows.startIndex].count == 1, case .text(let text) = rows[rows.startIndex][0].cell.value,
+            // Um parágrafo não é título: o cartão não o guardaria inteiro, e o mural não poderia mais ser copiado.
+            text.count <= maximumTitleCharacters
+        {
             let rest = trimmed(rows.dropFirst())
             if let next = rest.first, next.count > 1 {
                 title = text
@@ -85,7 +91,10 @@ struct TableBuilder {
     /// A primeira linha é cabeçalho quando só tem texto, ou quando os números e datas dela são rótulos ("Produto | 2024 | 2025"): a
     /// primeira célula é texto (ou o canto vazio) e a coluna de baixo não repete o mesmo tipo de valor.
     private static func hasHeader(_ rows: ArraySlice<Row>) -> Bool {
-        guard rows.count > 1, let header = rows.first else { return false }
+        // Texto maior que um nome de coluna aceita fica como dado.
+        guard rows.count > 1, let header = rows.first,
+            header.allSatisfy({ $0.cell.text.count <= TableSnapshot.maximumTextCharacters })
+        else { return false }
         let labels = header.filter { if case .text = $0.cell.value { false } else { true } }
         if labels.isEmpty { return true }
         guard labels.first?.column != rows.lazy.compactMap(\.first?.column).min() else { return false }
@@ -180,7 +189,10 @@ public enum TableText {
             delimiter = bytes[4]
             bytes.removeFirst(5)
         }
-        let separator = delimiter ?? self.delimiter(of: bytes)
+        var separator = delimiter ?? self.delimiter(of: bytes)
+        if delimiter == nil, separator == UInt8(ascii: ","), locale.decimalSeparator == ",", isSingleDecimalColumn(bytes) {
+            separator = UInt8(ascii: ";")
+        }
         // Com ";" separando as colunas, a vírgula está livre para os centavos: é o CSV que o Excel grava no Brasil e na Europa.
         guard let lines = split(bytes, by: separator, limit: TableBuilder.keptRows) else { throw .tooLarge }
         let rows = typed(lines.fields, prefersComma: separator == UInt8(ascii: ";") ? true : nil, locale: locale)
@@ -284,6 +296,14 @@ public enum TableText {
         return scores.max().flatMap { best in best > 0 ? scores.firstIndex(of: best) : nil }.map { candidates[$0] } ?? candidates[2]
     }
 
+    /// Uma coluna só, com nome e números de vírgula decimal ("Valor", "1,5", "2,5"): ali a vírgula não separa nada.
+    private static func isSingleDecimalColumn(_ bytes: [UInt8]) -> Bool {
+        guard let sample = split(bytes, by: UInt8(ascii: ";"), limit: 50, stopsAtLimit: true) else { return false }
+        let lines = sample.fields.map { $0.joined(separator: ";").trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+        guard let name = lines.first, !name.contains(","), lines.count > 1 else { return false }
+        return lines.dropFirst().allSatisfy { number($0, decimalComma: true) != nil }
+    }
+
     /// UTF-8 ou UTF-16 (com a marca no começo); sem isso, UTF-8 e, se os bytes não forem, os acentos do Windows.
     private static func decoded(_ data: Data) -> String {
         if data.starts(with: [0xEF, 0xBB, 0xBF]) { return String(decoding: data.dropFirst(3), as: UTF8.self) }
@@ -305,6 +325,10 @@ public enum TableText {
             row.enumerated().compactMap { column, field in
                 let text = field.trimmingCharacters(in: .whitespacesAndNewlines)
                 guard !text.isEmpty else { return nil }
+                // O apóstrofo que a exportação pôs na frente de um texto com cara de fórmula (`TableSnapshot.inert`).
+                if text.hasPrefix("'"), case let original = String(text.dropFirst()), TableSnapshot.inert(original) == text {
+                    return (column, .init(value: .text(original), text: original))
+                }
                 if let number = number(text, decimalComma: comma, locale: locale) {
                     return (column, .init(value: .number(number.value), format: number.format, text: text))
                 }

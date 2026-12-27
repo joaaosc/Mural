@@ -99,6 +99,27 @@ struct TableSnapshotTests {
         #expect(whole.table == Self.sample() && whole.omittedRows == 0 && whole.omittedColumns == 0)
     }
 
+    @Test("Tabela gravada acima dos limites é recusada na leitura, antes de completar as linhas curtas; a linha curta dentro deles passa")
+    func oversizedTablesAreRefusedWhileReading() throws {
+        func decode(columns: Int, rows: [[Int]]) throws -> TableSnapshot {
+            let names = Array(repeating: #"{"name":"A","kind":"number"}"#, count: columns).joined(separator: ",")
+            return try JSONDecoder().decode(TableSnapshot.self, from: Data("{\"columns\":[\(names)],\"rows\":\(rows)}".utf8))
+        }
+        let wide = Array(repeating: 1, count: 51)
+        #expect(throws: DecodingError.self) { try decode(columns: 1, rows: [wide, [1], [1]]) }
+        #expect(throws: DecodingError.self) { try decode(columns: 51, rows: [[1]]) }
+        #expect(throws: DecodingError.self) { try decode(columns: 1, rows: Array(repeating: [1], count: 2_001)) }
+        #expect(try decode(columns: 2, rows: [[1], [1, 2]]).rows == [[.number(1), .empty], [.number(1), .number(2)]])
+    }
+
+    @Test("Em Markdown, uma célula comprida não enche de espaços as outras linhas")
+    func markdownPaddingIsBounded() {
+        let long = String(repeating: "a", count: 10_000)
+        let table = TableSnapshot(columns: [Column(name: "Texto")], rows: [[.text(long)]] + Array(repeating: [.text("b")], count: 500))
+        let text = table.markdown()
+        #expect(text.count < 70_000 && text.contains("| \(long) |"))
+    }
+
     // MARK: Texto
 
     @Test("Mostra número, dinheiro, porcentagem e data no idioma pedido, e a data não muda com o fuso")

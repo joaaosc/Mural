@@ -229,11 +229,19 @@ extension TableSnapshot: Codable {
     }
 
     /// Um gráfico ilegível some sozinho; os dados continuam.
+    ///
+    /// O que passa dos limites, que o app nunca grava, é recusado ANTES de completar as linhas curtas: uma linha larga entre milhares de
+    /// curtas faria um arquivo pequeno tomar a memória do Mac.
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
+        let columns = try container.decode([Column].self, forKey: .columns)
+        let rows = try container.decode([[Value]].self, forKey: .rows)
+        guard columns.count <= Self.maximumColumns, rows.count <= Self.maximumRows, rows.allSatisfy({ $0.count <= Self.maximumColumns })
+        else {
+            throw DecodingError.dataCorruptedError(forKey: .rows, in: container, debugDescription: "Tabela grande demais")
+        }
         self.init(
-            columns: try container.decode([Column].self, forKey: .columns),
-            rows: try container.decode([[Value]].self, forKey: .rows),
+            columns: columns, rows: rows,
             chart: try? container.decodeIfPresent(Chart.self, forKey: .chart),
             showsChart: try container.decodeIfPresent(Bool.self, forKey: .showsChart) ?? false,
             source: try container.decodeIfPresent(Source.self, forKey: .source))
