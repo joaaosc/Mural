@@ -2,6 +2,7 @@ import AppKit
 import Foundation
 import MuralKit
 import Testing
+import UniformTypeIdentifiers
 
 @testable import Mural
 
@@ -69,6 +70,19 @@ struct NoteImagePasteTests {
     }
 
     // MARK: Leitura
+
+    @Test("Foto de câmera convertida para PNG fica em pé: os pixels giram, porque o PNG não leva a orientação", arguments: [1, 6])
+    func conversionAppliesOrientation(orientation: Int) async throws {
+        let photo = NSMutableData()
+        let destination = try #require(CGImageDestinationCreateWithData(photo, UTType.jpeg.identifier as CFString, 1, nil))
+        CGImageDestinationAddImage(
+            destination, try #require(makeBitmap().cgImage), [kCGImagePropertyOrientation: orientation] as CFDictionary)
+        #expect(CGImageDestinationFinalize(destination))
+
+        let png = try #require(await PasteboardImporter.pngData(from: photo as Data))
+        let image = try #require(NSBitmapImageRep(data: png))
+        #expect(image.pixelsWide == (orientation == 1 ? 8 : 6) && image.pixelsHigh == (orientation == 1 ? 6 : 8))
+    }
 
     @Test("PNG vira dados png")
     func png() {

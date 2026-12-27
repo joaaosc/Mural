@@ -73,11 +73,19 @@ enum PasteboardImporter {
         NSPasteboard.PasteboardType(UTType.gif.identifier),
     ]
 
-    /// Converte uma imagem para PNG fora do Main Actor (ImageIO é seguro entre threads).
+    /// Converte uma imagem para PNG fora do Main Actor (ImageIO é seguro entre threads). A foto da câmera chega deitada, com a
+    /// orientação anotada à parte; o PNG não leva essa anotação, então os pixels é que são girados.
     @concurrent
     nonisolated static func pngData(from data: Data) async -> Data? {
-        guard let source = CGImageSourceCreateWithData(data as CFData, nil),
-            let image = CGImageSourceCreateImageAtIndex(source, 0, nil)
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
+        let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
+        let isUpright = properties?[kCGImagePropertyOrientation] as? Int ?? 1 == 1
+        // Sem tamanho máximo, a "miniatura" tem o tamanho da imagem.
+        let turned = [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true]
+        guard
+            let image = isUpright
+                ? CGImageSourceCreateImageAtIndex(source, 0, nil)
+                : CGImageSourceCreateThumbnailAtIndex(source, 0, turned as CFDictionary)
         else { return nil }
         let output = NSMutableData()
         guard
