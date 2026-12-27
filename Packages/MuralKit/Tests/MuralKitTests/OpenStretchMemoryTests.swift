@@ -30,6 +30,26 @@ struct OpenStretchMemoryTests {
         #expect(decoded.readingPositions == state.readingPositions)
     }
 
+    @Test("A memória antiga preserva os abertos e a nova guarda só os recolhidos, mesmo quando todos estão fechados")
+    func collapsedParagraphs() throws {
+        let result = NoteFolding.fold(Self.body, record: nil)
+        let ids = result.document.stretchIDs
+        try #require(ids.count == 2)
+        let old = OpenStretchMemory(source: Self.body, openIDs: [ids[1]])
+        let data = try JSONEncoder().encode(old)
+        #expect(try JSONDecoder().decode(OpenStretchMemory.self, from: data).collapsed(in: result) == [ids[0]])
+        let note = BoardItem(kind: .text, title: "N", text: Self.body)
+        let memory = OpenStretchMemory(source: Self.body, closedIDs: Set(ids))
+        let state = BoardWorkspaceState(openStretches: [note.id: memory])
+        let decoded = try JSONDecoder().decode(BoardWorkspaceState.self, from: JSONEncoder().encode(state))
+        let saved = try #require(decoded.canonicalized(for: Board(items: [note])).state.openStretches[note.id])
+        #expect(saved.collapsed(in: result) == Set(ids))
+        #expect(saved.collapsed(in: NoteFolding.unfolded(Self.body)).isEmpty)
+        #expect(saved.collapsed(in: NoteFolding.fold(Self.body + " Outra.", record: nil)).isEmpty)
+        let invalid = OpenStretchMemory(source: Self.body, closedIDs: Set(Self.ids([50])))
+        #expect(invalid.collapsed(in: result).isEmpty)
+    }
+
     @Test("Ida e volta pelo JSON")
     func roundTrip() throws {
         let state = BoardWorkspaceState(openStretches: [UUID(): OpenStretchMemory(source: Self.body, openIDs: Self.ids([1]))])

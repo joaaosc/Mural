@@ -125,7 +125,7 @@ extension BoardWorkspaceState {
     }
 
     private func isValid(memory: OpenStretchMemory, itemID: UUID, items: [UUID: BoardItem]) -> Bool {
-        guard !memory.openIDs.isEmpty, let item = items[itemID], let source = NoteFolding.source(of: item) else {
+        guard !(memory.closedIDs ?? memory.openIDs).isEmpty, let item = items[itemID], let source = NoteFolding.source(of: item) else {
             return false
         }
         return memory.matches(source)

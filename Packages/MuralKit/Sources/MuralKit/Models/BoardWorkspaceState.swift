@@ -10,12 +10,12 @@ public struct BoardWorkspaceState: Codable, Equatable, Sendable {
     public var path: [WorkspaceDestination]
     public var filter: WorkspaceFilter?
     public var readingPositions: [UUID: ReadingPosition]
-    /// Parágrafos abertos por nota (ou abertura de lista).
+    /// Estado dos parágrafos por nota (ou abertura de lista).
     public var openStretches: [UUID: OpenStretchMemory]
     /// Tema próprio deste mural (nome da paleta). `nil` segue o tema padrão do app. É texto, e não um tipo do app, para o
     /// pacote não depender das paletas: quem lê descarta o nome que não conhece.
     public var themePalette: String?
-    /// Escolha de dobrar os parágrafos por nota (ou abertura de lista): `true` dobra, `false` mostra o texto inteiro. Quem não
+    /// Escolha por nota (ou abertura de lista): `true` permite dobrar, `false` mostra o texto inteiro. Quem não
     /// está aqui segue o ajuste global do app. É da visualização deste Mac, como o tema: não vai ao `.mural` nem ao iCloud.
     public var foldOverrides: [UUID: Bool]
 
