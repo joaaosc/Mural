@@ -144,7 +144,14 @@ public enum AppLinkClassifier {
     /// outras páginas do site seguem como links comuns da web.
     private static func openLibraryBook(_ url: URL, title: String?) -> AppLinkDraft? {
         guard isOpenLibraryBookURL(url) else { return nil }
-        return AppLinkDraft(app: .books, url: url, title: title ?? AppLinkApp.books.displayName)
+        return AppLinkDraft(app: .books, url: url, title: title ?? openLibraryTitle(in: url) ?? AppLinkApp.books.displayName)
+    }
+
+    /// O título que a Open Library põe no fim do endereço (`/works/OL1003040W/Dom_Casmurro`).
+    static func openLibraryTitle(in url: URL) -> String? {
+        let segments = url.path(percentEncoded: false).split(separator: "/")
+        guard segments.count == 3 else { return nil }
+        return clipped(String(segments[2]).replacing("_", with: " "), to: maximumTitleLength)
     }
 
     private static func weather(_ url: URL, query: [String: String], title: String?) -> AppLinkDraft {

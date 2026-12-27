@@ -67,6 +67,20 @@ struct AppLinkPasteboardReaderTests {
         #expect(AppLinkPasteboardReader.drafts(from: fixture.pasteboard).isEmpty)
     }
 
+    @Test("Link da Open Library sem título segue como link comum; com o título no endereço ou ao lado, vira cartão de livro")
+    func openLibraryNeedsTitle() {
+        let fixture = LinkImportFixture()
+        defer { fixture.tearDown() }
+        fixture.write(Self.addressItem("https://openlibrary.org/works/OL1003040W"))
+        #expect(AppLinkPasteboardReader.drafts(from: fixture.pasteboard).isEmpty)
+        fixture.write(Self.addressItem("https://openlibrary.org/works/OL1003040W/Dom_Casmurro"))
+        #expect(AppLinkPasteboardReader.drafts(from: fixture.pasteboard).map(\.title) == ["Dom Casmurro"])
+        // O Safari grava também o endereço como texto, sem o título.
+        let address = "https://openlibrary.org/works/OL1003040W"
+        fixture.write(Self.addressItem(address, name: "Dom Casmurro", text: address))
+        #expect(AppLinkPasteboardReader.drafts(from: fixture.pasteboard).map(\.title) == ["Dom Casmurro"])
+    }
+
     @Test("Texto comum e área vazia não geram nada")
     func plainTextIsIgnored() {
         let fixture = LinkImportFixture()

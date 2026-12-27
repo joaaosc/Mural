@@ -135,7 +135,7 @@ struct AppLinkClassifierTests {
         #expect(AppLinkClassifier.isOpenLibraryBookURL(work.url))
 
         let slugged = try #require(try classify("https://www.openlibrary.org/works/OL1003040W/Dom_Casmurro"))
-        #expect(slugged.app == .books && slugged.title == "Livros")
+        #expect(slugged.app == .books && slugged.title == "Dom Casmurro")
 
         let edition = try #require(try classify("https://openlibrary.org/books/OL123456M"))
         #expect(edition.app == .books)
