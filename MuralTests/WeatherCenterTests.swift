@@ -52,6 +52,17 @@ struct WeatherCenterTests {
         #expect(await fake.calls == 2)
     }
 
+    @Test("A previsão que espera a marca também sai da memória quando vence")
+    func heldForecastExpires() async {
+        let fake = FakeWeather()
+        await fake.setLifetime(0.2)
+        let center = WeatherCenter(provider: fake, loadImage: { _ in nil })
+        #expect(await center.forecast(for: saoPaulo) == nil)
+        #expect(center.awaitingMarkCount == 1)
+        await waitUntil("descartar a previsão sem marca", timeout: .seconds(3)) { center.awaitingMarkCount == 0 }
+        #expect(await fake.calls == 1)
+    }
+
     @Test("Resposta vencida não entra no cache e respeita o recuo")
     func expiredOnArrival() async {
         let fake = FakeWeather()

@@ -104,11 +104,12 @@ final class WeatherCenter {
 
     #if DEBUG
     var cachedForecastCount: Int { entries.count }
+    var awaitingMarkCount: Int { awaitingMark.count }
     #endif
 
     // Um único prazo para o cache inteiro, mesmo sem cartões na tela. Limpar não renova a previsão.
     private func scheduleExpiration() {
-        let deadline = entries.values.lazy.map(\.expires).min()
+        let deadline = [entries, awaitingMark].flatMap(\.values).map(\.expires).min()
         guard nextExpiration != deadline else { return }
         expiration?.cancel()
         expiration = nil
@@ -124,6 +125,7 @@ final class WeatherCenter {
                 self.entries[key] = nil
                 self.revision(for: key).value += 1
             }
+            self.awaitingMark = self.awaitingMark.filter { $0.value.expires > date }
             self.scheduleExpiration()
         }
     }
@@ -251,7 +253,10 @@ final class WeatherCenter {
             revision(for: key).value += 1
             return data
         case .loaded, .missingMark, .failed:
-            if case .missingMark(let data) = outcome { awaitingMark[key] = data }
+            if case .missingMark(let data) = outcome {
+                awaitingMark[key] = data
+                scheduleExpiration()
+            }
             failures[key] = now()
             revision(for: key).value += 1
             return nil
