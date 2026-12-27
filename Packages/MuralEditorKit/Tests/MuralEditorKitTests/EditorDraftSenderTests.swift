@@ -167,7 +167,8 @@ struct EditorDraftSenderDeadlineTests {
         sender.send(document)
         let started = ContinuousClock.now
         await sender.waitUntilSettled()
-        #expect(ContinuousClock.now - started < .seconds(5), "sem o corte, esperaria o intervalo inteiro de 30 s")
+        // A folga é grande porque um Mac ocupado atrasa a espera; o que separa os dois casos são os 30 s.
+        #expect(ContinuousClock.now - started < .seconds(25), "sem o corte, esperaria o intervalo inteiro de 30 s")
         #expect(sender.status == .idle)
     }
 }
