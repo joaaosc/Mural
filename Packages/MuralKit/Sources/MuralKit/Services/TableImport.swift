@@ -7,6 +7,8 @@ public struct TableImport: Equatable, Sendable {
     public var title: String?
     public var omittedRows = 0
     public var omittedColumns = 0
+    /// A planilha tinha linhas ou colunas escondidas com dados, que não entram: quem mostra o mural não sabe que elas existem.
+    public var omittedHidden = false
 }
 
 public enum TableImportError: Error, Equatable, Sendable {

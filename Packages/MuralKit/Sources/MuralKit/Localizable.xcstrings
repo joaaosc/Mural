@@ -653,6 +653,35 @@
         }
       }
     },
+    "As linhas e colunas ocultas na planilha ficaram de fora." : {
+      "comment" : "Aviso ao abrir um .xlsx que tem linhas ou colunas escondidas no Excel ou no Numbers.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ausgeblendete Zeilen und Spalten der Tabelle wurden nicht übernommen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Hidden rows and columns in the spreadsheet were left out."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Las filas y columnas ocultas de la hoja de cálculo quedaron fuera."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Les lignes et colonnes masquées de la feuille de calcul n’ont pas été incluses."
+          }
+        }
+      }
+    },
     "Atalho do iCloud" : {
       "comment" : "Título padrão de um link de atalho compartilhado no iCloud sem título.",
       "localizations" : {

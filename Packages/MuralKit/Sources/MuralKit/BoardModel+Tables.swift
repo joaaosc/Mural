@@ -80,11 +80,21 @@ extension TableImport {
             parts.append(
                 String(localized: "\(omittedColumns) colunas", bundle: #bundle, comment: "Quantas colunas de uma tabela ficaram de fora"))
         }
-        guard !parts.isEmpty else { return nil }
-        return String(
-            localized: "Esta tabela é maior do que um cartão guarda. Ficaram de fora: \(parts.formatted(.list(type: .and))).",
-            bundle: #bundle,
-            comment: "Aviso ao colar ou abrir uma tabela grande. O valor é o que não entrou, como «345 linhas e 3 colunas».")
+        var notices: [String] = []
+        if !parts.isEmpty {
+            notices.append(
+                String(
+                    localized: "Esta tabela é maior do que um cartão guarda. Ficaram de fora: \(parts.formatted(.list(type: .and))).",
+                    bundle: #bundle,
+                    comment: "Aviso ao colar ou abrir uma tabela grande. O valor é o que não entrou, como «345 linhas e 3 colunas»."))
+        }
+        if omittedHidden {
+            notices.append(
+                String(
+                    localized: "As linhas e colunas ocultas na planilha ficaram de fora.", bundle: #bundle,
+                    comment: "Aviso ao abrir um .xlsx que tem linhas ou colunas escondidas no Excel ou no Numbers."))
+        }
+        return notices.isEmpty ? nil : notices.joined(separator: " ")
     }
 }
 

@@ -388,6 +388,23 @@ struct SpreadsheetFileTests {
             "com casas escolhidas na planilha, vale o que ela mostrava")
     }
 
+    @Test("Linhas e colunas ocultas na planilha ficam de fora, sem deixar buraco, e o aviso diz")
+    func hiddenRowsAndColumns() throws {
+        let cell = { (reference: String, text: String) in "<c r=\"\(reference)\" t=\"inlineStr\"><is><t>\(text)</t></is></c>" }
+        let row = { (number: Int, attributes: String) in
+            "<row r=\"\(number)\"\(attributes)>\(cell("A\(number)", "a\(number)"))\(cell("B\(number)", "segredo"))\(cell("C\(number)", "c\(number)"))</row>"
+        }
+        let sheet = { (columns: String, hidden: String) in
+            "<worksheet>\(columns)<sheetData>\(row(1, ""))\(row(2, hidden))\(row(3, ""))</sheetData></worksheet>"
+        }
+        let columns = "<cols><col min=\"2\" max=\"2\" hidden=\"1\"/><col min=\"-9\" max=\"99999999999999999999\"/></cols>"
+        let read = try read(workbook("", extra: ["xl/p.xml": sheet(columns, " hidden=\"1\"")]))
+        #expect(read.table.columns.map(\.name) == ["a1", "c1"] && read.table.rows == [[.text("a3"), .text("c3")]])
+        #expect(read.omissionNotice == "As linhas e colunas ocultas na planilha ficaram de fora.")
+        let visible = try self.read(workbook("", extra: ["xl/p.xml": sheet("", " hidden=\"0\"")]))
+        #expect(visible.table.rows.count == 2 && visible.table.columns.count == 3 && visible.omissionNotice == nil)
+    }
+
     @Test("O arquivo gravado pelo Excel: valores inteiros, datas, porcentagem, erro, célula vazia, mesclada e planilha oculta")
     func excelFile() throws {
         let file = try fixture("excel")

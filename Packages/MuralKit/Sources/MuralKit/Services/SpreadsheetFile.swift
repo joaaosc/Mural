@@ -94,24 +94,41 @@ public struct SpreadsheetFile: Sendable {
         var formula: String?
         var element = ""
         var isPhonetic = false
+        var hiddenColumns = IndexSet()
+        var isHiddenRow = false
+        var hiddenRows = 0
+        var omittedHidden = false
 
         func endRow() {
             defer { current = [] }
+            guard !isHiddenRow else {
+                hiddenRows += 1
+                if !current.isEmpty { omittedHidden = true }
+                return
+            }
             guard !current.isEmpty else { return }
-            let first = firstRow ?? row
+            // As ocultas não deixam buraco: a posição conta só as linhas à vista.
+            let position = row - hiddenRows
+            let first = firstRow ?? position
             firstRow = first
             // As linhas vazias do meio ficam, porque separam blocos; as que passam da folga só contam se têm dados.
-            guard row - first < TableBuilder.keptRows, row - first >= rows.count else {
+            guard position - first < TableBuilder.keptRows, position - first >= rows.count else {
                 overflow += 1
                 return
             }
-            rows.append(contentsOf: Array(repeating: [], count: row - first - rows.count))
+            rows.append(contentsOf: Array(repeating: [], count: position - first - rows.count))
             rows.append(current.sorted { $0.column < $1.column })
         }
         try Self.read(sheet.path, in: archive) { name, attributes in
             element = name
             switch name {
+            case "col":
+                guard Self.isTrue(attributes["hidden"]), let first = attributes["min"].flatMap({ Int($0) }),
+                    let last = attributes["max"].flatMap({ Int($0) }), first <= last, first >= 1, first <= 16_384
+                else { break }
+                hiddenColumns.insert(integersIn: first...min(last, 16_384))
             case "row":
+                isHiddenRow = Self.isTrue(attributes["hidden"])
                 // Fora da planilha o número não vale: num arquivo adulterado ele estouraria as contas abaixo.
                 row = attributes["r"].flatMap { Int($0) }.flatMap { (1...1_048_576).contains($0) ? $0 : nil } ?? row + 1
                 column = 0
@@ -139,14 +156,23 @@ public struct SpreadsheetFile: Sendable {
                 // Uma fórmula sem resultado gravado (o Numbers faz isso com as que dão erro) aparece como fórmula, não como vazio.
                 if value.isEmpty, let formula { (value, kind) = ("=" + (formula.isEmpty ? "…" : formula), "str") }
                 if (1...16_384).contains(column), let cell = cell(value, kind: kind, style: style, locale: locale) {
-                    current.append((column, cell))
+                    if hiddenColumns.contains(column) {
+                        omittedHidden = true
+                    } else {
+                        // As colunas ocultas à esquerda não deixam lugar vazio.
+                        current.append((column - hiddenColumns.count(in: 1...column), cell))
+                    }
                 }
             case "row": endRow()
             default: break
             }
         }
-        return try TableBuilder.build(rows, overflowRows: overflow)
+        var table = try TableBuilder.build(rows, overflowRows: overflow)
+        table.omittedHidden = omittedHidden
+        return table
     }
+
+    private static func isTrue(_ attribute: String?) -> Bool { attribute == "1" || attribute == "true" }
 
     private func cell(_ raw: String, kind: String, style: Int, locale: Locale) -> TableBuilder.Cell? {
         func text(_ text: String) -> TableBuilder.Cell? {
