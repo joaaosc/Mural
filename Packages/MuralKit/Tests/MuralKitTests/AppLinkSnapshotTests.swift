@@ -204,6 +204,26 @@ struct AppLinkSnapshotTests {
         #expect(exportedRenamed.title == "Jantar" && exportedRenamed.appLink?.title == "Jantar")
     }
 
+    @Test(
+        "Mapas: o link que a pessoa colou continua apontando para o lugar na cópia; nome e endereço só ficam se não houver ponto",
+        arguments: [
+            ("https://maps.apple.com/?ll=-23.55,-46.63", "https://maps.apple.com/?ll=-23.55,-46.63"),
+            (
+                "https://maps.apple.com/place?coordinate=-23.55,-46.63&name=Cafe&address=Rua%20A",
+                "https://maps.apple.com/place?coordinate=-23.55,-46.63"
+            ),
+            ("https://maps.apple.com/?ll=1,2&q=Padaria%2BCaf%C3%A9", "https://maps.apple.com/?ll=1,2&q=Padaria%2BCaf%C3%A9"),
+            ("https://maps.apple.com/?address=Rua%20A,%2010", "https://maps.apple.com/?address=Rua%20A,%2010"),
+            ("https://ana:segredo@maps.apple.com/?ll=1,2", "https://maps.apple.com/?ll=1,2"),
+        ])
+    func pastedMapLinkKeepsItsLocation(pasted: String, expected: String) throws {
+        let url = try #require(URL(string: pasted))
+        let snapshot = AppLinkSnapshot(app: .maps, url: url, title: "Mapas", map: AppLinkMap(origin: .userProvided))
+        #expect(snapshot.sanitizedMapsExportURL(cardTitle: "Mapas", titleSetByUser: false).absoluteString == expected)
+        let shared = try BoardShareExporter.sharedItem(BoardItem(kind: .appLink, title: "Mapas", appLink: snapshot), sizes: [:])
+        #expect(shared.appLink?.url.absoluteString == expected)
+    }
+
     @Test("Título de lugar do Mapas só conta como da pessoa quando ela o escreveu; o nome do app não é título")
     func mapTitleAuthorship() throws {
         func item(_ title: String, map: AppLinkMap?, byUser: Bool = false) throws -> BoardItem {

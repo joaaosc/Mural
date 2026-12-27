@@ -364,33 +364,23 @@ public struct AppLinkSnapshot: Codable, Hashable, Sendable {
         return !keys.isDisjoint(with: ["place-id", "coordinate", "ll", "q", "address"])
     }
 
-    /// URL segura para compartilhamento ou área de transferência de um cartão `.maps` (fail-closed: nunca vaza
-    /// `coordinate`/`ll`/`address`/`name` de cartões sem `place-id`).
+    /// URL segura para compartilhamento ou área de transferência de um cartão `.maps`. O link que a pessoa colou continua apontando
+    /// para o mesmo ponto, sem o nome e o endereço que o Mapas pôs ao lado dele; um cartão antigo, de origem desconhecida, nunca
+    /// leva `coordinate`/`ll`/`address`/`name`.
     public func sanitizedMapsExportURL(cardTitle: String, titleSetByUser: Bool) -> URL {
         if let placeID = map?.placeID ?? Self.placeID(in: url), let canonical = Self.canonicalPlaceURL(placeID: placeID) {
             return canonical
         }
         if map?.origin == .userProvided,
             let cleaned = WebLink.removingCredentials(from: url),
-            let components = URLComponents(url: cleaned, resolvingAgainstBaseURL: false)
+            var components = URLComponents(url: cleaned, resolvingAgainstBaseURL: false)
         {
-            if components.host?.lowercased() == "maps.apple", components.path.hasPrefix("/p/") {
-                return cleaned
-            }
-            let query = Dictionary(
-                (components.queryItems ?? []).compactMap { item -> (String, String)? in
-                    guard let value = item.value else { return nil }
-                    return (item.name.lowercased(), value)
-                },
-                uniquingKeysWith: { first, _ in first }
-            )
-            let hasSensitiveParams = query["coordinate"] != nil || query["ll"] != nil || query["address"] != nil
-            if !hasSensitiveParams {
-                return cleaned
-            }
-            if let q = query["q"], let queryURL = Self.userSearchURL(query: q) {
-                return queryURL
-            }
+            // Sem ponto no link, o endereço é a única localização: fica.
+            guard let items = components.percentEncodedQueryItems,
+                items.contains(where: { ["coordinate", "ll"].contains($0.name.lowercased()) && $0.value?.isEmpty == false })
+            else { return cleaned }
+            components.percentEncodedQueryItems = items.filter { !["name", "address"].contains($0.name.lowercased()) }
+            return components.url ?? cleaned
         }
         // Legado (map == nil) ou URL sem place-id com parâmetros de lugar: nunca redistribui coordenadas/endereços.
         if titleSetByUser, let queryURL = Self.userSearchURL(query: cardTitle) {
