@@ -150,11 +150,13 @@ public struct SpreadsheetFile: Sendable {
 
     private func cell(_ raw: String, kind: String, style: Int, locale: Locale) -> TableBuilder.Cell? {
         func text(_ text: String) -> TableBuilder.Cell? {
-            let clean = text.replacing("_x000D_", with: "").trimmingCharacters(in: .whitespacesAndNewlines)
+            let clean = Self.clean(text)
             return clean.isEmpty ? nil : .init(value: .text(clean), text: clean)
         }
         switch kind {
-        case "s": return Int(raw).flatMap { sharedStrings.indices.contains($0) ? text(sharedStrings[$0]) : nil }
+        case "s":
+            guard let index = Int(raw), sharedStrings.indices.contains(index), !sharedStrings[index].isEmpty else { return nil }
+            return .init(value: .text(sharedStrings[index]), text: sharedStrings[index])
         case "str", "inlineStr", "e": return text(raw)
         case "b":
             return text(
@@ -174,8 +176,16 @@ public struct SpreadsheetFile: Sendable {
                 guard let date = date(number) else { return .init(value: .number(number), text: raw) }
                 return .init(value: .date(date), text: TableSnapshot.text(.date(date), locale: locale))
             case .time(let isElapsed): return text(Self.time(number, isElapsed: isElapsed))
+            case .code(let digits):
+                guard number >= 0, number < 1e15, number.rounded() == number else { return .init(value: .number(number), text: raw) }
+                let shown = String(Int(number))
+                return text(String(repeating: "0", count: max(0, digits - shown.count)) + shown)
             }
         }
+    }
+
+    private static func clean(_ text: String) -> String {
+        text.replacing("_x000D_", with: "").trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     /// Dias contados de 30/12/1899 (o Excel acredita num 29/02/1900 que não existiu, então antes de março de 1900 é um dia a mais).
@@ -215,14 +225,25 @@ public struct SpreadsheetFile: Sendable {
     }
 
     /// O resumo se reconhece pelas ligações, e não pelo nome, que muda com o idioma: todas levam ao começo de outra folha na notação
-    /// `R1C1`, que o Excel não grava. Uma folha grande não é o resumo e não é lida duas vezes.
+    /// `R1C1`, que o Excel não grava. Ele só tem texto: uma folha com números ou contas é da pessoa, mesmo com essas ligações. Uma folha grande não é o resumo e não é lida duas vezes.
     private static func isExportSummary(_ path: String, in archive: ZipArchive) -> Bool {
         guard let entry = archive.entry(named: path), entry.size < 1_000_000, let data = try? archive.data(for: entry) else { return false }
         var targets: [String] = []
+        var hasValues = false
+        var isNumber = false
         let isRead = XMLEvents.read(
-            data, start: { name, attributes in if name == "hyperlink" { targets.append(attributes["location"] ?? "") } },
+            data,
+            start: { name, attributes in
+                switch name {
+                case "hyperlink": targets.append(attributes["location"] ?? "")
+                case "c": isNumber = attributes["t"] ?? "n" == "n"
+                case "v": if isNumber { hasValues = true }
+                case "f": hasValues = true
+                default: break
+                }
+            },
             text: { _ in }, end: { _ in })
-        return isRead && !targets.isEmpty && targets.allSatisfy { $0.hasSuffix("!R1C1") }
+        return isRead && !hasValues && !targets.isEmpty && targets.allSatisfy { $0.hasSuffix("!R1C1") }
     }
 
     /// As ligações de um arquivo `.rels`, com o caminho já resolvido a partir da pasta do documento.
@@ -259,7 +280,8 @@ public struct SpreadsheetFile: Sendable {
             if isText, !isPhonetic { current += text }
         } end: { name in
             switch name {
-            case "si": strings.append(current)
+            // Limpo uma vez aqui, e não a cada célula que o cita.
+            case "si": strings.append(clean(current))
             case "t": isText = false
             case "rPh": isPhonetic = false
             default: break
@@ -283,7 +305,14 @@ public struct SpreadsheetFile: Sendable {
         } end: { name in
             if name == "cellXfs" { isCellStyle = false }
         }
-        return identifiers.map { CellFormat(code: codes[$0] ?? "General") }
+        // Milhares de estilos podem citar o mesmo formato: cada código é lido uma vez.
+        var read: [Int: CellFormat] = [:]
+        return identifiers.map { id in
+            if let known = read[id] { return known }
+            let format = CellFormat(code: codes[id] ?? "General")
+            read[id] = format
+            return format
+        }
     }
 }
 
@@ -292,6 +321,8 @@ enum CellFormat: Equatable, Sendable {
     case number(TableSnapshot.NumberFormat)
     case date
     case time(isElapsed: Bool)
+    /// "00000": o número é um código (CEP, matrícula), e os zeros da frente fazem parte dele.
+    case code(digits: Int)
 
     /// Os códigos que o arquivo cita só pelo número.
     static let builtIn: [Int: String] = {
@@ -338,6 +369,8 @@ enum CellFormat: Equatable, Sendable {
             self = .date
         } else if lower.contains(where: { "hs".contains($0) }) || isElapsed {
             self = .time(isElapsed: isElapsed)
+        } else if pattern.count > 1, literal.isEmpty, pattern.allSatisfy({ $0 == "0" }) {
+            self = .code(digits: min(pattern.count, 30))
         } else {
             let decimals = pattern.split(separator: ".", maxSplits: 1).dropFirst().first?.prefix { "0#?".contains($0) }.count ?? 0
             let currency = TableText.currencyCode(inFormat: literal + pattern)

@@ -428,6 +428,42 @@ struct SpreadsheetFileTests {
         #expect(excel.sheets.count == count + 1 && excel.suggestedSheet.name == "Índice")
     }
 
+    @Test("Um índice da pessoa com ligações no jeito antigo fica, se a folha tem números ou contas", arguments: ["<v>7</v>", "<f>1+1</f>"])
+    func indexWithValuesIsKept(cell: String) throws {
+        let office = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+        let data = try workbook(
+            "",
+            extra: [
+                "xl/workbook.xml":
+                    "<workbook xmlns:r=\"\(office)\"><sheets><sheet name=\"Meu\" r:id=\"a\"/><sheet name=\"B\" r:id=\"b\"/></sheets></workbook>",
+                "xl/_rels/workbook.xml.rels": "<Relationships><Relationship Id=\"a\" Type=\"\(office)/worksheet\" Target=\"a.xml\"/>"
+                    + "<Relationship Id=\"b\" Type=\"\(office)/worksheet\" Target=\"b.xml\"/></Relationships>",
+                "xl/a.xml": "<worksheet><sheetData><row><c>\(cell)</c></row></sheetData>"
+                    + "<hyperlinks><hyperlink ref=\"A1\" location=\"'B'!R1C1\"/></hyperlinks></worksheet>",
+                "xl/b.xml": "<worksheet><sheetData><row><c><v>1</v></c></row></sheetData></worksheet>",
+            ])
+        #expect(try SpreadsheetFile(data: data).sheets.map(\.name) == ["Meu", "B"])
+    }
+
+    @Test("Número com máscara de zeros é um código e mostra os zeros da frente; textos repetidos chegam limpos")
+    func zeroMaskAndSharedText() throws {
+        #expect(CellFormat(code: "00000") == .code(digits: 5) && CellFormat(code: "0") == .number(.init(decimals: 0)))
+        let styles = """
+            <styleSheet><numFmts><numFmt numFmtId="200" formatCode="00000"/></numFmts>
+            <cellXfs><xf numFmtId="0"/><xf numFmtId="200"/><xf numFmtId="200"/></cellXfs></styleSheet>
+            """
+        let rows = """
+            <row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1" t="s"><v>1</v></c></row>
+            <row r="2"><c r="A2" s="1"><v>7</v></c><c r="B2"><v>2</v></c></row>
+            <row r="3"><c r="A3" s="2"><v>1310</v></c><c r="B3"><v>3</v></c></row>
+            <row r="4"><c r="A4" s="2"><v>1234567</v></c><c r="B4"><v>4</v></c></row>
+            """
+        let shared = "<sst><si><t> CEP_x000D_ </t></si><si><t>N</t></si></sst>"
+        let table = try read(workbook(rows, extra: ["xl/styles.xml": styles, "xl/s.xml": shared])).table
+        #expect(table.columns.map(\.name) == ["CEP", "N"] && table.columns.map(\.kind) == [.text, .number])
+        #expect(table.rows.map(\.[0]) == [.text("00007"), .text("01310"), .text("1234567")])
+    }
+
     @Test("Formatos do Excel: data, hora, porcentagem, moeda, milhar e texto entre aspas que parece data")
     func numberFormats() {
         typealias Format = TableSnapshot.NumberFormat
