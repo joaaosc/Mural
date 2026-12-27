@@ -175,6 +175,8 @@ public final class TextEditorDocument {
                 case .image(let source): insertImages([source])
                 }
             }
+        case .table(let markdown):
+            insertBlocks([markdown])
         case .text(let string):
             // Texto copiado do próprio editor traz as linhas dos cartões: as que o documento conhece voltam a ser anexos, e as de
             // outros documentos ficam como texto.

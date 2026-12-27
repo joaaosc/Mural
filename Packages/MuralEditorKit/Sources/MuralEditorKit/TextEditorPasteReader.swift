@@ -1,8 +1,8 @@
 import AppKit
 import MuralKit
 
-/// Lê a área de transferência para o editor de texto, numa ordem só: contatos (vCard), Apple Music, links, imagens e, por
-/// último, texto.
+/// Lê a área de transferência para o editor de texto, numa ordem só: contatos (vCard), Apple Music, links, tabelas,
+/// imagens e, por último, texto.
 ///
 /// Links só valem quando a área de transferência não tem texto ou o texto é só endereços (`WebLink.urls(inText:)`): um parágrafo
 /// copiado que contém um link continua texto. As leituras de cada tipo são as mesmas do ⌘V do mural.
@@ -26,6 +26,9 @@ enum TextEditorPasteReader {
             let links = LinkPasteboardReader.drafts(from: pasteboard)
             if !links.isEmpty { return .links(links) }
         }
+
+        // Antes das imagens: o Excel copia as células também como imagem delas.
+        if let table = text.flatMap({ TableText.markdown(ofPasted: $0) }) { return .table(table) }
 
         if let pieces = NoteImagePaste.read(from: pasteboard) { return .images(pieces) }
 

@@ -81,6 +81,29 @@ extension TableSnapshot {
         return output.map { $0.map { Self.quoted($0, separator: separator) }.joined(separator: String(separator)) + "\r\n" }.joined()
     }
 
+    /// A tabela em Markdown, com as colunas alinhadas por espaços: a nota a mostra em letra de largura fixa, como está escrita.
+    public func markdown(locale: Locale = .autoupdatingCurrent) -> String {
+        let lines = ([columns.map(\.name)] + rows.indices.map { row in columns.indices.map { text(row: row, column: $0, locale: locale) } })
+            .map { $0.map { $0.replacing("|", with: "\\|").split(whereSeparator: \.isNewline).joined(separator: " ") } }
+        let widths = columns.indices.map { column in max(3, lines.map { $0[column].count }.max() ?? 0) }
+        func line(_ cells: [String]) -> String { "| \(cells.joined(separator: " | ")) |" }
+        var output = lines.map { cells in
+            line(
+                columns.indices.map { column in
+                    let space = String(repeating: " ", count: widths[column] - cells[column].count)
+                    return columns[column].kind == .number ? space + cells[column] : cells[column] + space
+                })
+        }
+        output.insert(
+            line(
+                columns.indices.map {
+                    String(repeating: "-", count: widths[$0] - (columns[$0].kind == .number ? 1 : 0))
+                        + (columns[$0].kind == .number ? ":" : "")
+                }),
+            at: 1)
+        return output.joined(separator: "\n")
+    }
+
     /// Aspas só quando o texto as pede: separador, quebra de linha ou aspas dentro.
     static func quoted(_ text: String, separator: Character) -> String {
         guard text.contains(where: { $0 == separator || $0 == "\"" || $0.isNewline }) else { return text }

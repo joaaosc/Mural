@@ -201,13 +201,27 @@ class MarkdownSourceTextView: NSTextView {
     }
 
     override func readSelection(from pboard: NSPasteboard) -> Bool {
-        if pasteImages(from: pboard) { return true }
+        if pasteTable(from: pboard) || pasteImages(from: pboard) { return true }
         return super.readSelection(from: pboard)
     }
 
     override func readSelection(from pboard: NSPasteboard, type: NSPasteboard.PasteboardType) -> Bool {
-        if pasteImages(from: pboard) { return true }
+        if pasteTable(from: pboard) || pasteImages(from: pboard) { return true }
         return super.readSelection(from: pboard, type: type)
+    }
+
+    /// Células do Excel ou do Numbers viram tabela em Markdown, num bloco próprio. Antes das imagens: o Excel copia as células também
+    /// como imagem delas.
+    private func pasteTable(from pasteboard: NSPasteboard) -> Bool {
+        guard isEditable, let text = pasteboard.string(forType: .string), let table = TableText.markdown(ofPasted: text) else {
+            return false
+        }
+        let range = selectedRange()
+        let whole = string as NSString
+        let block = NoteImageMarkup.insertion(
+            of: [table], after: whole.substring(to: range.location)[...], before: whole.substring(from: NSMaxRange(range))[...])
+        insertText(block, replacementRange: range)
+        return true
     }
 
     private func pasteImages(from pasteboard: NSPasteboard) -> Bool {

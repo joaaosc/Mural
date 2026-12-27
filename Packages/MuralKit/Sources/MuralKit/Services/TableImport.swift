@@ -161,6 +161,12 @@ public enum TableText {
         return try? TableBuilder.build(rows, overflowRows: lines.overflow)
     }
 
+    /// O texto a pôr numa nota no lugar de células copiadas; `nil` quando não é uma tabela ou ela não caberia inteira.
+    public static func markdown(ofPasted text: String, locale: Locale = .autoupdatingCurrent) -> String? {
+        guard let read = pasted(text, locale: locale), read.omissionNotice == nil else { return nil }
+        return (read.title.map { "\($0)\n\n" } ?? "") + read.table.markdown(locale: locale)
+    }
+
     /// Um arquivo CSV (ou texto tabulado): descobre o separador, a vírgula decimal e a codificação.
     public static func table(fromCSV data: Data, locale: Locale = .autoupdatingCurrent) throws(TableImportError) -> TableImport {
         guard data.count <= maximumFileBytes else { throw .tooLarge }

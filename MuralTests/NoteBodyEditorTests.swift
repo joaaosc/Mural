@@ -38,6 +38,22 @@ struct NoteBodyEditorTests {
         NSPasteboard(name: .init("mural-teste-\(UUID().uuidString)"))
     }
 
+    @Test("Células do Excel coladas na nota viram tabela em Markdown, sem a imagem delas, e um ⌘Z devolve o texto")
+    func pastingCellsInsertsMarkdownTable() {
+        let (textView, controller, window) = makeEditor(text: "antes")
+        textView.setSelectedRange(NSRange(location: 5, length: 0))
+        textView.onPasteImages = { _ = controller.insert($0) }
+        let pasteboard = privatePasteboard()
+        defer { pasteboard.releaseGlobally() }
+        pasteboard.clearContents()
+        pasteboard.setString("Mês\tDias\r\nJaneiro\t31", forType: .string)
+        pasteboard.setData(Data([0x89, 0x50, 0x4E, 0x47]), forType: .png)
+        #expect(textView.readSelection(from: pasteboard))
+        #expect(textView.string == "antes\n\n| Mês     | Dias |\n| ------- | ---: |\n| Janeiro |   31 |")
+        window.undoManager?.undo()
+        #expect(textView.string == "antes")
+    }
+
     @Test func pastingPNGInsertsPendingLineAndReportsSource() throws {
         let (textView, controller, _) = makeEditor(text: "antes")
         textView.setSelectedRange(NSRange(location: 5, length: 0))

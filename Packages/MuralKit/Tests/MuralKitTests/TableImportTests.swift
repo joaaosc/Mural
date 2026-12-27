@@ -57,6 +57,21 @@ struct TableTextTests {
         }
     }
 
+    @Test("Em Markdown a tabela fica alinhada, com as barras escapadas e os números à direita; o que não cabe inteiro segue texto")
+    func markdown() throws {
+        let text = try #require(TableText.markdown(ofPasted: "Mês\tValor\nJaneiro\t1.234,56\na|b\t2,5", locale: brazil))
+        #expect(
+            text == """
+                | Mês     |    Valor |
+                | ------- | -------: |
+                | Janeiro | 1.234,56 |
+                | a\\|b    |      2,5 |
+                """)
+        #expect(TableText.markdown(ofPasted: "uma frase\tsolta", locale: brazil) == nil)
+        let long = (0..<3_000).map { "\($0)\t1" }.joined(separator: "\n")
+        #expect(TableText.markdown(ofPasted: long, locale: brazil) == nil)
+    }
+
     @Test("CSV estranho não derruba o app, não troca valores nem junta linhas em silêncio")
     func oddFiles() throws {
         func rows(_ text: String, _ locale: Locale? = nil) throws -> [[TableSnapshot.Value]] {

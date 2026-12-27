@@ -46,6 +46,23 @@ struct TextEditorPasteReaderTests {
         #expect(drafts.first?.snapshot.displayName == "Fulana Tal")
     }
 
+    @Test("Células do Excel viram tabela em Markdown, mesmo com a imagem delas junto, num bloco separado do texto")
+    func spreadsheetCells() throws {
+        let pasteboard = makePasteboard()
+        pasteboard.setString("Mês\tDias\r\nJaneiro\t31\r\nFevereiro\t28", forType: .string)
+        pasteboard.setData(try pngData(), forType: .png)
+        let paste = TextEditorPasteReader.read(from: pasteboard)
+        guard case .table(let markdown) = paste else {
+            Issue.record("esperava .table")
+            return
+        }
+        #expect(markdown.hasPrefix("| Mês       | Dias |\n| --------- | ---: |\n| Janeiro   |   31 |"))
+        let document = TextEditorDocument()
+        document.insertText("Antes")
+        #expect(document.paste(paste))
+        #expect(document.text == "Antes\n\n\(markdown)")
+    }
+
     @Test("Link do Apple Music vira música")
     func music() {
         let pasteboard = makePasteboard()

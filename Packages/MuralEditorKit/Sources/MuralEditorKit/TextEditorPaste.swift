@@ -7,6 +7,8 @@ enum TextEditorPaste: Sendable {
     case links([LinkDraft])
     /// Imagens (e o texto que veio entre elas), na ordem original.
     case images([NoteImagePaste.Piece])
+    /// Células do Excel ou do Numbers, já em Markdown: um bloco, que começa e termina na própria linha.
+    case table(String)
     case text(String)
     case nothing
 
@@ -26,7 +28,7 @@ enum TextEditorPaste: Sendable {
                 let imageURL = draft.imageURL.flatMap { WebLink.isCredentialFreeWebAddress($0) ? $0 : nil }
                 return .link(LinkInfo(url: draft.url, pageTitle: draft.title, summary: draft.summary, remoteImageURL: imageURL))
             }
-        case .images, .text, .nothing:
+        case .images, .table, .text, .nothing:
             []
         }
     }
