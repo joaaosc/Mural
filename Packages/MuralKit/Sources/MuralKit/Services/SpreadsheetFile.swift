@@ -179,7 +179,9 @@ public struct SpreadsheetFile: Sendable {
             case .code(let digits):
                 guard number >= 0, number < 1e15, number.rounded() == number else { return .init(value: .number(number), text: raw) }
                 let shown = String(Int(number))
-                return text(String(repeating: "0", count: max(0, digits - shown.count)) + shown)
+                // Sem zero a pôr na frente, segue número: uma coluna "00" só de 10 a 99 ainda serve para o gráfico.
+                guard shown.count < digits else { return .init(value: .number(number), text: shown) }
+                return text(String(repeating: "0", count: digits - shown.count) + shown)
             }
         }
     }

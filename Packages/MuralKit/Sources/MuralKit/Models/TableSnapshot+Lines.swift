@@ -117,10 +117,15 @@ extension TableSnapshot {
     }
 
     /// Um texto que a planilha executaria como fórmula sai com um apóstrofo na frente; `TableText` o tira ao ler de volta. O mural pode ter
-    /// vindo de outra pessoa. "-5 °C" e "+55 11…" não são fórmula e ficam como estão.
+    /// vindo de outra pessoa. "-5 °C" e "+55 (11)…" não são fórmula e ficam como estão. Um texto que já era "'=A1" ganha outro apóstrofo,
+    /// para voltar igual.
     static func inert(_ text: String) -> String {
-        guard text.count > 1, let first = text.first, "=+-@".contains(first) else { return text }
-        let isFormula = first == "=" || text.dropFirst().first?.isLetter == true && text.contains { "(|!".contains($0) }
+        let content = text.drop { $0 == "'" }
+        guard content.count > 1, let first = content.first, "=+-@".contains(first) else { return text }
+        // Sem "=", só o que chama uma função ("SUM(") ou fala com outra folha ou programa ("Folha!A1", "cmd|").
+        let isFormula =
+            first == "=" || content.contains(/\p{L}[\p{L}\p{N}._]*\(/)
+            || content.contains { "|!".contains($0) } && content.contains(where: \.isLetter)
         return isFormula ? "'" + text : text
     }
 
