@@ -273,7 +273,9 @@ public enum TableText {
     private static func delimiter(of bytes: [UInt8]) -> UInt8 {
         let candidates = [UInt8(ascii: "\t"), UInt8(ascii: ";"), UInt8(ascii: ",")]
         let scores = candidates.map { candidate -> Double in
-            let counts = (split(bytes, by: candidate, limit: 50, stopsAtLimit: true)?.fields ?? []).map(\.count)
+            // Campos demais numa linha também mostram o separador: com outro, a linha inteira viraria uma célula, sem aviso.
+            guard let sample = split(bytes, by: candidate, limit: 50, stopsAtLimit: true) else { return 1 }
+            let counts = sample.fields.map(\.count)
             let common = Dictionary(grouping: counts, by: \.self).max { ($0.value.count, $0.key) < ($1.value.count, $1.key) }
             guard let common, common.key > 1 else { return 0 }
             return Double(common.value.count) / Double(counts.count)

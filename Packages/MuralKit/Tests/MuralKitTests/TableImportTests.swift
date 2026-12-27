@@ -86,7 +86,11 @@ struct TableTextTests {
         let quoted = try TableText.table(
             fromCSV: Data(("w,x,y,z\n" + String(repeating: "\"A;B\",1,2,3\n", count: 5_462)).utf8), locale: brazil)
         #expect(quoted.table.columns.count == 4 && quoted.table.rows.count == 2_000 && quoted.omittedRows == 3_462)
-        #expect(throws: TableImportError.tooLarge) { try rows(String(repeating: ",", count: 5_000)) }
+        for separator in [",", ";", "\t"] {
+            #expect(throws: TableImportError.tooLarge, "\(separator)") {
+                try rows(Array(repeating: String(repeating: "1" + separator, count: 5_000), count: 3).joined(separator: "\n"))
+            }
+        }
     }
 
     @Test("Colagem maior que o cartão conta o que ficou de fora, e uma linha torta no fim ainda a desqualifica")
