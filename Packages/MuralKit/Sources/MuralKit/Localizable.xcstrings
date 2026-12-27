@@ -857,6 +857,35 @@
         }
       }
     },
+    "Este arquivo é grande demais para virar uma tabela no mural." : {
+      "comment" : "Erro ao abrir uma planilha ou CSV.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Diese Datei ist zu groß, um eine Tabelle auf dem Board zu werden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "This file is too large to become a table on the board."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Este archivo es demasiado grande para convertirse en una tabla del tablero."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ce fichier de données est trop volumineux pour être affiché ici."
+          }
+        }
+      }
+    },
     "Este livro tem páginas de layout fixo, que o Buvard ainda não sabe mostrar." : {
       "comment" : "Erro ao importar um livro EPUB cujas páginas têm layout fixo, que o leitor de texto do app não mostra.",
       "localizations" : {
@@ -1231,6 +1260,35 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Étiquettes"
+          }
+        }
+      }
+    },
+    "Falso" : {
+      "comment" : "Valor lógico numa célula de planilha",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Falsch"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "False"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Falso"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Faux"
           }
         }
       }
@@ -2774,6 +2832,35 @@
         }
       }
     },
+    "Não foi possível ler a tabela deste arquivo. Ele pode estar danificado ou não ser uma planilha." : {
+      "comment" : "Erro ao abrir uma planilha ou CSV.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Die Tabelle in dieser Datei konnte nicht gelesen werden. Die Datei ist möglicherweise beschädigt oder keine Tabellenkalkulation."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "The table in this file couldn’t be read. The file may be damaged or may not be a spreadsheet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se pudo leer la tabla de este archivo. Puede estar dañado o no ser una hoja de cálculo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Impossible de lire le tableau de ce fichier. Il est peut-être endommagé ou n’est pas une feuille de calcul."
+          }
+        }
+      }
+    },
     "Não foi possível ler este livro: o arquivo EPUB está danificado ou incompleto." : {
       "comment" : "Erro ao importar um livro EPUB danificado.",
       "localizations" : {
@@ -3298,6 +3385,35 @@
         }
       }
     },
+    "Não há nenhuma célula preenchida para mostrar." : {
+      "comment" : "Erro ao abrir uma planilha ou CSV: a planilha escolhida está vazia.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Es gibt keine ausgefüllten Zellen zum Anzeigen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "There are no filled cells to show."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No hay ninguna celda con contenido para mostrar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Il n’y a aucune cellule remplie à afficher."
+          }
+        }
+      }
+    },
     "Nota" : {
       "comment" : "Título padrão de um link do app Notas sem título.\nTítulo padrão de uma nota sem texto na primeira linha.",
       "localizations" : {
@@ -3649,6 +3765,64 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Le fichier est introuvable."
+          }
+        }
+      }
+    },
+    "O arquivo tem senha ou está no formato antigo do Excel (.xls). Abra-o no Excel, tire a senha e salve como .xlsx." : {
+      "comment" : "Erro ao abrir uma planilha. Excel é o app da Microsoft.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Die Datei ist passwortgeschützt oder im alten Excel-Format (.xls). Öffne sie in Excel, entferne das Passwort und sichere sie als .xlsx."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "The file is password-protected or in the old Excel format (.xls). Open it in Excel, remove the password, and save it as .xlsx."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El archivo tiene contraseña o está en el formato antiguo de Excel (.xls). Ábrelo en Excel, quita la contraseña y guárdalo como .xlsx."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le fichier est protégé par mot de passe ou à l’ancien format Excel (.xls). Ouvrez-le dans Excel, retirez le mot de passe et enregistrez-le au format .xlsx."
+          }
+        }
+      }
+    },
+    "O Buvard não lê documentos do Numbers. No Numbers, use Arquivo › Exportar Para › Excel ou CSV." : {
+      "comment" : "Erro ao abrir uma planilha. Numbers é o app da Apple: use os nomes de menu dele no seu idioma.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Buvard kann keine Numbers-Dokumente lesen. Wähle in Numbers „Ablage“ › „Exportieren“ › „Excel“ oder „CSV“."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Buvard can’t read Numbers documents. In Numbers, choose File › Export To › Excel or CSV."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Buvard no lee documentos de Numbers. En Numbers, usa Archivo › Exportar a › Excel o CSV."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Buvard ne lit pas les documents Numbers. Dans Numbers, choisissez Fichier › Exporter vers › Excel ou CSV."
           }
         }
       }
@@ -4669,6 +4843,35 @@
         }
       }
     },
+    "O pacote tem um cartão de tabela inválido." : {
+      "comment" : "Erro ao importar: um cartão de tabela está danificado.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Das Paket enthält eine ungültige Tabellenkarte."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "The package has an invalid table card."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El paquete tiene una tarjeta de tabla no válida."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le paquet contient une carte de tableau non valide."
+          }
+        }
+      }
+    },
     "O pacote tem um cartão dentro de uma pasta que não existe." : {
       "comment" : "Erro ao importar: um cartão aponta para uma pasta que não está no mural.",
       "localizations" : {
@@ -5539,6 +5742,35 @@
         }
       }
     },
+    "Verdadeiro" : {
+      "comment" : "Valor lógico numa célula de planilha",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Wahr"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "True"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Verdadero"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Vrai"
+          }
+        }
+      }
+    },
     "Você não tem permissão para acessar este mural no iCloud." : {
       "comment" : "Erro do iCloud: permissão negada num mural compartilhado. «mural» é o quadro de cartões do app.",
       "extractionState" : "stale",
@@ -5565,35 +5797,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Vous n’avez pas l’autorisation d’accéder à ce tableau sur iCloud."
-          }
-        }
-      }
-    },
-    "O pacote tem um cartão de tabela inválido." : {
-      "comment" : "Erro ao importar: um cartão de tabela está danificado.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Das Paket enthält eine ungültige Tabellenkarte."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "The package has an invalid table card."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "El paquete tiene una tarjeta de tabla no válida."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Le paquet contient une carte de tableau non valide."
           }
         }
       }

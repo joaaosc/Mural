@@ -46,6 +46,8 @@ let package = Package(
         .testTarget(
             name: "MuralKitTests",
             dependencies: ["MuralKit", "MuralBook"],
+            // Planilhas gravadas pelo Excel e pelo Numbers, sem os dados de autoria.
+            resources: [.copy("Fixtures")],
             swiftSettings: [.enableUpcomingFeature("ApproachableConcurrency")],
         ),
         .testTarget(

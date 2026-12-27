@@ -173,3 +173,46 @@ private final class TreeBuilder: EntityRejectingDelegate {
         stack.last?.segments.append(.text(String(decoding: block, as: UTF8.self)))
     }
 }
+
+/// Leitura em sequência de um XML de fora grande demais para virar árvore (a planilha de um `.xlsx`), com a mesma recusa a
+/// entidades. Os nomes chegam sem o prefixo.
+public enum XMLEvents {
+    /// - Returns: `false` se o XML é inválido ou declara entidades; o que já foi entregue deve ser descartado.
+    public static func read(
+        _ data: Data, start: @escaping (_ name: String, _ attributes: [String: String]) -> Void,
+        text: @escaping (String) -> Void, end: @escaping (_ name: String) -> Void
+    ) -> Bool {
+        let delegate = EventForwarder(start: start, text: text, end: end)
+        let parser = XMLParser(data: data)
+        parser.shouldResolveExternalEntities = false
+        parser.delegate = delegate
+        return parser.parse()
+    }
+}
+
+private final class EventForwarder: EntityRejectingDelegate {
+    private let start: (String, [String: String]) -> Void
+    private let text: (String) -> Void
+    private let end: (String) -> Void
+
+    init(start: @escaping (String, [String: String]) -> Void, text: @escaping (String) -> Void, end: @escaping (String) -> Void) {
+        self.start = start
+        self.text = text
+        self.end = end
+    }
+
+    func parser(
+        _ parser: XMLParser, didStartElement elementName: String, namespaceURI: String?, qualifiedName qName: String?,
+        attributes attributeDict: [String: String] = [:]
+    ) {
+        start(localName(elementName), attributeDict)
+    }
+
+    func parser(_ parser: XMLParser, didEndElement elementName: String, namespaceURI: String?, qualifiedName qName: String?) {
+        end(localName(elementName))
+    }
+
+    func parser(_ parser: XMLParser, foundCharacters string: String) { text(string) }
+
+    func parser(_ parser: XMLParser, foundCDATA block: Data) { text(String(decoding: block, as: UTF8.self)) }
+}

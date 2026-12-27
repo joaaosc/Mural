@@ -1,0 +1,78 @@
+import Foundation
+
+/// A tabela para ver e copiar: a ordem na tela e o texto copiado nunca mudam os dados guardados.
+extension TableSnapshot {
+    /// Uma linha com o lugar dela na tabela: ordenar a tela não troca a identidade das linhas marcadas.
+    public struct Line: Identifiable, Hashable, Sendable {
+        public let id: Int
+        public let cells: [Value]
+    }
+
+    public var lines: [Line] { rows.enumerated().map { Line(id: $0.offset, cells: $0.element) } }
+
+    /// A ordem por uma coluna: números, datas e textos em grupos, porque uma coluna de números pode ter um "#DIV/0!" no meio. As
+    /// vazias ficam no fim nas duas direções, como no Excel e no Numbers.
+    public struct LineOrder: SortComparator, Hashable, Sendable {
+        public let column: Int
+        public var order: SortOrder
+
+        public init(column: Int, order: SortOrder = .forward) {
+            self.column = column
+            self.order = order
+        }
+
+        public func compare(_ lhs: Line, _ rhs: Line) -> ComparisonResult {
+            let (left, right) = (lhs.cells[column], rhs.cells[column])
+            switch (left == .empty, right == .empty) {
+            case (true, true): return .orderedSame
+            case (true, false): return .orderedDescending
+            case (false, true): return .orderedAscending
+            case (false, false): break
+            }
+            let result = Self.ascending(left, right)
+            guard order == .reverse else { return result }
+            return switch result {
+            case .orderedAscending: .orderedDescending
+            case .orderedDescending: .orderedAscending
+            case .orderedSame: .orderedSame
+            }
+        }
+
+        private static func ascending(_ lhs: Value, _ rhs: Value) -> ComparisonResult {
+            switch (lhs, rhs) {
+            case (.number(let left), .number(let right)):
+                left < right ? .orderedAscending : left > right ? .orderedDescending : .orderedSame
+            case (.date(let left), .date(let right)): left.compare(right)
+            case (.text(let left), .text(let right)): left.localizedStandardCompare(right)
+            default: rank(lhs) < rank(rhs) ? .orderedAscending : .orderedDescending
+            }
+        }
+
+        private static func rank(_ value: Value) -> Int {
+            switch value {
+            case .number: 0
+            case .date: 1
+            case .text: 2
+            case .empty: 3
+            }
+        }
+    }
+
+    public var hasColumnNames: Bool { columns.contains { !$0.name.isEmpty } }
+
+    /// O texto que o Excel e o Numbers colam em células: colunas por tabulação, linhas por quebra, com os valores como aparecem na
+    /// tela. `rows` são os lugares das linhas, na ordem pedida; sem eles, a tabela inteira com os nomes das colunas.
+    public func tabSeparated(rows picked: [Int]? = nil, locale: Locale = .autoupdatingCurrent) -> String {
+        var output: [[String]] = picked == nil && hasColumnNames ? [columns.map(\.name)] : []
+        for row in picked ?? Array(rows.indices) {
+            output.append(columns.indices.map { text(row: row, column: $0, locale: locale) })
+        }
+        return output.map { $0.map { Self.quoted($0, separator: "\t") }.joined(separator: "\t") }.joined(separator: "\n")
+    }
+
+    /// Aspas só quando o texto as pede: separador, quebra de linha ou aspas dentro.
+    static func quoted(_ text: String, separator: Character) -> String {
+        guard text.contains(where: { $0 == separator || $0 == "\"" || $0.isNewline }) else { return text }
+        return "\"\(text.replacing("\"", with: "\"\""))\""
+    }
+}

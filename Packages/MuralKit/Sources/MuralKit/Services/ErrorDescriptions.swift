@@ -269,3 +269,32 @@ enum ErrorDetail {
         ByteCountFormatter.string(fromByteCount: Int64(clamping: value), countStyle: .file)
     }
 }
+
+extension TableImportError: PortugueseLocalizedError {
+    public var errorDescription: String? {
+        switch self {
+        case .unreadable:
+            String(
+                localized: "Não foi possível ler a tabela deste arquivo. Ele pode estar danificado ou não ser uma planilha.",
+                bundle: #bundle, comment: "Erro ao abrir uma planilha ou CSV.")
+        case .tooLarge:
+            String(
+                localized: "Este arquivo é grande demais para virar uma tabela no mural.", bundle: #bundle,
+                comment: "Erro ao abrir uma planilha ou CSV.")
+        case .empty:
+            String(
+                localized: "Não há nenhuma célula preenchida para mostrar.", bundle: #bundle,
+                comment: "Erro ao abrir uma planilha ou CSV: a planilha escolhida está vazia.")
+        case .protectedOrLegacy:
+            String(
+                localized:
+                    "O arquivo tem senha ou está no formato antigo do Excel (.xls). Abra-o no Excel, tire a senha e salve como .xlsx.",
+                bundle: #bundle, comment: "Erro ao abrir uma planilha. Excel é o app da Microsoft.")
+        case .numbersDocument:
+            String(
+                localized: "O Buvard não lê documentos do Numbers. No Numbers, use Arquivo › Exportar Para › Excel ou CSV.",
+                bundle: #bundle,
+                comment: "Erro ao abrir uma planilha. Numbers é o app da Apple: use os nomes de menu dele no seu idioma.")
+        }
+    }
+}

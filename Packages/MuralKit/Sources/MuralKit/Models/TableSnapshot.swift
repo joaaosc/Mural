@@ -195,13 +195,16 @@ extension TableSnapshot {
         Self.text(rows[row][column], format: columns[column].format, locale: locale)
     }
 
+    static func hasTime(_ date: Date) -> Bool { date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 86_400) != 0 }
+
     public static func text(_ value: Value, format: NumberFormat? = nil, locale: Locale = .autoupdatingCurrent) -> String {
         switch value {
         case .empty: return ""
         case .text(let text): return text
         case .number(let number):
             let format = format ?? NumberFormat()
-            let places = format.decimals.map { $0...$0 } ?? 0...10
+            // O número vem de arquivo ou do iCloud: fora desta faixa a formatação do sistema não aceita.
+            let places = format.decimals.map { min(max($0, 0), 15) }.map { $0...$0 } ?? 0...10
             let grouping: NumberFormatStyleConfiguration.Grouping = format.usesGrouping ? .automatic : .never
             switch format.style {
             case .decimal: return number.formatted(.number.precision(.fractionLength(places)).grouping(grouping).locale(locale))
@@ -211,10 +214,9 @@ extension TableSnapshot {
                     .currency(code: format.currencyCode ?? "XXX").precision(.fractionLength(places)).grouping(grouping).locale(locale))
             }
         case .date(let date):
-            let hasTime = date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 86_400) != 0
             return date.formatted(
                 Date.FormatStyle(
-                    date: .numeric, time: hasTime ? .shortened : .omitted, locale: locale, calendar: calendar, timeZone: .gmt))
+                    date: .numeric, time: hasTime(date) ? .shortened : .omitted, locale: locale, calendar: calendar, timeZone: .gmt))
         }
     }
 }
