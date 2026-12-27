@@ -304,7 +304,6 @@ struct NoteMarkdownFileTests {
 
         let folder = try #require(exportedFolder(named: folderName), "a pasta das notas deveria existir")
         #expect(Set(try FileManager.default.contentsOfDirectory(atPath: folder.path)) == ["Um.md", "Dois.md"])
-        #expect(session.fileExport.isExporterPresented)
         session.fileExport.finish()
         #expect(exportedFolder(named: folderName) == nil, "terminar o painel apaga a pasta temporária")
         await session.handleWindowWillClose()
@@ -326,7 +325,7 @@ struct NoteMarkdownFileTests {
         try Data("x".utf8).write(to: other)
         #expect(
             session.fileExport.present(
-                other, contentType: .plainText, name: "outro", failure: SessionNotice(title: "x", message: "x")))
+                other, contentType: .plainText, failure: SessionNotice(title: "x", message: "x")))
         try await wait(until: { session.exportProgress == nil })
 
         #expect(session.exportProgress == nil, "o preparo terminou")

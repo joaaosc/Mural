@@ -145,7 +145,12 @@ private struct LoadedRootView: View {
             )
             .background { SaveCopyExporter(session: session) }
             .background {
-                FileExporter(controller: session.fileExport) { session.notice = $0 }
+                WindowLifecycleObserver(onAttach: { [weak session] window in
+                    session?.fileExport.window = window
+                    session?.fileExport.onFailure = { [weak session] in session?.notice = $0 }
+                }) {}
+                // Outro mural na mesma aba é outra sessão, que também precisa saber a janela.
+                .id(ObjectIdentifier(session))
             }
     }
 
@@ -1505,31 +1510,6 @@ private struct SaveCopyExporter: View {
     private func finish(_ result: Result<URL, any Error>?) {
         guard let operationID = session.exportTransfer?.operationID else { return }
         Task { await session.finishSaveCopy(result, operationID: operationID) }
-    }
-}
-
-/// O painel de salvar do "Exportar como Imagem…" e do "Exportar Nota". Isolado como `SaveCopyExporter`, para não pesar o type-checker
-/// da cadeia da janela.
-private struct FileExporter: View {
-    @Bindable var controller: FileExportController
-    /// Chamado com o aviso do tipo de exportação quando o painel de salvar termina com erro (não quando a pessoa cancela).
-    let onFailure: (SessionNotice) -> Void
-
-    var body: some View {
-        Color.clear
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
-            .fileExporter(
-                isPresented: $controller.isExporterPresented,
-                document: controller.document,
-                contentType: controller.contentType,
-                defaultFilename: controller.document?.suggestedName
-            ) { result in
-                if case .failure = result { onFailure(controller.failureNotice) }
-                controller.finish()
-            } onCancellation: {
-                controller.finish()
-            }
     }
 }
 

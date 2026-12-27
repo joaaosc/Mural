@@ -173,7 +173,7 @@ extension BoardWindowSession {
                         comment: "Mensagem do alerta quando o painel de salvar notas termina com erro"))
                 // A janela fechou ou trocou de aba durante o preparo, ou outro painel abriu: descarta a pasta temporária.
                 if isClosed || isPresentationSuspended || presentationEpoch != capturedEpoch
-                    || !fileExport.present(url, contentType: type, name: name, failure: failure)
+                    || !fileExport.present(url, contentType: type, failure: failure)
                 {
                     await TemporaryExports.removeInBackground([url.deletingLastPathComponent()])
                 }
@@ -223,7 +223,7 @@ extension BoardWindowSession {
                         comment: "Mensagem do alerta quando o painel de salvar uma nota termina com erro"))
                 // A janela fechou ou trocou de aba durante o preparo, ou outro painel abriu: descarta o arquivo temporário.
                 if isClosed || isPresentationSuspended || presentationEpoch != capturedEpoch
-                    || !fileExport.present(url, contentType: type, name: name, failure: failure)
+                    || !fileExport.present(url, contentType: type, failure: failure)
                 {
                     await TemporaryExports.removeInBackground([url.deletingLastPathComponent()])
                 }

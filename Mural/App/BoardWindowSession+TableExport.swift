@@ -31,7 +31,7 @@ extension BoardWindowSession {
                     case .chartImage: try await Self.writeChart(of: table, title: item.title, name: name)
                     }
                 if isClosed || isPresentationSuspended || presentationEpoch != capturedEpoch
-                    || !fileExport.present(url, contentType: format == .csv ? .commaSeparatedText : .png, name: name, failure: failure)
+                    || !fileExport.present(url, contentType: format == .csv ? .commaSeparatedText : .png, failure: failure)
                 {
                     await TemporaryExports.removeInBackground([url.deletingLastPathComponent()])
                 }

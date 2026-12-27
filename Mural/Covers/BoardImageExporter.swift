@@ -1,4 +1,4 @@
-import CoreGraphics
+import AppKit
 import ImageIO
 import MuralKit
 import SwiftUI
@@ -238,52 +238,20 @@ enum BoardImageExportError: PortugueseLocalizedError {
     }
 }
 
-/// O arquivo (ou a pasta) já gravado na pasta temporária, entregue ao painel de salvar do `fileExporter`: o PNG do mural, o
-/// Markdown de uma nota ou a pasta com o Markdown e as imagens dela.
-final class ExportFileDocument: WritableDocument {
-    struct Snapshot: Sendable {
-        let url: URL
-    }
-
-    static let writableContentTypes: [UTType] = [.png, .markdown, .folder, .pdf]
-
-    private let url: URL
-    /// O nome proposto pelo painel de salvar, sem a extensão.
-    let suggestedName: String
-
-    init(url: URL, suggestedName: String) {
-        self.url = url
-        self.suggestedName = suggestedName
-    }
-
-    @MainActor
-    func snapshot(contentType: UTType) async throws -> sending Snapshot {
-        Snapshot(url: url)
-    }
-
-    nonisolated func writer(configuration: sending WriteConfiguration) -> sending FileWrapperDocumentWriter<Snapshot> {
-        FileWrapperDocumentWriter(configuration) { snapshot, _ in
-            try FileWrapper(url: snapshot.url, options: .immediate)
-        }
-    }
-}
-
 /// Estado do painel de salvar de uma exportação em arquivo de uma janela ("Exportar como Imagem…", "Exportar Nota"): mostra o painel
 /// para o arquivo pronto e apaga a pasta temporária dele no fim.
+///
+/// O painel é o `NSSavePanel`, e não o `fileExporter`: aquele oferece todos os tipos que o app sabe gravar, com o nome que o sistema dá
+/// a eles, e trocava por PNG um tipo fora da lista.
 @MainActor
 @Observable
 final class FileExportController {
-    private(set) var document: ExportFileDocument?
-    /// O tipo do arquivo mostrado no painel.
-    private(set) var contentType: UTType = .png
-    /// O aviso de falha do tipo de exportação em curso, mostrado se o painel terminar com erro.
-    private(set) var failureNotice = SessionNotice(
-        title: String(
-            localized: "Arquivo não salvo", comment: "Título do alerta quando o painel de salvar um arquivo exportado termina com erro"),
-        message: String(
-            localized: "Não foi possível salvar o arquivo.",
-            comment: "Mensagem do alerta quando o painel de salvar um arquivo exportado termina com erro"))
-    var isExporterPresented = false
+    /// O arquivo (ou a pasta) já gravado na pasta temporária, à espera do lugar que a pessoa escolher.
+    private(set) var document: URL?
+    /// A janela em que o painel desce e quem mostra o aviso de falha; a raiz do mural preenche os dois ao entrar na janela.
+    @ObservationIgnored weak var window: NSWindow?
+    @ObservationIgnored var onFailure: (SessionNotice) -> Void = { _ in }
+    @ObservationIgnored private var panel: NSSavePanel?
     private(set) var isRendering = false
     /// A última imagem pronta pode ter miniaturas em cinza (mural grande).
     private(set) var lastWasIncomplete = false
@@ -304,7 +272,7 @@ final class FileExportController {
             // O desenho acabou: sem baixar a marca aqui, o `present` (que recusa pedidos durante um desenho) recusaria este mesmo.
             isRendering = false
             present(
-                file.url, contentType: .png, name: name,
+                file.url, contentType: .png,
                 failure: SessionNotice(
                     title: String(
                         localized: "Imagem não salva",
@@ -321,19 +289,53 @@ final class FileExportController {
     /// Abre o painel de salvar para um arquivo ou pasta já montado em `MuralExport-<uuid>`. Um pedido durante outro é ignorado.
     /// - Returns: `false` se havia outro painel em curso (a pasta temporária fica com quem chamou).
     @discardableResult
-    func present(_ url: URL, contentType: UTType, name: String, failure: SessionNotice) -> Bool {
+    func present(_ url: URL, contentType: UTType, failure: SessionNotice) -> Bool {
         guard !isRendering, document == nil else { return false }
         temporaryDirectory = url.deletingLastPathComponent()
-        self.contentType = contentType
-        failureNotice = failure
-        document = ExportFileDocument(url: url, suggestedName: name)
-        isExporterPresented = true
+        document = url
+        guard let window else { return true }
+        let panel = Self.savePanel(for: url, contentType: contentType)
+        self.panel = panel
+        panel.beginSheetModal(for: window) { [weak self] response in
+            // Fechado por `finish`, e não pela pessoa: o arquivo já foi apagado.
+            guard let self, self.panel === panel else { return }
+            self.panel = nil
+            guard response == .OK, let destination = panel.url else { return finish() }
+            Task {
+                do { try await Self.save(url, to: destination) } catch { if self.document == url { self.onFailure(failure) } }
+                if self.document == url { self.finish() }
+            }
+        }
         return true
     }
 
-    /// O painel de salvar fechou (salvou ou cancelou): o arquivo temporário não serve mais.
+    /// O painel com o nome e o único tipo do arquivo pronto. Abre em Transferências na primeira vez e, depois, na última pasta em que a
+    /// pessoa exportou algo; sem identificador, abriria na última pasta de qualquer painel do app.
+    static func savePanel(for url: URL, contentType: UTType, identifier: String = "mural.export") -> NSSavePanel {
+        let panel = NSSavePanel()
+        // O caminho da pasta de verdade: na sandbox, `downloadsDirectory` é um atalho dentro do contêiner.
+        panel.directoryURL = URL.downloadsDirectory.resolvingSymlinksInPath()
+        panel.identifier = NSUserInterfaceItemIdentifier(identifier)
+        // Uma pasta não tem extensão para o painel conferir.
+        panel.allowedContentTypes = contentType == .folder ? [] : [contentType]
+        panel.canSelectHiddenExtension = contentType != .folder
+        panel.isExtensionHidden = false
+        panel.nameFieldStringValue = url.lastPathComponent
+        panel.prompt = String(localized: "Exportar")
+        return panel
+    }
+
+    /// Grava por inteiro ou não grava: o que já existia no lugar, e a pessoa aceitou substituir, só sai com o novo pronto.
+    @concurrent
+    nonisolated static func save(_ source: URL, to destination: URL) async throws {
+        try FileWrapper(url: source, options: .immediate).write(to: destination, options: .atomic, originalContentsURL: nil)
+    }
+
+    /// O painel de salvar fechou (salvou ou cancelou), ou a janela vai sair: o arquivo temporário não serve mais.
     func finish() {
-        isExporterPresented = false
+        let open = panel
+        panel = nil
+        open?.cancel(nil)
         document = nil
         if let temporaryDirectory { try? FileManager.default.removeItem(at: temporaryDirectory) }
         temporaryDirectory = nil

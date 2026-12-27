@@ -3,6 +3,7 @@ import Foundation
 import MuralBook
 import MuralKit
 import Testing
+import UniformTypeIdentifiers
 
 @testable import Mural
 
@@ -143,6 +144,47 @@ struct BoardWindowSessionTableTests {
         #expect(current?.size == BoardSize(width: 700, height: 300) && current?.position == item.position)
         fixture.undo.undo()
         #expect(current == item)
+    }
+
+    @Test("O painel de exportar oferece só o tipo do arquivo pronto, com a extensão no nome, e não abre numa pasta qualquer")
+    func savePanel() {
+        let folder = FileManager.default.temporaryDirectory
+        let files: [(name: String, type: UTType)] = [("Vendas 2.5.csv", .commaSeparatedText), ("Gráfico.png", .png), ("Nota.pdf", .pdf)]
+        for file in files {
+            let panel = FileExportController.savePanel(
+                for: folder.appendingPathComponent(file.name), contentType: file.type, identifier: "teste.\(UUID().uuidString)")
+            #expect(panel.allowedContentTypes == [file.type] && panel.showsContentTypes == false)
+            #expect(panel.nameFieldStringValue == file.name && !panel.isExtensionHidden)
+            #expect(panel.directoryURL?.lastPathComponent == "Downloads" && panel.directoryURL?.path.contains("/Containers/") == false)
+        }
+        let notes = FileExportController.savePanel(for: folder.appendingPathComponent("Notas"), contentType: .folder, identifier: "teste")
+        #expect(notes.allowedContentTypes.isEmpty && notes.nameFieldStringValue == "Notas")
+    }
+
+    @Test("Exportar grava os bytes do arquivo, substitui o que havia e não estraga nada quando a pasta não deixa gravar")
+    func savingTheFile() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("MuralSalvar-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer {
+            try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: folder.path)
+            try? FileManager.default.removeItem(at: folder)
+        }
+        let source = try await BoardWindowSession.writeCSV(.preview, name: "Vendas")
+        defer { try? FileManager.default.removeItem(at: source.deletingLastPathComponent()) }
+        let destination = folder.appendingPathComponent("Outro nome.csv")
+        try Data("velho".utf8).write(to: destination)
+        try await FileExportController.save(source, to: destination)
+        let saved = try Data(contentsOf: destination)
+        #expect(try saved == Data(contentsOf: source) && saved.starts(with: [0xEF, 0xBB, 0xBF]))
+        // A pasta das notas com imagens passa pelo mesmo caminho.
+        let notes = folder.appendingPathComponent("Notas")
+        try await FileExportController.save(source.deletingLastPathComponent(), to: notes)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: notes.path) == ["Vendas.csv"])
+        try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: folder.path)
+        await #expect(throws: (any Error).self) {
+            try await FileExportController.save(source, to: folder.appendingPathComponent("Novo.csv"))
+        }
+        #expect(try Data(contentsOf: destination) == saved)
     }
 
     @Test("Imagem sem texto tabulado (o gráfico do Excel) segue imagem, e texto com uma tabulação solta segue texto")

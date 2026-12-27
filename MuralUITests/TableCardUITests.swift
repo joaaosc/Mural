@@ -51,6 +51,25 @@ final class TableCardUITests: XCTestCase {
     }
 
     @MainActor
+    func testExportPanelNamesTheCSVFile() throws {
+        let app = launch()
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString("Mês\tValor\r\nJaneiro\t1,5\r\nFevereiro\t2,5", forType: .string)
+        app.typeKey("v", modifierFlags: .command)
+        let card = app.buttons["Tabela"].firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 10), "as células coladas deveriam virar um cartão de tabela")
+
+        try choose("Exportar", on: card, in: app)
+        app.menuItems["CSV…"].firstMatch.click()
+        let name = app.sheets.firstMatch.textFields.firstMatch
+        XCTAssertTrue(name.waitForExistence(timeout: 10), "o painel de salvar deveria descer na janela")
+        XCTAssertEqual(name.value as? String, "Tabela.csv")
+        keepScreenshot("painel-csv", of: app)
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(name.waitForNonExistence(timeout: 5), "Esc deveria fechar o painel")
+    }
+
+    @MainActor
     func testPastedCellsBecomeTableThenChart() throws {
         let app = launch()
         NSPasteboard.general.clearContents()

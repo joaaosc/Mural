@@ -12805,35 +12805,6 @@
         }
       }
     },
-    "Arquivo não salvo" : {
-      "comment" : "Título do alerta quando o painel de salvar um arquivo exportado termina com erro",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Datei nicht gesichert"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "File not saved"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Archivo no guardado"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Fichier non enregistré"
-          }
-        }
-      }
-    },
     "Arquivos" : {
       "localizations" : {
         "de" : {
@@ -34599,35 +34570,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Impossible d’enregistrer le fichier du tableau."
-          }
-        }
-      }
-    },
-    "Não foi possível salvar o arquivo." : {
-      "comment" : "Mensagem do alerta quando o painel de salvar um arquivo exportado termina com erro",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Die Datei konnte nicht gesichert werden."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Couldn’t save the file."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "No se pudo guardar el archivo."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Impossible d’enregistrer le fichier."
           }
         }
       }

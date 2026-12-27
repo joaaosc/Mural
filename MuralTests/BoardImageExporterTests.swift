@@ -93,11 +93,9 @@ struct BoardImageExporterTests {
             board: model.board, model: model, linkPreviewFiles: nil, colorScheme: .light, name: "Mural de teste")
 
         #expect(failure == nil)
-        #expect(controller.isExporterPresented, "o painel de salvar tem de abrir depois do desenho")
-        #expect(controller.contentType == .png)
-        #expect(controller.document?.suggestedName == "Mural de teste")
+        #expect(controller.document?.lastPathComponent == "Mural de teste.png", "o painel de salvar tem de abrir depois do desenho")
         controller.finish()
-        #expect(controller.document == nil && !controller.isExporterPresented)
+        #expect(controller.document == nil)
     }
 
     @Test("Mural muito largo reduz a escala para o maior lado não passar de 8192 pixels")
