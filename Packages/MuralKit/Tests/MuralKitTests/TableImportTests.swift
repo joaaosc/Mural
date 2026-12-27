@@ -345,10 +345,42 @@ struct SpreadsheetFileTests {
     func numbersFile() throws {
         let file = try fixture("numbers")
         #expect(file.suggestedSheet.name == "Vendas")
+        #expect(file.sheets.map(\.name) == ["Vendas", "Oculta", "Outra"], "o resumo da exportação não é uma planilha da pessoa")
         let table = try file.table(from: file.suggestedSheet, locale: brazil).table
         #expect(table.columns.map(\.kind) == [.text, .number, .number, .date, .number] && table.rows.count == 7)
         #expect(table.rows[0] == [.text("Janeiro"), .number(1234.56), .number(1000), day(2026, 1, 31), .number(0.23456)])
         #expect(table.rows[4][4] == .text("=B6/C6-1"))
+    }
+
+    /// Um `.xlsx` com uma folha de índice na frente, cheia de ligações para as outras.
+    private func workbookWithIndex(named name: String, sheets count: Int, location: (Int) -> String) throws -> Data {
+        let office = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+        let all = [name] + (1...count).map { "Folha \($0)" }
+        let row = { (text: String) in "<row><c t=\"inlineStr\"><is><t>\(text)</t></is></c><c t=\"inlineStr\"><is><t>x</t></is></c></row>" }
+        var extra = [
+            "xl/workbook.xml": "<workbook xmlns:r=\"\(office)\"><sheets>"
+                + all.enumerated().map { "<sheet name=\"\($1)\" r:id=\"r\($0)\"/>" }.joined() + "</sheets></workbook>",
+            "xl/_rels/workbook.xml.rels": "<Relationships>"
+                + all.indices.map { "<Relationship Id=\"r\($0)\" Type=\"\(office)/worksheet\" Target=\"w\($0).xml\"/>" }.joined()
+                + "</Relationships>",
+        ]
+        for index in all.indices {
+            let links = index == 0 ? (1...count).map { "<hyperlink ref=\"D\($0)\" location=\"\(location($0))\"/>" }.joined() : ""
+            extra["xl/w\(index).xml"] =
+                "<worksheet><sheetData>\(row(all[index]))\(row("dado"))</sheetData><hyperlinks>\(links)</hyperlinks></worksheet>"
+        }
+        return try workbook("", extra: extra)
+    }
+
+    @Test(
+        "O resumo do Numbers é reconhecido em qualquer idioma e com centenas de tabelas; o índice feito no Excel continua",
+        arguments: [1, 300])
+    func exportSummary(count: Int) throws {
+        let numbers = try SpreadsheetFile(
+            data: workbookWithIndex(named: "Resumo da exportação", sheets: count) { "'Folha \($0)'!R1C1" })
+        #expect(numbers.sheets.count == count && numbers.suggestedSheet.name == "Folha 1")
+        let excel = try SpreadsheetFile(data: workbookWithIndex(named: "Índice", sheets: count) { "'Folha \($0)'!A1" })
+        #expect(excel.sheets.count == count + 1 && excel.suggestedSheet.name == "Índice")
     }
 
     @Test("Formatos do Excel: data, hora, porcentagem, moeda, milhar e texto entre aspas que parece data")

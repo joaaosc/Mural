@@ -66,6 +66,14 @@ struct TableFileImportTests {
         #expect(scene.model.board.items.map(\.id) == [item.id] && scene.model.lastError == nil)
     }
 
+    @Test("O arquivo do Numbers pergunta só pelas planilhas da pessoa, sem o resumo da exportação")
+    func numbersWorkbook() async throws {
+        let scene = try Scene()
+        let prepared = await scene.model.prepareFiles([try scene.fixture("numbers", as: "Contas.xlsx")])
+        let workbook = try #require(prepared.workbooks.first)
+        #expect(workbook.visibleSheets.map(\.name) == ["Vendas", "Outra"] && workbook.hiddenSheetCount == 1)
+    }
+
     @Test("Planilha que não pôde ser lida entra como referência ao arquivo, com o motivo")
     func unreadableFilesBecomeReferences() async throws {
         let cases: [(name: String, data: Data, error: TableImportError)] = [

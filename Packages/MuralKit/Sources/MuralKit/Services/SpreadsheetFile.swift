@@ -67,6 +67,8 @@ public struct SpreadsheetFile: Sendable {
             default: break
             }
         }
+        // O Numbers põe na frente uma folha dele, que só diz que o documento foi exportado e aponta para as outras: não é dado da pessoa.
+        if sheets.count > 1, let first = sheets[0], Self.isExportSummary(first.path, in: archive) { sheets[0] = nil }
         let readable = sheets.compactMap(\.self)
         let opened = sheets.indices.contains(active) ? sheets[active] : nil
         guard let suggested = opened.flatMap({ $0.isHidden ? nil : $0 }) ?? readable.first(where: { !$0.isHidden }) else { throw .empty }
@@ -210,6 +212,17 @@ public struct SpreadsheetFile: Sendable {
         guard let data = try? archive.data(named: path), XMLEvents.read(data, start: start, text: text, end: end) else {
             throw .unreadable
         }
+    }
+
+    /// O resumo se reconhece pelas ligações, e não pelo nome, que muda com o idioma: todas levam ao começo de outra folha na notação
+    /// `R1C1`, que o Excel não grava. Uma folha grande não é o resumo e não é lida duas vezes.
+    private static func isExportSummary(_ path: String, in archive: ZipArchive) -> Bool {
+        guard let entry = archive.entry(named: path), entry.size < 1_000_000, let data = try? archive.data(for: entry) else { return false }
+        var targets: [String] = []
+        let isRead = XMLEvents.read(
+            data, start: { name, attributes in if name == "hyperlink" { targets.append(attributes["location"] ?? "") } },
+            text: { _ in }, end: { _ in })
+        return isRead && !targets.isEmpty && targets.allSatisfy { $0.hasSuffix("!R1C1") }
     }
 
     /// As ligações de um arquivo `.rels`, com o caminho já resolvido a partir da pasta do documento.
