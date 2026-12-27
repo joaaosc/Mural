@@ -2,11 +2,68 @@ import AppKit
 import ApplicationServices
 import CoreGraphics
 import Foundation
+import MuralEditorKit
 import MuralKit
+import StretchText
 import SwiftUI
 import Testing
 
 @testable import Mural
+
+/// Uma view numa janela fora da tela, usada pela árvore de acessibilidade, como o VoiceOver a usa.
+@MainActor
+private final class HostedPage {
+    let host: NSView
+    private let window: NSWindow
+
+    init(_ view: some View, size: CGSize) {
+        host = NSHostingView(rootView: view)
+        window = NSWindow(
+            contentRect: CGRect(origin: CGPoint(x: -10000, y: -10000), size: size), styleMask: .borderless, backing: .buffered,
+            defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = host
+        window.orderBack(nil)
+        // A árvore só é montada depois de uma consulta de acessibilidade ao próprio app.
+        var windows: CFTypeRef?
+        AXUIElementCopyAttributeValue(AXUIElementCreateApplication(getpid()), kAXWindowsAttribute as CFString, &windows)
+    }
+
+    func close() {
+        window.orderOut(nil)
+        window.contentView = nil
+    }
+
+    func settle() async throws {
+        try await Task.sleep(for: .milliseconds(250))
+        host.layoutSubtreeIfNeeded()
+        window.displayIfNeeded()
+    }
+
+    func element(_ id: String) -> NSObject? {
+        var queue: [NSObject] = [host]
+        while let node = queue.popLast() {
+            if read("accessibilityIdentifier", of: node) as? String == id { return node }
+            queue += read("accessibilityChildren", of: node) as? [NSObject] ?? []
+        }
+        return nil
+    }
+
+    func value(_ id: String) -> String? {
+        element(id).flatMap { read("accessibilityValue", of: $0) as? String }
+    }
+
+    func press(_ id: String) async throws {
+        let button = try #require(element(id), "Faltou o controle \(id)")
+        _ = button.perform(NSSelectorFromString("accessibilityPerformPress"))
+        try await settle()
+    }
+
+    private func read(_ key: String, of node: NSObject) -> Any? {
+        let selector = NSSelectorFromString(key)
+        return node.responds(to: selector) ? node.perform(selector)?.takeUnretainedValue() : nil
+    }
+}
 
 /// A escolha de dobrar os parágrafos de uma nota é do estado de visualização do mural: grava com ele, volta ao reabrir e some
 /// com a nota.
@@ -103,55 +160,52 @@ struct NoteFoldChoiceSessionTests {
         let (session, id) = try await makeSession(library, route: route)
         let model = try #require(session.model)
         let note = try #require(model.item(id: id))
-        let host = NSHostingView(rootView: NoteAndCard(session: session, model: model, note: note))
-        let window = NSWindow(
-            contentRect: CGRect(x: -10000, y: -10000, width: 702, height: 304),
-            styleMask: .borderless, backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
-        window.contentView = host
-        window.orderBack(nil)
-        defer {
-            window.orderOut(nil)
-            window.contentView = nil
-        }
-        var windows: CFTypeRef?
-        AXUIElementCopyAttributeValue(AXUIElementCreateApplication(getpid()), kAXWindowsAttribute as CFString, &windows)
-        func element(_ id: String) -> NSObject? {
-            var queue: [NSObject] = [host]
-            while let node = queue.popLast() {
-                let key = NSSelectorFromString("accessibilityIdentifier")
-                if node.responds(to: key), node.perform(key)?.takeUnretainedValue() as? String == id { return node }
-                let children = NSSelectorFromString("accessibilityChildren")
-                if node.responds(to: children) { queue += node.perform(children)?.takeUnretainedValue() as? [NSObject] ?? [] }
-            }
-            return nil
-        }
-        func settle() async throws {
-            try await Task.sleep(for: .milliseconds(250))
-            host.layoutSubtreeIfNeeded()
-            window.displayIfNeeded()
-        }
-        func press(_ id: String) async throws {
-            let button = try #require(element(id), "Faltou o controle \(id)")
-            _ = button.perform(NSSelectorFromString("accessibilityPerformPress"))
-            try await settle()
-        }
-        try await settle()
-        try await press("stretch-0")
+        let page = HostedPage(NoteAndCard(session: session, model: model, note: note), size: CGSize(width: 702, height: 304))
+        defer { page.close() }
+        try await page.settle()
+        try await page.press("stretch-0")
         let memory = try #require(session.workspace.openStretches[id])
         #expect(memory.closedIDs?.count == 1)
-        let rep = try #require(host.bitmapImageRepForCachingDisplay(in: host.bounds))
-        host.cacheDisplay(in: host.bounds, to: rep)
+        let rep = try #require(page.host.bitmapImageRepForCachingDisplay(in: page.host.bounds))
+        page.host.cacheDisplay(in: page.host.bounds, to: rep)
         Attachment.record(try #require(rep.representation(using: .png, properties: [:])), named: "nota-cartao.png")
-        try await press("card-fold-toggle")
+        try await page.press("card-fold-toggle")
         #expect(session.foldOverrides == [id: false])
-        #expect(element("stretch-0") == nil)
-        try await press("note-fold-toggle")
+        #expect(page.element("stretch-0") == nil)
+        try await page.press("note-fold-toggle")
         #expect(session.foldOverrides == [id: true])
         #expect(session.workspace.openStretches[id] == memory)
-        try await press("stretch-0")
+        try await page.press("stretch-0")
         #expect(session.workspace.openStretches[id] == nil)
         await session.handleWindowWillClose()
+    }
+
+    @Test("A busca revela o parágrafo recolhido; recolhido de novo, ele reabre ao escolher o achado, e a escolha da pessoa fica")
+    func choosingAMatchRevealsItsParagraph() async throws {
+        let result = NoteFolding.fold("A visita é na segunda. Medir a parede norte.\n\nO prazo é curto. Avisar o marceneiro.", record: nil)
+        let rows = try #require(MarkdownRows(result))
+        let note = NoteReading()
+        let id = UUID()
+        note.load(itemID: id, result: result, rows: rows)
+        let page = HostedPage(
+            FoldedTextView(itemID: id, result: result, session: nil, note: note, rows: rows).frame(width: 350).padding(32),
+            size: CGSize(width: 420, height: 300))
+        defer { page.close() }
+        try await page.settle()
+        try await page.press("stretch-1")
+        #expect(page.value("stretch-1") == "Só a frase principal")
+        #expect(note.search("marceneiro").hits.count == 1)
+        try await page.settle()
+        #expect(page.value("stretch-1") == "Parágrafo inteiro")
+        try await page.press("stretch-1")
+        #expect(page.value("stretch-1") == "Só a frase principal")
+        note.show(0)
+        try await page.settle()
+        #expect(page.value("stretch-1") == "Parágrafo inteiro")
+        note.clearSearch()
+        try await page.settle()
+        #expect(page.value("stretch-1") == "Só a frase principal")
+        #expect(page.value("stretch-0") == "Parágrafo inteiro")
     }
 
     @Test("Apagar a nota e desfazer devolve a nota com a escolha dela, também depois de reabrir o mural")

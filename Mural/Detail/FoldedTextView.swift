@@ -55,5 +55,9 @@ struct FoldedTextView: View {
         .onChange(of: note?.stretchesToOpen, initial: true) { _, ids in
             folds.search(ids ?? [])
         }
+        .onChange(of: note?.scrollRequest) { _, request in
+            guard let request, request.reason == .match, let id = note?.index?.stretch(ofBlock: request.block) else { return }
+            folds.reveal(id)
+        }
     }
 }

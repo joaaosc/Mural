@@ -11,6 +11,11 @@ struct ParagraphFolds: Equatable {
         searchOpened = closed.intersection(matches)
     }
 
+    /// Escolher um achado mostra o parágrafo dele, mesmo que a pessoa o tenha recolhido durante a busca.
+    mutating func reveal(_ id: StretchID) {
+        if closed.contains(id) { searchOpened.insert(id) }
+    }
+
     mutating func toggle(_ id: StretchID) {
         if searchOpened.remove(id) != nil { return }
         if !closed.insert(id).inserted { closed.remove(id) }
