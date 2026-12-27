@@ -20,11 +20,11 @@ enum PasteboardExporter {
             let exportURL =
                 appLink.app == .maps
                 ? appLink.sanitizedMapsExportURL(cardTitle: item.title, titleSetByUser: item.titleSetByUser) : appLink.url
-            let exportTitle = item.hasUnauthoredMapTitle ? AppLinkApp.maps.displayName : item.title
             let address = exportURL.absoluteString
             let entry = NSPasteboardItem()
             entry.setString(address, forType: .URL)
-            entry.setString(exportTitle, forType: urlNameType)
+            // Lugar sem nome próprio vai sem nome: quem cola leria o genérico como um título escrito pela pessoa.
+            if !item.hasUnauthoredMapTitle { entry.setString(item.title, forType: urlNameType) }
             entry.setString(address, forType: .string)
             pasteboard.writeObjects([entry])
         } else if item.kind == .music, let music = item.music {

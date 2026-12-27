@@ -34,8 +34,9 @@ final class MapPlaceEntryBox {
         if value != nil { failed = false }
     }
 
-    fileprivate func discard() {
-        guard resolved != nil || failed else { return }
+    /// `wasLoading`: a consulta foi cancelada no meio, e quem esperava por ela precisa pedir outra.
+    fileprivate func discard(wasLoading: Bool = false) {
+        guard resolved != nil || failed || wasLoading else { return }
         resolved = nil
         failed = false
         discards &+= 1
@@ -58,6 +59,8 @@ final class MapPlaceResolutionCache {
 
     static let ttl: TimeInterval = 30 * 60
     static let maximumEntries = 200
+    /// Depois de uma falha passageira (sem rede, serviço ocupado), o mesmo lugar espera isto antes de outra consulta.
+    static let failureBackoff: TimeInterval = 30
 
     private var boxes: [String: MapPlaceEntryBox] = [:]
     private var lruOrder: [String] = []
@@ -68,6 +71,7 @@ final class MapPlaceResolutionCache {
     }
 
     private var inFlight: [String: Pending] = [:]
+    private var unavailableSince: [String: Date] = [:]
     private var expiration: Task<Void, Never>?
     private var memoryPressureSource: (any DispatchSourceMemoryPressure)?
 
@@ -126,6 +130,7 @@ final class MapPlaceResolutionCache {
     /// Registra uma resolução viva em RAM (ex.: recém-escolhida na `PlaceSearchSheet` para exibição imediata no mural).
     func store(_ resolved: ResolvedMapPlace, forKey key: String) {
         touchLRU(key)
+        unavailableSince[key] = nil
         box(for: key).setResolved(resolved)
         trimLRUIfNeeded()
         // O prazo do mais antigo não muda quando entra um mais novo.
@@ -134,19 +139,23 @@ final class MapPlaceResolutionCache {
 
     func invalidate(for snapshot: AppLinkSnapshot) {
         let key = snapshot.dedupeKey
-        inFlight.removeValue(forKey: key)?.task?.cancel()
+        let pending = inFlight.removeValue(forKey: key)
+        pending?.task?.cancel()
+        unavailableSince[key] = nil
         if let index = lruOrder.firstIndex(of: key) { lruOrder.remove(at: index) }
-        boxes[key]?.discard()
+        boxes[key]?.discard(wasLoading: pending != nil)
     }
 
     /// Expurga todo o cache em RAM e cancela consultas em andamento.
     func purgeAll() {
+        let loading = Set(inFlight.keys)
         for pending in inFlight.values { pending.task?.cancel() }
         inFlight.removeAll()
+        unavailableSince.removeAll()
         expiration?.cancel()
         expiration = nil
         lruOrder.removeAll()
-        for box in boxes.values { box.discard() }
+        for (key, box) in boxes { box.discard(wasLoading: loading.contains(key)) }
     }
 
     /// Resolve o lugar em RAM se o mural permite conteúdo remoto. Nunca persiste em `BoardModel`.
@@ -160,6 +169,9 @@ final class MapPlaceResolutionCache {
         guard remoteContentAllowed, snapshot.app == .maps, snapshot.hasMapLocationReference else { return nil }
         let key = snapshot.dedupeKey
         if let existing = cached(for: key, now: now) { return existing }
+        // "Não encontrado" só muda se a pessoa pedir ("Atualizar"); a falha passageira espera o prazo.
+        if boxes[key]?.failed == true { return nil }
+        if let failure = unavailableSince[key], now.timeIntervalSince(failure) < Self.failureBackoff { return nil }
         let pending = inFlight[key] ?? start(key, snapshot: snapshot, resolver: resolver)
         pending.waiters += 1
         return await withTaskCancellationHandler {
@@ -187,6 +199,7 @@ final class MapPlaceResolutionCache {
                 self.box(for: key).setFailed(true)
                 return nil
             case .unavailable:
+                self.unavailableSince[key] = .now
                 return nil
             }
         }

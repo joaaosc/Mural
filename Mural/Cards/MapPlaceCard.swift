@@ -46,7 +46,10 @@ struct MapPlaceCard: View {
         let livePlace: PlaceInfo? = (remoteContentAllowed && !isStaticExport) ? (entryBox.resolved?.place ?? snapshot.place) : nil
         let showsLiveMapData = remoteContentAllowed && !isStaticExport && image != nil
 
-        content(livePlace: livePlace, showsLiveMapData: showsLiveMapData, failed: entryBox.failed)
+        let displayed = displayedTitle(livePlace: livePlace, showsLiveMapData: showsLiveMapData)
+        let address = showsLiveMapData ? visibleAddress(of: livePlace) : nil
+
+        content(displayed: displayed, address: address, showsLiveMapData: showsLiveMapData, failed: entryBox.failed)
             .task(
                 id: ResolveTrigger(
                     key: snapshot.dedupeKey, isAllowed: remoteContentAllowed && !isStaticExport,
@@ -63,21 +66,27 @@ struct MapPlaceCard: View {
                 await keepImageFresh(for: livePlace)
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(authoredDisplayTitle)
+            .accessibilityLabel(Self.spokenLabel(title: displayed, address: address))
+            .preference(key: CardLiveMapLabelKey.self, value: showsLiveMapData ? Self.spokenLabel(title: displayed, address: address) : nil)
+    }
+
+    /// O que a voz diz é o que está escrito embaixo do mapa: o nome e, quando desenhado, o endereço.
+    static func spokenLabel(title: String, address: String?) -> String {
+        [title, address].compactMap { $0 }.joined(separator: ", ")
     }
 
     @ViewBuilder
-    private func content(livePlace: PlaceInfo?, showsLiveMapData: Bool, failed: Bool) -> some View {
+    private func content(displayed: String, address: String?, showsLiveMapData: Bool, failed: Bool) -> some View {
         if snapshot.hasMapLocationReference {
             VStack(alignment: .leading, spacing: 0) {
                 mapArea(showsMap: showsLiveMapData)
                     // O texto cede antes do mapa: a marca da Apple fica no canto da imagem.
                     .layoutPriority(1)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(displayedTitle(livePlace: livePlace, showsLiveMapData: showsLiveMapData))
+                    Text(displayed)
                         .font(CardType.title)
                         .lineLimit(hasFooter ? 1 : 2)
-                    if showsLiveMapData, !hasFooter, let address = livePlace?.address, !address.isEmpty {
+                    if let address {
                         Text(address)
                             .font(CardType.caption)
                             .foregroundStyle(Theme.cardMetadata)
@@ -125,6 +134,12 @@ struct MapPlaceCard: View {
     private func displayedTitle(livePlace: PlaceInfo?, showsLiveMapData: Bool) -> String {
         if !isUserAuthoredTitle, showsLiveMapData, let liveName = livePlace?.name, !liveName.isEmpty { return liveName }
         return authoredDisplayTitle
+    }
+
+    /// O endereço cede o lugar às etiquetas e à legenda.
+    private func visibleAddress(of place: PlaceInfo?) -> String? {
+        guard !hasFooter, snapshot.hasMapLocationReference, let address = place?.address, !address.isEmpty else { return nil }
+        return address
     }
 
     @ViewBuilder

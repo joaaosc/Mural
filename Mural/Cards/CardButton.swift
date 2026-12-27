@@ -43,6 +43,7 @@ struct CardButton: View {
     @State private var videoPreview = VideoPreviewPhase.idle
     @State private var isMediaMissing = false
     @State private var audioDuration: TimeInterval?
+    @State private var liveMapLabel: String?
     /// Os fechos do menu de contexto, numa caixa que vive com o cartão (ver `CardMenuActions`).
     @State private var menuActions = CardMenuActions()
     @Environment(\.isOwnBoard) private var isOwnBoard
@@ -101,11 +102,12 @@ struct CardButton: View {
             .onPreferenceChange(VideoPreviewPhaseKey.self) { videoPreview = $0 }
             .onPreferenceChange(CardTargetMissingKey.self) { isMediaMissing = $0 }
             .onPreferenceChange(CardAudioDurationKey.self) { audioDuration = $0 }
+            .onPreferenceChange(CardLiveMapLabelKey.self) { liveMapLabel = $0 }
         }
         .buttonStyle(.plain)
         .helpIfPresent(item.captionHelp)
         // Só no botão do cartão: aplicado depois das sobreposições, o rótulo cobriria também o da bolinha.
-        .accessibilityLabel(CardAccessibilityValue.label(for: item))
+        .accessibilityLabel(liveMapLabel ?? CardAccessibilityValue.label(for: item))
         .accessibilityValue(detail, isEnabled: !detail.isEmpty)
         .accessibilityAddTraits(selected ? .isSelected : [])
         .nudgeActions(onNudge.map { onNudge in { delta in onNudge(item.id, delta) } })

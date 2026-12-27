@@ -70,6 +70,13 @@ struct CardTargetMissingKey: PreferenceKey {
     static func reduce(value: inout Bool, nextValue: () -> Bool) { value = value || nextValue() }
 }
 
+/// Sobe do cartão do Mapas até o `CardButton`: o nome e o endereço desenhados junto do mapa; `nil` sem o mapa à vista, e a voz volta
+/// ao rótulo do cartão (o que vem do MapKit só vale com o mapa, Anexo 6 §2.4).
+struct CardLiveMapLabelKey: PreferenceKey {
+    static let defaultValue: String? = nil
+    static func reduce(value: inout String?, nextValue: () -> String?) { value = nextValue() ?? value }
+}
+
 /// Sobe do cartão de áudio até o `CardButton`: a duração lida uma vez, para o valor de acessibilidade.
 struct CardAudioDurationKey: PreferenceKey {
     static let defaultValue: TimeInterval? = nil
