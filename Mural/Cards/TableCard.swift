@@ -9,17 +9,23 @@ struct TableCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            if !title.isEmpty {
-                Text(title)
+            if !shownTitle.isEmpty {
+                Text(shownTitle)
                     .font(CardType.title)
                     .lineLimit(1)
             }
-            grid
+            if let chart = table.shownChart {
+                TableChart(table: table, chart: chart)
+            } else {
+                grid
+            }
         }
         .paperSheet()
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(title)
+        .accessibilityLabel(shownTitle)
     }
+
+    private var shownTitle: String { table.shownChart?.title ?? title }
 
     @ViewBuilder
     private var grid: some View {
@@ -97,6 +103,15 @@ extension TableSnapshot {
             [.text("Março"), .number(987.65), .number(-0.342)], [.text("Abril"), .empty, .number(-1)],
             [.text("Maio"), .number(10_500), .text("#DIV/0!")], [.text("Junho"), .number(8_120.4), .number(0.08)],
         ])
+}
+
+#Preview("Tabela como gráfico", traits: .fixedLayout(width: 280, height: 280)) {
+    var table = TableSnapshot.preview
+    table.chart = .init(kind: .bar, category: 0, values: [1], unit: "R$")
+    table.showsChart = true
+    return TableCard(title: "Vendas de 2026", table: table)
+        .frame(width: 240, height: 240)
+        .padding(20)
 }
 
 #Preview("Tabela", traits: .fixedLayout(width: 280, height: 280)) {

@@ -28,6 +28,15 @@ final class FocusedBoardActions {
         session?.beginFileImport(folderID: session?.currentFolderID)
     }
 
+    /// Mostra o cartão de tabela como gráfico ou de volta como tabela. Chamado pelo menu de contexto do cartão.
+    func showTable(asChart: Bool, _ itemID: UUID) {
+        session?.showTable(asChart: asChart, for: itemID)
+    }
+
+    func editChart(_ itemID: UUID) {
+        session?.editChart(of: itemID)
+    }
+
     func pasteAsNote() {
         session?.pasteAsNote()
     }

@@ -76,6 +76,31 @@ struct BoardWindowSessionTableTests {
         #expect(fixture.model.item(id: item.id)?.table == item.table)
     }
 
+    @Test("Mostrar como Gráfico usa o gráfico sugerido, com uma entrada de desfazer; editar muda só o gráfico")
+    func chartOfTheCard() async throws {
+        let fixture = try await makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        let source = pasteboard(Self.cells)
+        defer { source.releaseGlobally() }
+        await fixture.grouped {
+            await fixture.session.importPasted(PasteboardImporter.read(from: source), into: nil, animation: nil)
+        }
+        let item = try #require(fixture.model.board.items.last)
+        var table: TableSnapshot? { fixture.model.item(id: item.id)?.table }
+        await fixture.grouped { fixture.session.showTable(asChart: true, for: item.id) }
+        #expect(table?.shownChart == .init(kind: .bar, category: 0, values: [1]) && table?.rows == item.table?.rows)
+        #expect(fixture.undo.undoActionName == "Mudar Gráfico")
+        fixture.session.editChart(of: item.id)
+        var chart = try #require(fixture.session.chartEditing?.chart)
+        (chart.kind, chart.title) = (.pie, "Vendas")
+        await fixture.grouped { fixture.session.setChart(chart, isShown: true, for: item.id) }
+        #expect(table?.shownChart?.kind == .pie)
+        fixture.undo.undo()
+        #expect(table?.shownChart?.kind == .bar)
+        fixture.undo.undo()
+        #expect(table == item.table)
+    }
+
     @Test("Imagem sem texto tabulado (o gráfico do Excel) segue imagem, e texto com uma tabulação solta segue texto")
     func otherContentIsUnchanged() {
         let chart = pasteboard("Vendas por mês", png: true)

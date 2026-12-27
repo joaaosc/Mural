@@ -70,6 +70,7 @@ struct CardContextMenu: View {
         appLinkMenu
         musicMenu
         notesMenu
+        tableMenu
         foldMenu
         moveMenu
         sizeMenu
@@ -171,6 +172,20 @@ struct CardContextMenu: View {
                 Button("Copiar como Markdown") { boardActions?.copyNoteAsMarkdown(item.id) }
             }
             .disabled(item.isBlank)
+        }
+    }
+
+    /// Só para tabela: trocar entre tabela e gráfico e abrir o editor do gráfico. Sem número nenhum não há o que desenhar.
+    @ViewBuilder
+    private var tableMenu: some View {
+        if let table = item.table, let boardActions {
+            let canChart = table.chart != nil || !table.chartValueColumns.isEmpty
+            Button(table.showsChart ? "Mostrar como Tabela" : "Mostrar como Gráfico") {
+                boardActions.showTable(asChart: !table.showsChart, item.id)
+            }
+            .disabled(!canChart)
+            Button("Editar Gráfico…") { boardActions.editChart(item.id) }
+                .disabled(!canChart)
         }
     }
 

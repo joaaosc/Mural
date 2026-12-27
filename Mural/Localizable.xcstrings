@@ -3970,6 +3970,208 @@
         }
       }
     },
+    "%lld linhas sem número" : {
+      "comment" : "Nota do gráfico: linhas da tabela que ficaram fora dele",
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld Zeile ohne Zahl"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld Zeilen ohne Zahl"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld row without a number"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld rows without a number"
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld fila sin número"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld filas sin número"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld ligne sans nombre"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld lignes sans nombre"
+                }
+              }
+            }
+          }
+        },
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld linha sem número"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld linhas sem número"
+                }
+              },
+              "zero" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld linhas sem número"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld linhas sem número ou data" : {
+      "comment" : "Nota do gráfico de linha no tempo: linhas que ficaram fora dele",
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld Zeile ohne Zahl oder Datum"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld Zeilen ohne Zahl oder Datum"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld row without a number or date"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld rows without a number or date"
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld fila sin número o fecha"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld filas sin número o fecha"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld ligne sans nombre ou date"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld lignes sans nombre ou date"
+                }
+              }
+            }
+          }
+        },
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld linha sem número ou data"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld linhas sem número ou data"
+                }
+              },
+              "zero" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld linhas sem número ou data"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld links" : {
       "comment" : "Contagem de cartões de link; o valor é a quantidade\nRótulo acessível de links; singular: 1 link; plural: N links",
       "localizations" : {
@@ -6477,6 +6679,208 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lld traços"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld valores" : {
+      "comment" : "Quantos valores um gráfico mostra",
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld Wert"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld Werte"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld value"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld values"
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld valor"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld valores"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld valeur"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld valeurs"
+                }
+              }
+            }
+          }
+        },
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld valor"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld valores"
+                }
+              },
+              "zero" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld valores"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld valores zero ou negativos" : {
+      "comment" : "Nota do gráfico de pizza: valores que ele não mostra",
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld Wert null oder negativ"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld Werte null oder negativ"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld zero or negative value"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld zero or negative values"
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld valor cero o negativo"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld valores cero o negativos"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld valeur nulle ou négative"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld valeurs nulles ou négatives"
+                }
+              }
+            }
+          }
+        },
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld valor zero ou negativo"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld valores zero ou negativos"
+                }
+              },
+              "zero" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld valores zero ou negativos"
                 }
               }
             }
@@ -13941,6 +14345,35 @@
         }
       }
     },
+    "Barras" : {
+      "comment" : "Tipo de gráfico no editor",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Balken"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Bar"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Barras"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Barres"
+          }
+        }
+      }
+    },
     "Bloquear conteúdo da web" : {
       "localizations" : {
         "de" : {
@@ -20643,6 +21076,64 @@
         }
       }
     },
+    "Editar Gráfico" : {
+      "comment" : "Título do editor de gráfico",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Diagramm bearbeiten"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Edit Chart"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Editar gráfico"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Modifier le graphique"
+          }
+        }
+      }
+    },
+    "Editar Gráfico…" : {
+      "comment" : "Item do menu do cartão de tabela: abre o editor do gráfico",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Diagramm bearbeiten …"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Edit Chart…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Editar gráfico…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Modifier le graphique…"
+          }
+        }
+      }
+    },
     "Editar legenda" : {
       "localizations" : {
         "de" : {
@@ -24639,6 +25130,93 @@
         }
       }
     },
+    "Gráfico de barras" : {
+      "comment" : "Fala do cartão de tabela que mostra um gráfico",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Balkendiagramm"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Bar chart"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Gráfico de barras"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Graphique à barres"
+          }
+        }
+      }
+    },
+    "Gráfico de linha" : {
+      "comment" : "Fala do cartão de tabela que mostra um gráfico",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Liniendiagramm"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Line chart"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Gráfico de líneas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Graphique en courbes"
+          }
+        }
+      }
+    },
+    "Gráfico de pizza" : {
+      "comment" : "Fala do cartão de tabela que mostra um gráfico",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Kreisdiagramm"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Pie chart"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Gráfico circular"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Graphique en secteurs"
+          }
+        }
+      }
+    },
     "Grafite" : {
       "comment" : "Nome de um tema de cor do mural",
       "localizations" : {
@@ -28038,6 +28616,35 @@
         }
       }
     },
+    "maior: %@, %@" : {
+      "comment" : "Fala do gráfico: o nome e o valor do maior ponto",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "höchster Wert: %1$@, %2$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "highest: %1$@, %2$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "mayor: %1$@, %2$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "le plus élevé : %1$@, %2$@"
+          }
+        }
+      }
+    },
     "Mais %lld linhas" : {
       "localizations" : {
         "de" : {
@@ -29187,6 +29794,35 @@
         }
       }
     },
+    "menor: %@, %@" : {
+      "comment" : "Fala do gráfico: o nome e o valor do menor ponto",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "niedrigster Wert: %1$@, %2$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "lowest: %1$@, %2$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "menor: %1$@, %2$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "le plus bas : %1$@, %2$@"
+          }
+        }
+      }
+    },
     "Mensagem" : {
       "comment" : "Ação rápida de contato",
       "localizations" : {
@@ -29523,6 +30159,64 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Afficher la barre latérale"
+          }
+        }
+      }
+    },
+    "Mostrar como Gráfico" : {
+      "comment" : "Item do menu do cartão de tabela: mostra os números como gráfico",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Als Diagramm anzeigen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Show as Chart"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mostrar como gráfico"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Afficher comme graphique"
+          }
+        }
+      }
+    },
+    "Mostrar como Tabela" : {
+      "comment" : "Item do menu do cartão e nome no menu Desfazer: o cartão volta a mostrar a tabela",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Als Tabelle anzeigen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Show as Table"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mostrar como tabla"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Afficher comme tableau"
           }
         }
       }
@@ -30715,6 +31409,35 @@
         }
       }
     },
+    "Mudar Gráfico" : {
+      "comment" : "Nome da ação no menu Desfazer: o cartão de tabela passou a mostrar um gráfico ou o gráfico dele mudou",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Diagramm ändern"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Change Chart"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Cambiar gráfico"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Modifier le graphique"
+          }
+        }
+      }
+    },
     "Mudar Ponta da Ligação" : {
       "localizations" : {
         "de" : {
@@ -31763,6 +32486,35 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "dans le tableau"
+          }
+        }
+      }
+    },
+    "Nada para desenhar" : {
+      "comment" : "Aviso no lugar do gráfico quando a coluna escolhida não tem números",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nichts darzustellen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nothing to Chart"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nada que representar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Rien à représenter"
           }
         }
       }
@@ -35574,6 +36326,35 @@
         }
       }
     },
+    "Nomes" : {
+      "comment" : "Rótulo do seletor da coluna que dá nome a cada barra, ponto ou fatia do gráfico",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Beschriftungen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Labels"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Etiquetas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Étiquettes"
+          }
+        }
+      }
+    },
     "Normal" : {
       "comment" : "Entrelinha da leitura",
       "localizations" : {
@@ -36313,6 +37094,35 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Nouveau texte libre"
+          }
+        }
+      }
+    },
+    "Número da linha" : {
+      "comment" : "Opção do seletor Nomes: usa a posição da linha na tabela no lugar de uma coluna",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Zeilennummer"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Row Number"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Número de fila"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Numéro de ligne"
           }
         }
       }
@@ -40074,6 +40884,107 @@
         }
       }
     },
+    "Outros soma %lld fatias" : {
+      "comment" : "Nota do gráfico de pizza: a última fatia junta as menores",
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "Sonstige fasst %lld Segment zusammen"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "Sonstige fasst %lld Segmente zusammen"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "Others combines %lld slice"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "Others combines %lld slices"
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "Otros suma %lld sector"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "Otros suma %lld sectores"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "Autres regroupe %lld part"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "Autres regroupe %lld parts"
+                }
+              }
+            }
+          }
+        },
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Outros soma %lld fatia"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Outros soma %lld fatias"
+                }
+              },
+              "zero" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Outros soma %lld fatias"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Padrão" : {
       "comment" : "Tema padrão do mural",
       "localizations" : {
@@ -41806,6 +42717,35 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Pinceau"
+          }
+        }
+      }
+    },
+    "Pizza" : {
+      "comment" : "Tipo de gráfico no editor (gráfico circular)",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Kreis"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Pie"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Circular"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Secteurs"
           }
         }
       }
@@ -47373,6 +48313,35 @@
         }
       }
     },
+    "Tipo" : {
+      "comment" : "Rótulo do seletor de tipo do gráfico: barras, linha ou pizza",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Typ"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Type"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tipo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Type"
+          }
+        }
+      }
+    },
     "tipo:foto, tipo:nota, tipo:link…" : {
       "comment" : "Ajuda da busca avançada. As palavras são digitadas pela pessoa: o app aceita «tipo» ou «type»; os valores em português (foto, nota, link…) e em inglês (image, note, music, contact, file, folder, text, book); manter palavras aceitas",
       "localizations" : {
@@ -47740,6 +48709,35 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Titre de la vidéo"
+          }
+        }
+      }
+    },
+    "Título ou unidade longos demais" : {
+      "comment" : "Aviso no editor de gráfico: o texto não cabe e o botão Salvar fica desligado",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Titel oder Einheit ist zu lang"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Title or unit is too long"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El título o la unidad son demasiado largos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Titre ou unité trop long"
           }
         }
       }
@@ -48469,6 +49467,35 @@
         }
       }
     },
+    "Unidade" : {
+      "comment" : "Campo do editor de gráfico: a unidade dos valores, como R$ ou kg",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Einheit"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Unit"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Unidad"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Unité"
+          }
+        }
+      }
+    },
     "Usar como prévia" : {
       "comment" : "Botão que guarda a página como prévia do cartão de link",
       "localizations" : {
@@ -48637,6 +49664,35 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Accède au tableau %@."
+          }
+        }
+      }
+    },
+    "Valores" : {
+      "comment" : "Rótulo do seletor da coluna de números que o gráfico desenha",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Werte"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Values"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Valores"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Valeurs"
           }
         }
       }

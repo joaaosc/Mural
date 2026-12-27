@@ -1084,6 +1084,15 @@ private struct LoadedRootView: View {
                     onCancel: { session.finishChoice(choice, adding: nil, animation: nil) },
                     onAdd: { session.finishChoice(choice, adding: ($0, $1), animation: importAnimation) })
             }
+            .sheet(item: $session.chartEditing) { request in
+                ChartEditorSheet(
+                    cardTitle: request.title, table: request.table, chart: request.chart,
+                    onCancel: { session.chartEditing = nil },
+                    onSave: { chart in
+                        session.chartEditing = nil
+                        session.setChart(chart, isShown: true, for: request.id)
+                    })
+            }
             .sheet(item: $freeTextEditor) { request in
                 if let freeText = model.freeText(id: request.id) {
                     BoardFreeTextEditorView(

@@ -87,3 +87,20 @@ extension TableImport {
             comment: "Aviso ao colar ou abrir uma tabela grande. O valor é o que não entrou, como «345 linhas e 3 colunas».")
     }
 }
+
+extension BoardModel {
+    /// Mostra a tabela de um cartão como tabela ou como gráfico, com o gráfico dado. Os dados ficam como estão.
+    /// - Returns: `false`, sem gravar, se o cartão não é de tabela, nada mudou ou o gráfico não cabe nas colunas dela.
+    @discardableResult
+    public func setChart(_ chart: TableSnapshot.Chart?, isShown: Bool, for itemID: UUID) -> Bool {
+        guard !isReadOnly else { return refuseEdit(false) }
+        guard var item = item(id: itemID), var table = item.table else { return false }
+        table.chart = chart
+        table.showsChart = isShown
+        guard table != item.table, table.isValid, chart?.fits(columnCount: table.columns.count) ?? !isShown else { return false }
+        item.table = table
+        board.update(item)
+        persist()
+        return true
+    }
+}

@@ -11,7 +11,38 @@ struct WorkbookChoice: Identifiable {
     var id: UUID { workbook.id }
 }
 
+/// O cartão como estava ao abrir o editor de gráfico: se ele sumir por baixo, a folha segue inteira e pode ser fechada.
+struct ChartEditRequest: Identifiable {
+    let id: UUID
+    let title: String
+    let table: TableSnapshot
+    let chart: TableSnapshot.Chart
+}
+
 extension BoardWindowSession {
+    /// Troca o desenho do cartão: na primeira vez, com o gráfico sugerido pelos dados. Uma entrada de desfazer.
+    func showTable(asChart: Bool, for itemID: UUID) {
+        guard let table = model?.item(id: itemID)?.table else { return }
+        setChart(table.chart ?? (asChart ? table.suggestedChart() : nil), isShown: asChart, for: itemID)
+    }
+
+    func editChart(of itemID: UUID) {
+        guard let item = model?.item(id: itemID), let table = item.table,
+            let chart = table.chart ?? table.suggestedChart()
+                ?? table.chartValueColumns.first.map({ .init(kind: .bar, category: nil, values: [$0]) })
+        else { return }
+        chartEditing = ChartEditRequest(id: itemID, title: item.title, table: table, chart: chart)
+    }
+
+    func setChart(_ chart: TableSnapshot.Chart?, isShown: Bool, for itemID: UUID) {
+        guard !isClosed,
+            recordUndo(
+                isShown ? "Mudar Gráfico" : "Mostrar como Tabela", items: [itemID],
+                { model?.setChart(chart, isShown: isShown, for: itemID) == true })
+        else { return }
+        captureBoardIfNeeded()
+    }
+
     /// Um cartão de tabela com entrada própria de desfazer. O texto acima da tabela é o título; sem ele vale `title`.
     @discardableResult
     func addTable(

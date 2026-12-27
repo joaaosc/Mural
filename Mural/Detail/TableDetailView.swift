@@ -6,6 +6,7 @@ import UniformTypeIdentifiers
 struct TableDetailView: View {
     let title: String
     let table: TableSnapshot
+    let onEditChart: () -> Void
 
     @State private var selection = Set<TableSnapshot.Line.ID>()
     @State private var sortOrder: [TableSnapshot.LineOrder] = []
@@ -23,6 +24,17 @@ struct TableDetailView: View {
                     .lineLimit(2)
                     .accessibilityAddTraits(.isHeader)
             }
+            if let chart = table.shownChart {
+                if let chartTitle = chart.title, chartTitle != title {
+                    Text(chartTitle).font(.headline).lineLimit(2)
+                }
+                TableChart(table: table, chart: chart)
+                    .frame(minHeight: 180, idealHeight: 280, maxHeight: 320)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(TableChart.spokenParts(of: table, chart).joined(separator: ", "))
+                    .accessibilityChartDescriptor(TableChartDescriptor(title: chart.title ?? title, table: table, chart: chart))
+                    .accessibilityIdentifier("table-chart")
+            }
             HStack {
                 Text(TableCard.sizeParts(of: table).joined(separator: " · "))
                     .foregroundStyle(.secondary)
@@ -31,6 +43,9 @@ struct TableDetailView: View {
                     Button("Ordem original", systemImage: "arrow.uturn.backward") { sortOrder = [] }
                         .accessibilityIdentifier("table-original-order")
                 }
+                Button("Editar Gráfico…", systemImage: "chart.bar.xaxis", action: onEditChart)
+                    .disabled(table.chart == nil && table.chartValueColumns.isEmpty)
+                    .accessibilityIdentifier("table-edit-chart")
             }
             Table(lines, selection: $selection, sortOrder: $sortOrder) {
                 TableColumnForEach(table.columns.indices, id: \.self) { column in
@@ -71,6 +86,6 @@ struct TableDetailView: View {
 
 #if DEBUG
 #Preview("Página da tabela", traits: .fixedLayout(width: 900, height: 600)) {
-    TableDetailView(title: "Vendas de 2026", table: .preview)
+    TableDetailView(title: "Vendas de 2026", table: .preview, onEditChart: {})
 }
 #endif

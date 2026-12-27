@@ -129,7 +129,11 @@ enum CardAccessibilityValue {
         case .table:
             // Sem título o rótulo já é "Tabela" (`name(kind:title:)`).
             if !item.title.isEmpty { parts.append(ItemKind.table.creationTitle) }
-            parts += item.table.map(TableCard.sizeParts(of:)) ?? []
+            if let table = item.table, let chart = table.shownChart {
+                parts += TableChart.spokenParts(of: table, chart)
+            } else {
+                parts += item.table.map(TableCard.sizeParts(of:)) ?? []
+            }
         case .audio:
             parts.append(String(localized: "Áudio", comment: "Fala do tipo do cartão de áudio"))
             if let audioDuration { parts.append(NowPlayingTime.spoken(audioDuration)) }

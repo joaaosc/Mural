@@ -168,6 +168,10 @@ struct BoardModelReadOnlyTests {
                 let read = TableImport(table: TableSnapshot(columns: [.init()], rows: [[.number(1)]]))
                 #expect((model.addTable(read, title: "Tabela") == nil) == readOnly)
             },
+            Action("setChart") { readOnly in
+                let table = scene.table.table
+                #expect(model.setChart(table?.suggestedChart(), isShown: true, for: scene.table.id) == !readOnly)
+            },
             Action("importMusic") { readOnly in
                 #expect(model.importMusic([MusicSnapshot(kind: .album, catalogID: "9", title: "Revolver")]).isEmpty == readOnly)
             },
@@ -336,7 +340,7 @@ struct BoardModelReadOnlyTests {
         let probe = try makeScene()
         defer { cleanUp(probe) }
         let total = actions(for: probe).count
-        #expect(total == 47, "a lista mudou: confira se algum método novo que muda o mural ficou de fora")
+        #expect(total == 48, "a lista mudou: confira se algum método novo que muda o mural ficou de fora")
 
         for index in 0..<total {
             let scene = try makeScene()

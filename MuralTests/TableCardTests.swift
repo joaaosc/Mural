@@ -21,4 +21,17 @@ struct TableCardTests {
         let tiny = TableCard.extent(of: .preview, in: .zero)
         #expect(tiny.rows == 0 && tiny.columns == 1)
     }
+
+    @Test("A fala do gráfico diz o tipo, quantos valores, o maior, o menor e o que ficou de fora")
+    func spokenChart() {
+        let bars = TableChart.spokenParts(of: .preview, .init(kind: .bar, category: 0, values: [1]))
+        #expect(bars.first == "Gráfico de barras" && bars.contains("5 valores") && bars.last == "1 linha sem número")
+        #expect(bars.contains { $0.hasPrefix("maior: Maio, ") } && bars.contains { $0.hasPrefix("menor: Março, ") })
+        let pie = TableChart.spokenParts(of: .preview, .init(kind: .pie, category: 0, values: [2]))
+        #expect(pie.contains("3 valores") && pie.last == "1 linha sem número · 2 valores zero ou negativos")
+        #expect(TableChart.spread((0..<100).map(String.init), over: 12).count == 12)
+        #expect(TableChart.spread(["a", "b"], over: 12) == ["a", "b"])
+        let descriptor = TableChartDescriptor(title: "Vendas", table: .preview, chart: .init(kind: .line, category: 0, values: [1]))
+        #expect(descriptor.makeChartDescriptor().series.first?.dataPoints.count == 5)
+    }
 }

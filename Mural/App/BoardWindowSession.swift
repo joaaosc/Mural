@@ -184,6 +184,8 @@ final class BoardWindowSession {
     private(set) var importsContacts = false
     /// Arquivos com várias planilhas à espera da escolha, um por vez (`WorkbookChoiceSheet`).
     var workbookChoices: [WorkbookChoice] = []
+    /// O cartão de tabela com o editor de gráfico aberto.
+    var chartEditing: ChartEditRequest?
     private(set) var exportTransfer: MuralExportTransfer?
     private(set) var exportDocument: MuralPackageDocument?
     private(set) var isPreparingExport = false
