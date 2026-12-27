@@ -1,0 +1,89 @@
+import Foundation
+
+extension BoardModel {
+    /// Um arquivo do Excel com mais de uma planilha à vista, já lido, à espera da escolha da pessoa.
+    public struct Workbook: Identifiable, Sendable {
+        public let id = UUID()
+        /// O nome do arquivo, sem a extensão.
+        public let name: String
+        public let file: SpreadsheetFile
+
+        /// As planilhas que a pessoa vê no Excel; as ocultas só entram na contagem.
+        public var visibleSheets: [SpreadsheetFile.Sheet] { file.sheets.filter { !$0.isHidden } }
+        public var hiddenSheetCount: Int { file.sheets.count - visibleSheets.count }
+
+        /// "Vendas – Janeiro": o nome da planilha entra porque o do arquivo não diz qual delas é.
+        public func title(for sheet: SpreadsheetFile.Sheet) -> String { "\(name) – \(sheet.name)" }
+
+        /// A leitura das células sai do ator principal: uma planilha no limite leva perto de um segundo.
+        @concurrent
+        public func table(from sheet: SpreadsheetFile.Sheet) async throws(TableImportError) -> TableImport {
+            try file.table(from: sheet)
+        }
+    }
+
+    enum TableFile {
+        case table(BoardItem, warning: String?)
+        case workbook(Workbook)
+        /// Tem extensão de planilha e não pôde ser lido: entra como qualquer arquivo, com o motivo.
+        case unreadable(warning: String)
+        case notATable
+    }
+
+    nonisolated static func readTable(at url: URL, parentID: UUID?) -> TableFile {
+        let name = url.deletingPathExtension().lastPathComponent
+        func table(_ read: TableImport) -> TableFile {
+            .table(
+                BoardItem(kind: .table, title: read.title ?? name, parentID: parentID, table: read.table), warning: read.omissionNotice)
+        }
+        do throws(TableImportError) {
+            switch url.pathExtension.lowercased() {
+            case "csv", "tsv":
+                guard let data = try? Data(contentsOf: url, options: .mappedIfSafe) else { throw .unreadable }
+                return table(try TableText.table(fromCSV: data))
+            case "xlsx", "xlsm":
+                let workbook = Workbook(name: name, file: try SpreadsheetFile(url: url))
+                if workbook.visibleSheets.count > 1 { return .workbook(workbook) }
+                return table(try workbook.file.table(from: workbook.file.suggestedSheet))
+            case "xls": throw .protectedOrLegacy
+            case "numbers": throw .numbersDocument
+            default: return .notATable
+            }
+        } catch {
+            return .unreadable(warning: "\(url.lastPathComponent): \(error.localizedDescription)")
+        }
+    }
+
+    /// Põe no mural uma tabela lida (colada ou da planilha escolhida). O texto que estava sozinho acima dela é o título; sem ele,
+    /// vale `title`. Avisa quando linhas ou colunas ficaram de fora.
+    /// - Returns: o cartão criado; `nil` num mural só para ver.
+    @discardableResult
+    public func addTable(_ read: TableImport, title: String, into parentID: UUID? = nil, at anchor: BoardPoint? = nil) -> BoardItem? {
+        guard !isReadOnly else { return refuseEdit(nil) }
+        let item = BoardItem(kind: .table, title: read.title ?? title, parentID: parentID, table: read.table)
+        let created = insertBatch([item], anchor: anchor).first
+        if created != nil { persist() }
+        if let notice = read.omissionNotice { lastError = notice }
+        return created
+    }
+}
+
+extension TableImport {
+    /// O que ficou de fora de uma tabela maior que o cartão; `nil` quando coube inteira.
+    public var omissionNotice: String? {
+        var parts: [String] = []
+        if omittedRows > 0 {
+            parts.append(
+                String(localized: "\(omittedRows) linhas", bundle: #bundle, comment: "Quantas linhas de uma tabela ficaram de fora"))
+        }
+        if omittedColumns > 0 {
+            parts.append(
+                String(localized: "\(omittedColumns) colunas", bundle: #bundle, comment: "Quantas colunas de uma tabela ficaram de fora"))
+        }
+        guard !parts.isEmpty else { return nil }
+        return String(
+            localized: "Esta tabela é maior do que um cartão guarda. Ficaram de fora: \(parts.formatted(.list(type: .and))).",
+            bundle: #bundle,
+            comment: "Aviso ao colar ou abrir uma tabela grande. O valor é o que não entrou, como «345 linhas e 3 colunas».")
+    }
+}

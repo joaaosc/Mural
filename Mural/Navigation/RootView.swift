@@ -1077,6 +1077,13 @@ private struct LoadedRootView: View {
                         session.beginSaveCopy(includeLocation: includeLocation)
                     })
             }
+            // Só os botões da folha a fecham, e eles tiram o pedido da fila: gravar `nil` aqui levaria o próximo junto.
+            .sheet(item: Binding(get: { session.workbookChoices.first }, set: { _ in })) { choice in
+                WorkbookChoiceSheet(
+                    workbook: choice.workbook,
+                    onCancel: { session.finishChoice(choice, adding: nil, animation: nil) },
+                    onAdd: { session.finishChoice(choice, adding: ($0, $1), animation: importAnimation) })
+            }
             .sheet(item: $freeTextEditor) { request in
                 if let freeText = model.freeText(id: request.id) {
                     BoardFreeTextEditorView(

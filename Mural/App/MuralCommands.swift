@@ -290,6 +290,12 @@ struct MuralCommands: Commands {
                     .disabled(!(actions?.canTileBoard ?? false))
             }
         }
+        // ⌘V numa tabela copiada do Excel cria um cartão de tabela; este mantém o texto como texto. Sem atalho: ⌥⇧⌘V é o "Colar e
+        // Combinar Estilo" dos campos de texto.
+        CommandGroup(after: .pasteboard) {
+            Button("Colar como Nota", systemImage: "text.document") { actions?.pasteAsNote() }
+                .disabled(!(actions?.canCreateContent ?? false))
+        }
         // Reserva os atalhos de busca para o mural ou o painel de leitura quando podem atendê-los.
         CommandGroup(before: .textEditing) {
             let canSearch = reading != nil || actions?.canMark == true

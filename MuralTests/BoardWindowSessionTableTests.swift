@@ -1,0 +1,147 @@
+import AppKit
+import Foundation
+import MuralBook
+import MuralKit
+import Testing
+
+@testable import Mural
+
+@Suite("Cartões de tabela numa sessão", .serialized)
+@MainActor
+struct BoardWindowSessionTableTests {
+    private struct Fixture {
+        let directory: URL
+        let session: BoardWindowSession
+        let model: BoardModel
+        let undo: UndoManager
+
+        /// Uma ação com a entrada de desfazer dela, como um evento da janela.
+        @MainActor func grouped(_ action: () async -> Void) async {
+            undo.beginUndoGrouping()
+            await action()
+            undo.endUndoGrouping()
+        }
+    }
+
+    private func makeFixture() async throws -> Fixture {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("MuralTables-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let library = BoardLibrary(rootDirectory: directory)
+        let route = try await library.createNamedBoard("Tabelas")
+        let session = BoardWindowSession(route: route, registry: BoardSessionRegistry(library: library))
+        await session.load()
+        let metrics = CanvasScrollMetrics(
+            contentOffset: CanvasZoom.origin, containerSize: CGSize(width: 900, height: 700),
+            contentSize: CGSize(width: 12_000, height: 12_000))
+        for _ in 0..<3 where session.restorationPhase != .ready {
+            session.restoreCanvas(boardID: session.boardID, generation: session.presentationGeneration, metrics: metrics)
+        }
+        try #require(session.restorationPhase == .ready)
+        let undo = UndoManager()
+        undo.groupsByEvent = false
+        session.undoManager = undo
+        return Fixture(directory: directory, session: session, model: try #require(session.model), undo: undo)
+    }
+
+    private func pasteboard(_ text: String, png: Bool = false) -> NSPasteboard {
+        let pasteboard = NSPasteboard(name: NSPasteboard.Name("MuralTests-\(UUID().uuidString)"))
+        pasteboard.clearContents()
+        pasteboard.setString(text, forType: .string)
+        // O Excel copia as células também como imagem: só a presença dela já desviava a colagem.
+        if png { pasteboard.setData(Data([0x89, 0x50, 0x4E, 0x47]), forType: .png) }
+        return pasteboard
+    }
+
+    private static let cells = "Mês\tValor\r\nJaneiro\t1.234,56\r\nFevereiro\t2.345,60"
+
+    @Test("Células do Excel com vírgula decimal viram um cartão de tabela, mesmo com a imagem delas junto; desfazer tira, refazer devolve")
+    func pastedCells() async throws {
+        let fixture = try await makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        let source = pasteboard(Self.cells, png: true)
+        defer { source.releaseGlobally() }
+        let content = PasteboardImporter.read(from: source)
+        guard case .table = content else {
+            Issue.record("As células deveriam chegar como tabela, e não \(content)")
+            return
+        }
+        await fixture.grouped { await fixture.session.importPasted(content, into: nil, animation: nil) }
+        let item = try #require(fixture.model.board.items.last)
+        #expect(item.kind == .table && item.title == "Tabela")
+        #expect(item.table?.rows == [[.text("Janeiro"), .number(1234.56)], [.text("Fevereiro"), .number(2345.6)]])
+        #expect(fixture.undo.undoActionName == "Adicionar Tabela")
+        fixture.undo.undo()
+        #expect(fixture.model.item(id: item.id) == nil)
+        fixture.undo.redo()
+        #expect(fixture.model.item(id: item.id)?.table == item.table)
+    }
+
+    @Test("Imagem sem texto tabulado (o gráfico do Excel) segue imagem, e texto com uma tabulação solta segue texto")
+    func otherContentIsUnchanged() {
+        let chart = pasteboard("Vendas por mês", png: true)
+        defer { chart.releaseGlobally() }
+        if case .data(_, "png", .image, _) = PasteboardImporter.read(from: chart) {
+        } else {
+            Issue.record("O gráfico deveria seguir imagem")
+        }
+        let text = pasteboard("Uma frase\tcom tabulação\ne outra sem")
+        defer { text.releaseGlobally() }
+        if case .text = PasteboardImporter.read(from: text) {} else { Issue.record("O texto deveria seguir texto") }
+    }
+
+    @Test("Colar como Nota mantém o texto da tabela, letra por letra")
+    func pasteAsNote() async throws {
+        let fixture = try await makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        let source = pasteboard("a\tb\n1\t2")
+        defer { source.releaseGlobally() }
+        await fixture.grouped { fixture.session.pasteAsNote(from: source) }
+        #expect(fixture.model.board.items.last?.kind == .text)
+        #expect(fixture.model.board.items.last?.text == "a\tb\n1\t2")
+    }
+
+    @Test("Vários arquivos com planilhas perguntam um por vez; cancelar um não leva o próximo, e o cartão entra na pasta pedida")
+    func workbooksAreAskedOneAtATime() async throws {
+        let fixture = try await makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        let files = try ["Um", "Dois"].map { try workbook(named: $0, in: fixture.directory) }
+        let folder = fixture.model.createFolder(named: "Contas", anchor: nil)
+        let count = fixture.model.board.items.count
+        await fixture.session.importPasted(.files(files), into: folder.id, animation: nil)
+        let choices = fixture.session.workbookChoices
+        #expect(choices.map(\.workbook.name) == ["Um", "Dois"] && fixture.model.board.items.count == count)
+        fixture.session.finishChoice(try #require(choices.first), adding: nil, animation: nil)
+        #expect(fixture.model.board.items.count == count && fixture.session.workbookChoices.map(\.id) == [choices[1].id])
+        let sheet = try #require(choices[1].workbook.visibleSheets.last)
+        let read = try await choices[1].workbook.table(from: sheet)
+        await fixture.grouped { fixture.session.finishChoice(choices[1], adding: (read, sheet), animation: nil) }
+        #expect(fixture.session.workbookChoices.isEmpty)
+        let item = try #require(fixture.model.board.items.last)
+        #expect(item.kind == .table && item.parentID == folder.id && item.title == "Dois – Fevereiro")
+        #expect(item.table?.rows == [[.number(2)]])
+        #expect(fixture.undo.undoActionName == "Adicionar Tabela")
+    }
+
+    /// Um `.xlsx` mínimo com duas planilhas, cada uma com um número.
+    private func workbook(named name: String, in directory: URL) throws -> URL {
+        let folder = directory.appendingPathComponent("\(name)-partes")
+        let office = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+        func sheet(_ value: Int) -> String { "<worksheet><sheetData><row><c><v>\(value)</v></c></row></sheetData></worksheet>" }
+        let parts = [
+            "xl/workbook.xml":
+                "<workbook xmlns:r=\"\(office)\"><sheets><sheet name=\"Janeiro\" r:id=\"a\"/><sheet name=\"Fevereiro\" r:id=\"b\"/></sheets></workbook>",
+            "xl/_rels/workbook.xml.rels":
+                "<Relationships><Relationship Id=\"a\" Type=\"\(office)/worksheet\" Target=\"1.xml\"/>"
+                + "<Relationship Id=\"b\" Type=\"\(office)/worksheet\" Target=\"2.xml\"/></Relationships>",
+            "xl/1.xml": sheet(1), "xl/2.xml": sheet(2),
+        ]
+        for (path, content) in parts {
+            let url = folder.appendingPathComponent(path)
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try Data(content.utf8).write(to: url)
+        }
+        let destination = directory.appendingPathComponent("\(name).xlsx")
+        try ZipArchive.writeStored(folder: folder, to: destination)
+        return destination
+    }
+}

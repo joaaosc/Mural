@@ -15,6 +15,8 @@ enum PasteboardImporter {
     /// conteúdo pode mudar; cópia, conversão e gravação acontecem fora do Main Actor.
     enum Content: Sendable {
         case files([URL])
+        /// Células do Excel ou do Numbers, ou qualquer texto em colunas separadas por tabulação.
+        case table(TableImport)
         case data(Data, fileExtension: String, kind: ItemKind, title: String)
         /// Imagem em outro formato (TIFF, JPEG, HEIC, GIF), convertida para PNG ao gravar.
         case imageNeedingConversion(Data)
@@ -24,9 +26,10 @@ enum PasteboardImporter {
         case nothing
     }
 
-    /// Lê na ordem: arquivos, PNG, PDF, outra imagem, links, imagem que só o NSImage lê e texto.
+    /// Lê na ordem: arquivos, tabela, PNG, PDF, outra imagem, links, imagem que só o NSImage lê e texto.
     /// Texto só com espaços não conta.
     ///
+    /// A tabela vem antes das imagens: o Excel copia as células também como PNG e PDF. Um gráfico dele não traz texto e segue imagem.
     /// A imagem vem antes dos links: “Copiar Imagem” do Safari traz imagem e endereço e continua virando
     /// imagem. Um texto que é só endereço (ou uma lista deles, um por linha) vira link.
     /// A leitura pelo NSImage fica depois dos links porque ele também aceita um endereço e baixaria a página.
@@ -34,6 +37,9 @@ enum PasteboardImporter {
         let fileOptions: [NSPasteboard.ReadingOptionKey: Any] = [.urlReadingFileURLsOnly: true]
         if let urls = pasteboard.readObjects(forClasses: [NSURL.self], options: fileOptions) as? [URL], !urls.isEmpty {
             return .files(urls)
+        }
+        if let text = pasteboard.string(forType: .string), let table = TableText.pasted(text) {
+            return .table(table)
         }
         if let png = pasteboard.data(forType: .png) {
             return .data(png, fileExtension: "png", kind: .image, title: NoteImageMarkup.defaultAlt)

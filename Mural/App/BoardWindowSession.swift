@@ -5,6 +5,7 @@ import StretchText
 import SwiftUI
 import UniformTypeIdentifiers
 import os
+
 #if DEBUG
 import MuralSync
 #endif
@@ -181,6 +182,8 @@ final class BoardWindowSession {
     /// O painel deste pedido escolhe vCards de contato: `importFiles` os lê como cartões de contato (`importContactFiles`) em vez
     /// de importá-los como arquivos.
     private(set) var importsContacts = false
+    /// Arquivos com várias planilhas à espera da escolha, um por vez (`WorkbookChoiceSheet`).
+    var workbookChoices: [WorkbookChoice] = []
     private(set) var exportTransfer: MuralExportTransfer?
     private(set) var exportDocument: MuralPackageDocument?
     private(set) var isPreparingExport = false
@@ -1094,6 +1097,7 @@ final class BoardWindowSession {
         }
         let created = model.commit(prepared, into: destination.folderID, at: destination.anchor)
         recordCreation(LocalizedStringResource("Importar Arquivos"), items: Set(created.map(\.id)))
+        askForSheets(of: prepared.workbooks, folderID: destination.folderID, anchor: destination.anchor)
         // Sem cartão novo (tudo falhou, mural só para ver) o aviso de erro já fala; "concluída" contradiria.
         if !created.isEmpty {
             announceImport(String(localized: "Importação concluída", comment: "Aviso falado quando uma importação termina"))
@@ -1290,7 +1294,7 @@ final class BoardWindowSession {
             let task = photoImportTask
             await task?.value
             return box.imported
-        case .links, .text, .nothing:
+        case .table, .links, .text, .nothing:
             return await performPastedImport(content, into: folderID, anchor: anchor, animation: animation)
         }
     }
@@ -1332,6 +1336,8 @@ final class BoardWindowSession {
             }
             prepared = await model.prepareData(
                 png, fileExtension: "png", kind: .image, title: NoteImageMarkup.defaultAlt, parentID: folderID)
+        case .table(let read):
+            return addTable(read, title: ItemKind.table.creationTitle, into: folderID, at: anchor, animation: animation)
         case .links(let drafts):
             let created = withAnimation(animation) { model.importLinks(drafts, into: folderID, at: anchor) }
             if created.isEmpty {
@@ -1373,6 +1379,7 @@ final class BoardWindowSession {
             model.commit(prepared, into: folderID, at: anchor)
         }
         recordCreation(LocalizedStringResource("Importar Arquivos"), items: Set(created.map(\.id)))
+        askForSheets(of: prepared.workbooks, folderID: folderID, anchor: anchor)
         if !created.isEmpty {
             announceImport(String(localized: "Importação concluída", comment: "Aviso falado quando uma importação termina"))
         }

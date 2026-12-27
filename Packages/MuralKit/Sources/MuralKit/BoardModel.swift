@@ -644,6 +644,10 @@ public final class BoardModel {
         public let failures: [String]
         /// O motivo de cada falha, na mesma ordem de `failures`; vazio quando não se sabe.
         public internal(set) var reasons: [String] = []
+        /// Avisos de arquivos que entraram, mas não como a pessoa esperaria: linhas de fora, planilha que virou referência.
+        public internal(set) var notices: [String] = []
+        /// Arquivos com mais de uma planilha à vista: quem importa pergunta qual entra (`addTable`).
+        public internal(set) var workbooks: [Workbook] = []
     }
 
     /// "Não foi possível importar: a.zip (tipo de arquivo não aceito)." Sem o motivo, só o nome.
@@ -770,9 +774,8 @@ public final class BoardModel {
             }
         }
         let created = insertBatch(items, anchor: anchor)
-        if !prepared.failures.isEmpty {
-            lastError = Self.importFailureMessage(names: prepared.failures, reasons: prepared.reasons)
-        }
+        let failure = prepared.failures.isEmpty ? [] : [Self.importFailureMessage(names: prepared.failures, reasons: prepared.reasons)]
+        if !failure.isEmpty || !prepared.notices.isEmpty { lastError = (failure + prepared.notices).joined(separator: " ") }
         if !created.isEmpty { persist() }
         return created
     }
@@ -811,18 +814,33 @@ public final class BoardModel {
         items.reserveCapacity(urls.count)
         var failures: [String] = []
         var reasons: [String] = []
+        var notices: [String] = []
+        var workbooks: [Workbook] = []
         failures.reserveCapacity(urls.count)
         for url in urls {
             // Cancelada (a pessoa ou a janela fechando): para aqui; os já copiados voltam e quem chamou os descarta.
             guard !Task.isCancelled else { break }
+            var notice: String?
+            switch readTable(at: url, parentID: parentID) {
+            case .table(let item, let warning):
+                items.append(item)
+                if let warning { notices.append(warning) }
+                continue
+            case .workbook(let workbook):
+                workbooks.append(workbook)
+                continue
+            case .unreadable(let warning): notice = warning
+            case .notATable: break
+            }
             do {
                 items.append(try importer.importFile(at: url, parentID: parentID))
+                if let notice { notices.append(notice) }
             } catch {
                 failures.append(url.lastPathComponent)
                 reasons.append(importFailureReason(error))
             }
         }
-        return PreparedImport(items: items, failures: failures, reasons: reasons)
+        return PreparedImport(items: items, failures: failures, reasons: reasons, notices: notices, workbooks: workbooks)
     }
 
     @concurrent

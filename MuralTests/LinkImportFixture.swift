@@ -53,6 +53,8 @@ final class LinkImportFixture {
                 return
             }
             _ = model.importData(png, fileExtension: "png", kind: .image, title: "Imagem colada", into: parentID)
+        case .table(let read):
+            _ = model.addTable(read, title: ItemKind.table.creationTitle, into: parentID)
         case .links(let drafts):
             if model.importLinks(drafts, into: parentID).isEmpty {
                 model.lastError = "Nenhum dos endereços copiados pôde virar um cartão."

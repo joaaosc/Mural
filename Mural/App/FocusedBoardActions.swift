@@ -28,6 +28,10 @@ final class FocusedBoardActions {
         session?.beginFileImport(folderID: session?.currentFolderID)
     }
 
+    func pasteAsNote() {
+        session?.pasteAsNote()
+    }
+
     func saveDraft() {
         request = .promoteDraft
     }

@@ -5719,6 +5719,107 @@
         }
       }
     },
+    "%lld planilhas ocultas no arquivo" : {
+      "comment" : "Rodapé da folha de escolha: quantas planilhas do arquivo estão ocultas no Excel e por isso não aparecem na lista",
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld ausgeblendetes Blatt in der Datei"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld ausgeblendete Blätter in der Datei"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld hidden sheet in the file"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld hidden sheets in the file"
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld hoja oculta en el archivo"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld hojas ocultas en el archivo"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld feuille masquée dans le fichier"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld feuilles masquées dans le fichier"
+                }
+              }
+            }
+          }
+        },
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld planilha oculta no arquivo"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld planilhas ocultas no arquivo"
+                }
+              },
+              "zero" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld planilhas ocultas no arquivo"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld por cento" : {
       "comment" : "Valor falado da profundidade do tema, em porcentagem.\nValor falado da saturação do tema, em porcentagem.",
       "localizations" : {
@@ -9960,6 +10061,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ajouter une note personnelle…"
+          }
+        }
+      }
+    },
+    "Adicionar Tabela" : {
+      "comment" : "Nome da ação no menu Desfazer: um cartão de tabela novo",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tabelle hinzufügen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Add Table"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Añadir tabla"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ajouter le tableau"
           }
         }
       }
@@ -16176,6 +16306,35 @@
         }
       }
     },
+    "Colar como Nota" : {
+      "comment" : "Item do menu Editar: o texto copiado entra como nota, mesmo quando parece uma tabela",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Als Notiz einsetzen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Paste as Note"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Pegar como nota"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Coller comme note"
+          }
+        }
+      }
+    },
     "Colar link do %@" : {
       "localizations" : {
         "de" : {
@@ -21192,6 +21351,35 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Choisissez l’outil dans l’onglet Dessiner de la barre latérale ou à l’aide des touches. Ensuite, maintenez le bouton de la souris (ou du trackpad) enfoncé et faites glisser sur le tableau ; cliquer sur l’outil seul ne dessine rien. Relâchez pour terminer, Échap quitte l’outil et ⌘Z annule."
+          }
+        }
+      }
+    },
+    "Escolha a planilha" : {
+      "comment" : "Título da folha que pergunta qual planilha de um arquivo do Excel entra",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Blatt auswählen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Choose a Sheet"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Elige una hoja"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Choisir une feuille"
           }
         }
       }
@@ -28579,6 +28767,35 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Cochez les rappels à ajouter comme cartes. La carte reste liée à l’app : marquer un rappel comme terminé sur la carte le termine aussi dans l’app, et toute modification dans l’app se reflète sur la carte."
+          }
+        }
+      }
+    },
+    "Marque uma planilha" : {
+      "comment" : "Dica no lugar da prévia quando nenhuma planilha está marcada na lista",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Wähle ein Blatt aus"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Select a sheet"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Selecciona una hoja"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Sélectionnez une feuille"
           }
         }
       }
@@ -41593,6 +41810,35 @@
         }
       }
     },
+    "Planilhas" : {
+      "comment" : "Rótulo falado da lista de planilhas de um arquivo do Excel",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Blätter"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Sheets"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Hojas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Feuilles"
+          }
+        }
+      }
+    },
     "Playlist" : {
       "comment" : "Tipo de item do Apple Music",
       "localizations" : {
@@ -45577,6 +45823,35 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Sans dossier"
+          }
+        }
+      }
+    },
+    "Sem prévia" : {
+      "comment" : "Aviso no lugar da prévia de uma planilha que não pôde ser lida",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Keine Vorschau"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No Preview"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Sin vista previa"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Aucun aperçu"
           }
         }
       }
