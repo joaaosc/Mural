@@ -53,6 +53,10 @@ private final class HostedPage {
         element(id).flatMap { read("accessibilityValue", of: $0) as? String }
     }
 
+    func label(_ id: String) -> String? {
+        element(id).flatMap { read("accessibilityLabel", of: $0) as? String }
+    }
+
     func press(_ id: String) async throws {
         let button = try #require(element(id), "Faltou o controle \(id)")
         _ = button.perform(NSSelectorFromString("accessibilityPerformPress"))
@@ -169,6 +173,8 @@ struct NoteFoldChoiceSessionTests {
         let rep = try #require(page.host.bitmapImageRepForCachingDisplay(in: page.host.bounds))
         page.host.cacheDisplay(in: page.host.bounds, to: rep)
         Attachment.record(try #require(rep.representation(using: .png, properties: [:])), named: "nota-cartao.png")
+        #expect(page.label("card-fold-toggle") == "StretchText: ligado, \(note.title)" && !note.title.isEmpty)
+        #expect(page.label("note-fold-toggle") == "StretchText: ligado")
         try await page.press("card-fold-toggle")
         #expect(session.foldOverrides == [id: false])
         #expect(page.element("stretch-0") == nil)
