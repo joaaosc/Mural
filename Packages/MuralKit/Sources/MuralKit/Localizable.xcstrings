@@ -393,7 +393,7 @@
     },
     "A conta do iCloud está temporariamente indisponível. Tente novamente." : {
       "comment" : "Erro do iCloud: conta indisponível por enquanto.",
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -1351,7 +1351,7 @@
     },
     "Este mural mudou em outro dispositivo. Atualize e tente novamente." : {
       "comment" : "Erro do iCloud: conflito de versões. «mural» é o quadro de cartões do app.",
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -1671,7 +1671,7 @@
     },
     "Inicie sessão no iCloud para sincronizar os murais." : {
       "comment" : "Erro do iCloud: a pessoa não está com a conta ativa. «mural» é o quadro de cartões do app.",
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -1956,36 +1956,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Liste de tâches"
-          }
-        }
-      }
-    },
-    "Lista não guarda imagens nem cartões" : {
-      "comment" : "Dica de uma opção desligada ao colar: uma lista de tarefas não aceita imagens nem cartões dentro dela.",
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Checklisten können keine Bilder oder Karten enthalten"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Checklists can’t contain images or cards"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "La lista de tareas no admite imágenes ni tarjetas"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Une liste de tâches n’accepte ni images ni cartes"
           }
         }
       }
@@ -3471,7 +3441,7 @@
     },
     "Não foi possível sincronizar agora. Verifique a conexão e tente novamente." : {
       "comment" : "Erro do iCloud: falha de rede ou serviço ocupado.",
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -3501,7 +3471,7 @@
     },
     "Não foi possível sincronizar este mural pelo iCloud." : {
       "comment" : "Erro do iCloud genérico, sem motivo conhecido. «mural» é o quadro de cartões do app.",
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -3670,36 +3640,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Note"
-          }
-        }
-      }
-    },
-    "Nota adesiva não guarda imagens nem cartões" : {
-      "comment" : "Dica de uma opção desligada ao colar: uma nota adesiva não aceita imagens nem cartões dentro dela.",
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Haftnotizen können keine Bilder oder Karten enthalten"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Sticky notes can’t contain images or cards"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "La nota adhesiva no admite imágenes ni tarjetas"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Une note adhésive n’accepte ni images ni cartes"
           }
         }
       }
@@ -4234,7 +4174,7 @@
     },
     "O espaço disponível no iCloud foi excedido." : {
       "comment" : "Erro do iCloud: cota de armazenamento esgotada.",
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -6033,7 +5973,7 @@
     },
     "Você não tem permissão para acessar este mural no iCloud." : {
       "comment" : "Erro do iCloud: permissão negada num mural compartilhado. «mural» é o quadro de cartões do app.",
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {

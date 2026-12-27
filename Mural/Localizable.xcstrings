@@ -14,7 +14,7 @@
     },
     "“%@” não entrou na sincronização do iCloud: não foi possível tirar a localização do arquivo (cópias no iCloud Drive podem mantê-la)." : {
       "comment" : "Aviso de sincronização quando a localização de uma foto ou vídeo não pôde ser removida antes do envio pelo CloudKit; valor: título do cartão",
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -862,42 +862,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$@, fonte: %2$@"
-          }
-        }
-      }
-    },
-    "%@, indisponível: %@" : {
-      "comment" : "Rótulo falado de uma opção de colagem indisponível; valores: tipo de cartão e motivo",
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "%1$@, nicht verfügbar: %2$@"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "%1$@, unavailable: %2$@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "%1$@, no disponible: %2$@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "%1$@, indisponible : %2$@"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@, indisponível: %2$@"
           }
         }
       }
@@ -7743,7 +7707,7 @@
     },
     "A pasta Buvard do iCloud Drive não está disponível neste Mac." : {
       "comment" : "Erro: o iCloud Drive não está disponível; \"Buvard\" é o nome do app e da pasta, não traduzir.",
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -8002,7 +7966,7 @@
     },
     "A sincronização com o iCloud está desligada neste Mac." : {
       "comment" : "Erro ao mexer no iCloud de um mural",
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -11824,7 +11788,7 @@
     },
     "Apagar “%@” em todos os seus Macs?" : {
       "comment" : "Confirmação para apagar um mural do iCloud",
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -16766,35 +16730,6 @@
         }
       }
     },
-    "Colar como" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Einfügen als"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Paste As"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Pegar como"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Coller en tant que"
-          }
-        }
-      }
-    },
     "Colar como Nota" : {
       "comment" : "Item do menu Editar: o texto copiado entra como nota, mesmo quando parece uma tabela",
       "localizations" : {
@@ -16932,35 +16867,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Coller une note"
-          }
-        }
-      }
-    },
-    "Colar texto como" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Text einfügen als"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Paste Text As"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Pegar texto como"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Coller le texte en tant que"
           }
         }
       }
@@ -17252,7 +17158,7 @@
     },
     "Compartilhado com você" : {
       "comment" : "Popover Compartilhar: mural recebido por convite, sem o nome de quem compartilhou",
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -17397,7 +17303,7 @@
     },
     "Compartilhar" : {
       "comment" : "Nome do botão para compartilhar pelo iCloud",
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -17426,7 +17332,7 @@
       }
     },
     "Compartilhar “%@”" : {
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -17456,7 +17362,7 @@
     },
     "Compartilhar %@" : {
       "comment" : "Rótulo de acessibilidade do botão Compartilhar enquanto o mural carrega: o valor é o título da aba",
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -17486,7 +17392,7 @@
     },
     "Compartilhar %@, %@" : {
       "comment" : "Rótulo de acessibilidade do botão Compartilhar: o nome do mural e o estado da sincronização com o iCloud",
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -18063,7 +17969,7 @@
     },
     "Convidado" : {
       "comment" : "Nome de reserva de uma pessoa convidada para um mural quando o iCloud não diz o nome",
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -18092,7 +17998,7 @@
       }
     },
     "Convidar pessoas…" : {
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -18122,7 +18028,7 @@
     },
     "Convite do iCloud" : {
       "comment" : "Título do alerta de um convite do iCloud que não deu certo",
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -18152,7 +18058,7 @@
     },
     "convite pendente" : {
       "comment" : "Estado de uma pessoa convidada que ainda não aceitou, na lista do popover Compartilhar",
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -18347,35 +18253,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Copier et vérifier"
-          }
-        }
-      }
-    },
-    "Copiar Endereço" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Adresse kopieren"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Copy Address"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Copiar dirección"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Copier l’adresse"
           }
         }
       }
@@ -20825,7 +20702,7 @@
       }
     },
     "Disponível quando o mural da aba ativa terminar de abrir." : {
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -21452,7 +21329,7 @@
     },
     "em %@" : {
       "comment" : "Resumo da opção de colagem escolhida; valor: nome do mural de destino",
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -21623,7 +21500,7 @@
       }
     },
     "Entre no iCloud nos Ajustes do Sistema para compartilhar" : {
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -21680,7 +21557,7 @@
       }
     },
     "Enviando ao iCloud…" : {
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -21907,36 +21784,6 @@
         }
       }
     },
-    "Escolha um lugar" : {
-      "comment" : "Estado vazio da prévia do Mapas",
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Wähle einen Ort"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Choose a place"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Elige un lugar"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Choisissez un lieu"
-          }
-        }
-      }
-    },
     "Escolha um tema, se quiser" : {
       "localizations" : {
         "de" : {
@@ -22048,36 +21895,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Choisissez un outil ci-dessous."
-          }
-        }
-      }
-    },
-    "Escolhe como o texto vira cartão." : {
-      "comment" : "Dica de acessibilidade da opção de colagem",
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Legt fest, wie der Text zu einer Karte wird."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Chooses how text becomes a card."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Elige cómo se convierte el texto en tarjeta."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Permet de choisir comment le texte devient une carte."
           }
         }
       }
@@ -22513,7 +22330,7 @@
     },
     "Este convite não é de um mural do Buvard." : {
       "comment" : "Aviso de convite do iCloud; «Buvard» é o nome do app",
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -22743,7 +22560,7 @@
     },
     "Este Mac já tem um mural com o mesmo identificador, e ele não foi substituído pelo convite." : {
       "comment" : "Aviso ao aceitar um convite de mural do iCloud",
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -22802,7 +22619,7 @@
     },
     "Este mural é seu, e não um convite recebido." : {
       "comment" : "Erro: ação do iCloud só permitida a quem recebeu o convite",
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -22832,7 +22649,7 @@
     },
     "Este mural é seu, mas ainda não está neste Mac." : {
       "comment" : "Aviso ao abrir o convite do próprio mural, que não está neste Mac",
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -22948,7 +22765,7 @@
     },
     "Este mural já está no iCloud." : {
       "comment" : "Erro ao pôr no iCloud um mural que já está lá",
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -23007,7 +22824,7 @@
     },
     "Este mural não está no iCloud." : {
       "comment" : "Erro ao tirar do iCloud um mural que não está lá",
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -23036,7 +22853,7 @@
       }
     },
     "Este mural pede uma versão mais nova do Buvard. Atualize o app para sincronizar" : {
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -23129,7 +22946,7 @@
     },
     "Estes murais estão no iCloud de outra instalação do app e não sincronizam nesta: %@ e mais %lld." : {
       "comment" : "Aviso de iCloud: o primeiro valor é a lista de nomes de murais entre aspas, o segundo a quantidade dos demais",
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -23165,7 +22982,7 @@
     },
     "Estes murais estão no iCloud de outra instalação do app e não sincronizam nesta: %@." : {
       "comment" : "Aviso de iCloud: o valor é a lista de nomes de murais entre aspas",
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -23876,7 +23693,7 @@
     },
     "Falta espaço em disco neste Mac para receber os arquivos do mural “%@” que chegaram do iCloud. Libere espaço: o mural é buscado de novo sozinho." : {
       "comment" : "Aviso de iCloud: o disco está cheio; o valor é o nome do mural",
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -25107,7 +24924,7 @@
       }
     },
     "Gerenciar pessoas…" : {
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -25510,7 +25327,7 @@
       }
     },
     "Guardar cópias no iCloud Drive" : {
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -25771,7 +25588,7 @@
     },
     "iCloud de outro ambiente" : {
       "comment" : "Título do aviso de murais do iCloud de outra instalação do app",
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -28588,35 +28405,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Livres"
-          }
-        }
-      }
-    },
-    "Localizando…" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Standort wird ermittelt…"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Locating…"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Localizando…"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Localisation…"
           }
         }
       }
@@ -32092,7 +31880,7 @@
     },
     "Mural do iCloud" : {
       "comment" : "Nome provisório de um mural que veio do iCloud, até a primeira busca trazer o nome verdadeiro",
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -32122,7 +31910,7 @@
     },
     "Mural fora do iCloud" : {
       "comment" : "Título padrão do aviso de que um mural deixou de sincronizar com o iCloud",
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -32959,7 +32747,7 @@
     },
     "Não foi possível aceitar o convite: %@" : {
       "comment" : "Erro ao aceitar um convite de mural do iCloud: o valor é o motivo, uma frase completa",
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -32989,7 +32777,7 @@
     },
     "Não foi possível aceitar o convite." : {
       "comment" : "Erro ao aceitar um convite de mural do iCloud, sem motivo conhecido",
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -33048,7 +32836,7 @@
     },
     "Não foi possível adotar o mural deste convite." : {
       "comment" : "Erro ao aceitar um convite de mural do iCloud",
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -33568,7 +33356,7 @@
       }
     },
     "Não foi possível gravar neste Mac o que veio do iCloud" : {
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -34001,7 +33789,7 @@
     },
     "Não foi possível preparar o convite: %@" : {
       "comment" : "Erro ao preparar o convite de um mural do iCloud: o valor é o motivo, uma frase completa",
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -34031,7 +33819,7 @@
     },
     "Não foi possível preparar o convite." : {
       "comment" : "Erro ao preparar o convite de um mural do iCloud, sem motivo conhecido",
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -34292,7 +34080,7 @@
     },
     "Não foi possível sair do mural" : {
       "comment" : "Título de erro ao sair de um mural compartilhado",
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -34611,7 +34399,7 @@
       }
     },
     "Não foi possível sincronizar com o iCloud" : {
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -34641,7 +34429,7 @@
     },
     "Não foi possível tirar o mural do iCloud" : {
       "comment" : "Título de erro ao tirar um mural do iCloud",
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -34894,35 +34682,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Il n’y a rien à coller."
-          }
-        }
-      }
-    },
-    "Não há um mural para receber o texto." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Es ist kein Board vorhanden, das den Text aufnehmen kann."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "There is no board to receive the text."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "No hay ningún tablero para recibir el texto."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Il n’y a aucun tableau pour recevoir le texte."
           }
         }
       }
@@ -38310,7 +38069,7 @@
     },
     "O iCloud não confirmou o convite deste mural." : {
       "comment" : "Erro ao criar o convite de um mural do iCloud",
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -38511,7 +38270,7 @@
     },
     "O mural “%@” deixou de existir no iCloud, mas não pôde ser removido deste Mac." : {
       "comment" : "Aviso de iCloud: o valor é o nome do mural",
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -38541,7 +38300,7 @@
     },
     "O mural “%@” foi apagado do iCloud em outro Mac. Ele foi movido para o Lixo." : {
       "comment" : "Aviso de iCloud: o valor é o nome do mural; «Lixo» é a Lixeira do macOS",
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -38571,7 +38330,7 @@
     },
     "O mural “%@” perdeu a cópia no iCloud, mas continua marcado como sincronizado." : {
       "comment" : "Aviso de iCloud: o valor é o nome do mural",
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -38601,7 +38360,7 @@
     },
     "O mural “%@” voltou a ser só deste Mac: a cópia dele no iCloud não está mais disponível." : {
       "comment" : "Aviso de iCloud: o valor é o nome do mural",
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -38660,7 +38419,7 @@
     },
     "O mural continua neste Mac, mas sai dos seus outros Macs e as pessoas convidadas e quem tem o link perdem o acesso." : {
       "comment" : "Tirar do iCloud com pessoas convidadas e link público",
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -38690,7 +38449,7 @@
     },
     "O mural continua neste Mac, mas sai dos seus outros Macs e as pessoas convidadas perdem o acesso." : {
       "comment" : "Tirar do iCloud com pessoas convidadas",
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -38720,7 +38479,7 @@
     },
     "O mural continua neste Mac, mas sai dos seus outros Macs e quem tem o link perde o acesso." : {
       "comment" : "Tirar do iCloud sem convidados, mas com link público",
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -38750,7 +38509,7 @@
     },
     "O mural continua neste Mac, mas sai dos seus outros Macs." : {
       "comment" : "Tirar do iCloud sem convidados nem link público",
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -38982,7 +38741,7 @@
     },
     "O mural não está aberto nesta janela para receber o que chegou do iCloud." : {
       "comment" : "Erro de sincronização com o iCloud",
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -39070,7 +38829,7 @@
     },
     "O mural sai deste Mac e você deixa de recebê-lo. Quem compartilhou continua com ele." : {
       "comment" : "Confirmação para sair de um mural compartilhado",
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -39100,7 +38859,7 @@
     },
     "O mural sai do iCloud e de todos os seus Macs." : {
       "comment" : "Apagar do iCloud sem convidados nem link público",
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -39130,7 +38889,7 @@
     },
     "O mural sai do iCloud e de todos os seus Macs. %lld pessoas e quem tem o link perdem o acesso." : {
       "comment" : "Apagar do iCloud com convidados e link público",
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "variations" : {
@@ -39232,7 +38991,7 @@
     },
     "O mural sai do iCloud e de todos os seus Macs. %lld pessoas perdem o acesso." : {
       "comment" : "Apagar do iCloud com convidados",
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "variations" : {
@@ -39334,7 +39093,7 @@
     },
     "O mural sai do iCloud e de todos os seus Macs. quem tem o link perde o acesso." : {
       "comment" : "Apagar do iCloud sem convidados, mas com link público",
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -39364,7 +39123,7 @@
     },
     "O nome ‘%@’ não é de um pacote de mural." : {
       "comment" : "Erro: o valor é o nome de um arquivo da pasta do iCloud Drive; \"pacote de mural\" é o arquivo .mural.",
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -39423,7 +39182,7 @@
     },
     "O que chegou do iCloud não pôde ser gravado neste Mac por falta de espaço em disco." : {
       "comment" : "Erro de sincronização com o iCloud quando não há espaço livre no Mac",
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -39453,7 +39212,7 @@
     },
     "O que chegou do iCloud não pôde ser gravado neste Mac porque o mural continua com mudanças sem gravar." : {
       "comment" : "Erro de sincronização com o iCloud quando alterações ficaram pendentes após gravar",
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -39483,7 +39242,7 @@
     },
     "O que chegou do iCloud não pôde ser gravado neste Mac porque o mural não pôde ser atualizado." : {
       "comment" : "Erro de sincronização com o iCloud quando o mural em memória não aceitou a atualização",
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -39513,7 +39272,7 @@
     },
     "O que chegou do iCloud não pôde ser gravado neste Mac: %@" : {
       "comment" : "Erro de sincronização com o iCloud: o valor é o motivo específico, uma frase completa",
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -39543,7 +39302,7 @@
     },
     "O que chegou do iCloud não pôde ser gravado neste Mac." : {
       "comment" : "Erro genérico de sincronização com o iCloud ao gravar no disco",
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -40491,7 +40250,7 @@
       }
     },
     "Os murais que você criou ganham uma cópia na pasta Buvard do iCloud Drive. Os recebidos de outras pessoas não. Desligar não apaga as cópias que já existem." : {
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -42845,7 +42604,7 @@
     },
     "pode editar" : {
       "comment" : "Permissão de uma pessoa convidada, na lista do popover Compartilhar",
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -42875,7 +42634,7 @@
     },
     "pode ver" : {
       "comment" : "Permissão de uma pessoa convidada, na lista do popover Compartilhar",
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -43971,7 +43730,7 @@
       }
     },
     "Qualquer pessoa com o link pode ver" : {
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -44001,7 +43760,7 @@
     },
     "Quem compartilhou este mural tirou o seu acesso a ele." : {
       "comment" : "Aviso de convite do iCloud",
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -45885,7 +45644,7 @@
     },
     "Sair" : {
       "comment" : "Confirmação para sair de um mural compartilhado",
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -45915,7 +45674,7 @@
     },
     "Sair de “%@”?" : {
       "comment" : "Confirmação para sair de um mural compartilhado",
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -46000,7 +45759,7 @@
       }
     },
     "Sair do mural compartilhado…" : {
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -46030,7 +45789,7 @@
     },
     "Sair do Mural Compartilhado…" : {
       "comment" : "Ação de menu para sair de um mural compartilhado",
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -46231,7 +45990,7 @@
     },
     "Salve o mural antes de pô-lo no iCloud." : {
       "comment" : "Erro ao pôr no iCloud um mural que ainda é rascunho",
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -46631,7 +46390,7 @@
     },
     "Sem espaço em disco" : {
       "comment" : "Título do aviso de que o disco do Mac está cheio",
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -46660,7 +46419,7 @@
       }
     },
     "Sem espaço no iCloud do dono do mural" : {
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -47091,7 +46850,7 @@
       }
     },
     "Sincronizado com o iCloud" : {
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -47177,7 +46936,7 @@
       }
     },
     "Só neste Mac" : {
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -47207,7 +46966,7 @@
     },
     "Só quem criou o mural pode fazer isso." : {
       "comment" : "Erro: ação do iCloud só permitida ao dono do mural",
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -47236,7 +46995,7 @@
       }
     },
     "Só você tem acesso" : {
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -48374,35 +48133,6 @@
         }
       }
     },
-    "Texto colado" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Eingefügter Text"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Pasted Text"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Texto pegado"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Texte collé"
-          }
-        }
-      }
-    },
     "Texto da nota adesiva" : {
       "localizations" : {
         "de" : {
@@ -48662,7 +48392,7 @@
     },
     "Tirar “%@” do iCloud?" : {
       "comment" : "Confirmação para tirar um mural do iCloud",
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -48692,7 +48422,7 @@
     },
     "Tirar do iCloud" : {
       "comment" : "Confirmação para tirar um mural do iCloud",
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -49527,7 +49257,7 @@
       }
     },
     "Um cartão é grande demais para o iCloud e não será enviado" : {
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -50365,7 +50095,7 @@
     },
     "Você não tem mais acesso ao mural “%@”. Ele foi movido para o Lixo." : {
       "comment" : "Aviso de iCloud: quem compartilhou tirou o acesso; o valor é o nome do mural; «Lixo» é a Lixeira do macOS",
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -50394,7 +50124,7 @@
       }
     },
     "Você só pode ver" : {
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -50423,7 +50153,7 @@
       }
     },
     "Você só pode ver este mural" : {
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
