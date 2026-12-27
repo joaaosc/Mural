@@ -28,7 +28,7 @@ tableau est un paquet qui contient ses cartes et des copies des fichiers que vou
 
 ### Comment transférer un tableau vers un autre Mac ou l’envoyer à quelqu’un ?
 
-Choisissez **Fichier › Enregistrer une copie…** pour créer un fichier `.mural`. Pour l’envoyer via le menu de
+Choisissez **Fichier › Enregistrer une copie…** pour créer un fichier `.buvard`. Pour l’envoyer via le menu de
 partage de macOS, choisissez **Envoyer une copie…** dans **Partager ou exporter**, dans la barre d’outils de la
 fenêtre. Ouvrez le fichier dans Buvard sur le Mac de destination pour l’importer. La copie est indépendante.
 Buvard ne synchronise pas les modifications et n’envoie pas d’invitations pour suivre le tableau d’origine.

@@ -29,7 +29,7 @@ and the copies of the files you pasted.
 
 ### How do I move a board to another Mac or send it to someone?
 
-Use **File › Save a Copy…** to create a `.mural` file. To use the macOS share menu, choose **Send Copy…** from
+Use **File › Save a Copy…** to create a `.buvard` file. To use the macOS share menu, choose **Send Copy…** from
 **Share or Export** in the window toolbar. Open the file in Buvard on the destination Mac to import it. The copy
 is independent. Buvard does not sync changes or send invitations to follow the original board.
 

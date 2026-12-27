@@ -29,7 +29,7 @@ Responsável: João Pedro Costa. Contato: [joaopedrocosta1@acm.org](mailto:joaop
   compartilhar.
 - **Retenção no Mac**. O app guarda os arquivos das prévias de links e das capas de música em disco. Recortes de
   mapas e previsões do tempo ficam em memória, fora do pacote do mural.
-- **Cópias exportadas**. Você pode salvar um arquivo `.mural` no local de sua escolha ou enviá-lo pelo menu de
+- **Cópias exportadas**. Você pode salvar um arquivo `.buvard` no local de sua escolha ou enviá-lo pelo menu de
   compartilhamento do macOS. Se guardar a cópia no iCloud Drive, a Apple armazena o arquivo na sua conta. O
   Buvard não envia murais ao CloudKit, não sincroniza alterações entre Macs e não salva cópias
   automaticamente no iCloud Drive.
@@ -73,7 +73,7 @@ recebe esse pedido. O tratamento segue os [termos e a política de privacidade d
 
 ## Cópias exportadas e enviadas
 
-O arquivo `.mural` pode conter texto dos cartões, notas, informações de contatos e lembretes, anexos e imagens
+O arquivo `.buvard` pode conter texto dos cartões, notas, informações de contatos e lembretes, anexos e imagens
 das prévias de links. Ao salvar uma cópia, você pode escolher incluir a localização das fotos e dos vídeos. O
 Buvard prepara as cópias enviadas pelo menu do macOS sem esses metadados de localização e conserva o original no
 Mac.

@@ -29,7 +29,7 @@ cópias dos arquivos que você colou.
 
 ### Como levo um mural para outro Mac ou envio a alguém?
 
-Use **Arquivo › Salvar uma Cópia…** para criar um arquivo `.mural`. Para enviar pelo menu do macOS, escolha
+Use **Arquivo › Salvar uma Cópia…** para criar um arquivo `.buvard`. Para enviar pelo menu do macOS, escolha
 **Enviar Cópia…** em **Compartilhar ou Exportar**, na barra da janela. Abra o arquivo no Buvard no Mac de destino
 para importá-lo. A cópia é independente. O Buvard não sincroniza alterações nem envia convites para
 acompanhar o original.

@@ -29,7 +29,7 @@ João Pedro Costa en est responsable. Vous pouvez lui écrire à [joaopedrocosta
   partager.
 - **Conservation sur votre Mac**. Les fichiers d’aperçu de liens et les pochettes d’albums sont conservés sur
   disque. Les images de Plans et les prévisions météo restent en mémoire, en dehors du paquet du tableau.
-- **Copies exportées**. Vous pouvez enregistrer un fichier `.mural` à l’emplacement de votre choix ou l’envoyer
+- **Copies exportées**. Vous pouvez enregistrer un fichier `.buvard` à l’emplacement de votre choix ou l’envoyer
   grâce au menu de partage de macOS. Si vous conservez la copie dans iCloud Drive, Apple stocke ce fichier dans
   votre compte. Buvard n’envoie pas de tableaux dans CloudKit, ne synchronise pas les modifications entre Mac
   et n’enregistre aucune copie automatiquement dans iCloud Drive.
@@ -75,7 +75,7 @@ développeur ne reçoit pas cette requête. Elle est régie par les
 
 ## Exportation et envoi de copies
 
-Un fichier `.mural` peut contenir le texte des cartes, des notes, des informations sur les contacts et les
+Un fichier `.buvard` peut contenir le texte des cartes, des notes, des informations sur les contacts et les
 rappels, des pièces jointes et des images d’aperçu de liens. Lorsque vous enregistrez une copie, vous pouvez
 choisir d’inclure ou non la localisation des photos et des vidéos. Buvard prépare les copies envoyées via le menu
 de partage de macOS sans ces métadonnées de localisation et conserve l’original sur votre Mac.

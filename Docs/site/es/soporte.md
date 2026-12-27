@@ -29,7 +29,7 @@ un paquete con sus tarjetas y las copias de los archivos que pegaste.
 
 ### ¿Cómo llevo un tablero a otro Mac o se lo envío a alguien?
 
-Usa **Archivo › Guardar una copia…** para crear un archivo `.mural`. Para enviarlo mediante el menú de compartir
+Usa **Archivo › Guardar una copia…** para crear un archivo `.buvard`. Para enviarlo mediante el menú de compartir
 de macOS, elige **Enviar copia…** en **Compartir o exportar**, en la barra de la ventana. Abre el archivo con
 Buvard en el Mac de destino para importarlo. La copia es independiente. Buvard no sincroniza los cambios ni
 envía invitaciones para seguir el tablero original.

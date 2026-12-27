@@ -29,7 +29,7 @@ Board ist ein Paket mit seinen Karten und den Kopien der eingefügten Dateien.
 
 ### Wie übertrage ich ein Board auf einen anderen Mac oder sende es jemandem?
 
-Mit **Datei › Kopie sichern…** erstellst du eine `.mural`-Datei. Wenn du sie über das Teilen-Menü von macOS
+Mit **Datei › Kopie sichern…** erstellst du eine `.buvard`-Datei. Wenn du sie über das Teilen-Menü von macOS
 senden möchtest, wähle in der Fenstersymbolleiste **Teilen oder exportieren** und dann **Kopie senden…**. Öffne
 die Datei in Buvard auf dem Ziel-Mac, um sie zu importieren. Die Kopie ist eigenständig. Buvard
 synchronisiert keine Änderungen und sendet keine Einladungen zum ursprünglichen Board.

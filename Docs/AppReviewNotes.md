@@ -13,7 +13,7 @@ Review steps
 2. Use “Photos…” in the creation bar to open the system picker. File › “Add from Reminders…” and “Add from Calendar…” use EventKit. Select “Allow Access” in the relevant view. Completing a reminder updates it in Reminders. Deleting its card preserves the original. File references use read-only, app-scoped bookmarks on the original Mac.
 3. Click the menu bar icon to open the editor by default. Change the action in Settings › Panel. The configurable Control-Option-Command-M shortcut and Window › Open Boards Panel open the boards panel. The icon stays after the last window closes. Use Quit Buvard or Command-Q to quit. Open at Login is opt-in via SMAppService.mainApp.
 4. Open the editor from the menu bar or Window › Open Text Editor. The sandboxed Buvard Editor (com.joaocosta.Mural.Editor, Contents/Helpers) launches on request, saves drafts and quits with Buvard. “Paste to Board…” (Command-Return) uses the App Group and mural://paste to add a Note with an optional title to a selected board. In either editor mode, File › “Export as Markdown…” writes a .md file or a folder with text and images to a chosen location, then offers to save a Note to a board. The helper has read/write access to the location selected for export. Settings › General lets you use the editor inside Buvard.
-5. File › “Save a Copy…” exports a .mural file. File › “Open Board…” imports it. “Send Copy…” opens the macOS share menu.
+5. File › “Save a Copy…” exports a .buvard file. File › “Open Board…” imports it. “Send Copy…” opens the macOS share menu.
 
 Apple integrations
 
@@ -39,7 +39,7 @@ Como testar
 2. Use “Fotos…” na barra de criação para abrir o seletor do sistema. Arquivo › “Adicionar do app Lembretes…” e “Adicionar do app Calendário…” usam EventKit. Escolha “Permitir acesso” na tela correspondente. Concluir um lembrete o atualiza no Lembretes. Apagar seu cartão preserva o original. Referências a arquivos usam marcadores de leitura vinculados ao app no Mac de origem.
 3. Clique no ícone da barra de menus para abrir o editor por padrão. Mude a ação em Ajustes › Painel. O atalho configurável ⌃⌥⌘M e Janela › Abrir Painel de Murais abrem o painel. Fechar a última janela mantém o ícone. Use Sair do Buvard ou ⌘Q para encerrar. Abrir ao Iniciar Sessão é opcional (SMAppService.mainApp).
 4. Abra o editor pela barra de menus ou Janela › Abrir Editor de Texto. O Editor do Buvard (com.joaocosta.Mural.Editor, Contents/Helpers) roda em sandbox a pedido, guarda rascunhos e sai com o Buvard. “Colar no Mural…” (⌘↩) usa o App Group e mural://paste para criar uma Nota com título opcional no mural escolhido. Nos dois modos, Arquivo › “Exportar como Markdown…” grava um .md ou uma pasta com texto e imagens no destino escolhido. Ao concluir, oferece salvar uma Nota no mural. O auxiliar tem acesso de leitura e escrita ao destino escolhido para exportação. Ajustes › Geral permite abrir o editor dentro do Buvard.
-5. Arquivo › “Salvar uma Cópia…” exporta um .mural. Arquivo › “Abrir Mural…” importa o arquivo. “Enviar Cópia…” abre o menu de compartilhamento do macOS.
+5. Arquivo › “Salvar uma Cópia…” exporta um .buvard. Arquivo › “Abrir Mural…” importa o arquivo. “Enviar Cópia…” abre o menu de compartilhamento do macOS.
 
 Integrações da Apple
 
@@ -65,7 +65,7 @@ Pasos para la revisión
 2. “Fotos…” en la barra de creación abre el selector del sistema. Archivo › “Añadir desde la app Recordatorios…” y “Añadir desde la app Calendario…” usan EventKit. Elige “Permitir acceso”. Completar un recordatorio lo actualiza en Recordatorios. Borrar la tarjeta conserva el original. Las referencias a archivos usan marcadores de solo lectura vinculados a la app en el Mac de origen.
 3. El icono de la barra de menús abre el editor por omisión. Cambia la acción en Ajustes › Panel. Abre el panel con ⌃⌥⌘M (configurable) o Ventana › Abrir panel de tableros. Cerrar la última ventana conserva el icono. Usa Salir de Buvard o ⌘Q para salir. Abrir al iniciar sesión es opcional (SMAppService.mainApp).
 4. Abre el editor desde la barra de menús o Ventana › Abrir editor de texto. El Editor de Buvard (com.joaocosta.Mural.Editor, Contents/Helpers) se ejecuta en un entorno aislado a petición, guarda borradores y se cierra con Buvard. “Pegar en tablero…” (⌘↩) usa el App Group y mural://paste para crear una Nota con título opcional en el tablero elegido. En ambos modos, Archivo › “Exportar como Markdown…” guarda un .md o una carpeta con texto e imágenes y después ofrece guardar una Nota en un tablero. El auxiliar puede leer y escribir en el destino elegido para exportar. Ajustes › General permite abrir el editor dentro de Buvard.
-5. Archivo › “Guardar una copia…” exporta un .mural. Archivo › “Abrir tablero…” lo importa. “Enviar copia…” abre el menú para compartir de macOS.
+5. Archivo › “Guardar una copia…” exporta un .buvard. Archivo › “Abrir tablero…” lo importa. “Enviar copia…” abre el menú para compartir de macOS.
 
 Integraciones de Apple
 
@@ -91,7 +91,7 @@ So testen Sie die App
 2. „Fotos…“ in der Erstellungsleiste öffnet die Systemauswahl. Datei › „Aus Erinnerungen hinzufügen…“ und „Aus Kalender hinzufügen…“ nutzen EventKit. Wählen Sie „Zugriff erlauben“. Abhaken aktualisiert den Eintrag in Erinnerungen. Löschen der Karte bewahrt das Original. Dateiverweise nutzen schreibgeschützte, appgebundene Lesezeichen auf dem ursprünglichen Mac.
 3. Das Menüleistensymbol öffnet standardmäßig den Editor. Die Aktion ist unter Einstellungen › Panel änderbar. Fenster › Board-Panel öffnen oder ⌃⌥⌘M (anpassbar) zeigt das Panel. Das Symbol bleibt nach dem Schließen des letzten Fensters. Beenden über „Buvard beenden“ oder ⌘Q. „Bei der Anmeldung öffnen“ ist optional (SMAppService.mainApp).
 4. Öffnen Sie den Editor über die Menüleiste oder Fenster › Texteditor öffnen. Der Buvard-Editor (com.joaocosta.Mural.Editor, Contents/Helpers) startet auf Wunsch in der Sandbox, speichert Entwürfe und endet mit Buvard. „In Board einfügen…“ (⌘↩) nutzt die App-Gruppe und mural://paste, um im gewählten Board eine Notiz mit optionalem Titel zu erstellen. Datei › „Als Markdown exportieren …“ speichert in beiden Editormodi eine .md-Datei oder einen Ordner mit Text und Bildern und bietet anschließend an, eine Notiz im Board zu speichern. Der Editor hat Lese- und Schreibzugriff auf den gewählten Exportort. Den internen Editor wählen Sie unter Einstellungen › Allgemein.
-5. Datei › „Kopie sichern…“ exportiert eine .mural-Datei. Datei › „Board öffnen…“ importiert sie. „Kopie senden…“ öffnet das Teilen-Menü von macOS.
+5. Datei › „Kopie sichern…“ exportiert eine .buvard-Datei. Datei › „Board öffnen…“ importiert sie. „Kopie senden…“ öffnet das Teilen-Menü von macOS.
 
 Apple-Integrationen
 
@@ -117,7 +117,7 @@ Buvard est une app Mac gratuite de tableaux en français, anglais, portugais du 
 2. « Photos… » dans la barre de création ouvre le sélecteur système. Fichier › « Ajouter depuis l’app Rappels… » et « Ajouter depuis l’app Calendrier… » utilisent EventKit. Choisissez « Autoriser l’accès ». Rappels suit la validation de la tâche et conserve l’original si sa carte est supprimée. Les références de fichiers utilisent des signets de lecture propres à l’app sur le Mac d’origine.
 3. L’icône de la barre des menus ouvre l’éditeur par défaut (modifiable dans Réglages › Panneau). Ouvrez le panneau avec ⌃⌥⌘M (réglable) ou Fenêtre › Ouvrir le panneau des tableaux. L’icône reste après fermeture de la dernière fenêtre. Pour quitter, choisissez Quitter Buvard ou ⌘Q. Ouvrir à l’ouverture de session est facultatif (SMAppService.mainApp).
 4. Ouvrez l’éditeur depuis la barre des menus ou Fenêtre › Ouvrir l’éditeur de texte. L’Éditeur Buvard (com.joaocosta.Mural.Editor, Contents/Helpers) se lance sur demande en bac à sable, garde les brouillons et quitte avec Buvard. « Coller dans le tableau… » (⌘↩) utilise l’App Group et mural://paste pour créer une Note avec titre facultatif dans le tableau choisi. Dans les deux modes, Fichier › « Exporter au format Markdown… » enregistre un .md ou un dossier avec texte et images, puis propose de créer une Note. L’éditeur lit et écrit à l’emplacement d’export choisi. Réglages › Général permet d’utiliser l’éditeur interne.
-5. Fichier › « Enregistrer une copie… » exporte un .mural. Fichier › « Ouvrir un tableau… » l’importe. « Envoyer une copie… » ouvre le menu de partage de macOS.
+5. Fichier › « Enregistrer une copie… » exporte un .buvard. Fichier › « Ouvrir un tableau… » l’importe. « Envoyer une copie… » ouvre le menu de partage de macOS.
 
 Intégrations Apple
 

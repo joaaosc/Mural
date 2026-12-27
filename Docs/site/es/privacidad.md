@@ -34,7 +34,7 @@ Los nombres de los menús que aparecen a continuación se muestran en español. 
 
   La app guarda en el disco las vistas previas de enlaces y las carátulas de álbumes. Las
   instantáneas de mapas y las previsiones meteorológicas se guardan en memoria, fuera del paquete del tablero.
-- **Copias exportadas**. Puedes guardar un archivo `.mural` donde elijas o enviarlo mediante el menú de compartir
+- **Copias exportadas**. Puedes guardar un archivo `.buvard` donde elijas o enviarlo mediante el menú de compartir
   de macOS. Si guardas la copia en iCloud Drive, Apple almacena el archivo en tu cuenta. Buvard no sube
   tableros a CloudKit, no sincroniza los cambios entre ordenadores Mac ni guarda copias de forma automática en
   iCloud Drive.
@@ -83,7 +83,7 @@ recibe esta solicitud. Se rige por los [términos y la política de privacidad d
 
 ## Exportación y envío de copias
 
-Un archivo `.mural` puede contener el texto de las tarjetas, notas, información de contactos y recordatorios,
+Un archivo `.buvard` puede contener el texto de las tarjetas, notas, información de contactos y recordatorios,
 archivos adjuntos e imágenes de las vistas previas de enlaces. Al guardar una copia, puedes elegir si quieres
 incluir la ubicación de las fotos y los vídeos. Buvard prepara las copias que envías con el menú de compartir de
 macOS sin esos metadatos de ubicación y conserva el original en tu Mac.

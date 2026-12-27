@@ -31,7 +31,7 @@ Für diese Erklärung ist João Pedro Costa verantwortlich. Kontakt per E-Mail a
 - **Aufbewahrung auf deinem Mac**. Die App speichert Dateien für Link-Vorschauen und Albumcover auf dem
   Laufwerk. Kartenausschnitte und Wettervorhersagen werden im Arbeitsspeicher außerhalb des Board-Pakets
   aufbewahrt.
-- **Exportierte Kopien**. Du kannst eine `.mural`-Datei am gewünschten Ort speichern oder über das Teilen-Menü
+- **Exportierte Kopien**. Du kannst eine `.buvard`-Datei am gewünschten Ort speichern oder über das Teilen-Menü
   von macOS senden. Wenn du die Kopie in iCloud Drive ablegst, speichert Apple die Datei in deinem Konto. Buvard
   lädt keine Boards in CloudKit hoch, synchronisiert keine Änderungen zwischen Macs und speichert keine
   Kopien automatisch in iCloud Drive.
@@ -84,7 +84,7 @@ erhält diese Anfrage nicht. Es gelten die
 
 ## Kopien exportieren und senden
 
-Eine `.mural`-Datei kann Kartentexte, Notizen, Informationen zu Kontakten und Erinnerungen, Anhänge und Bilder
+Eine `.buvard`-Datei kann Kartentexte, Notizen, Informationen zu Kontakten und Erinnerungen, Anhänge und Bilder
 aus Link-Vorschauen enthalten. Beim Speichern einer Kopie kannst du wählen, ob die Standortdaten von Fotos und
 Videos enthalten sein sollen. Buvard bereitet Kopien für das Teilen-Menü von macOS ohne diese Standortdaten vor.
 Das Original bleibt auf deinem Mac.

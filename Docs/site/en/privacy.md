@@ -26,7 +26,7 @@ Responsible: João Pedro Costa. Contact: [joaopedrocosta1@acm.org](mailto:joaope
   Images may contain location and other metadata. Review them before sharing.
 - **Retention on your Mac**. The app keeps link preview and album artwork files on disk. Map snapshots and
   weather forecasts are kept in memory, outside the board package.
-- **Exported copies**. You can save a `.mural` file wherever you choose or send it using the macOS share menu. If
+- **Exported copies**. You can save a `.buvard` file wherever you choose or send it using the macOS share menu. If
   you keep the copy in iCloud Drive, Apple stores the file in your account. Buvard does not upload boards to
   CloudKit, sync changes across Macs or save copies to iCloud Drive automatically.
 - **References to Mac files or folders** only open on the original Mac. The exported copy omits the path and
@@ -67,7 +67,7 @@ this request. It is governed by the [Internet Archive's terms and privacy policy
 
 ## Exporting and sending copies
 
-A `.mural` file may contain card text, notes, contact and reminder information, attachments, and link preview
+A `.buvard` file may contain card text, notes, contact and reminder information, attachments, and link preview
 images. When saving a copy, you can choose whether to include the location of photos and videos. Buvard prepares
 copies sent through the macOS share menu without that location metadata and keeps the original on your Mac.
 

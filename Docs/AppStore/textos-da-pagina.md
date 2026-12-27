@@ -75,7 +75,7 @@ BARRA DE MENUS
 • O ícone da barra de menus abre o Editor por padrão. Você pode mudar o clique para abrir o painel de murais, que também tem um atalho configurável.
 
 CÓPIAS DE MURAIS
-• Salve uma cópia do mural em formato .mural ou envie uma cópia pelo menu de compartilhamento do macOS.
+• Salve uma cópia do mural em formato .buvard ou envie uma cópia pelo menu de compartilhamento do macOS.
 
 PRIVACIDADE
 Gratuito. A única compra no app é um apoio opcional, de pagamento único, que não libera recursos. O Buvard dispensa conta própria e assinatura do app. O desenvolvedor não coleta dados, e o app não exibe anúncios. Seus murais ficam no seu Mac.
@@ -151,7 +151,7 @@ MENU BAR
 • The menu bar icon opens the editor by default. You can set it to open the boards panel, which also has a configurable keyboard shortcut.
 
 BOARD COPIES
-• Save a copy of a board as a .mural file or send one through the macOS share menu.
+• Save a copy of a board as a .buvard file or send one through the macOS share menu.
 
 PRIVACY
 Free. The only in-app purchase is an optional one-time contribution that unlocks no features. Buvard requires no separate account or app subscription. The developer collects no data, and the app shows no ads. Your boards stay on your Mac.
@@ -227,7 +227,7 @@ BARRA DE MENÚS
 • El icono de la barra de menús abre el editor por omisión. Puedes configurarlo para abrir el panel de tableros, que también tiene un atajo de teclado configurable.
 
 COPIAS DE TABLEROS
-• Guarda una copia del tablero como archivo .mural o envíala desde el menú Compartir de macOS.
+• Guarda una copia del tablero como archivo .buvard o envíala desde el menú Compartir de macOS.
 
 PRIVACIDAD
 Gratis. La única compra dentro de la app es un apoyo opcional de pago único que no desbloquea funciones. Buvard no requiere una cuenta propia ni una suscripción a la app. El desarrollador no recopila datos y la app no muestra anuncios. Tus tableros se guardan en tu Mac.
@@ -303,7 +303,7 @@ MENÜLEISTE
 • Das Menüleistensymbol öffnet standardmäßig den Editor. Du kannst das Symbol so einstellen, dass es die Board-Übersicht öffnet. Dafür gibt es auch eine anpassbare Tastenkombination.
 
 BOARD-KOPIEN
-• Speichere eine Kopie des Boards als .mural-Datei oder sende sie über das Teilen-Menü von macOS.
+• Speichere eine Kopie des Boards als .buvard-Datei oder sende sie über das Teilen-Menü von macOS.
 
 DATENSCHUTZ
 Kostenlos. Der einzige In-App-Kauf ist eine freiwillige, einmalige Unterstützung, die keine Funktionen freischaltet. Für Buvard brauchst du weder ein eigenes Buvard-Konto noch ein App-Abonnement. Der Entwickler erhebt keine Daten und die App zeigt keine Werbung. Deine Boards bleiben auf deinem Mac.
@@ -379,7 +379,7 @@ BARRE DES MENUS
 • L’icône de la barre des menus ouvre l’éditeur par défaut. Vous pouvez lui attribuer l’ouverture du panneau des tableaux, qui dispose aussi d’un raccourci clavier modifiable.
 
 COPIES DE TABLEAUX
-• Enregistrez une copie du tableau au format .mural ou envoyez-la avec le menu de partage de macOS.
+• Enregistrez une copie du tableau au format .buvard ou envoyez-la avec le menu de partage de macOS.
 
 CONFIDENTIALITÉ
 Gratuit. Le seul achat intégré est un soutien facultatif, payé une seule fois, qui ne débloque aucune fonctionnalité. Buvard ne nécessite ni compte propre ni abonnement à l’app. Le développeur ne collecte aucune donnée et l’app n’affiche pas de publicité. Vos tableaux restent sur votre Mac.
