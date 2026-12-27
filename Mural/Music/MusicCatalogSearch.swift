@@ -27,17 +27,17 @@ enum MusicCatalogSearch {
             results.reserveCapacity(response.songs.count + response.albums.count + response.playlists.count)
             for song in response.songs {
                 let snap = snapshot(of: song)
-                live.record(song: song, key: snap.dedupeKey)
+                live.record(song: song, key: snap.liveKey)
                 results.append(snap)
             }
             for album in response.albums {
                 let snap = snapshot(of: album)
-                live.record(album: album, key: snap.dedupeKey)
+                live.record(album: album, key: snap.liveKey)
                 results.append(snap)
             }
             for playlist in response.playlists {
                 let snap = snapshot(of: playlist)
-                live.record(playlist: playlist, key: snap.dedupeKey)
+                live.record(playlist: playlist, key: snap.liveKey)
                 results.append(snap)
             }
             return results

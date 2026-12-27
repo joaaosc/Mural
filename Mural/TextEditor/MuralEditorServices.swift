@@ -80,7 +80,7 @@ private struct MuralMusicSearchRow: View {
     let music: MusicSnapshot
 
     var body: some View {
-        let live = MusicLiveSessionStore.shared.box(for: music.dedupeKey).metadata
+        let live = MusicLiveSessionStore.shared.box(for: music.liveKey).metadata
         let detail = live?.detailLine(for: music.kind) ?? music.kind.displayName
         HStack(spacing: 10) {
             MusicArtwork(music: music, symbolSize: 14)

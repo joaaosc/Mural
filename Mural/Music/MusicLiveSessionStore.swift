@@ -57,7 +57,7 @@ struct MusicLiveMetadata: Equatable, Sendable {
     }
 }
 
-/// Caixa observável individual por item de música (`dedupeKey`): atualizar um cartão não invalida os outros cartões do mural.
+/// Caixa observável individual por item de música (`liveKey`): atualizar um cartão não invalida os outros cartões do mural.
 @MainActor
 @Observable
 final class MusicLiveEntryBox {
@@ -178,7 +178,7 @@ final class MusicLiveSessionStore {
         guard !LaunchConfiguration.isUITesting else { return }
         #endif
         guard MusicAuthorization.currentStatus == .authorized else { return }
-        let key = snapshot.dedupeKey
+        let key = snapshot.liveKey
         guard boxes[key]?.metadata == nil, !inFlightKeys.contains(key), !hasRecentFailure(key) else { return }
         guard
             snapshot.catalogID != nil
@@ -272,7 +272,7 @@ final class MusicLiveSessionStore {
         let snapshots = Array(pendingSnapshots.values)
         pendingSnapshots.removeAll()
         for snapshot in snapshots {
-            inFlightKeys.insert(snapshot.dedupeKey)
+            inFlightKeys.insert(snapshot.liveKey)
         }
         let taskID = UUID()
         let currentGeneration = generation
@@ -281,7 +281,7 @@ final class MusicLiveSessionStore {
                 // Depois de uma purga as chaves já são do lote seguinte.
                 if let self, self.generation == currentGeneration {
                     self.activeBatchTasks[taskID] = nil
-                    for snapshot in snapshots { self.inFlightKeys.remove(snapshot.dedupeKey) }
+                    for snapshot in snapshots { self.inFlightKeys.remove(snapshot.liveKey) }
                 }
             }
             await self?.resolveBatch(snapshots, generation: currentGeneration)
@@ -301,10 +301,10 @@ final class MusicLiveSessionStore {
         for snapshot in snapshots {
             if let catalogID = snapshot.catalogID {
                 switch snapshot.kind {
-                case .song: songs.append((catalogID, snapshot.dedupeKey))
-                case .album: albums.append((catalogID, snapshot.dedupeKey))
-                case .playlist: playlists.append((catalogID, snapshot.dedupeKey))
-                case .station: stations.append((catalogID, snapshot.dedupeKey))
+                case .song: songs.append((catalogID, snapshot.liveKey))
+                case .album: albums.append((catalogID, snapshot.liveKey))
+                case .playlist: playlists.append((catalogID, snapshot.liveKey))
+                case .station: stations.append((catalogID, snapshot.liveKey))
                 }
             } else if snapshot.kind == .playlist {
                 localPlaylists.append(snapshot)
@@ -418,7 +418,7 @@ final class MusicLiveSessionStore {
                     request.filter(matching: \.id, equalTo: MusicItemID(libraryID))
                     if let found = try await request.response().items.first {
                         guard !Task.isCancelled, generation == expected else { return }
-                        record(playlist: found, key: snapshot.dedupeKey)
+                        record(playlist: found, key: snapshot.liveKey)
                         continue
                     }
                 }
@@ -428,14 +428,14 @@ final class MusicLiveSessionStore {
                     let exact = try await request.response().items.filter { $0.name == name }
                     guard !Task.isCancelled, generation == expected else { return }
                     if exact.count == 1 {
-                        record(playlist: exact[0], key: snapshot.dedupeKey)
+                        record(playlist: exact[0], key: snapshot.liveKey)
                         continue
                     }
                 }
-                markFailed(snapshot.dedupeKey)
+                markFailed(snapshot.liveKey)
             } catch {
                 guard !Task.isCancelled, generation == expected else { return }
-                markUnreachable([snapshot.dedupeKey])
+                markUnreachable([snapshot.liveKey])
             }
         }
     }
@@ -595,7 +595,7 @@ private struct LiveMusicLoader: ViewModifier {
         content.task(id: trigger) {
             guard let music, trigger != nil else { return }
             let store = MusicLiveSessionStore.shared
-            let key = music.dedupeKey
+            let key = music.liveKey
             store.retain(key)
             defer { store.release(key) }
             store.request(music, remoteContentAllowed: true)
@@ -606,7 +606,7 @@ private struct LiveMusicLoader: ViewModifier {
 
     private var trigger: Trigger? {
         guard let music, remoteContentAllowed, showsMusicArtwork else { return nil }
-        let key = music.dedupeKey
+        let key = music.liveKey
         return Trigger(key: key, discards: MusicLiveSessionStore.shared.box(for: key).discards)
     }
 

@@ -29,6 +29,18 @@ struct MusicLiveSessionStoreTests {
         #expect(lastBox.metadata == nil)
     }
 
+    @Test("Duas playlists da biblioteca com o mesmo nome não dividem capa nem dados; a chave de duplicatas entre Macs não muda")
+    func sameNamePlaylists() {
+        let store = MusicLiveSessionStore(observeMemoryPressure: false)
+        let playlists = ["p.1", "p.2"].map { MusicSnapshot(kind: .playlist, libraryPlaylistName: "Treino", libraryID: $0, title: "Treino") }
+        store.store(MusicLiveMetadata(subtitle: "Primeira"), forKey: playlists[0].liveKey)
+        #expect(store.box(for: playlists[0].liveKey).metadata?.subtitle == "Primeira")
+        #expect(store.box(for: playlists[1].liveKey).metadata == nil)
+        #expect(playlists[0].dedupeKey == playlists[1].dedupeKey)
+        let song = MusicSnapshot(kind: .song, catalogID: "1", title: "A")
+        #expect(song.liveKey == song.dedupeKey)
+    }
+
     @Test("Purga e permissão nova fazem os cartões pedirem de novo; o despejo por excesso não")
     func discardsTriggerNewRequests() {
         let store = MusicLiveSessionStore(observeMemoryPressure: false)

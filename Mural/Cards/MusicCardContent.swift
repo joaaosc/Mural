@@ -13,7 +13,7 @@ struct MusicCardContent: View {
     @Environment(\.remoteContentAllowed) private var remoteContentAllowed
 
     var body: some View {
-        let live = showsArtwork && remoteContentAllowed ? MusicLiveSessionStore.shared.box(for: music.dedupeKey).metadata : nil
+        let live = showsArtwork && remoteContentAllowed ? MusicLiveSessionStore.shared.box(for: music.liveKey).metadata : nil
         let primary = live?.primaryTextColor ?? .primary
         let secondary = live?.secondaryTextColor ?? Theme.cardMetadata
         let paper = live?.paperColor

@@ -35,7 +35,7 @@ struct EmbeddedCardStrip: View {
 
     private var liveMusic: MusicLiveMetadata? {
         guard showsMusicArtwork, remoteContentAllowed, let music else { return nil }
-        return MusicLiveSessionStore.shared.box(for: music.dedupeKey).metadata
+        return MusicLiveSessionStore.shared.box(for: music.liveKey).metadata
     }
 
     var body: some View {

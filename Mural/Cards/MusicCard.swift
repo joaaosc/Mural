@@ -16,7 +16,7 @@ struct MusicArtwork: View {
     var body: some View {
         // Sem permissão ou em desenho estático não se cria caixa: nada vivo vai aparecer ali.
         let artwork =
-            showsArtwork && remoteContentAllowed ? MusicLiveSessionStore.shared.box(for: music.dedupeKey).metadata?.artwork : nil
+            showsArtwork && remoteContentAllowed ? MusicLiveSessionStore.shared.box(for: music.liveKey).metadata?.artwork : nil
         Color.clear
             .overlay {
                 if let artwork {

@@ -134,6 +134,13 @@ public struct MusicSnapshot: Codable, Hashable, Sendable {
         if let libraryPlaylistName { return "playlist:library:\(libraryPlaylistName.lowercased())" }
         return "\(kind.rawValue):title:\(title.lowercased())|\(subtitle?.lowercased() ?? "")"
     }
+
+    /// Chave do que vive só em memória neste Mac (capa, dados do cartão, o que tocar): duas playlists da biblioteca podem ter o mesmo nome.
+    /// `dedupeKey` não serve, porque o id da biblioteca muda de um Mac para outro.
+    public var liveKey: String {
+        guard catalogID == nil, let libraryID else { return dedupeKey }
+        return "\(dedupeKey)|\(libraryID)"
+    }
 }
 
 extension UInt8 {

@@ -68,7 +68,7 @@ struct MusicDetailContent: View {
 
     private var liveMetadata: MusicLiveMetadata? {
         guard showsArtwork, remoteContentAllowed, let music = item.music else { return nil }
-        return MusicLiveSessionStore.shared.box(for: music.dedupeKey).metadata
+        return MusicLiveSessionStore.shared.box(for: music.liveKey).metadata
     }
 
     static func badgeName(for locale: Locale) -> String {

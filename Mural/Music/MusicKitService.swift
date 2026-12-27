@@ -344,7 +344,8 @@ final class MusicKitService: MusicProviding {
     private func resolve(
         _ snapshot: MusicSnapshot, isAllowed: @MainActor () -> Bool
     ) async throws -> (Resolved, MusicSnapshot) {
-        if let cached = resolved[snapshot.dedupeKey] { return (cached, snapshot) }
+        let cardKey = snapshot.liveKey
+        if let cached = resolved[cardKey] { return (cached, snapshot) }
         var snapshot = snapshot
         let item: Resolved
         if let catalogID = snapshot.catalogID {
@@ -379,7 +380,8 @@ final class MusicKitService: MusicProviding {
         }
         // A permissão pode ter caído durante a consulta: nada fica em memória sem ela.
         try checkPlaybackAllowed(isAllowed)
-        let key = snapshot.dedupeKey
+        // A playlist achada pelo nome ganha o id da biblioteca aqui; o cartão na tela ainda usa a chave sem ele.
+        let key = cardKey
         switch item {
         case .album(let album): MusicLiveSessionStore.shared.record(album: album, key: key)
         case .song(let song): MusicLiveSessionStore.shared.record(song: song, key: key)
