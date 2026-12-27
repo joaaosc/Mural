@@ -235,6 +235,23 @@ public struct AppLinkSnapshot: Codable, Hashable, Sendable {
         self.map = app == .maps ? map : nil
     }
 
+    /// Tira de um cartão do Tempo o lugar que versões antigas gravaram a partir do MapKit, cujos dados não podem ir numa cópia: sobra o nome
+    /// da cidade, que o app de quem recebe procura na própria lista. As cidades da lista (GeoNames) têm no máximo 4 casas decimais e não
+    /// têm endereço. Sem nome de cidade, as coordenadas são do link que a pessoa colou, e ficam.
+    public mutating func removeLegacyWeatherPlace() {
+        guard app == .weather, let place, let name = place.name, !name.isEmpty else { return }
+        let isFromList = [place.latitude, place.longitude].allSatisfy { abs($0 * 10_000 - ($0 * 10_000).rounded()) < 1e-6 }
+        guard place.address != nil || !isFromList else { return }
+        var allowed = CharacterSet.urlQueryAllowed
+        allowed.remove(charactersIn: "+&=")
+        guard let city = name.addingPercentEncoding(withAllowedCharacters: allowed), let url = URL(string: "weather://?city=\(city)") else {
+            return
+        }
+        self.place = nil
+        subtitle = nil
+        self.url = url
+    }
+
     private enum CodingKeys: String, CodingKey {
         case app, url, title, subtitle, place, event, book, map
     }

@@ -83,6 +83,7 @@ struct BoardShareExporter {
                 if item.hasUnauthoredMapTitle { copy.title = AppLinkApp.maps.displayName }
                 appLink.title = copy.title
             }
+            appLink.removeLegacyWeatherPlace()
             if let sanitized = Self.sanitizedOptionalURL(appLink.url) { appLink.url = sanitized }
             copy.appLink = appLink
         }

@@ -772,6 +772,34 @@ struct ShareFormatTests {
         #expect(try cleaned("https://a.test/p") == "https://a.test/p")
     }
 
+    @Test("Cartão do Tempo: o lugar antigo do MapKit não vai na cópia nem entra por importação; o da lista do app e o link próprio ficam")
+    func legacyWeatherPlaceIsNotShared() throws {
+        func weather(_ place: PlaceInfo, subtitle: String? = "Brasil") throws -> AppLinkSnapshot {
+            let url = try #require(URL(string: "weather://?lat=\(place.latitude)&lng=\(place.longitude)&city=S%C3%A3o%20Paulo"))
+            return AppLinkSnapshot(app: .weather, url: url, title: "São Paulo", subtitle: subtitle, place: place)
+        }
+        let legacy = [
+            try weather(PlaceInfo(latitude: -23.550519942, longitude: -46.633309311, name: "São Paulo")),
+            try weather(PlaceInfo(latitude: -23.5505, longitude: -46.6333, name: "São Paulo", address: "Sé, São Paulo, Brasil")),
+        ]
+        func share(_ snapshot: AppLinkSnapshot) throws -> AppLinkSnapshot? {
+            try BoardShareExporter.sharedItem(BoardItem(kind: .appLink, title: snapshot.title, appLink: snapshot), sizes: [:]).appLink
+        }
+        for snapshot in legacy {
+            let shared = try share(snapshot)
+            #expect(shared?.place == nil && shared?.subtitle == nil && shared?.title == "São Paulo")
+            #expect(shared?.url.absoluteString == "weather://?city=S%C3%A3o%20Paulo")
+            #expect(shared.map { AppLinkClassifier.classify($0.url)?.app } == .weather)
+        }
+        let listed = try weather(PlaceInfo(latitude: -23.5475, longitude: -46.6361, name: "São Paulo"))
+        let own = AppLinkSnapshot(
+            app: .weather, url: try #require(URL(string: "weather://?lat=-23.123456&lng=-46.654321")), title: "Sítio",
+            place: PlaceInfo(latitude: -23.123456, longitude: -46.654321))
+        for snapshot in [listed, own] {
+            #expect(try share(snapshot) == snapshot)
+        }
+    }
+
     @Test("Exportação limpa credenciais de URLs secundárias e repositório tolera view-state corrompido")
     func sharedItemRemovesCredentialsFromSecondaryURLsAndRepositoryToleratesCorruptWorkspace() throws {
         let reminder = BoardItem(

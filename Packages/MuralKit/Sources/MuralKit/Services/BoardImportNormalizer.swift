@@ -166,6 +166,7 @@ enum BoardImportNormalizer {
             item.appLink?.place = nil
             item.appLink?.subtitle = nil
         }
+        item.appLink?.removeLegacyWeatherPlace()
         // O lembrete chega desligado do app Lembretes: sem identificador, nenhum arquivo consegue ler nem marcar um lembrete real.
         if var reminder = item.reminder {
             reminder.identifier = ""
