@@ -41,6 +41,16 @@ struct CardAccessibilityValueTests {
         #expect(CardAccessibilityValue.text(for: item).hasSuffix("apagado no Calendário"))
     }
 
+    @Test("A tabela diz o tipo e o tamanho; sem título, o rótulo já é o tipo")
+    func tableSizeIsSpoken() {
+        var item = BoardItem(kind: .table, title: "Vendas", table: .preview)
+        #expect(CardAccessibilityValue.label(for: item) == "Vendas")
+        #expect(CardAccessibilityValue.text(for: item) == "Tabela, 6 linhas, 3 colunas")
+        item.title = ""
+        #expect(CardAccessibilityValue.label(for: item) == "Tabela")
+        #expect(CardAccessibilityValue.text(for: item) == "6 linhas, 3 colunas")
+    }
+
     @Test("Cartão de texto sem legenda nem cor não tem valor")
     func plainNoteIsEmpty() {
         #expect(CardAccessibilityValue.text(for: BoardItem(kind: .text, title: "Nota")) == "")

@@ -80,7 +80,11 @@ struct ItemDetailView: View {
             MusicDetailView(item: item, session: session)
         case .checklist:
             ChecklistDetailView(item: item, model: model, session: session)
-        case .table, .folder:
+        case .table:
+            if let table = item.table {
+                TableDetailView(title: item.title, table: table).id(item.id)
+            }
+        case .folder:
             EmptyView()
         }
     }
