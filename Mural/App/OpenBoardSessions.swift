@@ -3,6 +3,7 @@ import Foundation
 import MuralEditorKit
 import OSLog
 import Observation
+
 #if DEBUG
 import CloudKit
 #endif
@@ -327,6 +328,8 @@ final class MuralAppDelegate: NSObject, NSApplicationDelegate {
     /// Ao ativar o app, busca também o que mudou no iCloud enquanto ele estava em segundo plano (sem sincronização, nada).
     func applicationDidBecomeActive(_ notification: Notification) {
         LoginItemModel.shared.refresh()
+        // A conta da App Store pode ter trocado lá fora: só uma pergunta nova mostra isso.
+        if LaunchConfiguration.shouldCheckPurchaseAtLaunch { Task { await SupporterStatus.shared.refresh() } }
         #if DEBUG
         guard let sync = cloudSync() else { return }
         Task { @MainActor in await sync.fetch() }

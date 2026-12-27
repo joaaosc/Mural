@@ -39,14 +39,18 @@ final class SupporterStatus {
     }
 
     private(set) var isSupporter = false
-    /// A lista de direitos demora perto de 1 s para acompanhar uma compra ou um reembolso: a transação assinada por último vence.
-    @ObservationIgnored private var lastSigned = Date.distantPast
+    /// Os estornos que a App Store entregou (id da transação e quando foi assinado): a lista de direitos ainda mostra a compra estornada por
+    /// perto de 1 s. Uma compra nova tem outro id, e um estorno desfeito vem assinado depois.
+    @ObservationIgnored private var revoked: [UInt64: Date] = [:]
+    /// A compra que acabou de chegar também demora perto de 1 s para entrar na lista: até lá, uma leitura vazia não a desfaz.
+    @ObservationIgnored private var purchasedAt: ContinuousClock.Instant?
+    private static let listingDelay = Duration.seconds(10)
 
     /// Corre enquanto o app estiver aberto. A escuta vem primeiro, como a Apple pede: uma compra aprovada ou reembolsada com o app
     /// fechado só é entregue uma vez, logo depois da abertura.
     func observe() async {
         let updates = Transaction.updates
-        async let current: Void = readEntitlements()
+        async let current: Void = refresh()
         for await update in updates { await apply(update) }
         await current
     }
@@ -79,12 +83,21 @@ final class SupporterStatus {
             Self.logger.error("Restauração indisponível: \(String(describing: error), privacy: .private)")
             return .unavailable
         }
-        await readEntitlements()
+        purchasedAt = nil
+        await refresh()
         return isSupporter ? nil : .nothingFound
     }
 
-    private func readEntitlements() async {
-        for await entitlement in Transaction.currentEntitlements(for: Self.productID) { await apply(entitlement) }
+    /// Pergunta de novo à StoreKit, que responde do que está guardado no Mac, sem rede nem senha. É aqui que o selo some quando a conta da
+    /// App Store troca: a StoreKit não avisa.
+    func refresh() async {
+        var found: [Transaction] = []
+        for await case .verified(let transaction) in Transaction.currentEntitlements(for: Self.productID) { found.append(transaction) }
+        if found.isEmpty, case .verified(let transaction) = await Transaction.latest(for: Self.productID) { found.append(transaction) }
+        // Decide só depois de ler tudo: um estorno ou uma compra pode ter chegado durante a leitura.
+        let owned = found.filter(isOwned)
+        isSupporter = !owned.isEmpty || purchasedAt.map { $0.duration(to: .now) < Self.listingDelay } ?? false
+        for transaction in owned { await transaction.finish() }
     }
 
     func apply(_ result: VerificationResult<Transaction>) async {
@@ -94,12 +107,32 @@ final class SupporterStatus {
         }
         // Transação de outro produto fica sem `finish()`: quem a entregar é que a encerra.
         guard transaction.productID == Self.productID else { return }
-        // Assinadas no mesmo instante, a do reembolso vence, seja qual for a ordem de chegada.
-        let isRevoked = transaction.revocationDate != nil
-        if transaction.signedDate > lastSigned || (transaction.signedDate == lastSigned && isRevoked) {
-            lastSigned = transaction.signedDate
-            isSupporter = !isRevoked
+        if transaction.revocationDate != nil {
+            revoked[transaction.id] = max(transaction.signedDate, revoked[transaction.id] ?? .distantPast)
+            purchasedAt = nil
+            await refresh()
+        } else if isOwned(transaction) {
+            purchasedAt = .now
+            isSupporter = true
         }
         await transaction.finish()
+    }
+
+    private func isOwned(_ transaction: Transaction) -> Bool {
+        guard Self.accepts(bundleID: transaction.appBundleID, environment: transaction.environment), transaction.revocationDate == nil
+        else {
+            return false
+        }
+        // Assinadas no mesmo instante, a do estorno vence.
+        return revoked[transaction.id].map { transaction.signedDate > $0 } ?? true
+    }
+
+    /// Só a compra deste app, feita na App Store ou no TestFlight; a loja simulada do Xcode vale apenas em Debug.
+    static func accepts(bundleID: String, environment: AppStore.Environment) -> Bool {
+        guard bundleID == "com.joaocosta.Mural" else { return false }
+        #if DEBUG
+        if environment == .xcode { return true }
+        #endif
+        return environment == .production || environment == .sandbox
     }
 }

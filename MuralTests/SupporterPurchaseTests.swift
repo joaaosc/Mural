@@ -67,6 +67,44 @@ final class SupporterPurchaseTests {
         #expect(!status.isSupporter)
     }
 
+    @Test("Conta da App Store trocada: a compra some da loja, e a pergunta seguinte tira o apoio; restaurar diz que não achou nada")
+    func accountChange() async throws {
+        try await buyAndWaitForEntitlement()
+        let status = SupporterStatus()
+        await status.refresh()
+        #expect(status.isSupporter)
+        session.clearTransactions()
+        await waitUntil("a compra sair da loja") { await Transaction.latest(for: SupporterStatus.productID) == nil }
+        #expect(await status.restore() == .nothingFound)
+        #expect(!status.isSupporter)
+    }
+
+    @Test("Comprar de novo depois de um reembolso devolve o apoio")
+    func buyingAgainAfterRefund() async throws {
+        let status = SupporterStatus()
+        let first = try await buyAndWaitForEntitlement()
+        try session.refundTransaction(identifier: UInt(first.id))
+        await waitUntil("o reembolso aparecer") {
+            guard case .verified(let transaction)? = await Transaction.latest(for: SupporterStatus.productID) else { return false }
+            return transaction.revocationDate != nil
+        }
+        await status.apply(try await latest(SupporterStatus.productID))
+        #expect(!status.isSupporter)
+        let second = try await session.buyProduct(identifier: SupporterStatus.productID)
+        await status.apply(.verified(second))
+        #expect(second.id != first.id && status.isSupporter)
+    }
+
+    @Test("Só vale a compra deste app, da App Store, do TestFlight ou, em Debug, da loja simulada")
+    func acceptedOrigins() {
+        let app = "com.joaocosta.Mural"
+        for environment in [AppStore.Environment.production, .sandbox, .xcode] {
+            #expect(SupporterStatus.accepts(bundleID: app, environment: environment))
+            #expect(!SupporterStatus.accepts(bundleID: "com.exemplo.Outro", environment: environment))
+        }
+        #expect(!SupporterStatus.accepts(bundleID: app, environment: .init(rawValue: "Desconhecido")))
+    }
+
     @Test("A compra que depende de aprovação só vale depois de aprovada")
     func askToBuy() async throws {
         let (status, observer) = try await observing()
@@ -148,11 +186,11 @@ final class SupporterPurchaseTests {
         return (status, observer)
     }
 
-    /// Compra datada de ontem: a lista de direitos usa o relógio da StoreKit, que atrasa o tempo em que o Mac dormiu, e uma compra
+    /// Compra datada de um mês atrás: a lista de direitos usa o relógio da StoreKit, que atrasa o tempo em que o Mac dormiu, e uma compra
     /// de agora ficaria "no futuro", fora da lista, por esse tempo todo.
     @discardableResult
     private func buyAndWaitForEntitlement() async throws -> Transaction {
-        try await session.buyProduct(identifier: SupporterStatus.productID, options: [.purchaseDate(.now - 86_400)])
+        try await session.buyProduct(identifier: SupporterStatus.productID, options: [.purchaseDate(.now - 30 * 86_400)])
         var owned: Transaction?
         await waitUntil("a compra virar direito") {
             for await case .verified(let transaction) in Transaction.currentEntitlements(for: SupporterStatus.productID) {
