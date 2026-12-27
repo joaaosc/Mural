@@ -65,17 +65,17 @@ Controles flutuantes usam o material Liquid Glass padrão do sistema.
   direito › Tamanho (Pequeno, Médio, Grande, Muito grande ou o padrão). A letra cresce junto. Dentro
   de uma pasta o post-it volta ao tamanho das colunas e guarda o dele para quando sair. Murais com
   algum tamanho escolhido usam a versão 11 do formato.
-- **Leitura dobrável**: no corpo das notas e no texto de abertura das listas, cada parágrafo
-  de duas frases ou mais mostra só uma frase até ser clicado, e abre no lugar
-  ([StretchText](../Workbench/StretchText)). A miniatura do card mostra só as frases curtas.
-  Post-its não dobram.
-- **Ligar e desligar a dobra**: para todas as notas em Ajustes › Geral, ou só numa nota pelo menu
-  do cartão › Dobrar Parágrafos ou pelo botão ao lado do título da página. Sem a dobra, o card, a
-  página e a abertura da lista mostram o texto inteiro. A escolha de cada nota vale só neste Mac,
-  como o tema do mural, e vence o ajuste geral.
-- **Frase curta**: a primeira frase do parágrafo, ou a que já estava guardada na nota (versões
-  anteriores a escolhiam com o modelo do aparelho) até o texto mudar. Os parágrafos abertos
-  voltam abertos ao reabrir a nota.
+- **StretchText**: no corpo das notas e no texto de abertura das listas, cada parágrafo de duas frases
+  ou mais ganha uma seta que o recolhe até a frase principal e o reabre no lugar
+  ([StretchText](../Workbench/StretchText)). A nota começa com o texto inteiro, e o card mostra
+  sempre o texto inteiro. Post-its não têm a seta.
+- **Ligar e desligar o StretchText**: para todas as notas em Ajustes › Geral, ou só numa nota pelo
+  botão no canto do cartão, pelo menu do cartão › StretchText ou pelo botão ao lado do título da
+  página. Desligar esconde as setas e mostra tudo, sem esquecer os parágrafos recolhidos. A escolha de
+  cada nota vale só neste Mac, como o tema do mural, e vence o ajuste geral.
+- **Frase principal**: a primeira frase do parágrafo, ou a que já estava guardada na nota (versões
+  anteriores a escolhiam com o modelo do aparelho) até o texto mudar. Os parágrafos recolhidos
+  voltam recolhidos ao reabrir a nota.
 - **⌘V com texto solto** abre um popup que pergunta se ele vira post-it, nota
   ou, quando parece lista, lista; a sugestão fica no Return.
 - **Imagem na nota**: editando o corpo, ⌘V, Editar › Colar ou soltar uma imagem a põem
