@@ -61,6 +61,36 @@ struct MusicLiveSessionStoreTests {
         #expect(!store.hasRecentFailure("album:catalog:1", now: start))
     }
 
+    @Test("Falha de rede: os itens pedem de novo sozinhos, e o que chegou nesse meio-tempo fica")
+    func networkFailureRetries() async {
+        let store = MusicLiveSessionStore(observeMemoryPressure: false, retryDelay: .milliseconds(20))
+        let waiting = store.box(for: "song:catalog:1")
+        let arrived = store.box(for: "song:catalog:2")
+        store.markUnreachable(["song:catalog:1", "song:catalog:2"])
+        #expect(store.hasRecentFailure("song:catalog:1"))
+        store.store(MusicLiveMetadata(subtitle: "Artista"), forKey: "song:catalog:2")
+
+        await waitUntil("a nova tentativa") { waiting.discards == 1 }
+        #expect(!store.hasRecentFailure("song:catalog:1"))
+        #expect(arrived.discards == 0 && arrived.metadata != nil)
+    }
+
+    @Test("Resultados de busca não tiram a capa do que está na tela; ao sair da tela, o excesso é solto")
+    func visibleItemsSurviveEviction() {
+        let store = MusicLiveSessionStore(observeMemoryPressure: false)
+        let onScreen = store.box(for: "album:catalog:tela")
+        store.retain("album:catalog:tela")
+        store.store(MusicLiveMetadata(subtitle: "Na tela"), forKey: "album:catalog:tela")
+        for index in 0..<(MusicLiveSessionStore.maximumEntries + 10) {
+            store.store(MusicLiveMetadata(subtitle: "\(index)"), forKey: "song:catalog:\(index)")
+        }
+        #expect(onScreen.metadata != nil)
+        #expect(store.box(for: "song:catalog:0").metadata == nil)
+
+        store.release("album:catalog:tela")
+        #expect(onScreen.metadata == nil)
+    }
+
     @Test("Revogar consentimento remoto expurga imediatamente o cache em RAM do MusicKit")
     func consentRevocationPurgesLiveStore() throws {
         let directory = FileManager.default.temporaryDirectory

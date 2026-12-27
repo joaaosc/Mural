@@ -85,7 +85,7 @@ final class MusicLiveEntryBox {
 final class MusicLiveSessionStore {
     static let shared = MusicLiveSessionStore()
 
-    /// Teto de entradas simultâneas em RAM (eviction LRU).
+    /// Teto de entradas em RAM fora da tela (eviction LRU).
     static let maximumEntries = 150
     /// Limite de IDs por requisição em lote à Apple Music API.
     static let batchChunkSize = 25
@@ -102,12 +102,19 @@ final class MusicLiveSessionStore {
     private var pendingSnapshots: [String: MusicSnapshot] = [:]
     private var inFlightKeys: Set<String> = []
     private var failures: [String: Date] = [:]
+    /// Quantas buscas seguidas falharam por item, para espaçar as novas tentativas.
+    private var failedAttempts: [String: Int] = [:]
+    private var retryTasks: [UUID: Task<Void, Never>] = [:]
+    private let retryDelay: Duration
+    /// Quantas views à vista mostram cada item: o que está na tela não sai no despejo por excesso.
+    private var visible: [String: Int] = [:]
     private var batchScheduleTask: Task<Void, Never>?
     private var activeBatchTasks: [UUID: Task<Void, Never>] = [:]
     private var generation = 0
     private var memoryPressureSource: (any DispatchSourceMemoryPressure)?
 
-    init(observeMemoryPressure: Bool = true) {
+    init(observeMemoryPressure: Bool = true, retryDelay: Duration = .seconds(30)) {
+        self.retryDelay = retryDelay
         guard observeMemoryPressure else { return }
         let source = DispatchSource.makeMemoryPressureSource(eventMask: [.warning, .critical], queue: .main)
         source.setEventHandler { [weak self] in
@@ -122,6 +129,7 @@ final class MusicLiveSessionStore {
     isolated deinit {
         batchScheduleTask?.cancel()
         for task in activeBatchTasks.values { task.cancel() }
+        for task in retryTasks.values { task.cancel() }
         memoryPressureSource?.cancel()
     }
 
@@ -136,6 +144,7 @@ final class MusicLiveSessionStore {
     /// Registra metadados vivos em RAM (usado pela busca, pelo tocador e pela resolução em lote).
     func store(_ metadata: MusicLiveMetadata, forKey key: String) {
         failures[key] = nil
+        failedAttempts[key] = nil
         pendingSnapshots[key] = nil
         touchLRU(key)
         box(for: key).update(metadata)
@@ -190,6 +199,9 @@ final class MusicLiveSessionStore {
         pendingSnapshots.removeAll()
         inFlightKeys.removeAll()
         failures.removeAll()
+        failedAttempts.removeAll()
+        for task in retryTasks.values { task.cancel() }
+        retryTasks.removeAll()
         lruOrder.removeAll()
         for box in boxes.values { box.discard() }
         onPurge?()
@@ -208,6 +220,38 @@ final class MusicLiveSessionStore {
 
     func hasRecentFailure(_ key: String, now: Date = .now) -> Bool {
         failures[key].map { now.timeIntervalSince($0) < Self.failureLifetime } ?? false
+    }
+
+    /// A busca inteira falhou (sem rede, serviço fora do ar): os cartões à vista pedem de novo sozinhos em 30 s, e o prazo dobra a
+    /// cada falha seguida, até 16 minutos.
+    func markUnreachable(_ keys: [String]) {
+        let attempt = keys.compactMap { failedAttempts[$0] }.max() ?? 0
+        for key in keys {
+            markFailed(key)
+            failedAttempts[key] = attempt + 1
+        }
+        let id = UUID()
+        let wait = retryDelay * (1 << min(attempt, 5))
+        retryTasks[id] = Task { [weak self] in
+            do { try await Task.sleep(for: wait) } catch { return }
+            guard !Task.isCancelled, let self else { return }
+            self.retryTasks[id] = nil
+            for key in keys where self.boxes[key]?.metadata == nil {
+                self.failures[key] = nil
+                self.boxes[key]?.discard()
+            }
+        }
+    }
+
+    /// Uma view passou a mostrar o item; cada `retain` tem o seu `release`.
+    func retain(_ key: String) {
+        visible[key, default: 0] += 1
+    }
+
+    func release(_ key: String) {
+        guard let count = visible[key] else { return }
+        visible[key] = count > 1 ? count - 1 : nil
+        if count == 1 { trimLRUIfNeeded() }
     }
 
     // MARK: Lotes
@@ -292,7 +336,7 @@ final class MusicLiveSessionStore {
                 }
             } catch {
                 guard !Task.isCancelled, generation == expected else { return }
-                for entry in chunk { markFailed(entry.key) }
+                markUnreachable(chunk.map(\.key))
             }
         }
     }
@@ -315,7 +359,7 @@ final class MusicLiveSessionStore {
                 }
             } catch {
                 guard !Task.isCancelled, generation == expected else { return }
-                for entry in chunk { markFailed(entry.key) }
+                markUnreachable(chunk.map(\.key))
             }
         }
     }
@@ -338,7 +382,7 @@ final class MusicLiveSessionStore {
                 }
             } catch {
                 guard !Task.isCancelled, generation == expected else { return }
-                for entry in chunk { markFailed(entry.key) }
+                markUnreachable(chunk.map(\.key))
             }
         }
     }
@@ -360,7 +404,7 @@ final class MusicLiveSessionStore {
                 }
             } catch {
                 guard !Task.isCancelled, generation == expected else { return }
-                for entry in chunk { markFailed(entry.key) }
+                markUnreachable(chunk.map(\.key))
             }
         }
     }
@@ -391,7 +435,7 @@ final class MusicLiveSessionStore {
                 markFailed(snapshot.dedupeKey)
             } catch {
                 guard !Task.isCancelled, generation == expected else { return }
-                markFailed(snapshot.dedupeKey)
+                markUnreachable([snapshot.dedupeKey])
             }
         }
     }
@@ -404,10 +448,10 @@ final class MusicLiveSessionStore {
     }
 
     private func trimLRUIfNeeded() {
-        while lruOrder.count > Self.maximumEntries {
-            let evicted = lruOrder.removeFirst()
-            boxes[evicted]?.update(nil)
-        }
+        guard lruOrder.count > Self.maximumEntries else { return }
+        let evicted = Set(lruOrder.filter { visible[$0] == nil }.dropLast(Self.maximumEntries))
+        lruOrder.removeAll { evicted.contains($0) }
+        for key in evicted { boxes[key]?.update(nil) }
     }
 
     nonisolated static func chunks<T>(of array: [T], size: Int) -> [[T]] {
@@ -550,7 +594,13 @@ private struct LiveMusicLoader: ViewModifier {
     func body(content: Content) -> some View {
         content.task(id: trigger) {
             guard let music, trigger != nil else { return }
-            MusicLiveSessionStore.shared.request(music, remoteContentAllowed: true)
+            let store = MusicLiveSessionStore.shared
+            let key = music.dedupeKey
+            store.retain(key)
+            defer { store.release(key) }
+            store.request(music, remoteContentAllowed: true)
+            // A tarefa vive enquanto a view está à vista: é ela que segura o item.
+            while !Task.isCancelled { try? await Task.sleep(for: .seconds(3_600)) }
         }
     }
 
