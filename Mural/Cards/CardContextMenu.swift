@@ -261,6 +261,16 @@ struct CardContextMenu: View {
                 Button("Tamanho padrão") { actions.resize?(item.id, nil) }
                     .disabled(item.size == nil)
             }
+        } else if offers.resize, let table = item.table {
+            BoardSizeMenu(sizes: BoardLayout.tablePresetSizes, isStandard: item.size == nil) { size in
+                withAnimation(reduceMotion ? nil : .smooth) { actions.resize?(item.id, size) }
+            }
+            if !table.showsChart {
+                Button("Ajustar o Cartão à Tabela") {
+                    let size = TableCard.fittedSize(title: item.title, table: table)
+                    withAnimation(reduceMotion ? nil : .smooth) { actions.resize?(item.id, size) }
+                }
+            }
         } else if offers.resize, BoardLayout.supportsSizeSteps(item) {
             // Sem alças: o tamanho vem só daqui. Normal é o padrão e não deixa tamanho gravado.
             Picker(

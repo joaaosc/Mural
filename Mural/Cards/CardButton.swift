@@ -26,8 +26,8 @@ struct CardButton: View {
     var onEditCaption: ((UUID) -> Void)? = nil
     /// "Adicionar/Editar etiquetas…" no menu do cartão.
     var onEditTags: ((UUID) -> Void)? = nil
-    /// Muda o tamanho de um post-it solto no mural (`nil` volta ao padrão); `nil` esconde o submenu "Tamanho". Pastas e prévias
-    /// de pasta não passam: o post-it guardado numa pasta não muda de tamanho.
+    /// Muda o tamanho de um cartão solto no mural (`nil` volta ao padrão); `nil` esconde o submenu "Tamanho". Pastas e prévias
+    /// de pasta não passam: o cartão guardado numa pasta não muda de tamanho.
     var onResize: ((UUID, BoardSize?) -> Void)? = nil
     /// Marca ou reabre o lembrete; `nil` onde a bolinha não é clicável (a prévia de pasta).
     var onToggleReminder: ((UUID) -> Void)? = nil

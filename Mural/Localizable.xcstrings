@@ -10812,6 +10812,35 @@
         }
       }
     },
+    "Ajustar o Cartão à Tabela" : {
+      "comment" : "Item do menu do cartão de tabela: muda o tamanho do cartão para mostrar todas as células que couberem",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Karte an Tabelle anpassen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Fit Card to Table"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ajustar la tarjeta a la tabla"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ajuster la carte au tableau"
+          }
+        }
+      }
+    },
     "Ajuste as alças; Return conclui" : {
       "comment" : "Aviso falado: a forma foi para as alças",
       "localizations" : {

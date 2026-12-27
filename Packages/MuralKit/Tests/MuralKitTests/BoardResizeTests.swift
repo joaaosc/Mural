@@ -214,16 +214,16 @@ struct BoardResizeTests {
 
     // MARK: Quem pode mudar de tamanho
 
-    @Test("Post-its e imagens mudam de tamanho")
-    func onlyStickyIsResizable() {
+    @Test("Post-its, imagens e tabelas mudam de tamanho pelos cantos")
+    func resizableKinds() {
         for kind in ItemKind.allCases {
-            #expect(BoardLayout.isResizable(kind) == (kind == .sticky || kind == .image), "\(kind)")
+            #expect(BoardLayout.isResizable(kind) == [.sticky, .image, .table].contains(kind), "\(kind)")
         }
     }
 
     @Test("Um cartão que não muda de tamanho recusa o tamanho, e o mural fica como estava")
     func nonResizableKindIsRefused() {
-        let before = Board(items: ItemKind.allCases.filter { $0 != .sticky && $0 != .image }.map { BoardItem(kind: $0, title: "\($0)") })
+        let before = Board(items: ItemKind.allCases.filter { !BoardLayout.isResizable($0) }.map { BoardItem(kind: $0, title: "\($0)") })
         var board = before
         for item in before.items {
             let accepted = board.resize(id: item.id, to: square(200))

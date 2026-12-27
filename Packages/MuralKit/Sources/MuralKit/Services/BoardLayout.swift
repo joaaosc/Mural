@@ -80,6 +80,18 @@ public enum BoardLayout {
     /// esconde os vizinhos. Vale para o arrasto, para o menu "Tamanho" e para o que já estava gravado, que aparece encaixado na caixa.
     public static let maximumImageSize = BoardSize(width: 480, height: 480)
 
+    /// Menor tamanho de uma tabela solta no mural: cabem o título, os nomes das colunas e uma linha.
+    public static let minimumTableSize = BoardSize(width: 160, height: 120)
+
+    /// Maior tamanho de uma tabela solta no mural, perto de 35 linhas e 13 colunas. Uma tabela maior que isso continua inteira na
+    /// página dela: um cartão com todas as linhas esconderia o mural.
+    public static let maximumTableSize = BoardSize(width: 960, height: 720)
+
+    /// Tamanhos oferecidos para uma tabela, do menor ao maior. O primeiro é o padrão. Os nomes mostrados na tela ficam no app.
+    public static let tablePresetSizes: [BoardSize] = [
+        BoardSize(width: 240, height: 240), BoardSize(width: 480, height: 360), BoardSize(width: 720, height: 480), maximumTableSize,
+    ]
+
     /// Menor tamanho de um texto livre no mural (100 × 60 pontos). É mais largo que alto porque o texto corre em linhas.
     public static let minimumFreeTextSize = BoardSize(width: 100, height: 60)
 
@@ -759,6 +771,7 @@ public enum BoardLayout {
         switch kind {
         case .sticky: (minimumStickySize, maximumStickySize)
         case .image: (minimumImageSize, maximumImageSize)
+        case .table: (minimumTableSize, maximumTableSize)
         default: nil
         }
     }

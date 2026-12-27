@@ -123,6 +123,28 @@ struct BoardWindowSessionTableTests {
         }
     }
 
+    @Test("Mudar o tamanho do cartão tem uma entrada de desfazer, também quando o canto puxado muda a posição")
+    func resizing() async throws {
+        let fixture = try await makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        let source = pasteboard(Self.cells)
+        defer { source.releaseGlobally() }
+        await fixture.grouped {
+            await fixture.session.importPasted(PasteboardImporter.read(from: source), into: nil, animation: nil)
+        }
+        let item = try #require(fixture.model.board.items.last)
+        var current: BoardItem? { fixture.model.item(id: item.id) }
+        await fixture.grouped { fixture.session.resize(item.id, to: BoardSize(width: 700, height: 300)) }
+        #expect(current?.size == BoardSize(width: 700, height: 300) && fixture.undo.undoActionName == "Mudar Tamanho")
+        let origin = BoardPoint(x: item.position.x - 100, y: item.position.y - 50)
+        await fixture.grouped { fixture.session.resize(item.id, to: BoardSize(width: 800, height: 350), at: origin) }
+        #expect(current?.size == BoardSize(width: 800, height: 350) && current?.position == origin)
+        fixture.undo.undo()
+        #expect(current?.size == BoardSize(width: 700, height: 300) && current?.position == item.position)
+        fixture.undo.undo()
+        #expect(current == item)
+    }
+
     @Test("Imagem sem texto tabulado (o gráfico do Excel) segue imagem, e texto com uma tabulação solta segue texto")
     func otherContentIsUnchanged() {
         let chart = pasteboard("Vendas por mês", png: true)

@@ -1,3 +1,4 @@
+import AppKit
 import MuralKit
 import SwiftUI
 
@@ -8,7 +9,7 @@ struct TableCard: View {
     let table: TableSnapshot
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: Self.spacing) {
             if !shownTitle.isEmpty {
                 Text(shownTitle)
                     .font(CardType.title)
@@ -40,11 +41,33 @@ struct TableCard: View {
 
     static let rowHeight: CGFloat = 18
     private static let minimumColumnWidth: CGFloat = 68
+    /// A largura em que um nome ou um valor em moeda costuma caber sem corte.
+    private static let comfortableColumnWidth: CGFloat = 120
+    private static let spacing: CGFloat = 6
 
     /// Quantas linhas (sem contar a dos nomes) e colunas cabem inteiras.
     static func extent(of table: TableSnapshot, in size: CGSize) -> (rows: Int, columns: Int) {
         let lines = max(0, Int(size.height / rowHeight)) - (table.hasColumnNames ? 1 : 0)
         return (min(table.rows.count, max(0, lines)), min(table.columns.count, max(1, Int(size.width / minimumColumnWidth))))
+    }
+
+    /// O menor cartão que mostra a tabela inteira, com folga para os textos; uma tabela enorme para no maior tamanho do mural.
+    static func fittedSize(title: String, table: TableSnapshot) -> BoardSize {
+        let lines = table.rows.count + (table.hasColumnNames ? 1 : 0)
+        let around = NSHostingView(
+            rootView: VStack(alignment: .leading, spacing: spacing) {
+                if !title.isEmpty { Text(title).font(CardType.title).lineLimit(1) }
+                Color.clear.frame(height: 0)
+                Text(verbatim: "0").font(CardType.caption)
+            }
+            .padding(10)
+        ).fittingSize.height
+        let wanted = BoardSize(
+            width: CGFloat(table.columns.count) * comfortableColumnWidth, height: (around + CGFloat(lines) * rowHeight).rounded(.up))
+        let limits = (BoardLayout.minimumTableSize, BoardLayout.maximumTableSize)
+        return BoardSize(
+            width: min(max(wanted.width, limits.0.width), limits.1.width),
+            height: min(max(wanted.height, limits.0.height), limits.1.height))
     }
 
     /// "7 linhas" e "5 colunas": o mesmo texto no cartão, na página e na fala.

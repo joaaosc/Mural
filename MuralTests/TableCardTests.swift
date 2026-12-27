@@ -22,6 +22,40 @@ struct TableCardTests {
         #expect(tiny.rows == 0 && tiny.columns == 1)
     }
 
+    private func table(rows: Int, columns: Int) -> TableSnapshot {
+        TableSnapshot(
+            columns: (0..<columns).map { .init(name: "Coluna \($0)", kind: .number) },
+            rows: (0..<rows).map { row in (0..<columns).map { .number(Double(row * $0) / 7) } })
+    }
+
+    /// Quantas linhas e colunas aparecem num cartão deste tamanho, descontado o que fica em volta delas.
+    private func shown(_ table: TableSnapshot, in size: BoardSize) -> (rows: Int, columns: Int) {
+        // Margens, título, contagem e os dois espaços: 10 + 17 + 6 + 6 + 14 + 10.
+        TableCard.extent(of: table, in: CGSize(width: size.width - 20, height: size.height - 63))
+    }
+
+    @Test("Cartão maior mostra mais células; ajustar à tabela mostra todas, sem passar do maior tamanho")
+    func largerCardShowsMore() {
+        let report = table(rows: 25, columns: 6)
+        let small = shown(report, in: BoardLayout.tablePresetSizes[0])
+        let large = shown(report, in: BoardLayout.tablePresetSizes[2])
+        #expect(small.rows < 10 && small.columns == 3)
+        #expect(large.rows > 2 * small.rows && large.columns == 6)
+        let fitted = TableCard.fittedSize(title: "Vendas", table: report)
+        let all = shown(report, in: fitted)
+        #expect(all.rows == 25 && all.columns == 6, "\(fitted)")
+        #expect(fitted.width < BoardLayout.maximumTableSize.width && fitted.height < BoardLayout.maximumTableSize.height)
+        #expect(TableCard.fittedSize(title: "", table: table(rows: 1, columns: 1)) == BoardLayout.minimumTableSize)
+    }
+
+    @Test("Tabela gigantesca para no maior tamanho e o cartão não desenha mais que umas centenas de células")
+    func hugeTableIsBounded() {
+        let huge = table(rows: 2_000, columns: 50)
+        #expect(TableCard.fittedSize(title: "Tudo", table: huge) == BoardLayout.maximumTableSize)
+        let extent = shown(huge, in: BoardLayout.maximumTableSize)
+        #expect(extent.rows >= 30 && extent.columns >= 12 && extent.rows * extent.columns < 600, "\(extent)")
+    }
+
     @Test("A fala do gráfico diz o tipo, quantos valores, o maior, o menor e o que ficou de fora")
     func spokenChart() {
         let bars = TableChart.spokenParts(of: .preview, .init(kind: .bar, category: 0, values: [1]))

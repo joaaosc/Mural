@@ -877,7 +877,7 @@ struct BoardCanvasView: View {
         return resizing.corner
     }
 
-    /// O canto de um post-it ou de uma foto que um arrasto começado em `point` (em pontos do mural) pegou, ou `nil` se ele só move.
+    /// O canto de um post-it, de uma foto ou de uma tabela que um arrasto começado em `point` (em pontos do mural) pegou, ou `nil` se ele só move.
     /// Com o seletor de ⌘ aberto não há canto, e o arrasto volta a mover.
     private func resizeCorner(of item: BoardItem, at point: CGPoint) -> ResizeCorner? {
         guard BoardLayout.isResizable(item), selection?.isActive != true else { return nil }

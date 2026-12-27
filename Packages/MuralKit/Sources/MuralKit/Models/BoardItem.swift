@@ -79,7 +79,7 @@ public struct BoardItem: Codable, Identifiable, Hashable, Sendable {
     /// do meio da pasta e `y` a partir do topo. `nil` deixa o cartão nas colunas da pasta. Murais antigos não têm o campo.
     public var folderPosition: BoardPoint?
     /// Tamanho que a pessoa escolheu para o cartão solto no mural; `nil` usa o padrão do tipo (`BoardLayout.cardSize(for:)`).
-    /// Por ora só post-its mudam de tamanho (`BoardLayout.isResizable`). Dentro de uma pasta o campo é ignorado, porque a pasta
+    /// Quem muda de tamanho: `BoardLayout.isResizable` e `BoardLayout.supportsSizeSteps`. Dentro de uma pasta o campo é ignorado, porque a pasta
     /// usa o próprio layout, mas continua guardado para quando o post-it voltar ao mural. Murais antigos não têm o campo.
     public var size: BoardSize?
     /// Os dados que só um tipo de cartão usa (link, lembrete, música, contato, arquivo, app, tabela), fora da linha do cartão. Guardados
