@@ -56,7 +56,7 @@ extension BoardWindowSession {
         return file.url
     }
 
-    /// A cópia `.mural` (a mesma de "Salvar uma Cópia…", sem a localização das fotos) para a folha de compartilhamento.
+    /// A cópia `.buvard` (a mesma de "Salvar uma Cópia…", sem a localização das fotos) para a folha de compartilhamento.
     ///
     /// Tem as mesmas proteções de "Salvar uma Cópia…": não roda junto de outra exportação, confere se o mural mudou durante o
     /// preparo (nesse caso a cópia é descartada e o envio falha, para a pessoa tentar de novo) e apaga o que sobrou em qualquer falha.
@@ -83,7 +83,7 @@ extension BoardWindowSession {
             .appendingPathComponent("MuralShare-\(UUID().uuidString)", isDirectory: true)
         do {
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-            let named = directory.appendingPathComponent("\(BoardName.sanitized(title)).mural", isDirectory: true)
+            let named = directory.appendingPathComponent("\(BoardName.sanitized(title)).buvard", isDirectory: true)
             try FileManager.default.moveItem(at: packageURL, to: named)
             return named
         } catch {

@@ -35,10 +35,32 @@ private actor CleanupGate {
 @Suite("Adaptador do pacote portátil")
 @MainActor
 struct PortablePackageAdapterTests {
-    @Test("UTType do mural é um package exportado")
-    func packageTypeIsExportedPackage() {
-        #expect(UTType.muralPackage.identifier == "com.joaocosta.mural")
-        #expect(UTType.muralPackage.tags[.filenameExtension] == ["mural"])
+    @Test("O mural se grava como .buvard, e o .mural antigo continua declarado para abrir")
+    func packageTypeIsExportedPackage() throws {
+        #expect(UTType.muralPackage.identifier == "com.joaocosta.buvard")
+        #expect(UTType.muralPackage.tags[.filenameExtension] == ["buvard"])
+        #expect(UTType.legacyMuralPackage.tags[.filenameExtension] == ["mural"])
+        #expect(MuralPackageDocument.writableContentTypes == [.muralPackage])
+
+        // O Finder só manda ao app os tipos declarados aqui.
+        let documents = try #require(Bundle.main.infoDictionary?["CFBundleDocumentTypes"] as? [[String: Any]])
+        let opened = documents.flatMap { $0["LSItemContentTypes"] as? [String] ?? [] }
+        #expect(opened == [UTType.muralPackage.identifier, UTType.legacyMuralPackage.identifier])
+    }
+
+    @Test("Enviar Cópia entrega um arquivo .buvard com o nome do mural")
+    func sharedCopyUsesTheCurrentExtension() async throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("share-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let library = BoardLibrary(rootDirectory: directory)
+        let route = try await library.createNamedBoard("Viagem")
+        let session = BoardWindowSession(route: route, registry: BoardSessionRegistry(library: library))
+        await session.load()
+
+        let copy = try await session.copyFileForSharing()
+        defer { try? FileManager.default.removeItem(at: copy.deletingLastPathComponent()) }
+        #expect(copy.lastPathComponent == "Viagem.buvard")
     }
 
     @Test("snapshot é leve e aponta para o staging imutável")

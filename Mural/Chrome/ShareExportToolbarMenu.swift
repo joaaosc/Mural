@@ -1,7 +1,7 @@
 import MuralKit
 import SwiftUI
 
-/// "Compartilhar ou exportar" da barra da janela: salvar o mural como imagem ou como cópia `.mural`, ou enviar um dos dois
+/// "Compartilhar ou exportar" da barra da janela: salvar o mural como imagem ou como cópia `.buvard`, ou enviar um dos dois
 /// pela folha de compartilhamento do sistema. A imagem e a cópia só são preparadas quando a pessoa escolhe um destino.
 struct ShareExportToolbarMenu: View {
     let tabs: MuralTabs

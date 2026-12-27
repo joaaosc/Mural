@@ -47832,31 +47832,31 @@
         }
       }
     },
-    "Use Arquivo › Salvar uma Cópia… para criar um arquivo .mural. Abra a cópia em outro Mac com o Buvard. As alterações ficam em cada Mac." : {
+    "Use Arquivo › Salvar uma Cópia… para criar um arquivo .buvard. Abra a cópia em outro Mac com o Buvard. As alterações ficam em cada Mac." : {
       "comment" : "Instrução completa sobre o envio de cópias",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Wähle „Ablage › Kopie sichern…“, um eine .mural-Datei zu erstellen. Öffne die Kopie mit Buvard auf einem anderen Mac. Änderungen bleiben auf dem jeweiligen Mac."
+            "value" : "Wähle „Ablage › Kopie sichern…“, um eine .buvard-Datei zu erstellen. Öffne die Kopie mit Buvard auf einem anderen Mac. Änderungen bleiben auf dem jeweiligen Mac."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Choose File › Save a Copy… to create a .mural file. Open the copy in Buvard on another Mac. Changes stay on each Mac."
+            "value" : "Choose File › Save a Copy… to create a .buvard file. Open the copy in Buvard on another Mac. Changes stay on each Mac."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Elige Archivo › Guardar una copia… para crear un archivo .mural. Abre la copia en Buvard en otro Mac. Los cambios se guardan en cada Mac."
+            "value" : "Elige Archivo › Guardar una copia… para crear un archivo .buvard. Abre la copia en Buvard en otro Mac. Los cambios se guardan en cada Mac."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Choisissez Fichier › Enregistrer une copie… pour créer un fichier .mural. Ouvrez la copie dans Buvard sur un autre Mac. Les modifications restent sur chaque Mac."
+            "value" : "Choisissez Fichier › Enregistrer une copie… pour créer un fichier .buvard. Ouvrez la copie dans Buvard sur un autre Mac. Les modifications restent sur chaque Mac."
           }
         }
       }

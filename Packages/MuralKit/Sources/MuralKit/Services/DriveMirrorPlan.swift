@@ -139,6 +139,8 @@ public struct DriveMirrorPlan: Equatable, Sendable {
         return String(cleaned) + packageExtension
     }
 
+    // shortcut: esta cópia (só em Debug) continua `.mural`, porque uma build antiga leria `.buvard` como pasta sem extensão e poria
+    // "Nome.buvard" como nome do mural; trocar quando a cópia no iCloud Drive voltar ao app publicado.
     private static let packageExtension = ".mural"
     private static let fallbackName = "Mural"
     private static let maximumNameLength = 120

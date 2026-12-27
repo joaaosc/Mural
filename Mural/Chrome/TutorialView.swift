@@ -59,7 +59,7 @@ struct TutorialPage: Equatable {
             symbol: "square.and.arrow.up", title: String(localized: "Compartilhar cópias", comment: "Título de uma página da ajuda"),
             text: String(
                 localized:
-                    "Use Arquivo › Salvar uma Cópia… para criar um arquivo .mural. Abra a cópia em outro Mac com o Buvard. As alterações ficam em cada Mac.",
+                    "Use Arquivo › Salvar uma Cópia… para criar um arquivo .buvard. Abra a cópia em outro Mac com o Buvard. As alterações ficam em cada Mac.",
                 comment: "Instrução completa sobre o envio de cópias")),
     ]
 }

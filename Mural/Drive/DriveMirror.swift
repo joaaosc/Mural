@@ -184,7 +184,8 @@ actor DriveMirror {
             if url.pathExtension.lowercased() == "mural" {
                 listing.copies.updateValue(manifest?.id, forKey: url.lastPathComponent)
                 if let manifest { listing.names[url.lastPathComponent] = manifest.name }
-            } else if let manifest {
+            } else if let manifest, url.pathExtension.lowercased() != "buvard" {
+                // Um `.buvard` é uma cópia que a própria pessoa salvou aqui, não um pacote que perdeu a extensão.
                 listing.strays[url.lastPathComponent] = manifest.id
             }
         }

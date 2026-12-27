@@ -159,7 +159,7 @@ struct MuralWindowView: View {
         .task { await presentWelcomeOnFirstLaunch() }
         .fileImporter(
             isPresented: $isPackageImporterPresented,
-            allowedContentTypes: [.muralPackage],
+            allowedContentTypes: [.muralPackage, .legacyMuralPackage],
             allowsMultipleSelection: true
         ) { result in
             switch result {
@@ -369,7 +369,7 @@ struct MuralWindowView: View {
         }
     }
 
-    /// O resultado de abrir um `.mural`.
+    /// O resultado de abrir um `.buvard` (ou um `.mural` antigo).
     enum PackageOpenOutcome {
         /// O mural já existia neste Mac: a aba dele abriu, sem cópia nova.
         case openedExisting
@@ -476,7 +476,7 @@ struct MuralWindowView: View {
         }
     }
 
-    /// Um `.mural` de um mural que este Mac já tem salvo (a cópia da pasta Buvard do iCloud Drive, por exemplo) abre a aba do mural que
+    /// O arquivo de um mural que este Mac já tem salvo (a cópia da pasta Buvard do iCloud Drive, por exemplo) abre a aba do mural que
     /// já existe, sem importar uma segunda cópia nem alerta. O id vem do manifesto do pacote.
     /// - Returns: `true` se abriu o mural que já existe.
     private func openExistingBoard(forPackageAt source: URL) async -> Bool {

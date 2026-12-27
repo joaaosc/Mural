@@ -219,6 +219,26 @@ struct DriveMirrorTests {
         #expect(try env.copyManifest("Viagens").id == id)
     }
 
+    @Test("Um .buvard que a pessoa salvou na pasta não é tomado por pacote sem extensão nem renomeia o mural")
+    func savedBuvardIsNotAStray() async throws {
+        let env = try DriveMirrorEnvironment()
+        defer { env.removeFiles() }
+        try await env.seed("Um")
+        await env.makeController().reconcileNow()
+        let saved = env.documents.appendingPathComponent("Um.buvard", isDirectory: true)
+        try FileManager.default.moveItem(at: env.package(named: "Um"), to: saved)
+
+        var renamed = false
+        await env.makeController(renameBoard: { _, _ in
+            renamed = true
+            return true
+        }).reconcileNow()
+
+        #expect(!renamed)
+        #expect(FileManager.default.fileExists(atPath: saved.path))
+        #expect(try env.copyManifest("Um").name == "Um", "a cópia do espelho é gravada de novo ao lado")
+    }
+
     @Test("boardDeletedByUser leva a cópia ao Lixo; o mural que some da biblioteca sem o aviso mantém a cópia")
     func onlyTheUsersDeletionTrashesTheCopy() async throws {
         let env = try DriveMirrorEnvironment()

@@ -235,8 +235,8 @@ final class MainWindowOpener {
     }
 }
 
-/// Os `.mural` que o Finder manda abrir chegam ao delegate do app, que não conhece as abas: a montagem do app registra aqui quem
-/// os recebe, antes do primeiro evento do sistema.
+/// Os murais (`.buvard`, ou `.mural` antigos) que o Finder manda abrir chegam ao delegate do app, que não conhece as abas: a
+/// montagem do app registra aqui quem os recebe, antes do primeiro evento do sistema.
 @MainActor
 final class PackageOpenRouter {
     static let shared = PackageOpenRouter()
@@ -358,8 +358,8 @@ final class MuralAppDelegate: NSObject, NSApplicationDelegate {
     /// Aqui, e não no `onOpenURL` da janela: aquele só existia na janela principal já montada (com o app fechado o arquivo podia
     /// se perder) e cada arquivo virava uma importação solta, com o próprio aviso.
     func application(_ application: NSApplication, open urls: [URL]) {
-        let packages = urls.filter { $0.isFileURL && $0.pathExtension.lowercased() == "mural" }
-        Self.openLog.notice("Abrir arquivos: \(urls.count, privacy: .public) recebidos, \(packages.count, privacy: .public) .mural")
+        let packages = urls.filter { $0.isFileURL && ["buvard", "mural"].contains($0.pathExtension.lowercased()) }
+        Self.openLog.notice("Abrir arquivos: \(urls.count, privacy: .public) recebidos, \(packages.count, privacy: .public) murais")
         guard !packages.isEmpty else { return }
         packageRouter.deliver?(packages)
     }

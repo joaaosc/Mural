@@ -15,6 +15,7 @@
 			<string>Owner</string>
 			<key>LSItemContentTypes</key>
 			<array>
+				<string>com.joaocosta.buvard</string>
 				<string>com.joaocosta.mural</string>
 			</array>
 			<key>LSTypeIsPackage</key>
@@ -49,6 +50,22 @@
 			<string>Referência a Mural do Buvard</string>
 			<key>UTTypeIdentifier</key>
 			<string>com.joaocosta.mural.board-reference</string>
+		</dict>
+		<dict>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>com.apple.package</string>
+				<string>public.composite-content</string>
+			</array>
+			<key>UTTypeDescription</key>
+			<string>Mural do Buvard</string>
+			<key>UTTypeIdentifier</key>
+			<string>com.joaocosta.buvard</string>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<string>buvard</string>
+			</dict>
 		</dict>
 		<dict>
 			<key>UTTypeConformsTo</key>

@@ -351,7 +351,7 @@ nonisolated struct BoardImageShare: Transferable {
     }
 }
 
-/// A cópia `.mural` para a folha de compartilhamento, preparada só quando a pessoa escolhe um destino.
+/// A cópia `.buvard` para a folha de compartilhamento, preparada só quando a pessoa escolhe um destino.
 nonisolated struct BoardCopyShare: Transferable {
     let makeFile: @MainActor @Sendable () async throws -> URL
 

@@ -6,6 +6,12 @@ extension UTType {
     /// The portable Mural package. A package is a directory whose four root
     /// entries are `manifest.json`, `board.json`, `view-state.json`, and `Items`.
     nonisolated static let muralPackage = UTType(
+        exportedAs: "com.joaocosta.buvard",
+        conformingTo: .package)
+
+    /// O mesmo pacote com a extensão antiga, `.mural`: só se abre, nunca se grava. É um tipo à parte, e não uma segunda extensão do
+    /// novo, porque cópias antigas do app no mesmo Mac declaram `com.joaocosta.mural` sem `.buvard`, e o sistema pode ficar com a delas.
+    nonisolated static let legacyMuralPackage = UTType(
         exportedAs: "com.joaocosta.mural",
         conformingTo: .package)
 }

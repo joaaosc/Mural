@@ -643,7 +643,7 @@ final class MuralTabs {
         showWindow()
     }
 
-    /// Abre os `.mural` que o Finder mandou abrir (um ou vários de uma vez). A janela os importa quando existir e tiver restaurado
+    /// Abre os murais que o Finder mandou abrir (um ou vários de uma vez). A janela os importa quando existir e tiver restaurado
     /// as abas guardadas.
     func requestOpenPackages(_ urls: [URL], allowOpenExisting: Bool = true) {
         guard !urls.isEmpty else { return }
