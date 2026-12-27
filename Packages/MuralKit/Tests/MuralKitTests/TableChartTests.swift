@@ -100,6 +100,21 @@ struct TableChartTests {
         #expect(model.setChart(chart, isShown: false, for: item.id) && model.item(id: item.id)?.table?.chart == chart)
     }
 
+    @Test("Tabela sem espaço para o gráfico: nada muda, e o aviso diz o motivo")
+    func chartThatDoesNotFitWarns() throws {
+        let model = BoardModel(
+            board: Board(), store: BoardStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)),
+            persistence: .deferred)
+        let text = String(repeating: "a", count: 1_000)
+        let full = table(
+            [Column(name: "Mês"), Column(name: "Valor", kind: .number)], Array(repeating: [.text(text), .number(1)], count: 2_000)
+        ).fitted().table
+        let item = try #require(model.addTable(TableImport(table: full), title: "T"))
+        let chart = TableSnapshot.Chart(kind: .bar, category: 0, values: [1], title: String(repeating: "t", count: 1_000), unit: nil)
+        #expect(!model.setChart(chart, isShown: true, for: item.id))
+        #expect(model.lastError?.isEmpty == false && model.item(id: item.id)?.table == full)
+    }
+
     @Test("Desfazer e refazer a troca do gráfico devolvem o desenho de antes")
     func undoingTheChart() throws {
         let model = BoardModel(

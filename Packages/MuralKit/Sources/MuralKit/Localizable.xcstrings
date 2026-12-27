@@ -4320,6 +4320,35 @@
         }
       }
     },
+    "O gráfico não mudou: esta tabela já está no tamanho máximo de um cartão. Use um título menor." : {
+      "comment" : "Aviso ao salvar um gráfico numa tabela que não tem mais espaço para ele",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Das Diagramm wurde nicht geändert: Diese Tabelle hat bereits die maximale Größe einer Karte. Verwende einen kürzeren Titel."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "The chart did not change: this table is already at a card’s maximum size. Use a shorter title."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El gráfico no ha cambiado: esta tabla ya tiene el tamaño máximo de una tarjeta. Usa un título más corto."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le graphique n’a pas changé : ce tableau a déjà la taille maximale d’une carte. Utilisez un titre plus court."
+          }
+        }
+      }
+    },
     "O identificador do mural é inválido." : {
       "comment" : "Erro: o identificador interno do mural não vale.",
       "localizations" : {

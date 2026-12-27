@@ -97,7 +97,13 @@ extension BoardModel {
         guard var item = item(id: itemID), var table = item.table else { return false }
         table.chart = chart
         table.showsChart = isShown
-        guard table != item.table, table.isValid, chart?.fits(columnCount: table.columns.count) ?? !isShown else { return false }
+        guard table != item.table, chart?.fits(columnCount: table.columns.count) ?? !isShown else { return false }
+        guard table.isValid else {
+            lastError = String(
+                localized: "O gráfico não mudou: esta tabela já está no tamanho máximo de um cartão. Use um título menor.", bundle: #bundle,
+                comment: "Aviso ao salvar um gráfico numa tabela que não tem mais espaço para ele")
+            return false
+        }
         item.table = table
         board.update(item)
         persist()
