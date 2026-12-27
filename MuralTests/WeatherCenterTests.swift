@@ -302,6 +302,26 @@ struct WeatherCenterTests {
         #expect(await fake.calls == 1)
     }
 
+    @Test("A marca falha e depois chega: a mesma previsão aparece, sem outro pedido ao serviço")
+    func markFailureKeepsForecast() async {
+        final class Loader: @unchecked Sendable { var data: Data? }
+        let loader = Loader()
+        let fake = FakeWeather()
+        let clock = Clock()
+        let center = WeatherCenter(provider: fake, now: { clock.now }, loadImage: { _ in loader.data })
+
+        #expect(await center.forecast(for: saoPaulo) == nil)
+        clock.now = clock.now.addingTimeInterval(WeatherCenter.failureBackoff + 1)
+        #expect(await center.forecast(for: saoPaulo) == nil)
+        #expect(center.cached(for: saoPaulo) == nil, "sem a marca, nenhum dado aparece")
+
+        loader.data = FakeWeather.fixturePNG
+        clock.now = clock.now.addingTimeInterval(WeatherCenter.markFailureBackoff + 1)
+        #expect(await center.forecast(for: saoPaulo) != nil)
+        #expect(center.cached(for: saoPaulo) != nil)
+        #expect(await fake.calls == 1)
+    }
+
     @Test("Marca inválida impede a exibição da previsão")
     func invalidMarkBlocksForecast() async {
         let fake = FakeWeather()

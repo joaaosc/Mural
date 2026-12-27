@@ -49,6 +49,8 @@ final class WeatherCenter {
     }
     private nonisolated enum FetchOutcome: Sendable {
         case loaded(WeatherCardData)
+        /// A previsão veio, mas a marca da Apple não: guardada sem aparecer, para a próxima tentativa pedir só a imagem.
+        case missingMark(WeatherCardData)
         case failed
         case cancelled
     }
@@ -58,6 +60,8 @@ final class WeatherCenter {
     @ObservationIgnored private let loadImage: @Sendable (URL) async -> Data?
     @ObservationIgnored private let sleep: @Sendable (Duration) async -> Void
     @ObservationIgnored private var entries: [Key: WeatherCardData] = [:]
+    /// Previsões que esperam a marca da Apple; nunca são mostradas daqui.
+    @ObservationIgnored private var awaitingMark: [Key: WeatherCardData] = [:]
     @ObservationIgnored private var expiration: Task<Void, Never>?
     @ObservationIgnored private var nextExpiration: Date?
     @ObservationIgnored private var failures: [Key: Date] = [:]
@@ -166,6 +170,7 @@ final class WeatherCenter {
             inFlight.removeValue(forKey: key)?.cancel()
             failures[key] = nil
             entries[key] = nil
+            awaitingMark[key] = nil
             scheduleExpiration()
             revision(for: key).value += 1
             revision(for: key).refreshes += 1
@@ -177,6 +182,7 @@ final class WeatherCenter {
             inFlight.removeAll()
             failures.removeAll()
             entries.removeAll()
+            awaitingMark.removeAll()
             scheduleExpiration()
             for revision in revisions.values {
                 revision.value += 1
@@ -206,15 +212,18 @@ final class WeatherCenter {
         }
         if let failed = failures[key], now().timeIntervalSince(failed) < Self.failureBackoff { return nil }
         let provider = self.provider
+        let held = awaitingMark.removeValue(forKey: key).flatMap { usable($0) ? $0 : nil }
         let location = CLLocation(latitude: place.latitude, longitude: place.longitude)
         let task = Task { [weak self] () -> FetchOutcome in
             do {
-                let data = try await provider.forecast(for: location)
+                let data: WeatherCardData
+                if let held { data = held } else { data = try await provider.forecast(for: location) }
                 guard !Task.isCancelled, let self else { return .cancelled }
                 // A Apple exige a marca gráfica oficial junto de qualquer dado meteorológico. Ela faz parte da mesma tarefa: quem
                 // divide a busca também espera por ela, e ninguém recomeça a previsão enquanto a imagem baixa.
-                guard self.usable(data), await self.mark(at: data.attribution.markDarkURL) != nil else {
-                    return Task.isCancelled ? .cancelled : .failed
+                guard self.usable(data) else { return .failed }
+                guard await self.mark(at: data.attribution.markDarkURL) != nil else {
+                    return Task.isCancelled ? .cancelled : .missingMark(data)
                 }
                 return Task.isCancelled ? .cancelled : .loaded(data)
             } catch {
@@ -241,7 +250,8 @@ final class WeatherCenter {
             failures[key] = nil
             revision(for: key).value += 1
             return data
-        case .loaded, .failed:
+        case .loaded, .missingMark, .failed:
+            if case .missingMark(let data) = outcome { awaitingMark[key] = data }
             failures[key] = now()
             revision(for: key).value += 1
             return nil
