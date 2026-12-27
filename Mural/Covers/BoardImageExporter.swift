@@ -201,7 +201,7 @@ enum BoardImageExporter {
 
     /// Codifica e grava, fora do ator principal. Qualquer falha apaga a pasta criada.
     @concurrent
-    nonisolated private static func encodePNG(_ image: CGImage, name: String) async throws -> URL {
+    nonisolated static func encodePNG(_ image: CGImage, name: String) async throws -> URL {
         try Task.checkCancellation()
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("MuralExport-\(UUID().uuidString)", isDirectory: true)

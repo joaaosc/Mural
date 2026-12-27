@@ -70,9 +70,38 @@ extension TableSnapshot {
         return output.map { $0.map { Self.quoted($0, separator: "\t") }.joined(separator: "\t") }.joined(separator: "\n")
     }
 
+    /// A tabela inteira em CSV, sem arredondar: os números com todas as casas, as porcentagens com "%" e as datas como 2026-01-31, que
+    /// qualquer programa lê igual. Com vírgula decimal o separador é ";", como o Excel espera no Brasil.
+    public func csv(locale: Locale = .autoupdatingCurrent) -> String {
+        let separator: Character = locale.decimalSeparator == "," ? ";" : ","
+        var output: [[String]] = hasColumnNames ? [columns.map(\.name)] : []
+        for row in rows {
+            output.append(zip(row, columns).map { $0.exact(percent: $1.format?.style == .percent, locale: locale) })
+        }
+        return output.map { $0.map { Self.quoted($0, separator: separator) }.joined(separator: String(separator)) + "\r\n" }.joined()
+    }
+
     /// Aspas só quando o texto as pede: separador, quebra de linha ou aspas dentro.
     static func quoted(_ text: String, separator: Character) -> String {
         guard text.contains(where: { $0 == separator || $0 == "\"" || $0.isNewline }) else { return text }
         return "\"\(text.replacing("\"", with: "\"\""))\""
+    }
+}
+
+extension TableSnapshot.Value {
+    /// O valor inteiro, sem o arredondamento da tela.
+    fileprivate func exact(percent: Bool, locale: Locale) -> String {
+        switch self {
+        case .empty: ""
+        case .text(let text): text
+        case .number(let number) where percent:
+            number.formatted(.percent.grouping(.never).precision(.significantDigits(1...15)).locale(locale))
+        case .number(let number): number.formatted(.number.grouping(.never).precision(.significantDigits(1...17)).locale(locale))
+        case .date(let date):
+            date.formatted(
+                TableSnapshot.hasTime(date)
+                    ? .iso8601.year().month().day().dateTimeSeparator(.space).time(includingFractionalSeconds: false)
+                    : .iso8601.year().month().day())
+        }
     }
 }

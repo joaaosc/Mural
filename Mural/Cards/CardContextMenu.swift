@@ -186,6 +186,15 @@ struct CardContextMenu: View {
             .disabled(!canChart)
             Button("Editar Gráfico…") { boardActions.editChart(item.id) }
                 .disabled(!canChart)
+            Button("Copiar Tabela") { PasteboardExporter.copy(item, from: model) }
+            Menu("Exportar") {
+                Button("CSV…") { boardActions.exportTable(item.id, as: .csv) }
+                Button("Imagem do Gráfico…") { boardActions.exportTable(item.id, as: .chartImage) }
+                    .disabled(table.chart == nil)
+                Divider()
+                Button("Copiar Gráfico como Imagem") { boardActions.copyChartImage(item.id) }
+                    .disabled(table.chart == nil)
+            }
         }
     }
 

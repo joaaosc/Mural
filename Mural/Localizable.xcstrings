@@ -18323,6 +18323,35 @@
         }
       }
     },
+    "Copiar Gráfico como Imagem" : {
+      "comment" : "Item do menu Exportar do cartão de tabela: põe o desenho do gráfico na área de transferência",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Diagramm als Bild kopieren"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Copy Chart as Image"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Copiar gráfico como imagen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Copier le graphique comme image"
+          }
+        }
+      }
+    },
     "Copiar link" : {
       "comment" : "Botão da página do link",
       "localizations" : {
@@ -18461,6 +18490,35 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Copier les brouillons"
+          }
+        }
+      }
+    },
+    "Copiar Tabela" : {
+      "comment" : "Item do menu do cartão de tabela: copia as células para colar no Excel ou no Numbers",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tabelle kopieren"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Copy Table"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Copiar tabla"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Copier le tableau"
           }
         }
       }
@@ -19376,6 +19434,35 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Créez un tableau pour commencer à rassembler des photos, des notes, des liens et de la musique."
+          }
+        }
+      }
+    },
+    "CSV…" : {
+      "comment" : "Item do menu Exportar do cartão de tabela: arquivo de texto com os dados",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "CSV …"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "CSV…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "CSV…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "CSV…"
           }
         }
       }
@@ -25877,6 +25964,35 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Image"
+          }
+        }
+      }
+    },
+    "Imagem do Gráfico…" : {
+      "comment" : "Item do menu Exportar do cartão de tabela: o gráfico em PNG",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Diagramm als Bild …"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Chart Image…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Imagen del gráfico…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Image du graphique…"
           }
         }
       }
@@ -34425,6 +34541,35 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Impossible d’enregistrer les notes."
+          }
+        }
+      }
+    },
+    "Não foi possível salvar o arquivo da tabela." : {
+      "comment" : "Mensagem do alerta de falha ao exportar um cartão de tabela",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Die Tabellendatei konnte nicht gesichert werden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "The table file could not be saved."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se pudo guardar el archivo de la tabla."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Impossible d’enregistrer le fichier du tableau."
           }
         }
       }
@@ -43009,6 +43154,35 @@
         }
       }
     },
+    "Preparando arquivo…" : {
+      "comment" : "Texto de progresso ao exportar um cartão de tabela",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Datei wird vorbereitet …"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Preparing File…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Preparando archivo…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Préparation du fichier…"
+          }
+        }
+      }
+    },
     "Preparando cópia…" : {
       "comment" : "Texto de progresso ao preparar a cópia do mural para compartilhar",
       "localizations" : {
@@ -47312,6 +47486,35 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Tableau"
+          }
+        }
+      }
+    },
+    "Tabela não exportada" : {
+      "comment" : "Título do alerta de falha ao exportar um cartão de tabela",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tabelle nicht exportiert"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Table Not Exported"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tabla no exportada"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tableau non exporté"
           }
         }
       }

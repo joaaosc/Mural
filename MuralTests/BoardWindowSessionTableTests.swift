@@ -76,7 +76,7 @@ struct BoardWindowSessionTableTests {
         #expect(fixture.model.item(id: item.id)?.table == item.table)
     }
 
-    @Test("Mostrar como Gráfico usa o gráfico sugerido, com uma entrada de desfazer; editar muda só o gráfico")
+    @Test("Mostrar como Gráfico usa o gráfico sugerido, com uma entrada de desfazer; editar muda só o gráfico; copiar leva as células")
     func chartOfTheCard() async throws {
         let fixture = try await makeFixture()
         defer { try? FileManager.default.removeItem(at: fixture.directory) }
@@ -99,6 +99,28 @@ struct BoardWindowSessionTableTests {
         #expect(table?.shownChart?.kind == .bar)
         fixture.undo.undo()
         #expect(table == item.table)
+
+        let copied = pasteboard("")
+        defer { copied.releaseGlobally() }
+        PasteboardExporter.copy(item, from: fixture.model, to: copied)
+        #expect(TableText.pasted(try #require(copied.string(forType: .string)))?.table == item.table)
+    }
+
+    @Test("Exportar grava o CSV com a marca de UTF-8 e o gráfico em PNG com o dobro da resolução")
+    func exports() async throws {
+        var table = TableSnapshot.preview
+        let csv = try await BoardWindowSession.writeCSV(table, name: "Vendas")
+        defer { try? FileManager.default.removeItem(at: csv.deletingLastPathComponent()) }
+        let data = try Data(contentsOf: csv)
+        #expect(data.starts(with: [0xEF, 0xBB, 0xBF]) && csv.lastPathComponent == "Vendas.csv")
+        #expect(try TableText.table(fromCSV: data).table.rows.count == table.rows.count)
+
+        #expect(BoardWindowSession.chartImage(of: table, title: "Vendas") == nil)
+        for kind in TableSnapshot.Chart.Kind.allCases {
+            table.chart = .init(kind: kind, category: 0, values: [1], unit: "R$")
+            let image = try #require(BoardWindowSession.chartImage(of: table, title: "Vendas"))
+            #expect(image.width == 1_440 && image.height == 900)
+        }
     }
 
     @Test("Imagem sem texto tabulado (o gráfico do Excel) segue imagem, e texto com uma tabulação solta segue texto")

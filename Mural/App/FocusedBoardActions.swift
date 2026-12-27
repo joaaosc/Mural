@@ -37,6 +37,14 @@ final class FocusedBoardActions {
         session?.editChart(of: itemID)
     }
 
+    func exportTable(_ itemID: UUID, as format: TableExportFormat) {
+        session?.exportTable(itemID, as: format)
+    }
+
+    func copyChartImage(_ itemID: UUID) {
+        session?.copyChartImage(itemID)
+    }
+
     func pasteAsNote() {
         session?.pasteAsNote()
     }

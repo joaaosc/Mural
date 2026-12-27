@@ -43,6 +43,8 @@ enum PasteboardExporter {
         } else if item.kind == .fileReference, let path = item.fileReference?.path {
             // O alvo não é copiado para o mural: o caminho deste Mac é o que identifica o arquivo fora dele.
             pasteboard.setString(path, forType: .string)
+        } else if let table = item.table {
+            pasteboard.setString(table.tabSeparated(), forType: .string)
         } else if let url = model.fileURL(for: item) {
             pasteboard.writeObjects([url as NSURL])
         } else if let checklist = item.checklist {

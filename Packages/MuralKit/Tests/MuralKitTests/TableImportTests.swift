@@ -27,6 +27,36 @@ private let numbersPasteboard: String =
 /// Texto copiado e CSV: o que vira número ou data, o que continua texto e o que não é tabela.
 @Suite("Tabela: texto copiado e CSV")
 struct TableTextTests {
+    @Test("O CSV exportado guarda os valores inteiros e volta igual, nas duas convenções de número")
+    func csvRoundTrip() throws {
+        let day = try #require(TableText.date("2026-01-31", dayFirst: true))
+        let hour = try #require(TableText.date("2026-01-31 14:30:05", dayFirst: true))
+        let table = TableSnapshot(
+            columns: [
+                .init(name: "Item; nome"), .init(name: "Valor", kind: .number, format: .init(decimals: 1)),
+                .init(name: "Parte", kind: .number, format: .init(style: .percent, decimals: 0)), .init(name: "Dia", kind: .date),
+            ],
+            rows: [
+                [.text("Diz \"oi\", tchau"), .number(1234.5678), .number(0.12345), .date(day)],
+                [.text("duas\nlinhas"), .number(-0.1), .empty, .date(hour)], [.text("ç"), .number(1.0 / 3), .number(1), .date(day)],
+            ])
+        for locale in [brazil, Locale(identifier: "en_US")] {
+            let csv = table.csv(locale: locale)
+            #expect(csv.contains(locale == brazil ? "1234,5678;12,345%;2026-01-31\r\n" : "1234.5678,12.345%,2026-01-31\r\n"))
+            let back = try TableText.table(fromCSV: Data(csv.utf8), locale: locale).table
+            #expect(back.columns.map(\.name) == table.columns.map(\.name))
+            for (row, original) in zip(back.rows, table.rows) {
+                for (value, expected) in zip(row, original) {
+                    if let number = value.number, let wanted = expected.number {
+                        #expect(abs(number - wanted) < 1e-15)
+                    } else {
+                        #expect(value == expected)
+                    }
+                }
+            }
+        }
+    }
+
     @Test("CSV estranho não derruba o app, não troca valores nem junta linhas em silêncio")
     func oddFiles() throws {
         func rows(_ text: String, _ locale: Locale? = nil) throws -> [[TableSnapshot.Value]] {
