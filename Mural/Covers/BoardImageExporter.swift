@@ -301,12 +301,23 @@ final class FileExportController {
             guard let self, self.panel === panel else { return }
             self.panel = nil
             guard response == .OK, let destination = panel.url else { return finish() }
-            Task {
-                do { try await Self.save(url, to: destination) } catch { if self.document == url { self.onFailure(failure) } }
-                if self.document == url { self.finish() }
-            }
+            save(to: destination, failure: failure)
         }
         return true
+    }
+
+    /// Grava o arquivo pronto no lugar escolhido. A pasta temporária passa a ser desta gravação: fechar a janela logo depois do clique em
+    /// Exportar chama `finish()`, que a apagaria no meio da cópia.
+    @discardableResult
+    func save(to destination: URL, failure: SessionNotice) -> Task<Void, Never>? {
+        guard let source = document else { return nil }
+        let folder = temporaryDirectory
+        temporaryDirectory = nil
+        return Task {
+            do { try await Self.save(source, to: destination) } catch { onFailure(failure) }
+            if let folder { try? FileManager.default.removeItem(at: folder) }
+            if document == source { finish() }
+        }
     }
 
     /// O painel com o nome e o único tipo do arquivo pronto. Abre em Transferências na primeira vez e, depois, na última pasta em que a

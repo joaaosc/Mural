@@ -187,6 +187,27 @@ struct BoardWindowSessionTableTests {
         #expect(try Data(contentsOf: destination) == saved)
     }
 
+    @Test("Fechar a janela logo depois de Exportar não apaga o arquivo no meio da gravação")
+    func closingWhileSaving() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("MuralFechar-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let source = try await BoardWindowSession.writeCSV(.preview, name: "Vendas")
+        let bytes = try Data(contentsOf: source)
+        let exporter = FileExportController()
+        var failed = false
+        exporter.onFailure = { _ in failed = true }
+        let notice = SessionNotice(title: "T", message: "M")
+        #expect(exporter.present(source, contentType: .commaSeparatedText, failure: notice))
+        let destination = folder.appendingPathComponent("Vendas.csv")
+        let saving = try #require(exporter.save(to: destination, failure: notice))
+        exporter.finish()
+        await saving.value
+        #expect(!failed && exporter.document == nil)
+        #expect(try Data(contentsOf: destination) == bytes)
+        #expect(!FileManager.default.fileExists(atPath: source.deletingLastPathComponent().path))
+    }
+
     @Test("Imagem sem texto tabulado (o gráfico do Excel) segue imagem, e texto com uma tabulação solta segue texto")
     func otherContentIsUnchanged() {
         let chart = pasteboard("Vendas por mês", png: true)
