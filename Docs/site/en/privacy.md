@@ -46,11 +46,9 @@ These requests go straight from your Mac to Apple. The developer does not receiv
   you paste a short Maps link, the lookup of that link on `maps.apple.com`.
 - **Apple Music (MusicKit)**: catalog requests to show albums, tracks and playlists, a lookup of the playlists in
   your library to find the ones you put on a board, and playback. This uses your Apple Music account, managed by
-  macOS. Playback requires an Apple Music subscription. The app stores no audio. Album covers are downloaded from an
-  address Apple returns, kept only on your Mac, and are not included when a board is shared with other people.
-  Buvard Editor uses the network only to search the Apple Music catalog.
-- **Book search**: when you search for a book, the term you typed (up to 120 characters) and the country of your
-  Mac's region go to Apple's search (`itunes.apple.com`), with no cookies and no account data.
+  macOS. Playback requires an Apple Music subscription. The app stores no audio. Covers and artist names stay only in
+  memory while the app is open: they are not saved on your Mac or included when a board is shared. Buvard Editor does
+  not use Apple Music.
 - **Purchase check and optional tip (StoreKit)**: at launch the app asks the App Store whether this copy was
   purchased; a button in Settings repeats the check when there is a problem, and it may ask for your password. The
   result is used only to show a notice: the app never blocks or hides your boards because of it. If you choose the
@@ -59,6 +57,13 @@ These requests go straight from your Mac to Apple. The developer does not receiv
 
 If you turned on sharing analytics with app developers in System Settings, Apple may show the developer crash reports
 and aggregated usage numbers that do not identify you. This is your choice and is done by Apple, not by the app.
+
+## Book search (Open Library)
+
+When you search for a book, the term you typed (up to 120 characters) and your language code go directly from your Mac
+to Open Library (`openlibrary.org`), a service of the Internet Archive, with no cookies and no account data. As with any
+web request, the service also receives your connection's IP address and the app's name. The developer does not receive
+this request. It is governed by the [Internet Archive's terms and privacy policy](https://archive.org/about/terms).
 
 ## Exporting and sending copies
 

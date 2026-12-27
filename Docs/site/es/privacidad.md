@@ -61,13 +61,8 @@ Estas solicitudes van directamente de tu Mac a Apple. El desarrollador no las re
 - Buvard usa **Apple Music (MusicKit)** para reproducir música, consultar el catálogo de álbumes, canciones y listas de
   reproducción y encontrar las listas de tu biblioteca que añadiste a un tablero. Esto usa tu cuenta de
   Apple Music, que gestiona macOS. Para reproducir música hace falta una suscripción a Apple Music. La app no guarda
-  audio. La carátula del álbum se descarga de una dirección que proporciona Apple, se guarda solo en tu Mac y no se
-  incluye cuando compartes un tablero con otras personas. El Editor de Buvard solo usa la red para buscar en el
-  catálogo de Apple Music.
-- **Búsqueda de libros**
-
-  Cuando buscas un libro, el término que escribiste (hasta 120 caracteres) y el país de la región
-  de tu Mac se envían a la búsqueda de Apple (`itunes.apple.com`), sin cookies ni datos de tu cuenta.
+  audio. Las carátulas y los nombres de los artistas permanecen solo en la memoria mientras la app está abierta: no se
+  guardan en el Mac ni se incluyen cuando compartes un tablero. El Editor de Buvard no usa Apple Music.
 - **Verificación de la compra y apoyo opcional (StoreKit)**
 
   Al abrirse, la app pregunta a la App Store si se compró esta copia. Un
@@ -78,6 +73,13 @@ Estas solicitudes van directamente de tu Mac a Apple. El desarrollador no las re
 
 Si activaste en Ajustes del Sistema el envío de análisis a desarrolladores, Apple puede mostrar al desarrollador
 informes de fallos y cifras de uso agregadas que no te identifican. Es una opción tuya y la gestiona Apple, no la app.
+
+## Búsqueda de libros (Open Library)
+
+Cuando buscas un libro, el término que escribiste (hasta 120 caracteres) y el código de tu idioma van directamente de tu
+Mac a Open Library (`openlibrary.org`), un servicio de Internet Archive, sin cookies ni datos de cuenta. Como en cualquier
+acceso a la web, el servicio también recibe la dirección IP de tu conexión y el nombre de la app. El desarrollador no
+recibe esta solicitud. Se rige por los [términos y la política de privacidad de Internet Archive](https://archive.org/about/terms).
 
 ## Exportación y envío de copias
 

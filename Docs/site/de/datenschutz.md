@@ -58,13 +58,9 @@ Diese Anfragen gehen direkt von deinem Mac an Apple. Der Entwickler erhält sie 
 - Buvard nutzt **Apple Music (MusicKit)** für die Wiedergabe, für Kataloganfragen zu Alben, Titeln und Playlists
   und zum Wiederfinden der Playlists aus deiner Mediathek, die du auf ein Board gelegt hast. Dafür
   wird dein von macOS verwaltetes Apple-Music-Konto verwendet. Für die Wiedergabe ist ein Apple-Music-Abo
-  erforderlich. Die App speichert keine Audiodateien. Albumcover werden von einer von Apple zurückgegebenen
-  Adresse geladen, nur auf deinem Mac gespeichert und beim Teilen eines Boards nicht an andere Personen
-  weitergegeben. Der Buvard-Editor verwendet das Netzwerk ausschließlich für die Suche im Apple-Music-Katalog.
-- **Büchersuche**
-
-  Wenn du nach einem Buch suchst, werden der eingegebene Suchbegriff (bis zu 120 Zeichen) und
-  das Land der Region deines Mac ohne Cookies und Kontodaten an Apples Suche (`itunes.apple.com`) gesendet.
+  erforderlich. Die App speichert keine Audiodateien. Cover und Künstlernamen bleiben nur im Arbeitsspeicher,
+  solange die App geöffnet ist. Sie werden weder auf deinem Mac gespeichert noch beim Teilen eines Boards
+  weitergegeben. Der Buvard-Editor verwendet Apple Music nicht.
 - **Kaufprüfung und freiwilliger Beitrag (StoreKit)**
 
   Beim Start fragt die App den App Store, ob diese Kopie gekauft wurde. Bei einem
@@ -77,6 +73,14 @@ Diese Anfragen gehen direkt von deinem Mac an Apple. Der Entwickler erhält sie 
 Wenn du in den Systemeinstellungen das Teilen von Analysedaten mit App-Entwicklern aktiviert hast, kann Apple
 dem Entwickler Absturzberichte und aggregierte Nutzungszahlen anzeigen, die dich nicht identifizieren. Das ist
 deine Entscheidung und wird von Apple erledigt, nicht von der App.
+
+## Büchersuche (Open Library)
+
+Wenn du nach einem Buch suchst, werden der eingegebene Suchbegriff (bis zu 120 Zeichen) und dein Sprachcode direkt von
+deinem Mac an Open Library (`openlibrary.org`) gesendet, einen Dienst des Internet Archive, ohne Cookies und Kontodaten.
+Wie bei jedem Webzugriff erhält der Dienst auch die IP-Adresse deiner Verbindung und den Namen der App. Der Entwickler
+erhält diese Anfrage nicht. Es gelten die
+[Nutzungsbedingungen und die Datenschutzerklärung des Internet Archive](https://archive.org/about/terms).
 
 ## Kopien exportieren und senden
 

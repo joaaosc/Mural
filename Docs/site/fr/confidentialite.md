@@ -51,11 +51,9 @@ par la [politique de confidentialité d’Apple](https://www.apple.com/fr/legal/
 - **Apple Music (MusicKit)**. Buvard interroge le catalogue pour afficher des albums, des morceaux et des
   playlists, consulte les playlists de votre bibliothèque pour retrouver celles que vous avez placées sur un
   tableau et permet de les écouter. La fonction utilise votre compte Apple Music, géré par macOS. La lecture
-  nécessite un abonnement Apple Music. L’app ne conserve aucun fichier audio. Les pochettes d’albums sont
-  téléchargées depuis une adresse fournie par Apple, conservées uniquement sur votre Mac et exclues du partage
-  de tableaux. L’Éditeur Buvard utilise le réseau uniquement pour les recherches dans le catalogue Apple Music.
-- **Recherche de livres**. Le terme que vous saisissez (jusqu’à 120 caractères) et le pays de la région définie
-  sur votre Mac sont envoyés au service de recherche d’Apple (`itunes.apple.com`), sans cookies ni données de compte.
+  nécessite un abonnement Apple Music. L’app ne conserve aucun fichier audio. Les pochettes et les noms
+  d’artistes restent uniquement en mémoire tant que l’app est ouverte : ils ne sont ni enregistrés sur votre Mac ni
+  inclus lorsque vous partagez un tableau. L’Éditeur Buvard n’utilise pas Apple Music.
 - **Vérification de l’achat et soutien facultatif (StoreKit)**. Au lancement, l’app demande à l’App Store si cette
   copie a été achetée. Un bouton dans les réglages relance la vérification en cas de problème. Votre mot de passe peut
   vous être demandé. Le résultat sert uniquement à afficher un avis. Vos tableaux restent accessibles. Si vous choisissez
@@ -66,6 +64,14 @@ par la [politique de confidentialité d’Apple](https://www.apple.com/fr/legal/
 Si vous avez activé le partage des données d’analyse avec les développeurs dans Réglages Système, Apple peut
 transmettre au développeur des rapports de plantage et des statistiques d’utilisation agrégées qui ne vous
 identifient pas. Ce choix vous appartient. Le partage est effectué par Apple.
+
+## Recherche de livres (Open Library)
+
+Lorsque vous recherchez un livre, le terme saisi (jusqu’à 120 caractères) et le code de votre langue sont envoyés
+directement de votre Mac à Open Library (`openlibrary.org`), un service d’Internet Archive, sans cookies ni données de
+compte. Comme pour tout accès au web, le service reçoit aussi l’adresse IP de votre connexion et le nom de l’app. Le
+développeur ne reçoit pas cette requête. Elle est régie par les
+[conditions et la politique de confidentialité d’Internet Archive](https://archive.org/about/terms).
 
 ## Exportation et envoi de copies
 
