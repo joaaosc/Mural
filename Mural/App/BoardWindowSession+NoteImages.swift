@@ -65,10 +65,4 @@ extension BoardWindowSession {
         }
         undoManager.setActionName(Self.resizeActionName)
     }
-
-    /// Os parágrafos abertos da página continuam abertos no texto novo, como em `toggleNoteTask`.
-    private func carryOpenStretches(of itemID: UUID, from old: String, to new: String) {
-        let open = openStretchIDs(for: itemID, source: old)
-        if !open.isEmpty { recordOpenStretches(Set(open), for: itemID, source: new) }
-    }
 }

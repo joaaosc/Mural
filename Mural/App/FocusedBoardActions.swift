@@ -17,7 +17,7 @@ enum FocusedBoardActionRequest: Equatable, Sendable {
 @MainActor
 @Observable
 final class FocusedBoardActions {
-    /// Chave do ajuste "Dobrar parágrafos longos nas notas" (padrão: ligado). `nonisolated` porque o padrão do ambiente a lê
+    /// Chave do ajuste "Usar StretchText nas notas" (padrão: ligado). `nonisolated` porque o padrão do ambiente a lê
     /// fora do ator principal.
     nonisolated static let foldsNoteParagraphsKey = "foldsNoteParagraphs"
 
@@ -339,10 +339,7 @@ final class FocusedBoardActions {
 }
 
 extension EnvironmentValues {
-    /// O ajuste "Dobrar parágrafos longos nas notas", lido UMA vez na raiz do mural (`RootView`) e repassado pelo ambiente, como
-    /// `visualEffectsLevel`: os cartões não assinam a preferência um a um. Fora dessa raiz (capa, imagem do mural, boas-vindas), o
-    /// padrão lê a preferência na hora de desenhar: o `@Entry` gera um `defaultValue` calculado, avaliado a cada leitura, e cada
-    /// desenho do `ImageRenderer` lê o valor de agora (medido no macOS 27.3; não é guardado uma vez por processo).
+    /// A raiz do mural repassa a preferência aos cartões e às páginas de leitura.
     @Entry var foldsNoteParagraphs: Bool =
         AppearancePreferences.appDefaults.object(forKey: FocusedBoardActions.foldsNoteParagraphsKey) as? Bool ?? true
 }

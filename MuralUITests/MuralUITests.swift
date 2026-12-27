@@ -1820,7 +1820,7 @@ final class MuralUITests: XCTestCase {
         XCTAssertFalse(app.sheets.firstMatch.exists, "O texto entra no mural sem pedir o tipo")
         let card = app.buttons["Comprar tinta azul"].firstMatch
         card.rightClick()
-        XCTAssertTrue(app.menuItems["Dobrar Parágrafos"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.menuItems["StretchText"].firstMatch.waitForExistence(timeout: 5))
         app.typeKey(.escape, modifierFlags: [])
 
         app.terminate()
@@ -1829,10 +1829,10 @@ final class MuralUITests: XCTestCase {
             reopened.buttons["Comprar tinta azul"].waitForExistence(timeout: 10), "a nota colada deveria continuar após reabrir")
     }
 
-    /// Colar como card de texto, abrir a nota e abrir um parágrafo dobrado no lugar.
+    /// Colar como card de texto, abrir a nota, recolher e reabrir um parágrafo no lugar.
     @MainActor
     func testPastedTextAsCardFoldsParagraphs() throws {
-        let app = launch()
+        let app = launch(preferences: ["-foldsNoteParagraphs", "YES"])
         XCTAssertTrue(app.buttons["The Cottage"].firstMatch.waitForExistence(timeout: 10))
 
         let pasteboard = NSPasteboard.general
@@ -1842,15 +1842,26 @@ final class MuralUITests: XCTestCase {
 
         let card = app.buttons["Visita"].firstMatch
         XCTAssertTrue(card.waitForExistence(timeout: 5), "o card de texto aparece no mural com o título do `#`")
+        let control = app.descendants(matching: .any).matching(identifier: "card-fold-toggle").allElementsBoundByIndex
+            .first { card.frame.contains(CGPoint(x: $0.frame.midX, y: $0.frame.midY)) }
+        let toggle = try XCTUnwrap(control)
+        XCTAssertEqual(toggle.label, "StretchText: ligado")
+        toggle.click()
+        XCTAssertEqual(toggle.label, "StretchText: desligado")
+        XCTAssertFalse(app.descendants(matching: .any)["note-fold-toggle"].exists)
+        toggle.click()
         card.click()
         let paragraph = app.buttons["stretch-0"].firstMatch
-        XCTAssertTrue(paragraph.waitForExistence(timeout: 5), "o parágrafo de duas frases aparece dobrado")
+        XCTAssertTrue(paragraph.waitForExistence(timeout: 5))
+        XCTAssertEqual(paragraph.value as? String, "Parágrafo inteiro")
+        XCTAssertTrue(paragraph.label.contains("Medir a parede norte"))
+        paragraph.click()
         XCTAssertEqual(paragraph.value as? String, "Só a frase principal")
         paragraph.click()
         XCTAssertEqual(paragraph.value as? String, "Parágrafo inteiro")
     }
 
-    /// "Dobrar Parágrafos" no menu de uma nota de dois parágrafos de duas frases desliga a dobra só nela: a página mostra o
+    /// "StretchText" no menu de uma nota de dois parágrafos de duas frases desliga a dobra só nela: a página mostra o
     /// texto inteiro, sem parágrafo dobrado, e o botão da página diz o estado no rótulo e liga a dobra de novo.
     @MainActor
     func testFoldParagraphsMenuShowsTheWholeNoteOnThePage() throws {
@@ -1868,14 +1879,14 @@ final class MuralUITests: XCTestCase {
         let card = app.buttons["Dobra por nota"].firstMatch
         XCTAssertTrue(card.waitForExistence(timeout: 5), "o card de texto aparece no mural com o título do `#`")
         card.rightClick()
-        let menuItem = app.menuItems["Dobrar Parágrafos"].firstMatch
-        XCTAssertTrue(menuItem.waitForExistence(timeout: 5), "o menu da nota tem Dobrar Parágrafos")
+        let menuItem = app.menuItems["StretchText"].firstMatch
+        XCTAssertTrue(menuItem.waitForExistence(timeout: 5), "o menu da nota tem StretchText")
         menuItem.click()
 
         card.click()
         let toggle = { (state: String) in
-            app.buttons.matching(
-                NSPredicate(format: "identifier == 'note-fold-toggle' AND label == %@", "Dobrar parágrafos: \(state)")
+            app.descendants(matching: .any).matching(
+                NSPredicate(format: "identifier == 'note-fold-toggle' AND label == %@", "StretchText: \(state)")
             ).firstMatch
         }
         XCTAssertTrue(toggle("desligado").waitForExistence(timeout: 5), "a página diz no rótulo que a dobra está desligada")
@@ -1885,7 +1896,14 @@ final class MuralUITests: XCTestCase {
 
         toggle("desligado").click()
         XCTAssertTrue(toggle("ligado").waitForExistence(timeout: 5), "o botão da página liga a dobra de novo")
-        XCTAssertTrue(app.buttons["stretch-0"].firstMatch.waitForExistence(timeout: 5), "com a dobra, o parágrafo volta dobrado")
+        let paragraph = app.buttons["stretch-0"].firstMatch
+        XCTAssertTrue(paragraph.waitForExistence(timeout: 5), "o controle do parágrafo volta")
+        XCTAssertEqual(paragraph.value as? String, "Parágrafo inteiro")
+        paragraph.click()
+        toggle("ligado").click()
+        XCTAssertFalse(paragraph.exists)
+        toggle("desligado").click()
+        XCTAssertEqual(paragraph.value as? String, "Só a frase principal", "a escolha manual foi preservada")
     }
 
     /// Como o “Copiar Link” do Safari: o endereço e o nome da página no mesmo item da área de transferência.

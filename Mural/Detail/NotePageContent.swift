@@ -70,22 +70,16 @@ struct NotePageContent: View {
                 }
                 if let session, result != nil {
                     Spacer()
-                    Button("Dobrar parágrafos", systemImage: folds ? "rectangle.compress.vertical" : "rectangle.expand.vertical") {
-                        session.setFoldsParagraphs(!folds, for: item.id)
-                    }
-                    .labelStyle(.iconOnly)
-                    .buttonStyle(.borderless)
-                    .foregroundStyle(.secondary)
-                    .help(folds ? "Mostrar o texto inteiro desta nota" : "Dobrar os parágrafos desta nota")
-                    // O estado no RÓTULO: é onde o VoiceOver e o teste de interface o leem.
-                    .accessibilityLabel(folds ? "Dobrar parágrafos: ligado" : "Dobrar parágrafos: desligado")
+                    NoteFoldToggle(
+                        isOn: Binding(
+                            get: { folds },
+                            set: { session.setFoldsParagraphs($0, for: item.id) })
+                    )
                     .accessibilityIdentifier("note-fold-toggle")
                 }
             }
             if let result {
                 FoldedTextView(itemID: item.id, result: result, session: session, note: reading?.note, rows: rows)
-                    // Trocar a dobra com o mesmo texto remonta a view. Sem isso, o `replaceDocument` fecharia os abertos e
-                    // gravaria a lista vazia por cima da memória dos parágrafos abertos.
                     .id(folds)
                     .stretchMarkdownStyle(.notePage(scale: textScale, design: comfort.fontDesign))
                     .lineSpacing(comfort.lineSpacing.noteSpacing * textScale)

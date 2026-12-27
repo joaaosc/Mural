@@ -1,7 +1,6 @@
 import MuralKit
 import Observation
 import PhotosUI
-import StretchText
 import SwiftUI
 import UniformTypeIdentifiers
 import os
@@ -2506,23 +2505,17 @@ final class BoardWindowSession {
         readingPositions[position.targetItemID] = workspace.readingPositions[position.targetItemID]
     }
 
-    // MARK: Parágrafos abertos
+    // MARK: Parágrafos dobráveis
 
-    /// Parágrafos que estavam abertos na nota, se ainda valem para `source`.
-    func openStretchIDs(for itemID: UUID, source: String) -> [StretchID] {
-        guard let memory = workspace.openStretches[itemID], memory.matches(source) else { return [] }
-        return memory.openIDs
+    func recordStretches(_ memory: OpenStretchMemory?, for itemID: UUID) {
+        updateWorkspace { $0.openStretches[itemID] = memory }
     }
 
-    /// Guarda os parágrafos abertos agora; nenhum aberto apaga a memória da nota.
-    func recordOpenStretches(_ ids: Set<StretchID>, for itemID: UUID, source: String) {
-        updateWorkspace { workspace in
-            if ids.isEmpty {
-                workspace.openStretches.removeValue(forKey: itemID)
-            } else {
-                workspace.openStretches[itemID] = OpenStretchMemory(source: source, openIDs: ids)
-            }
-        }
+    /// Marcar uma tarefa ou redimensionar uma imagem preserva os índices dos parágrafos.
+    func carryOpenStretches(of itemID: UUID, from old: String, to new: String) {
+        guard var memory = workspace.openStretches[itemID], memory.matches(old) else { return }
+        memory.sourceHash = KeySentenceRecord.hash(of: new)
+        recordStretches(memory, for: itemID)
     }
 
     func captionDraft(for itemID: UUID) -> String {

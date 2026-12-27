@@ -99,10 +99,12 @@ struct GeneralSettingsView: View {
             }
 
             Section {
-                Toggle("Dobrar parágrafos longos nas notas", isOn: $foldsNoteParagraphs)
+                Toggle("Usar StretchText nas notas", isOn: $foldsNoteParagraphs)
                     .accessibilityIdentifier("settings-fold-paragraphs")
             } footer: {
-                Text("Mostra só a primeira frase de cada parágrafo até você abri-lo. Cada nota pode mudar isso no menu do cartão.")
+                Text(
+                    "As notas começam com o texto inteiro. Use as setas para recolher ou expandir parágrafos. Você pode mudar este ajuste em cada cartão."
+                )
             }
 
             Section {

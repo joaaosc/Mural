@@ -204,7 +204,7 @@ struct CardContextMenu: View {
     private var foldMenu: some View {
         if NoteFolding.source(of: item) != nil {
             Toggle(
-                "Dobrar Parágrafos",
+                "StretchText",
                 isOn: Binding(
                     get: { boardActions?.foldsParagraphs(for: item.id, byDefault: foldsByDefault) ?? foldsByDefault },
                     set: { boardActions?.setFoldsParagraphs($0, for: item.id) }))

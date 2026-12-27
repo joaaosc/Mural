@@ -91,11 +91,17 @@ struct NoteTaskToggleSessionTests {
         let directory = try root()
         defer { try? FileManager.default.removeItem(at: directory) }
         let (session, id) = try await makeSession(directory: directory)
-        session.recordOpenStretches(open, for: id, source: Self.body)
-        let before = session.openStretchIDs(for: id, source: Self.body)
+        session.recordStretches(OpenStretchMemory(source: Self.body, openIDs: open), for: id)
+        let before = try #require(session.workspace.openStretches[id]?.openIDs)
         #expect(!before.isEmpty)
         session.toggleNoteTask(id, segment: 0, source: Self.body)
-        #expect(session.openStretchIDs(for: id, source: Self.marked) == before)
+        #expect(session.workspace.openStretches[id]?.matches(Self.marked) == true)
+        #expect(session.workspace.openStretches[id]?.openIDs == before)
+        let first = try #require(StretchID(path: [0]))
+        session.recordStretches(OpenStretchMemory(source: Self.marked, closedIDs: [first]), for: id)
+        session.toggleNoteTask(id, segment: 0, source: Self.marked)
+        #expect(session.workspace.openStretches[id]?.matches(Self.body) == true)
+        #expect(session.workspace.openStretches[id]?.closedIDs == [first])
         await session.handleWindowWillClose()
     }
 
@@ -104,9 +110,9 @@ struct NoteTaskToggleSessionTests {
         let directory = try root()
         defer { try? FileManager.default.removeItem(at: directory) }
         let (session, id) = try await makeSession(directory: directory)
-        session.recordOpenStretches(open, for: id, source: "Outro texto. Outra frase.")
+        session.recordStretches(OpenStretchMemory(source: "Outro texto. Outra frase.", openIDs: open), for: id)
         session.toggleNoteTask(id, segment: 0, source: Self.body)
-        #expect(session.openStretchIDs(for: id, source: Self.marked).isEmpty)
+        #expect(session.workspace.openStretches[id]?.matches(Self.marked) != true)
         await session.handleWindowWillClose()
     }
 

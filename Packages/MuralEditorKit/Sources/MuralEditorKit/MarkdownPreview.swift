@@ -19,7 +19,7 @@ public struct MarkdownPreview: View {
     public var body: some View {
         let result = NoteFolding.unfolded(text)
         if let layout = MarkdownRows(result) {
-            LazyMarkdownView(result: result, layout: layout)
+            MarkdownRowsView(result: result, layout: layout)
         } else {
             StretchMarkdownView(result: result, state: StretchState(document: result.document))
         }

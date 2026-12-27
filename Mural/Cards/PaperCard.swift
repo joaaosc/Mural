@@ -13,8 +13,7 @@ extension BoardItem {
     }
 }
 
-/// Nota de texto em miniatura: uma folha com título e o resumo do corpo, em que
-/// cada parágrafo dobrado mostra só a frase curta.
+/// Nota de texto em miniatura: uma folha com título e o começo do corpo.
 ///
 /// O quadro é o que o layout dá ao cartão (no mural, na prévia de pasta, na pasta aberta e na capa): uma nota longa não vaza
 /// dele. Quando o texto não cabe, as últimas linhas esmaecem e um selo no canto diz quantas ficaram de fora.
@@ -24,6 +23,8 @@ struct PaperCard: View {
     var tint: TagColor? = nil
     var tags: [String] = []
     var caption: String?
+    /// Guarda no alto do papel o lugar do botão do StretchText (`NoteFoldToggle`), que o `CardButton` põe por cima.
+    var showsFoldToggle = false
     /// A dobra do corpo e as linhas que ficaram de fora dela, para a área do texto de tamanho dado; `nil` quando a nota não
     /// tem corpo. Recebe o tamanho porque quanto cabe depende do quadro, e só se dobra o começo que cabe nele.
     let preview: (CGSize) -> NoteCardPreview.Folded?
@@ -57,12 +58,15 @@ struct PaperCard: View {
 
     private var page: some View {
         GeometryReader { proxy in
-            let folded = preview(proxy.size)
+            let inset = showsFoldToggle && title.isEmpty ? NoteFoldToggle.side : 0
+            let folded = preview(CGSize(width: proxy.size.width, height: max(0, proxy.size.height - inset)))
             VStack(alignment: .leading, spacing: 5) {
                 if !title.isEmpty {
                     Text(title)
                         .font(CardType.noteTitle)
                         .lineLimit(2)
+                        .padding(.leading, showsFoldToggle ? NoteFoldToggle.side : 0)
+                        .frame(minHeight: showsFoldToggle ? NoteFoldToggle.side - 4 : 0, alignment: .leading)
                         .layoutPriority(1)
                     if folded != nil {
                         Rectangle().fill(.primary.opacity(0.22)).frame(height: 1)
@@ -74,6 +78,7 @@ struct PaperCard: View {
                         .padding(.bottom, folded.isCut ? NoteCardPreview.sealHeight : 0)
                 }
             }
+            .padding(.top, inset)
             .frame(width: proxy.size.width, height: proxy.size.height, alignment: .topLeading)
             .overlay(alignment: .bottomTrailing) {
                 if let folded, folded.isCut {
@@ -152,7 +157,7 @@ private struct NoteMoreLinesSeal: View {
 #if DEBUG
 /// A dobra de um texto, do jeito que o cartão a pede, para as prévias.
 private func previewFold(_ text: String, hiddenLines: Int = 0) -> (CGSize) -> NoteCardPreview.Folded? {
-    let fold = NoteFolding.fold(text, record: nil)
+    let fold = NoteFolding.unfolded(text)
     return { _ in NoteCardPreview.Folded(fold: fold, hiddenLines: hiddenLines) }
 }
 

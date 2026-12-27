@@ -12,6 +12,7 @@ public nonisolated struct MarkdownRowID: Hashable, Sendable {
 public nonisolated struct MarkdownRows: Sendable {
     public let index: NoteReadingIndex
     let rows: [Row]
+    let isLong: Bool
     private let hasSplitFolds: Bool
 
     struct Row: Identifiable, Sendable {
@@ -25,7 +26,8 @@ public nonisolated struct MarkdownRows: Sendable {
     }
 
     public init?(_ result: FoldResult) {
-        guard result.segmentation.segments.count > 256 || result.segmentation.source.utf8.count > 65_536 else { return nil }
+        isLong = result.segmentation.segments.count > 256 || result.segmentation.source.utf8.count > 65_536
+        guard isLong || result.decisions.contains(where: { if case .folded = $0 { true } else { false } }) else { return nil }
         let index = NoteReadingIndex(result: result)
         self.index = index
         var rows: [Row] = []
@@ -53,11 +55,11 @@ public nonisolated struct MarkdownRows: Sendable {
         hasSplitFolds = rows.contains { $0.splitFold != nil }
     }
 
-    func visibleRows(open: Set<StretchID>) -> [Row] {
-        guard hasSplitFolds else { return rows }
+    func visibleRows(closed: Set<StretchID>) -> [Row] {
+        guard hasSplitFolds, !closed.isEmpty else { return rows }
         return rows.filter { row in
             guard let fold = row.splitFold, row.id.offset > 0 else { return true }
-            return open.contains(fold)
+            return !closed.contains(fold)
         }
     }
 
@@ -92,39 +94,70 @@ public nonisolated struct MarkdownRows: Sendable {
     }
 }
 
-/// Só as linhas na vizinhança da janela instanciam as views do Markdown.
-public struct LazyMarkdownView: View {
+/// O leitor personaliza só os parágrafos dobráveis. As notas longas continuam montando apenas as linhas próximas.
+public struct MarkdownRowsView<Paragraph: View>: View {
     let result: FoldResult
     let layout: MarkdownRows
-    let state: Binding<StretchState>?
+    let closed: Set<StretchID>
     let highlights: [Int: [ReadingHighlight]]
     let toggleTask: ((Int) -> Void)?
+    let paragraph: (StretchID, MarkdownRowView) -> Paragraph
     @Environment(\.stretchMarkdownStyle) private var style
 
     public init(
-        result: FoldResult, layout: MarkdownRows, state: Binding<StretchState>? = nil,
-        highlights: [ReadingHighlight] = [], toggleTask: ((Int) -> Void)? = nil
+        result: FoldResult, layout: MarkdownRows, closed: Set<StretchID> = [],
+        highlights: [ReadingHighlight] = [], toggleTask: ((Int) -> Void)? = nil,
+        @ViewBuilder paragraph: @escaping (StretchID, MarkdownRowView) -> Paragraph = { _, row in row }
     ) {
         self.result = result
         self.layout = layout
-        self.state = state
+        self.closed = closed
         self.highlights = Dictionary(grouping: highlights, by: \.block)
         self.toggleTask = toggleTask
+        self.paragraph = paragraph
     }
 
     public var body: some View {
-        LazyVStack(alignment: .leading, spacing: 0) {
-            ForEach(layout.visibleRows(open: state?.wrappedValue.openIDs ?? [])) { row in
-                content(row)
-                    .padding(.top, style.blockSpacing * row.spacing)
+        Group {
+            if layout.isLong {
+                LazyVStack(alignment: .leading, spacing: 0) { rows }
+            } else {
+                VStack(alignment: .leading, spacing: 0) { rows }
             }
         }
         .font(style.body)
     }
 
-    @ViewBuilder
-    private func content(_ row: MarkdownRows.Row) -> some View {
-        if let literal = row.literal, row.splitFold.map({ state?.wrappedValue.isOpen($0) == true }) ?? true {
+    private var rows: some View {
+        ForEach(layout.visibleRows(closed: closed)) { row in
+            let stretch = layout.index.stretch(ofBlock: row.id.block)
+            let view = MarkdownRowView(
+                row: row, result: result, isOpen: stretch.map { !closed.contains($0) } ?? true,
+                highlights: highlights, toggleTask: toggleTask)
+            Group {
+                if let stretch {
+                    paragraph(stretch, view)
+                } else {
+                    view
+                }
+            }
+            .padding(.top, style.blockSpacing * row.spacing)
+        }
+    }
+}
+
+public struct MarkdownRowView: View {
+    let row: MarkdownRows.Row
+    let result: FoldResult
+    public let isOpen: Bool
+    let highlights: [Int: [ReadingHighlight]]
+    let toggleTask: ((Int) -> Void)?
+    @Environment(\.stretchMarkdownStyle) private var style
+
+    public var offset: Int { row.id.offset }
+
+    public var body: some View {
+        if let literal = row.literal, isOpen {
             let text = literalText(literal, id: row.id).frame(maxWidth: .infinity, alignment: .leading)
             switch row.kind {
             case .codeBlock, .table:
@@ -136,38 +169,21 @@ public struct LazyMarkdownView: View {
                     .padding(.leading, style.indent * 0.75)
                     .overlay(alignment: .leading) { Rectangle().fill(.tertiary).frame(width: max(2, style.indent / 6)) }
             default:
-                if let fold = row.splitFold, let state {
-                    Button {
-                        state.wrappedValue.toggle(fold)
-                    } label: {
-                        text.multilineTextAlignment(.leading).contentShape(.rect)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("stretch-\(fold)-\(row.id.offset)")
-                } else {
-                    text
-                }
+                text
             }
         } else {
             let local = row.fold(in: result)
             let marks = row.highlights(in: highlights)
-            let stretch = layout.index.stretch(ofBlock: row.id.block)
             Group {
-                if let state {
-                    let binding = row.binding(for: local, in: state, stretch: stretch)
-                    let view = StretchMarkdownView(result: local, state: binding).stretchMarkdownHighlights(marks)
-                    if let toggleTask, case .listItem(.task, _) = row.kind {
-                        view.stretchMarkdownTaskToggle { toggleTask(row.id.block + $0) }
-                            .accessibilityIdentifier("stretch-task-\(row.id.block)")
-                    } else if let stretch {
-                        view.accessibilityIdentifier("stretch-\(stretch)")
-                    } else {
-                        view
-                    }
+                if let toggleTask, case .listItem(.task, _) = row.kind {
+                    StretchMarkdownView(result: local, state: .constant(StretchState(document: local.document)))
+                        .stretchMarkdownTaskToggle { toggleTask(row.id.block + $0) }
+                        .accessibilityIdentifier("stretch-task-\(row.id.block)")
                 } else {
-                    StretchMarkdownView(result: local, state: StretchState(document: local.document))
+                    StretchMarkdownView(result: local, state: row.state(for: local, isOpen: isOpen))
                 }
             }
+            .stretchMarkdownHighlights(marks)
             .padding(.leading, row.leadingIndent * style.indent)
         }
     }
@@ -211,16 +227,9 @@ extension MarkdownRows.Row {
         }
     }
 
-    @MainActor
-    func binding(for local: FoldResult, in state: Binding<StretchState>, stretch: StretchID?) -> Binding<StretchState> {
-        let closed = StretchState(document: local.document)
-        guard let stretch, let localID = local.document.stretchIDs.first else { return .constant(closed) }
-        return Binding {
-            var visible = closed
-            if state.wrappedValue.isOpen(stretch) { visible.toggle(localID) }
-            return visible
-        } set: { new in
-            if state.wrappedValue.isOpen(stretch) != new.isOpen(localID) { state.wrappedValue.toggle(stretch) }
-        }
+    func state(for local: FoldResult, isOpen: Bool) -> StretchState {
+        var state = StretchState(document: local.document)
+        if isOpen, let id = local.document.stretchIDs.first { state.toggle(id) }
+        return state
     }
 }

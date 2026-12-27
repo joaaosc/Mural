@@ -21,16 +21,23 @@ struct MarkdownRowsTests {
         let last = try #require(layout.rows.last)
         #expect(layout.rows.count == 10_000)
         let local = last.fold(in: result)
-        var state = StretchState(document: result.document)
-        let global = Binding(get: { state }, set: { state = $0 })
         let stretch = try #require(layout.index.stretch(ofBlock: last.id.block))
-        let binding = last.binding(for: local, in: global, stretch: stretch)
+        #expect(stretch == result.document.stretchIDs.last)
         let first = try #require(local.document.stretchIDs.first)
-        binding.wrappedValue.toggle(first)
-        #expect(state.openIDs == [stretch])
-        #expect(binding.wrappedValue.visibleText(of: first) == "Primeira. Segunda.")
-        binding.wrappedValue.toggle(first)
-        #expect(state.openIDs.isEmpty)
+        #expect(last.state(for: local, isOpen: true).visibleText(of: first) == "Primeira. Segunda.")
+        #expect(last.state(for: local, isOpen: false).visibleText(of: first) == "Primeira.")
+        #expect(last.state(for: local, isOpen: true).visibleText(of: first) == "Primeira. Segunda.")
+    }
+
+    @Test("Só a nota curta com parágrafo dobrável usa o controle por linha, sem rolagem lazy")
+    func shortFold() throws {
+        let result = NoteFolding.fold("# Nota\n\nPrimeira. Segunda.", record: nil)
+        let layout = try #require(MarkdownRows(result))
+        #expect(!layout.isLong)
+        let last = try #require(layout.rows.last)
+        #expect(layout.index.stretch(ofBlock: last.id.block) == result.document.stretchIDs.first)
+        #expect(layout.anchor(block: last.id.block, offset: 0) == last.id)
+        #expect(layout.index.stretch(ofBlock: 0) == nil)
     }
 
     @Test("A continuação da lista mantém contexto e a tarefa e o realce mantêm a posição global")
@@ -67,8 +74,8 @@ struct MarkdownRowsTests {
         let text = String(repeating: "Uma frase. Outra frase.\n", count: 20_000)
         let layout = try #require(MarkdownRows(NoteFolding.fold(text, record: nil)))
         let id = try #require(layout.index.blocks.first?.stretch)
-        #expect(layout.visibleRows(open: []).count == 1)
-        #expect(layout.visibleRows(open: [id]).count > 400)
+        #expect(layout.visibleRows(closed: [id]).count == 1)
+        #expect(layout.visibleRows(closed: []).count > 400)
         #expect(layout.rows.compactMap(\.literal).joined(separator: "\n") + "\n" == text)
     }
 

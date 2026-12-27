@@ -8,11 +8,11 @@ final class DetailPageUITests: XCTestCase {
     }
 
     @MainActor
-    private func launch() -> XCUIApplication {
+    private func launch(preferences: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
         app.terminate()
         // O par vem antes de "-uiTesting": depois dele, o macOS o leria como valor daquele argumento.
-        app.launchArguments = ["-ApplePersistenceIgnoreState", "YES", "-uiTesting"]
+        app.launchArguments = ["-ApplePersistenceIgnoreState", "YES", "-uiTesting"] + preferences
         app.launchInPortuguese()
         app.activate()
         openExampleBoardIfNeeded(in: app)
@@ -797,7 +797,7 @@ final class DetailPageUITests: XCTestCase {
     /// conferem pelas capturas anexadas.
     @MainActor
     func testNoteReadingPanelOutlineAndSearch() throws {
-        let app = launch()
+        let app = launch(preferences: ["-foldsNoteParagraphs", "YES"])
         XCTAssertTrue(app.buttons["The Cottage"].firstMatch.waitForExistence(timeout: 10))
         openNoteForReading(titled: "Diário da obra", markdown: Self.noteReadingSample(), in: app)
         let window = app.windows.firstMatch
@@ -840,7 +840,12 @@ final class DetailPageUITests: XCTestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [prazosMarked], timeout: 5), .completed, "a marca acompanha o título")
         attachScreenshot(of: app, named: "nota-sumario-prazos")
 
-        // Busca: "marceneiro" só existe na segunda frase do parágrafo dobrado de "Prazos".
+        // Só o segundo parágrafo foi recolhido pela pessoa antes da busca.
+        let delivery = app.buttons["stretch-1"].firstMatch
+        XCTAssertTrue(delivery.waitForExistence(timeout: 5))
+        XCTAssertTrue(delivery.label.contains("marceneiro"))
+        delivery.click()
+        XCTAssertEqual(delivery.value as? String, "Só a frase principal")
         app.typeKey("f", modifierFlags: .command)
         let field = app.textFields["reading-search-field"].firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 5), "⌘F abre a busca da nota")

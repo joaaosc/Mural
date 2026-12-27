@@ -46,6 +46,7 @@ struct CardButton: View {
     @State private var liveMapLabel: String?
     /// Os fechos do menu de contexto, numa caixa que vive com o cartão (ver `CardMenuActions`).
     @State private var menuActions = CardMenuActions()
+    @Environment(\.boardActions) private var boardActions
     @Environment(\.isOwnBoard) private var isOwnBoard
     @Environment(\.remoteContentAllowed) private var remoteContentAllowed
     @Environment(\.systemProviders) private var providers
@@ -74,13 +75,14 @@ struct CardButton: View {
     private var cardSurface: some View {
         let selected = isSelected
         let selectionActive = selection?.isActive == true
+        let showsFoldToggle = item.kind == .text && rendersContent && selection != nil && boardActions?.session != nil
         let forecast = weatherForecast
         let detail = accessibilityDetail(forecast: forecast)
         let _ = refreshMenuActions()
         let card = Button(action: activate) {
             ZStack(alignment: .bottomLeading) {
                 if rendersContent {
-                    CardView(item: item, model: model, showsFooter: true)
+                    CardView(item: item, model: model, showsFooter: true, showsFoldToggle: showsFoldToggle)
                         .environment(\.hoverVideoPreviewEnabled, allowsHoverVideo)
                         .environment(\.cardIsHovered, isHovering)
                         .environment(\.weatherSourcesInCardButton, true)
@@ -140,6 +142,11 @@ struct CardButton: View {
             }
         }
         .overlay(alignment: .bottom) { missingStrip }
+        .overlay(alignment: .topLeading) {
+            if showsFoldToggle, !selectionActive, let boardActions {
+                CardFoldToggle(itemID: item.id, actions: boardActions, open: activate)
+            }
+        }
         .overlay(alignment: .topLeading) { reminderToggle }
         .overlay(alignment: .topLeading) { musicToggle }
         .overlay(alignment: .trailing) { audioToggle }
@@ -382,6 +389,34 @@ private struct ReminderToggleButton: View {
         .padding(4)
         .accessibilityLabel(CardButtonLabel.reminderToggle(title: title, isCompleted: isCompleted))
         .accessibilityIdentifier("reminder-toggle")
+    }
+}
+
+/// O StretchText da nota, no canto do cartão. Só esta view lê o zoom e a escolha da nota, para a mudança deles não refazer os cartões.
+private struct CardFoldToggle: View {
+    let itemID: UUID
+    let actions: FocusedBoardActions
+    /// Com ⌘, o clique é do cartão, como no resto dele.
+    let open: () -> Void
+
+    @Environment(\.canvasZoom) private var canvasZoom
+    @Environment(\.foldsNoteParagraphs) private var foldsByDefault
+
+    var body: some View {
+        NoteFoldToggle(
+            isOn: Binding(
+                get: { actions.foldsParagraphs(for: itemID, byDefault: foldsByDefault) },
+                set: { enabled in
+                    if NSEvent.modifierFlags.contains(.command) {
+                        open()
+                    } else {
+                        actions.setFoldsParagraphs(enabled, for: itemID)
+                    }
+                })
+        )
+        .scaleEffect(max(1, 20 / (NoteFoldToggle.side * canvasZoom)), anchor: .topLeading)
+        .padding(9)
+        .accessibilityIdentifier("card-fold-toggle")
     }
 }
 

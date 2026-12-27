@@ -2387,7 +2387,7 @@
       }
     },
     "%lld faixas" : {
-      "comment" : "Quantas faixas tem o álbum; o valor é a quantidade\nQuantidade de faixas da playlist exportada.",
+      "comment" : "Quantas faixas tem o álbum; o valor é a quantidade",
       "localizations" : {
         "de" : {
           "variations" : {
@@ -13407,6 +13407,34 @@
         }
       }
     },
+    "As notas começam com o texto inteiro. Use as setas para recolher ou expandir parágrafos. Você pode mudar este ajuste em cada cartão." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notizen zeigen anfangs den ganzen Text. Mit den Pfeilen kannst du Absätze ein- und ausklappen. Diese Einstellung lässt sich pro Karte ändern."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notes start with the full text visible. Use the arrows to collapse or expand paragraphs. You can change this setting on each card."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las notas muestran todo el texto al principio. Usa las flechas para contraer o expandir párrafos. Puedes cambiar este ajuste en cada tarjeta."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les notes affichent tout le texte au départ. Utilisez les flèches pour réduire ou développer les paragraphes. Vous pouvez modifier ce réglage sur chaque carte."
+          }
+        }
+      }
+    },
     "As notas longas abrem numa página de leitura. Aumente o texto e a coluna acompanha." : {
       "localizations" : {
         "de" : {
@@ -13602,6 +13630,34 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "échéance %@"
+          }
+        }
+      }
+    },
+    "Ativar StretchText nesta nota" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "StretchText für diese Notiz aktivieren"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enable StretchText for this note"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activar StretchText en esta nota"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activer StretchText pour cette note"
           }
         }
       }
@@ -18296,6 +18352,7 @@
       }
     },
     "Copiar Endereço" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -19726,6 +19783,34 @@
         }
       }
     },
+    "Desativar StretchText nesta nota" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "StretchText für diese Notiz deaktivieren"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disable StretchText for this note"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desactivar StretchText en esta nota"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Désactiver StretchText pour cette note"
+          }
+        }
+      }
+    },
     "Descartar" : {
       "comment" : "Botão de um alerta\nConfirmação para descartar um rascunho",
       "localizations" : {
@@ -20764,174 +20849,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Disponible une fois que le tableau de l’onglet actif aura fini de s’ouvrir."
-          }
-        }
-      }
-    },
-    "Dobrar os parágrafos desta nota" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Absätze dieser Notiz einklappen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Fold paragraphs in this note"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Contraer los párrafos de esta nota"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Replier les paragraphes de cette note"
-          }
-        }
-      }
-    },
-    "Dobrar parágrafos" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Absätze einklappen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Fold paragraphs"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Contraer párrafos"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Replier les paragraphes"
-          }
-        }
-      }
-    },
-    "Dobrar Parágrafos" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Absätze einklappen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Fold Paragraphs"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Contraer párrafos"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Replier les paragraphes"
-          }
-        }
-      }
-    },
-    "Dobrar parágrafos longos nas notas" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Lange Absätze in Notizen einklappen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Fold long paragraphs in notes"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Contraer párrafos largos en las notas"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Replier les longs paragraphes dans les notes"
-          }
-        }
-      }
-    },
-    "Dobrar parágrafos: desligado" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Absätze einklappen: aus"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Fold paragraphs: off"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Contraer párrafos: desactivado"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Replier les paragraphes : désactivé"
-          }
-        }
-      }
-    },
-    "Dobrar parágrafos: ligado" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Absätze einklappen: ein"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Fold paragraphs: on"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Contraer párrafos: activado"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Replier les paragraphes : activé"
           }
         }
       }
@@ -21992,6 +21909,7 @@
     },
     "Escolha um lugar" : {
       "comment" : "Estado vazio da prévia do Mapas",
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -23670,6 +23588,34 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Développer le lecteur"
+          }
+        }
+      }
+    },
+    "Expandir parágrafo" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Absatz ausklappen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Expand paragraph"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Expandir párrafo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Développer le paragraphe"
           }
         }
       }
@@ -28647,6 +28593,7 @@
       }
     },
     "Localizando…" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -28675,7 +28622,7 @@
       }
     },
     "Lugar no Mapas" : {
-      "comment" : "Título genérico de um lugar do Mapas sem nome dado pela pessoa",
+      "comment" : "Rótulo genérico de um lugar do Mapas sem nome dado pela pessoa",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -30111,34 +30058,6 @@
         }
       }
     },
-    "Mostra só a primeira frase de cada parágrafo até você abri-lo. Cada nota pode mudar isso no menu do cartão." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Zeigt nur den ersten Satz jedes Absatzes, bis du ihn aufklappst. Jede Notiz kann das im Kartenmenü ändern."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Shows only the first sentence of each paragraph until you expand it. Each note can change this in the card menu."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Muestra solo la primera frase de cada párrafo hasta que lo abras. Cada nota puede cambiar esto en el menú de la tarjeta."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "N’affiche que la première phrase de chaque paragraphe jusqu’à ce que vous l’ouvriez. Ce réglage peut être modifié pour chaque note dans le menu de la carte."
-          }
-        }
-      }
-    },
     "Mostrar a grade e alinhar cartões ao arrastá-los" : {
       "localizations" : {
         "de" : {
@@ -30614,34 +30533,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Afficher le résumé du tableau"
-          }
-        }
-      }
-    },
-    "Mostrar o texto inteiro desta nota" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Gesamten Text dieser Notiz anzeigen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Show the full text of this note"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Mostrar el texto completo de esta nota"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Afficher tout le texte de cette note"
           }
         }
       }
@@ -41977,6 +41868,34 @@
         }
       }
     },
+    "Parágrafo inteiro" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ganzer Absatz"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Full paragraph"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Párrafo completo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paragraphe entier"
+          }
+        }
+      }
+    },
     "Parar" : {
       "comment" : "Ajuda do controle para parar a música",
       "localizations" : {
@@ -44394,6 +44313,34 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Replier %@"
+          }
+        }
+      }
+    },
+    "Recolher parágrafo" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Absatz einklappen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collapse paragraph"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contraer párrafo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réduire le paragraphe"
           }
         }
       }
@@ -47172,6 +47119,34 @@
         }
       }
     },
+    "Só a frase principal" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur der Hauptsatz"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Key sentence only"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo la frase principal"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Phrase principale uniquement"
+          }
+        }
+      }
+    },
     "Só as respostas curtas a uma ação (cartões, pastas, ligações); nada fica em movimento depois." : {
       "comment" : "Explicação do nível Sutis dos efeitos visuais, nos Ajustes",
       "localizations" : {
@@ -47342,6 +47317,90 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Lecture seule"
+          }
+        }
+      }
+    },
+    "StretchText" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "StretchText"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "StretchText"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "StretchText"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "StretchText"
+          }
+        }
+      }
+    },
+    "StretchText: desligado" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "StretchText: aus"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "StretchText: off"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "StretchText: desactivado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "StretchText désactivé"
+          }
+        }
+      }
+    },
+    "StretchText: ligado" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "StretchText: ein"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "StretchText: on"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "StretchText: activado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "StretchText activé"
           }
         }
       }
@@ -49752,6 +49811,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Utiliser ma saisie"
+          }
+        }
+      }
+    },
+    "Usar StretchText nas notas" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "StretchText in Notizen verwenden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use StretchText in notes"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usar StretchText en las notas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utiliser StretchText dans les notes"
           }
         }
       }
