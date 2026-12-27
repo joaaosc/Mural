@@ -22,7 +22,7 @@ Apple integrations
 
 Privacy and optional support
 
-- Link preview requests use no cookies or HTTP cache. Buvard saves previews locally and leaves them out of shared copies. Imported boards require permission to load remote content.
+- Link preview requests use no cookies or HTTP cache. Buvard saves previews locally and leaves their images and summaries out of shared copies. Imported boards require permission to load remote content.
 - StoreKit 2 AppTransaction is checked at launch for information only. The original app version and purchase date stay in memory. If verification reports an unverified or revoked transaction, “Verify App Store Purchase…” appears in Settings › General. Boards stay available even when StoreKit is offline.
 - The purchase (com.joaocosta.Mural.supporter, non-consumable) is voluntary and unlocks no features or content. In Settings › General, scroll to the supporter section and click the price. A thank-you badge replaces the offer. “Restore Purchases”, in the same section, brings it back on another Mac with the same account. The app has no external payment links.
 - Data Not Collected. Privacy policy available in the app and at https://buvard.pages.dev/en/privacy/.
@@ -48,7 +48,7 @@ Integrações da Apple
 
 Privacidade e apoio opcional
 
-- Pedidos de prévia dispensam cookies e cache HTTP. O Buvard salva prévias no Mac e não as inclui nas cópias. Murais importados pedem autorização para carregar conteúdo remoto.
+- Pedidos de prévia dispensam cookies e cache HTTP. O Buvard salva prévias no Mac e não inclui as imagens e os resumos delas nas cópias. Murais importados pedem autorização para carregar conteúdo remoto.
 - Na abertura, o Buvard consulta AppTransaction do StoreKit 2 para fins informativos. A versão original do app e a data da compra ficam só em memória. Se a transação não for validada ou tiver sido revogada, “Verificar Compra na App Store…” aparece em Ajustes › Geral. Os murais ficam disponíveis mesmo sem conexão com o StoreKit.
 - A compra (com.joaocosta.Mural.supporter, não consumível) é voluntária e não libera recursos nem conteúdo. Em Ajustes › Geral, role até a seção do apoio e clique no preço. Um selo de agradecimento substitui a oferta. “Restaurar compras”, na mesma seção, recupera o apoio em outro Mac com a mesma conta. O app não tem links de pagamento externo.
 - Dados não coletados. Política de privacidade no app e em https://buvard.pages.dev/privacidade/.
@@ -74,7 +74,7 @@ Integraciones de Apple
 
 Privacidad y apoyo opcional
 
-- Las solicitudes de vista previa no usan cookies ni caché HTTP. Se guardan en el Mac y no se incluyen en las copias. El contenido remoto de tableros importados requiere permiso.
+- Las solicitudes de vista previa no usan cookies ni caché HTTP. Se guardan en el Mac; sus imágenes y resúmenes no se incluyen en las copias. El contenido remoto de tableros importados requiere permiso.
 - Al iniciar la app, StoreKit 2 consulta AppTransaction con fines informativos. La versión original de la app y la fecha de compra quedan solo en memoria. Si la transacción no se verifica o se ha revocado, aparece “Verificar compra en App Store…” en Ajustes › General. Los tableros siguen accesibles sin conexión.
 - La compra (com.joaocosta.Mural.supporter, no consumible) es voluntaria y no desbloquea nada. En Ajustes › General, sección del apoyo, haz clic en el precio. Una insignia sustituye la oferta. “Restaurar compras”, justo debajo, la recupera en otro Mac. Sin enlaces de pago externos.
 - No se recopilan datos. Política de privacidad en la app y en https://buvard.pages.dev/es/privacidad/.
@@ -126,7 +126,7 @@ Intégrations Apple
 
 Confidentialité et soutien facultatif
 
-- Les aperçus sont chargés sans cookies ni cache HTTP. Ils restent sur le Mac et ne figurent pas dans les copies. Les contenus distants importés nécessitent votre accord.
+- Les aperçus sont chargés sans cookies ni cache HTTP. Ils restent sur le Mac; leurs images et résumés ne figurent pas dans les copies. Les contenus distants importés nécessitent votre accord.
 - StoreKit 2 vérifie AppTransaction au démarrage à titre informatif. Version d’origine et date d’achat restent en mémoire. Si la transaction est non vérifiée ou révoquée, « Vérifier l’achat sur l’App Store… » apparaît dans Réglages › Général. Les tableaux restent accessibles.
 - L’achat (com.joaocosta.Mural.supporter, non consommable) ne débloque rien. Dans Réglages › Général, cliquez sur le prix. Un badge remplace l’offre. « Restaurer les achats » le rétablit sur un autre Mac. Aucun lien de paiement externe.
 - Aucune donnée collectée. Politique de confidentialité dans l’app et à https://buvard.pages.dev/fr/confidentialite/.

@@ -12,14 +12,14 @@ João Pedro Costa en est responsable. Vous pouvez lui écrire à [joaopedrocosta
 - Buvard ne transmet pas vos tableaux au développeur. L’app fonctionne sans serveur propre, compte Buvard,
   publicité, télémétrie ni analyse par des tiers.
 - Vos tableaux restent **sur votre Mac**. Vous choisissez où enregistrer les copies exportées ou comment les envoyer.
-- Certaines fonctions communiquent avec des **services Apple** (Météo, Plans, Apple Music, recherche de livres,
-  App Store). Lorsque vous ajoutez un lien à un tableau, Buvard peut aussi contacter **le site du lien
+- Certaines fonctions communiquent avec des **services Apple** (Météo, Plans, Apple Music, App Store) et,
+  lorsque vous recherchez un livre, avec **Open Library**. Lorsque vous ajoutez un lien à un tableau, Buvard peut aussi contacter **le site du lien
   et les destinations vers lesquelles il renvoie**. Les données transmises dans chaque cas sont décrites ci-dessous.
 
 ## Où vos données sont conservées
 
-- **Sur votre Mac**. Les tableaux, les cartes, les copies des fichiers collés ou importés, les aperçus de liens,
-  les pochettes d’albums et les réglages se trouvent dans le dossier de l’app, dans l’espace protégé que macOS lui
+- **Sur votre Mac**. Les tableaux, les cartes, les copies des fichiers collés ou importés, les aperçus de liens
+  et les réglages se trouvent dans le dossier de l’app, dans l’espace protégé que macOS lui
   réserve (`~/Library/Containers/com.joaocosta.Mural`). L’Éditeur Buvard a son propre dossier
   (`~/Library/Containers/com.joaocosta.Mural.Editor`). Les apps partagent les préférences d’apparence, un signal temporaire de lancement et les brouillons
   envoyés aux tableaux. Au lancement, elles suppriment les envois en attente depuis plus d’un jour.
@@ -27,8 +27,9 @@ João Pedro Costa en est responsable. Vous pouvez lui écrire à [joaopedrocosta
 - L’exportation en Markdown enregistre le texte à l’emplacement choisi et les copies des images dans un
   sous-dossier. Les images peuvent contenir la position et d’autres métadonnées. Vérifiez-les avant de les
   partager.
-- **Conservation sur votre Mac**. Les fichiers d’aperçu de liens et les pochettes d’albums sont conservés sur
-  disque. Les images de Plans et les prévisions météo restent en mémoire, en dehors du paquet du tableau.
+- **Conservation sur votre Mac**. Les fichiers d’aperçu de liens sont conservés sur disque. Les images de Plans, les
+  prévisions météo et les pochettes de musique restent uniquement en mémoire, en dehors du paquet du tableau. Les
+  pochettes enregistrées par d’anciennes versions de test peuvent rester sur le Mac jusqu’à la suppression du tableau.
 - **Copies exportées**. Vous pouvez enregistrer un fichier `.buvard` à l’emplacement de votre choix ou l’envoyer
   grâce au menu de partage de macOS. Si vous conservez la copie dans iCloud Drive, Apple stocke ce fichier dans
   votre compte. Buvard n’envoie pas de tableaux dans CloudKit, ne synchronise pas les modifications entre Mac
@@ -57,8 +58,7 @@ par la [politique de confidentialité d’Apple](https://www.apple.com/fr/legal/
 - **Vérification de l’achat et soutien facultatif (StoreKit)**. Au lancement, l’app demande à l’App Store si cette
   copie a été achetée. Un bouton dans les réglages relance la vérification en cas de problème. Votre mot de passe peut
   vous être demandé. Le résultat sert uniquement à afficher un avis. Vos tableaux restent accessibles. Si vous choisissez
-  la contribution facultative pour le développeur (dans les Réglages ou depuis le bouton de soutien de la barre
-  latérale), l’App Store traite entièrement la transaction via StoreKit, sans envoyer de données personnelles ni
+  la contribution facultative pour le développeur (dans Réglages › Général), l’App Store traite entièrement la transaction via StoreKit, sans envoyer de données personnelles ni
   d’historique d’achat au développeur.
 
 Si vous avez activé le partage des données d’analyse avec les développeurs dans Réglages Système, Apple peut
@@ -76,7 +76,8 @@ développeur ne reçoit pas cette requête. Elle est régie par les
 ## Exportation et envoi de copies
 
 Un fichier `.buvard` peut contenir le texte des cartes, des notes, des informations sur les contacts et les
-rappels, des pièces jointes et des images d’aperçu de liens. Lorsque vous enregistrez une copie, vous pouvez
+rappels, des pièces jointes et, pour les cartes de lien, l’adresse, le titre de la page et le nom du site. Les images
+et les résumés des aperçus ne figurent pas dans la copie. Lorsque vous enregistrez une copie, vous pouvez
 choisir d’inclure ou non la localisation des photos et des vidéos. Buvard prépare les copies envoyées via le menu
 de partage de macOS sans ces métadonnées de localisation et conserve l’original sur votre Mac.
 
@@ -94,7 +95,9 @@ de partage de macOS sans ces métadonnées de localisation et conserve l’origi
 - L’utilisation de ces données dépend de la politique de confidentialité du site.
 
 Les **tableaux importés depuis un fichier** ne récupèrent sur Internet ni aperçu,
-ni pochette, ni prévision météo, ni image de Plans tant que vous ne l’autorisez pas pour ce tableau.
+ni pochette, ni prévision météo, ni image de Plans tant que vous ne l’autorisez pas pour ce tableau. Pour
+retirer cette autorisation, ouvrez le tableau et choisissez Fichier › Informations sur le tableau… › Bloquer le contenu
+web. Si l’app indique que le blocage ne dure que jusqu’à sa fermeture, recommencez pour l’enregistrer.
 
 ## Autorisations demandées par l’app
 

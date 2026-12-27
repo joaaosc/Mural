@@ -12,20 +12,22 @@ Responsible: João Pedro Costa. Contact: [joaopedrocosta1@acm.org](mailto:joaope
 - Buvard does not send your boards to the developer. It has no server of its own, Buvard account, advertising,
   telemetry or third-party analytics.
 - Your boards stay **on your Mac**. You choose where to save or how to send the copies you export.
-- Some features talk to **Apple services** (Weather, Maps, Apple Music, book search, App Store) and, when you
-  put a link on a board, to **the link’s website and the destinations it points to**. What is sent in each case is described below.
+- Some features talk to **Apple services** (Weather, Maps, Apple Music, App Store), to **Open Library** when
+  you search for a book and, when you put a link on a board, to **the link’s website and the destinations it points
+  to**. What is sent in each case is described below.
 
 ## Where your data is kept
 
-- **On your Mac**: boards, cards, copies of the files you paste or import, link previews, album covers and
+- **On your Mac**: boards, cards, copies of the files you paste or import, link previews and
   preferences are kept in the app's folder inside the protected area (sandbox) that macOS reserves for it
   (`~/Library/Containers/com.joaocosta.Mural`). Buvard Editor has its own folder
   (`~/Library/Containers/com.joaocosta.Mural.Editor`). The apps share appearance preferences, a temporary launch signal and drafts sent to boards. At launch they
   remove pending transfers older than a day. The separate editor keeps a local draft for the next launch.
 - Markdown export writes text to the location you select and includes copies of any images in a subfolder.
   Images may contain location and other metadata. Review them before sharing.
-- **Retention on your Mac**. The app keeps link preview and album artwork files on disk. Map snapshots and
-  weather forecasts are kept in memory, outside the board package.
+- **Retention on your Mac**. The app keeps link preview files on disk. Map snapshots, weather forecasts and music
+  covers are kept only in memory, outside the board package. Covers saved by earlier test versions may stay on your
+  Mac until you delete the board.
 - **Exported copies**. You can save a `.buvard` file wherever you choose or send it using the macOS share menu. If
   you keep the copy in iCloud Drive, Apple stores the file in your account. Buvard does not upload boards to
   CloudKit, sync changes across Macs or save copies to iCloud Drive automatically.
@@ -52,7 +54,7 @@ These requests go straight from your Mac to Apple. The developer does not receiv
 - **Purchase check and optional tip (StoreKit)**: at launch the app asks the App Store whether this copy was
   purchased; a button in Settings repeats the check when there is a problem, and it may ask for your password. The
   result is used only to show a notice: the app never blocks or hides your boards because of it. If you choose the
-  optional developer tip (in Settings or from the support button in the sidebar), the transaction is processed
+  optional developer tip (in Settings › General), the transaction is processed
   entirely by the App Store through StoreKit, without sending personal data or purchase history to the developer.
 
 If you turned on sharing analytics with app developers in System Settings, Apple may show the developer crash reports
@@ -67,8 +69,8 @@ this request. It is governed by the [Internet Archive's terms and privacy policy
 
 ## Exporting and sending copies
 
-A `.buvard` file may contain card text, notes, contact and reminder information, attachments, and link preview
-images. When saving a copy, you can choose whether to include the location of photos and videos. Buvard prepares
+A `.buvard` file may contain card text, notes, contact and reminder information, attachments and, for link
+cards, the address, page title and website name. Preview images and summaries are left out of the copy. When saving a copy, you can choose whether to include the location of photos and videos. Buvard prepares
 copies sent through the macOS share menu without that location metadata and keeps the original on your Mac.
 
 ## Third-party websites: link previews and pages opened in the app
@@ -84,7 +86,8 @@ copies sent through the macOS share menu without that location metadata and keep
 - What the website does with this data depends on its own privacy policy.
 
 **Boards imported from a file** do not fetch previews, covers, weather or maps from the internet until you
-allow it for that board.
+allow it for that board. To withdraw that permission later, open the board and choose File › Board Info… › Block Web
+Content. If the app says the block only lasts until you quit, block again to save it.
 
 ## Permissions the app asks for
 

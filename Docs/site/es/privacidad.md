@@ -13,9 +13,9 @@ Los nombres de los menús que aparecen a continuación se muestran en español. 
 - Buvard no envía tus tableros al desarrollador. Funciona sin servidor propio, cuenta de Buvard, publicidad,
   telemetría ni análisis de terceros.
 - Tus tableros se quedan **en tu Mac**. Tú eliges dónde guardar o cómo enviar las copias que exportas.
-- Para algunas funciones, la app se comunica con **servicios de Apple** (Tiempo, Mapas, Apple Music, búsqueda de libros,
-  App Store) y, cuando añades un enlace a un tablero, con **el sitio web del enlace y los destinos a los que
-  lleva**. A continuación se
+- Para algunas funciones, la app se comunica con **servicios de Apple** (Tiempo, Mapas, Apple Music,
+  App Store), con **Open Library** cuando buscas un libro y, cuando añades un enlace a un tablero, con **el sitio web
+  del enlace y los destinos a los que lleva**. A continuación se
   describe qué se envía en cada caso.
 
 ## Dónde se guardan tus datos
@@ -23,7 +23,7 @@ Los nombres de los menús que aparecen a continuación se muestran en español. 
 - **En tu Mac**
 
   Los tableros, las tarjetas, las copias de los archivos que pegas o importas, las vistas previas de
-  enlaces, las carátulas de álbumes y las preferencias se guardan en la carpeta de la app, dentro del área protegida
+  enlaces y las preferencias se guardan en la carpeta de la app, dentro del área protegida
   (sandbox) que macOS reserva para ella (`~/Library/Containers/com.joaocosta.Mural`). El Editor de Buvard tiene su propia
   carpeta (`~/Library/Containers/com.joaocosta.Mural.Editor`). Las apps comparten preferencias de aspecto, una señal temporal de inicio y los borradores enviados al
   tablero. Al iniciarse, eliminan los envíos pendientes de más de un día. El editor independiente guarda
@@ -32,8 +32,9 @@ Los nombres de los menús que aparecen a continuación se muestran en español. 
   subcarpeta. Las imágenes pueden incluir la ubicación y otros metadatos. Revísalas antes de compartirlas.
 - **Retención en tu Mac**
 
-  La app guarda en el disco las vistas previas de enlaces y las carátulas de álbumes. Las
-  instantáneas de mapas y las previsiones meteorológicas se guardan en memoria, fuera del paquete del tablero.
+  La app guarda en el disco las vistas previas de enlaces. Las instantáneas de mapas, las previsiones meteorológicas
+  y las carátulas de música se guardan solo en memoria, fuera del paquete del tablero. Las carátulas que guardaron
+  versiones de prueba anteriores pueden seguir en el Mac hasta que elimines el tablero.
 - **Copias exportadas**. Puedes guardar un archivo `.buvard` donde elijas o enviarlo mediante el menú de compartir
   de macOS. Si guardas la copia en iCloud Drive, Apple almacena el archivo en tu cuenta. Buvard no sube
   tableros a CloudKit, no sincroniza los cambios entre ordenadores Mac ni guarda copias de forma automática en
@@ -68,7 +69,7 @@ Estas solicitudes van directamente de tu Mac a Apple. El desarrollador no las re
   Al abrirse, la app pregunta a la App Store si se compró esta copia. Un
   botón en Ajustes repite la verificación si hay algún problema y puede pedirte la contraseña. El resultado solo se usa
   para mostrar un aviso. Tus tableros siguen disponibles. Si decides realizar la contribución opcional al desarrollador
-  (desde Ajustes o desde el botón de apoyo de la barra lateral), la App Store procesa íntegramente la transacción
+  (en Ajustes › General), la App Store procesa íntegramente la transacción
   mediante StoreKit, sin enviar datos personales ni historial de compras al desarrollador.
 
 Si activaste en Ajustes del Sistema el envío de análisis a desarrolladores, Apple puede mostrar al desarrollador
@@ -84,7 +85,8 @@ recibe esta solicitud. Se rige por los [términos y la política de privacidad d
 ## Exportación y envío de copias
 
 Un archivo `.buvard` puede contener el texto de las tarjetas, notas, información de contactos y recordatorios,
-archivos adjuntos e imágenes de las vistas previas de enlaces. Al guardar una copia, puedes elegir si quieres
+archivos adjuntos y, en las tarjetas de enlace, la dirección, el título de la página y el nombre del sitio. Las imágenes
+y los resúmenes de las vistas previas no se incluyen en la copia. Al guardar una copia, puedes elegir si quieres
 incluir la ubicación de las fotos y los vídeos. Buvard prepara las copias que envías con el menú de compartir de
 macOS sin esos metadatos de ubicación y conserva el original en tu Mac.
 
@@ -106,7 +108,9 @@ macOS sin esos metadatos de ubicación y conserva el original en tu Mac.
 - Lo que el sitio haga con estos datos depende de su propia política de privacidad.
 
 **Los tableros importados de un archivo** no descargan de internet vistas previas, carátulas, previsiones
-meteorológicas ni mapas hasta que lo permitas para ese tablero.
+meteorológicas ni mapas hasta que lo permitas para ese tablero. Para retirar el permiso más tarde, abre el tablero y
+elige Archivo › Información del tablero… › Bloquear contenido web. Si la app avisa de que el bloqueo solo dura hasta
+cerrarla, repítelo para guardarlo.
 
 ## Permisos que solicita la app
 

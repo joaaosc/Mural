@@ -12,13 +12,14 @@ Responsável: João Pedro Costa. Contato: [joaopedrocosta1@acm.org](mailto:joaop
 - O Buvard não envia seus murais ao desenvolvedor. Ele funciona sem servidor próprio, conta do Buvard,
   publicidade, telemetria ou análise de terceiros.
 - Seus murais ficam **no seu Mac**. Você escolhe onde salvar ou como enviar as cópias que exportar.
-- Para algumas funções o app conversa com **serviços da Apple** (Tempo, Mapas, Apple Music, busca de livros,
-  App Store) e, quando você põe um link no mural, com **o site do link e os destinos que ele indica**. O que vai em cada caso está
+- Para algumas funções o app conversa com **serviços da Apple** (Tempo, Mapas, Apple Music, App Store), com a
+  **Open Library**, quando você procura um livro, e, quando você põe um link no mural, com **o site do link e os
+  destinos que ele indica**. O que vai em cada caso está
   descrito abaixo.
 
 ## Onde os seus dados ficam
 
-- **No Mac**: murais, cartões, cópias dos arquivos que você cola ou importa, prévias de links, capas de música e
+- **No Mac**: murais, cartões, cópias dos arquivos que você cola ou importa, prévias de links e
   preferências ficam na pasta do app, dentro da área protegida (sandbox) que o macOS reserva para ele
   (`~/Library/Containers/com.joaocosta.Mural`). O Editor do Buvard tem a pasta dele
   (`~/Library/Containers/com.joaocosta.Mural.Editor`). Os apps compartilham preferências de aparência, um sinal temporário de abertura e os rascunhos enviados ao
@@ -27,8 +28,9 @@ Responsável: João Pedro Costa. Contato: [joaopedrocosta1@acm.org](mailto:joaop
 - A exportação em Markdown grava o texto no destino escolhido e, se houver imagens, inclui cópias em uma
   subpasta. As imagens podem conter localização e outros metadados. Confira o conteúdo antes de
   compartilhar.
-- **Retenção no Mac**. O app guarda os arquivos das prévias de links e das capas de música em disco. Recortes de
-  mapas e previsões do tempo ficam em memória, fora do pacote do mural.
+- **Retenção no Mac**. O app guarda os arquivos das prévias de links em disco. Recortes de mapas, previsões do
+  tempo e capas de música ficam só em memória, fora do pacote do mural. Capas gravadas por versões de teste
+  anteriores podem continuar no Mac até você excluir o mural.
 - **Cópias exportadas**. Você pode salvar um arquivo `.buvard` no local de sua escolha ou enviá-lo pelo menu de
   compartilhamento do macOS. Se guardar a cópia no iCloud Drive, a Apple armazena o arquivo na sua conta. O
   Buvard não envia murais ao CloudKit, não sincroniza alterações entre Macs e não salva cópias
@@ -56,7 +58,7 @@ Esses pedidos vão direto do seu Mac para a Apple. O desenvolvedor não os receb
 - **Compra e apoio opcional (StoreKit)**: ao abrir, o app pergunta à App Store se esta cópia foi comprada; um botão
   nos Ajustes repete a verificação quando há algum problema, e ela pode pedir a sua senha. O resultado só serve
   para mostrar um aviso: o app nunca bloqueia nem esconde os seus murais por causa dele. Se você optar pela
-  contribuição voluntária ao desenvolvedor (nos Ajustes ou no botão de apoio da barra lateral), a transação é
+  contribuição voluntária ao desenvolvedor (em Ajustes › Geral), a transação é
   processada integralmente pela App Store via StoreKit, sem envio de dados pessoais nem histórico de compras ao
   desenvolvedor.
 
@@ -73,8 +75,8 @@ recebe esse pedido. O tratamento segue os [termos e a política de privacidade d
 
 ## Cópias exportadas e enviadas
 
-O arquivo `.buvard` pode conter texto dos cartões, notas, informações de contatos e lembretes, anexos e imagens
-das prévias de links. Ao salvar uma cópia, você pode escolher incluir a localização das fotos e dos vídeos. O
+O arquivo `.buvard` pode conter texto dos cartões, notas, informações de contatos e lembretes, anexos e, nos
+cartões de link, o endereço, o título da página e o nome do site. As imagens e os resumos das prévias não vão na cópia. Ao salvar uma cópia, você pode escolher incluir a localização das fotos e dos vídeos. O
 Buvard prepara as cópias enviadas pelo menu do macOS sem esses metadados de localização e conserva o original no
 Mac.
 
@@ -91,7 +93,8 @@ Mac.
 - O que o site faz com esses dados depende da política de privacidade dele.
 
 **Murais importados de um arquivo** não buscam na internet prévias, capas, previsão do tempo nem mapas
-até você permitir naquele mural.
+até você permitir naquele mural. Para retirar a permissão depois, abra o mural e escolha Arquivo › Informações do
+Mural… › Bloquear conteúdo da web. Se o app avisar que o bloqueio só vale até fechar, repita o bloqueio para salvá-lo.
 
 ## Permissões que o app pede
 

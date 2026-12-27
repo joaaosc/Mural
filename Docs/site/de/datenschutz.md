@@ -12,15 +12,16 @@ Für diese Erklärung ist João Pedro Costa verantwortlich. Kontakt per E-Mail a
 - Buvard sendet deine Boards nicht an den Entwickler. Die App funktioniert ohne eigenen Server, Buvard-Konto,
   Werbung, Telemetrie oder Analyse durch Dritte.
 - Deine Boards bleiben **auf deinem Mac**. Du entscheidest, wo du exportierte Kopien speicherst oder wie du sie sendest.
-- Einige Funktionen kommunizieren mit **Apple-Diensten** (Wetter, Karten, Apple Music, Büchersuche, App Store). Wenn du einen Link auf ein Board setzt, kommuniziert die App außerdem mit **der Website des Links
+- Einige Funktionen kommunizieren mit **Apple-Diensten** (Wetter, Karten, Apple Music, App Store) und,
+  wenn du nach einem Buch suchst, mit **Open Library**. Wenn du einen Link auf ein Board setzt, kommuniziert die App außerdem mit **der Website des Links
   und den Zielen, auf die er verweist**. Welche Daten dabei jeweils übermittelt werden, steht weiter unten.
 
 ## Wo deine Daten gespeichert werden
 
 - **Auf deinem Mac**
 
-  Boards, Karten, Kopien eingefügter oder importierter Dateien, Link-Vorschauen, Albumcover
-  und Einstellungen liegen im App-Ordner innerhalb des geschützten Bereichs (Sandbox), den macOS dafür
+  Boards, Karten, Kopien eingefügter oder importierter Dateien, Link-Vorschauen und
+  Einstellungen liegen im App-Ordner innerhalb des geschützten Bereichs (Sandbox), den macOS dafür
   reserviert (`~/Library/Containers/com.joaocosta.Mural`). Der Buvard-Editor hat einen eigenen Ordner
   (`~/Library/Containers/com.joaocosta.Mural.Editor`). Die Apps teilen sich Darstellungseinstellungen, ein vorübergehendes Startsignal und an Boards gesendete
   Entwürfe. Beim Start entfernen sie ausstehende Übertragungen, die älter als ein Tag sind. Der separate
@@ -28,9 +29,9 @@ Für diese Erklärung ist João Pedro Costa verantwortlich. Kontakt per E-Mail a
 - Beim Markdown-Export werden der Text am gewählten Ort und Kopien der Bilder in einem Unterordner
   gespeichert. Bilder können Standortdaten und andere Metadaten enthalten. Prüfe die Dateien vor dem
   Teilen.
-- **Aufbewahrung auf deinem Mac**. Die App speichert Dateien für Link-Vorschauen und Albumcover auf dem
-  Laufwerk. Kartenausschnitte und Wettervorhersagen werden im Arbeitsspeicher außerhalb des Board-Pakets
-  aufbewahrt.
+- **Aufbewahrung auf deinem Mac**. Die App speichert Dateien für Link-Vorschauen auf dem Laufwerk.
+  Kartenausschnitte, Wettervorhersagen und Musikcover bleiben nur im Arbeitsspeicher, außerhalb des Board-Pakets.
+  Cover, die frühere Testversionen gespeichert haben, können auf dem Mac bleiben, bis du das Board löschst.
 - **Exportierte Kopien**. Du kannst eine `.buvard`-Datei am gewünschten Ort speichern oder über das Teilen-Menü
   von macOS senden. Wenn du die Kopie in iCloud Drive ablegst, speichert Apple die Datei in deinem Konto. Buvard
   lädt keine Boards in CloudKit hoch, synchronisiert keine Änderungen zwischen Macs und speichert keine
@@ -66,8 +67,7 @@ Diese Anfragen gehen direkt von deinem Mac an Apple. Der Entwickler erhält sie 
   Beim Start fragt die App den App Store, ob diese Kopie gekauft wurde. Bei einem
   Problem wiederholt eine Taste in den Einstellungen die Prüfung. Dabei kann dein Passwort abgefragt werden.
   Das Ergebnis dient ausschließlich dazu, einen Hinweis anzuzeigen. Deine Boards bleiben zugänglich. Wenn du den
-  freiwilligen Beitrag für den Entwickler wählst (in den Einstellungen oder über die Unterstützen-Taste in der
-  Seitenleiste), verarbeitet der App Store die Transaktion vollständig über StoreKit, ohne personenbezogene Daten
+  freiwilligen Beitrag für den Entwickler wählst (in Einstellungen › Allgemein), verarbeitet der App Store die Transaktion vollständig über StoreKit, ohne personenbezogene Daten
   oder einen Kaufverlauf an den Entwickler zu übermitteln.
 
 Wenn du in den Systemeinstellungen das Teilen von Analysedaten mit App-Entwicklern aktiviert hast, kann Apple
@@ -84,8 +84,9 @@ erhält diese Anfrage nicht. Es gelten die
 
 ## Kopien exportieren und senden
 
-Eine `.buvard`-Datei kann Kartentexte, Notizen, Informationen zu Kontakten und Erinnerungen, Anhänge und Bilder
-aus Link-Vorschauen enthalten. Beim Speichern einer Kopie kannst du wählen, ob die Standortdaten von Fotos und
+Eine `.buvard`-Datei kann Kartentexte, Notizen, Informationen zu Kontakten und Erinnerungen, Anhänge und bei
+Linkkarten die Adresse, den Seitentitel und den Namen der Website enthalten. Bilder und Zusammenfassungen der
+Vorschauen sind nicht in der Kopie. Beim Speichern einer Kopie kannst du wählen, ob die Standortdaten von Fotos und
 Videos enthalten sein sollen. Buvard bereitet Kopien für das Teilen-Menü von macOS ohne diese Standortdaten vor.
 Das Original bleibt auf deinem Mac.
 
@@ -106,6 +107,8 @@ Das Original bleibt auf deinem Mac.
 
 **Aus einer Datei importierte Boards** rufen erst
 Vorschauen, Cover, Wetter oder Karten aus dem Internet ab, wenn du es für dieses Board erlaubst.
+Um die Erlaubnis später zurückzunehmen, öffne das Board und wähle Ablage › Board-Informationen… › Webinhalte
+blockieren. Wenn die App meldet, dass die Blockierung nur bis zum Beenden gilt, wiederhole sie, um sie zu speichern.
 
 ## Von der App angefragte Berechtigungen
 
