@@ -52,6 +52,18 @@ struct GeoNamesCitySearchTests {
         #expect(first.city.region == region && first.city.countryCode == country)
     }
 
+    @Test(
+        "A sigla de duas letras é a oficial do estado, nos Estados Unidos e no Brasil",
+        arguments: [
+            ("Lansing, MI", "Michigan"), ("Jackson, MS", "Mississippi"), ("Springfield, MO", "Missouri"), ("Rochester, MN", "Minnesota"),
+            ("Anchorage, AK", "Alaska"), ("Belém, PA", "Pará"), ("Curitiba, PR", "Paraná"), ("São Luís, MA", "Maranhão"),
+            ("Brasília, DF", "Federal District"),
+        ])
+    func officialRegionCodes(query: String, region: String) {
+        let found = GeoNamesCityIndex.search(query, in: Self.bundled, locale: Locale(identifier: "pt_BR"))
+        #expect(!found.isEmpty && found.allSatisfy { $0.city.region == region })
+    }
+
     @Test("Região que não existe para a cidade não devolve outra cidade")
     func cityWithWrongRegion() {
         #expect(GeoNamesCityIndex.search("Springfield, Bahia", in: Self.bundled, locale: Locale(identifier: "pt_BR")).isEmpty)

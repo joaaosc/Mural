@@ -133,17 +133,39 @@ nonisolated enum GeoNamesCityIndex {
         }
     }
 
-    /// "Illinois", "IL", "Estados Unidos", "US" ou "UK" valem para a cidade. Com duas letras vale também a sigla da região: a primeira
-    /// letra é a do nome e a segunda aparece depois dela ("SP", "TX", "MG").
+    /// "Illinois", "IL", "Estados Unidos", "US" ou "UK" valem para a cidade. Com duas letras vale também a sigla da região: a oficial nos
+    /// Estados Unidos e no Brasil ("MI" é só Michigan); nos outros países, a primeira letra é a do nome e a segunda aparece depois dela.
     private static func matches(_ place: String, _ city: GeoNamesCity, country: String) -> Bool {
         let code = city.countryCode.lowercased()
         if place == code || (countryNicknames[place] ?? "") == code { return true }
+        if place.count == 2, let regions = regionsByCode[code] { return regions[place] == city.foldedRegion }
         if place.count == 2, let first = place.first, let last = place.last {
             return city.foldedRegion.first == first && city.foldedRegion.dropFirst().contains(last)
         }
         return city.foldedRegion.hasPrefix(place) || country.hasPrefix(place)
             || GeoNamesCity.fold(GeoNamesCity.posixLocale.localizedString(forRegionCode: city.countryCode) ?? "").hasPrefix(place)
     }
+
+    /// As siglas oficiais, com o nome da região como está na lista do GeoNames (sem acentos, em minúsculas).
+    private static let regionsByCode: [String: [String: String]] = [
+        "us": [
+            "al": "alabama", "ak": "alaska", "az": "arizona", "ar": "arkansas", "ca": "california", "co": "colorado", "ct": "connecticut",
+            "de": "delaware", "dc": "district of columbia", "fl": "florida", "ga": "georgia", "hi": "hawaii", "id": "idaho",
+            "il": "illinois", "in": "indiana", "ia": "iowa", "ks": "kansas", "ky": "kentucky", "la": "louisiana", "me": "maine",
+            "md": "maryland", "ma": "massachusetts", "mi": "michigan", "mn": "minnesota", "ms": "mississippi", "mo": "missouri",
+            "mt": "montana", "ne": "nebraska", "nv": "nevada", "nh": "new hampshire", "nj": "new jersey", "nm": "new mexico",
+            "ny": "new york", "nc": "north carolina", "nd": "north dakota", "oh": "ohio", "ok": "oklahoma", "or": "oregon",
+            "pa": "pennsylvania", "ri": "rhode island", "sc": "south carolina", "sd": "south dakota", "tn": "tennessee", "tx": "texas",
+            "ut": "utah", "vt": "vermont", "va": "virginia", "wa": "washington", "wv": "west virginia", "wi": "wisconsin", "wy": "wyoming",
+        ],
+        "br": [
+            "ac": "acre", "al": "alagoas", "ap": "amapa", "am": "amazonas", "ba": "bahia", "ce": "ceara", "df": "federal district",
+            "es": "espirito santo", "go": "goias", "ma": "maranhao", "mt": "mato grosso", "ms": "mato grosso do sul", "mg": "minas gerais",
+            "pa": "para", "pb": "paraiba", "pr": "parana", "pe": "pernambuco", "pi": "piaui", "rj": "rio de janeiro",
+            "rn": "rio grande do norte", "rs": "rio grande do sul", "ro": "rondonia", "rr": "roraima", "sc": "santa catarina",
+            "sp": "sao paulo", "se": "sergipe", "to": "tocantins",
+        ],
+    ]
 
     private static let countryNicknames = ["uk": "gb", "usa": "us", "eua": "us", "uae": "ae"]
 
