@@ -40,11 +40,7 @@ public enum AppLinkPasteboardReader {
             // O texto simples repete, sem o título, um endereço que já entrou com ele.
             if seen.contains(draft.snapshot.dedupeKey) { continue }
             // Sem título ao lado nem no endereço, o cartão se chamaria só "Livros"; como link comum, ele busca o título da página.
-            if candidate.title == nil, AppLinkClassifier.isOpenLibraryBookURL(candidate.url),
-                AppLinkClassifier.openLibraryTitle(in: candidate.url) == nil
-            {
-                return []
-            }
+            if candidate.title == nil, AppLinkClassifier.isUntitledOpenLibraryBook(candidate.url) { return [] }
             // O Notas não cria cartão (não há como confirmar que o link abre a nota): o endereço dele segue como link comum.
             if draft.app == .notes { continue }
             if seen.insert(draft.snapshot.dedupeKey).inserted { result.append(draft) }

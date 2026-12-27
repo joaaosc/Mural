@@ -147,6 +147,12 @@ public enum AppLinkClassifier {
         return AppLinkDraft(app: .books, url: url, title: title ?? openLibraryTitle(in: url) ?? AppLinkApp.books.displayName)
     }
 
+    /// Livro da Open Library sem título no endereço: como cartão de livro ele se chamaria só "Livros"; quem não tem o título ao lado cria um
+    /// link comum, que busca o da página.
+    public static func isUntitledOpenLibraryBook(_ url: URL) -> Bool {
+        isOpenLibraryBookURL(url) && openLibraryTitle(in: url) == nil
+    }
+
     /// O título que a Open Library põe no fim do endereço (`/works/OL1003040W/Dom_Casmurro`).
     static func openLibraryTitle(in url: URL) -> String? {
         let segments = url.path(percentEncoded: false).split(separator: "/")

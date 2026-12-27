@@ -142,6 +142,14 @@ struct AppLinkClassifierTests {
         #expect(AppLinkClassifier.isOpenLibraryBookURL(edition.url))
     }
 
+    @Test("Livro da Open Library sem título no endereço é reconhecido, para virar link comum em vez de um cartão chamado Livros")
+    func untitledOpenLibraryBook() throws {
+        func isUntitled(_ text: String) throws -> Bool { AppLinkClassifier.isUntitledOpenLibraryBook(try #require(URL(string: text))) }
+        #expect(try isUntitled("https://openlibrary.org/works/OL1003040W"))
+        #expect(try !isUntitled("https://openlibrary.org/works/OL1003040W/Dom_Casmurro"))
+        #expect(try !isUntitled("https://exemplo.test/works/OL1003040W"))
+    }
+
     @Test(
         "Open Library só classifica páginas válidas de obra ou edição em https",
         arguments: [
