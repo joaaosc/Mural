@@ -380,17 +380,18 @@ final class MusicKitService: MusicProviding {
         }
         // A permissão pode ter caído durante a consulta: nada fica em memória sem ela.
         try checkPlaybackAllowed(isAllowed)
-        // A playlist achada pelo nome ganha o id da biblioteca aqui; o cartão na tela ainda usa a chave sem ele.
-        let key = cardKey
-        switch item {
-        case .album(let album): MusicLiveSessionStore.shared.record(album: album, key: key)
-        case .song(let song): MusicLiveSessionStore.shared.record(song: song, key: key)
-        case .playlist(let playlist): MusicLiveSessionStore.shared.record(playlist: playlist, key: key)
-        case .station(let station): MusicLiveSessionStore.shared.record(station: station, key: key)
-        }
         // Pequeno: guarda só os últimos itens.
         if resolved.count >= 20 { resolved.removeAll() }
-        resolved[key] = item
+        // A playlist achada pelo nome ganha o id da biblioteca aqui: o cartão usa a chave sem ele agora e a nova depois de tocar.
+        for key in Set([cardKey, snapshot.liveKey]) {
+            switch item {
+            case .album(let album): MusicLiveSessionStore.shared.record(album: album, key: key)
+            case .song(let song): MusicLiveSessionStore.shared.record(song: song, key: key)
+            case .playlist(let playlist): MusicLiveSessionStore.shared.record(playlist: playlist, key: key)
+            case .station(let station): MusicLiveSessionStore.shared.record(station: station, key: key)
+            }
+            resolved[key] = item
+        }
         return (item, snapshot)
     }
 
