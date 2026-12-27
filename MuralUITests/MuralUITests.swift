@@ -1845,9 +1845,9 @@ final class MuralUITests: XCTestCase {
         let control = app.descendants(matching: .any).matching(identifier: "card-fold-toggle").allElementsBoundByIndex
             .first { card.frame.contains(CGPoint(x: $0.frame.midX, y: $0.frame.midY)) }
         let toggle = try XCTUnwrap(control)
-        XCTAssertEqual(toggle.label, "StretchText: ligado")
+        XCTAssertEqual(toggle.label, "StretchText: ligado, Visita")
         toggle.click()
-        XCTAssertEqual(toggle.label, "StretchText: desligado")
+        XCTAssertEqual(toggle.label, "StretchText: desligado, Visita")
         XCTAssertFalse(app.descendants(matching: .any)["note-fold-toggle"].exists)
         toggle.click()
         card.click()

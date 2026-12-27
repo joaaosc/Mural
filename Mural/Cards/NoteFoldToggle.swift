@@ -5,6 +5,8 @@ struct NoteFoldToggle: View {
     static let side: CGFloat = 24
 
     @Binding var isOn: Bool
+    /// O título da nota, quando há vários destes na tela: sem ele o VoiceOver diria o mesmo em todos os cartões.
+    var noteTitle = ""
 
     var body: some View {
         Toggle(isOn: $isOn) {
@@ -18,6 +20,8 @@ struct NoteFoldToggle: View {
         .toggleStyle(.button)
         .buttonStyle(.plain)
         .help(isOn ? "Desativar StretchText nesta nota" : "Ativar StretchText nesta nota")
-        .accessibilityLabel(isOn ? "StretchText: ligado" : "StretchText: desligado")
+        .accessibilityLabel(noteTitle.isEmpty ? Text(state) : Text("\(Text(state)), \(Text(verbatim: noteTitle))"))
     }
+
+    private var state: LocalizedStringKey { isOn ? "StretchText: ligado" : "StretchText: desligado" }
 }

@@ -144,7 +144,7 @@ struct CardButton: View {
         .overlay(alignment: .bottom) { missingStrip }
         .overlay(alignment: .topLeading) {
             if showsFoldToggle, !selectionActive, let boardActions {
-                CardFoldToggle(itemID: item.id, actions: boardActions, open: activate)
+                CardFoldToggle(itemID: item.id, title: item.title, actions: boardActions, open: activate)
             }
         }
         .overlay(alignment: .topLeading) { reminderToggle }
@@ -395,6 +395,7 @@ private struct ReminderToggleButton: View {
 /// O StretchText da nota, no canto do cartão. Só esta view lê o zoom e a escolha da nota, para a mudança deles não refazer os cartões.
 private struct CardFoldToggle: View {
     let itemID: UUID
+    let title: String
     let actions: FocusedBoardActions
     /// Com ⌘, o clique é do cartão, como no resto dele.
     let open: () -> Void
@@ -412,7 +413,8 @@ private struct CardFoldToggle: View {
                     } else {
                         actions.setFoldsParagraphs(enabled, for: itemID)
                     }
-                })
+                }),
+            noteTitle: title
         )
         .scaleEffect(max(1, 20 / (NoteFoldToggle.side * canvasZoom)), anchor: .topLeading)
         .padding(9)
