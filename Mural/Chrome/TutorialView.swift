@@ -11,7 +11,7 @@ enum TutorialPreference {
     }
 }
 
-/// Uma página do tutorial.
+/// Uma página do tutorial rápido de referência.
 struct TutorialPage: Equatable {
     let symbol: String
     let title: String
@@ -64,32 +64,49 @@ struct TutorialPage: Equatable {
     ]
 }
 
-/// A folha do tutorial: sete páginas curtas, com setas e pontos de página.
+/// A folha do tutorial rápido: sete páginas curtas com controles em Liquid Glass, setas de teclado e indicador expansível.
 struct TutorialView: View {
     let onClose: () -> Void
 
     @State private var index = 0
     @AppStorage(TutorialPreference.showsButtonKey) private var showsButton = true
     /// O sistema põe o foco do teclado no primeiro controle da folha ("Não mostrar o botão de ajuda"), e no macOS 27 o foco de um botão
-    /// de link é um retângulo azul-claro em volta dele (medido em 09/11). O foco nasce no botão de avançar; o link continua ao
-    /// alcance do Tab.
-    @FocusState private var isNextFocused: Bool
+    /// de link é um retângulo azul-claro em volta dele (medido em 09/11). O foco nasce no botão de avançar e vai para Fechar na
+    /// última página; o link continua ao alcance do Tab.
+    @FocusState private var focusedControl: Control?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    private enum Control: Hashable {
+        case next, close
+    }
 
     private let pages = TutorialPage.all
 
     var body: some View {
         let page = pages[index]
         VStack(spacing: 20) {
-            Image(systemName: page.symbol)
-                .font(.system(size: 56, weight: .regular))
-                .foregroundStyle(.tint)
-                .frame(height: 72)
-                .accessibilityHidden(true)
-                .id(index)
-                .transition(reduceMotion ? .opacity : .push(from: .trailing))
+            ZStack {
+                Circle()
+                    .fill(.tint.opacity(0.12))
+                    .frame(width: 84, height: 84)
+                    .overlay {
+                        Circle()
+                            .strokeBorder(.tint.opacity(0.22), lineWidth: 1)
+                    }
+                Image(systemName: page.symbol)
+                    .font(.system(size: 38, weight: .semibold))
+                    .symbolRenderingMode(.hierarchical)
+                    .foregroundStyle(.tint)
+            }
+            .accessibilityHidden(true)
+            .id(index)
+            .transition(reduceMotion ? .opacity : .push(from: .trailing))
+
             VStack(spacing: 8) {
-                Text(page.title).font(.title2.weight(.semibold))
+                Text(page.title)
+                    .font(.title2.weight(.bold))
+                    .accessibilityAddTraits(.isHeader)
                 Text(page.text)
                     .font(.body)
                     .foregroundStyle(.secondary)
@@ -100,16 +117,25 @@ struct TutorialView: View {
 
             HStack(spacing: 6) {
                 ForEach(pages.indices, id: \.self) { dot in
-                    Circle()
-                        .fill(dot == index ? Color.accentColor : Color.secondary.opacity(0.3))
-                        .frame(width: 7, height: 7)
+                    let isActive = dot == index
+                    Capsule(style: .continuous)
+                        .fill(
+                            isActive
+                                ? AnyShapeStyle(.tint)
+                                : AnyShapeStyle(Color.primary.opacity(contrast == .increased ? 0.42 : 0.22))
+                        )
+                        .frame(width: isActive ? 20 : 7, height: 7)
+                        .padding(.vertical, 4)
+                        .contentShape(.rect)
+                        .onTapGesture { go(to: dot) }
                 }
             }
+            .animation(reduceMotion ? nil : .snappy(duration: 0.25), value: index)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Página \(index + 1) de \(pages.count)")
             .accessibilityIdentifier("tutorial-page-dots")
 
-            HStack {
+            HStack(spacing: 8) {
                 Button("Não mostrar o botão de ajuda") {
                     showsButton = false
                     onClose()
@@ -120,28 +146,44 @@ struct TutorialView: View {
                 Spacer()
                 Button("Página anterior", systemImage: "chevron.left") { go(to: index - 1) }
                     .labelStyle(.iconOnly)
+                    .buttonStyle(.glass)
+                    .buttonBorderShape(.circle)
                     .disabled(index == 0)
                     .accessibilityIdentifier("tutorial-previous")
                 Button("Próxima página", systemImage: "chevron.right") { go(to: index + 1) }
                     .labelStyle(.iconOnly)
+                    .buttonStyle(.glass)
+                    .buttonBorderShape(.circle)
                     .disabled(index == pages.count - 1)
-                    .focused($isNextFocused)
+                    .focused($focusedControl, equals: .next)
                     .accessibilityIdentifier("tutorial-next")
                 Button("Fechar", action: onClose)
+                    .buttonStyle(.glassProminent)
                     .keyboardShortcut(.cancelAction)
+                    .focused($focusedControl, equals: .close)
                     .accessibilityIdentifier("tutorial-close")
             }
         }
-        .defaultFocus($isNextFocused, true)
+        .defaultFocus($focusedControl, .next)
         // Com a folha ainda entrando, o foco padrão não pega e cai no primeiro controle (o link): pede de novo depois que ela
         // assenta, como no campo de busca da barra lateral.
         .task {
             do { try await Task.sleep(for: .milliseconds(350)) } catch { return }
             guard !Task.isCancelled else { return }
-            isNextFocused = true
+            focusedControl = .next
+        }
+        .onKeyPress(.leftArrow) {
+            guard index > 0 else { return .ignored }
+            go(to: index - 1)
+            return .handled
+        }
+        .onKeyPress(.rightArrow) {
+            guard index < pages.count - 1 else { return .ignored }
+            go(to: index + 1)
+            return .handled
         }
         .padding(28)
-        .frame(width: 440)
+        .frame(width: 460)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("tutorial-sheet")
     }
@@ -149,11 +191,21 @@ struct TutorialView: View {
     private func go(to newIndex: Int) {
         guard pages.indices.contains(newIndex) else { return }
         withAnimation(reduceMotion ? nil : .smooth(duration: 0.25)) { index = newIndex }
+        if newIndex == pages.count - 1 {
+            // Transfere o foco fora do mesmo ciclo de clique para o anel sair do botão recém-desabilitado.
+            Task { @MainActor in focusedControl = .close }
+        }
     }
 }
 
 #if DEBUG
-#Preview("Tutorial") {
+#Preview("Tutorial — Claro") {
     TutorialView(onClose: {})
+        .preferredColorScheme(.light)
+}
+
+#Preview("Tutorial — Escuro") {
+    TutorialView(onClose: {})
+        .preferredColorScheme(.dark)
 }
 #endif
