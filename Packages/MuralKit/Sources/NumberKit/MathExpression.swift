@@ -36,6 +36,17 @@ public struct MathExpression: Hashable, Sendable {
         steps = parser.steps
     }
 
+    /// Os números que muita gente lê de outro jeito, e o valor deles aqui: `1.000` é 1, e não mil.
+    public var ambiguousNumbers: [(text: String, value: Double)] {
+        source.matches(of: /[0-9]+[.,][0-9]{3}/).compactMap { match in
+            let (before, after) = (source[..<match.startIndex].last, source[match.endIndex...].first)
+            let continues = { (character: Character?) in character.map { $0.isNumber || $0 == "." || $0 == "," } == true }
+            // `0,125` só se lê de um jeito.
+            guard !continues(before), !continues(after), match.output.first != "0" else { return nil }
+            return Double(match.output.replacing(",", with: ".")).map { (String(match.output), $0) }
+        }
+    }
+
     /// `values` segue a ordem de `variables`. Fora do domínio (raiz de negativo, divisão por zero) o resultado não é finito.
     public func evaluate(_ values: [Double]) -> Double {
         guard values.count == variables.count else { return .nan }

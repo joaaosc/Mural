@@ -119,6 +119,13 @@ struct MathExpressionTests {
         }
         #expect(accepted > 500)
     }
+
+    @Test("Avisa como leu um número que parece milhar")
+    func ambiguousNumbers() throws {
+        let found = try MathExpression("1.000*x + 25,500 + 0,125 + 1,5 + 3.1415").ambiguousNumbers
+        #expect(found.map(\.text) == ["1.000", "25,500"] && found.map(\.value) == [1, 25.5])
+        #expect(try MathExpression("1.000*x").evaluate([2]) == 2)
+    }
 }
 
 /// Sorteio que se repete: uma falha aparece de novo na próxima vez.

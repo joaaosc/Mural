@@ -84,6 +84,83 @@ public struct Trend: Hashable, Sendable {
     }
 }
 
+// MARK: Texto
+
+extension Trend {
+    /// Se a curva passa por todos os pontos só por falta deles: o R² dá 1 e não diz nada.
+    public var isExact: Bool {
+        if case .polynomial(let degree) = model { return pointCount <= degree + 1 }
+        return pointCount <= 2
+    }
+
+    /// `y = 2,5·x² − 3·x + 1`, com quantas casas a conta pedir (no mínimo 6 algarismos) para quem a copiar chegar à curva desenhada.
+    public func equation(locale: Locale = .autoupdatingCurrent) -> String {
+        let rounded = (6...15).lazy.map { digits in coefficients.map { $0.rounded(toDigits: digits) } }.first(where: matchesCurve)
+        return "y = " + text(rounded ?? coefficients, locale: locale)
+    }
+
+    private func matchesCurve(_ coefficients: [Double]) -> Bool {
+        (-10...10).allSatisfy { step in
+            let position = line.center + line.scale * Double(step) / 10
+            let x = model == .power || model == .logarithmic ? exp(position) : position
+            let (t, expected) = (x - offset, value(at: x))
+            let (result, tolerance) =
+                switch model {
+                case .polynomial: (coefficients.reversed().reduce(0) { $0 * t + $1 }, line.spread * 1e-3)
+                case .logarithmic: (coefficients[0] + coefficients[1] * log(x), line.spread * 1e-3)
+                case .exponential: (coefficients[0] * exp(coefficients[1] * t), abs(expected) * 1e-3)
+                case .power: (coefficients[0] * pow(x, coefficients[1]), abs(expected) * 1e-3)
+                }
+            return abs(result - expected) <= max(tolerance, abs(expected) * 1e-6)
+        }
+    }
+
+    private func text(_ coefficients: [Double], locale: Locale) -> String {
+        let shift = abs(offset).equationText(locale: locale)
+        let x = offset == 0 ? "x" : "(x \(offset < 0 ? "+" : "−") \(shift))"
+        let (a, b) = (coefficients[0], coefficients[1])
+        let factor = "\(b < 0 ? "−" : "")\(abs(b).equationText(locale: locale))"
+        switch model {
+        case .polynomial, .logarithmic:
+            var result = ""
+            // Do maior grau para o menor; no logaritmo, a constante vem antes.
+            let terms = Array(coefficients.enumerated())
+            for (power, coefficient) in model == .logarithmic ? terms : terms.reversed() where coefficient != 0 {
+                let variable = model == .logarithmic ? "ln(x)" : power == 1 ? x : x + power.superscript
+                let size = abs(coefficient)
+                result += result.isEmpty ? (coefficient < 0 ? "−" : "") : (coefficient < 0 ? " − " : " + ")
+                let number = size.equationText(locale: locale)
+                result += power == 0 ? number : size == 1 ? variable : number + "·" + variable
+            }
+            return result.isEmpty ? "0" : result
+        case .exponential: return "\(a.equationText(locale: locale))·e^(\(factor)·\(x))"
+        case .power: return "\(a.equationText(locale: locale))·x^(\(factor))"
+        }
+    }
+}
+
+extension Double {
+    fileprivate func rounded(toDigits digits: Int) -> Double {
+        // `description` do sistema em notação científica: arredonda no número decimal que se lê, e não numa conta com sobras.
+        Double(String(format: "%.\(digits - 1)e", self)) ?? self
+    }
+
+    /// Só para números que já não são negativos. Os muito grandes e os muito pequenos saem como `1,5×10⁻⁷`.
+    fileprivate func equationText(locale: Locale) -> String {
+        let style = FloatingPointFormatStyle<Double>.number.precision(.significantDigits(1...15)).grouping(.never).locale(locale)
+        guard self != 0, self < 1e-4 || self >= 1e9 else { return formatted(style) }
+        let parts = String(format: "%.14e", self).split(separator: "e")
+        guard parts.count == 2, let mantissa = Double(parts[0]), let power = Int(parts[1]) else { return formatted(style) }
+        return "\(mantissa.formatted(style))×10\(power.superscript)"
+    }
+}
+
+extension Int {
+    fileprivate var superscript: String {
+        String(String(self).map { $0 == "-" ? "⁻" : Array("⁰¹²³⁴⁵⁶⁷⁸⁹")[$0.wholeNumberValue ?? 0] })
+    }
+}
+
 /// Polinômio ajustado com X trazido para perto de −1 a 1 e somando polinômios ortogonais (Forsythe): cada grau é ajustado sobre o que
 /// sobrou do anterior. Ajustar direto em x, x², x³… mistura números de tamanhos muito diferentes e estraga as casas decimais.
 private struct CenteredPolynomial: Hashable {

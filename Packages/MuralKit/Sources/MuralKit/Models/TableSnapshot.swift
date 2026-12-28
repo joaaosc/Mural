@@ -187,7 +187,7 @@ extension TableSnapshot {
         }
 
         /// Os textos e os números que vêm de fora; as colunas são conferidas em `fits`.
-        var isValid: Bool {
+        public var isValid: Bool {
             (title?.count ?? 0) <= 1_000 && (unit?.count ?? 0) <= 100
                 && reference.map { $0.value.isFinite && ($0.label?.count ?? 0) <= 100 } != false
                 && horizontalAxis?.isValid != false && verticalAxis?.isValid != false && overlay?.isValid != false

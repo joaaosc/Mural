@@ -12,6 +12,7 @@ let package = Package(
         .library(name: "MuralSync", targets: ["MuralSync"]),
         .library(name: "MuralSearch", targets: ["MuralSearch"]),
         .library(name: "MuralBook", targets: ["MuralBook"]),
+        .library(name: "NumberKit", targets: ["NumberKit"]),
     ],
     dependencies: [
         // Dependência remota da dobra do texto das notas (segmentar e montar), sem o modelo do aparelho: a frase curta é a
