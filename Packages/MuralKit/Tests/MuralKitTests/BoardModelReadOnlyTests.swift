@@ -34,6 +34,7 @@ struct BoardModelReadOnlyTests {
         let stroke: InkStroke
         let clip: BoardItem
         let table: BoardItem
+        let plot: BoardItem
         let clipSource: URL
         let imageSource: URL
         let png: Data
@@ -107,19 +108,22 @@ struct BoardModelReadOnlyTests {
         let table = BoardItem(
             kind: .table, title: "Vendas", createdAt: stamp(8), position: BoardPoint(x: 760, y: 760),
             table: TableSnapshot(columns: [.init(name: "Valor", kind: .number)], rows: [[.number(1)]]))
+        let plot = BoardItem(
+            kind: .plot, title: "Reta", createdAt: stamp(8), position: BoardPoint(x: 1_120, y: 760),
+            plot: PlotSnapshot(expressions: ["x"]))
         let freeText = BoardFreeText(text: "Lembrar de ligar", position: BoardPoint(x: 400, y: 760), createdAt: stamp(9))
         let stroke = InkStroke(
             points: [BoardPoint(x: 100, y: 900), BoardPoint(x: 300, y: 950)], width: 2, color: .black, tool: .pen, createdAt: stamp(10))
 
         let board = Board(
-            items: [folder, inner, note, sticky, checklist, reminder, music, link, table], freeTexts: [freeText], ink: [stroke])
+            items: [folder, inner, note, sticky, checklist, reminder, music, link, table, plot], freeTexts: [freeText], ink: [stroke])
         let store = BoardStore(directory: root.appendingPathComponent("Mural", isDirectory: true))
         let model = BoardModel(board: board, store: store, persistence: persistence)
         let clip = try #require(model.importData(Data([1, 2, 3]), fileExtension: "mov", kind: .video, title: "Clipe"))
         return Scene(
             model: model, store: store, root: root, folder: folder, inner: inner, note: note, sticky: sticky, checklist: checklist,
             entry: entry, reminder: reminder, music: music, link: link, freeText: freeText, stroke: stroke, clip: clip,
-            table: table, clipSource: clipSource, imageSource: imageSource, png: png)
+            table: table, plot: plot, clipSource: clipSource, imageSource: imageSource, png: png)
     }
 
     private func makeReadOnlyScene() throws -> Scene {
@@ -171,6 +175,12 @@ struct BoardModelReadOnlyTests {
             Action("setChart") { readOnly in
                 let table = scene.table.table
                 #expect(model.setChart(table?.suggestedChart(), isShown: true, for: scene.table.id) == !readOnly)
+            },
+            Action("addPlot") { readOnly in
+                #expect((model.addPlot(PlotSnapshot(expressions: ["x"]), title: "Reta") == nil) == readOnly)
+            },
+            Action("setPlot") { readOnly in
+                #expect(model.setPlot(PlotSnapshot(expressions: ["x^2"]), for: scene.plot.id) == !readOnly)
             },
             Action("importMusic") { readOnly in
                 #expect(model.importMusic([MusicSnapshot(kind: .album, catalogID: "9", title: "Revolver")]).isEmpty == readOnly)
@@ -340,7 +350,7 @@ struct BoardModelReadOnlyTests {
         let probe = try makeScene()
         defer { cleanUp(probe) }
         let total = actions(for: probe).count
-        #expect(total == 48, "a lista mudou: confira se algum método novo que muda o mural ficou de fora")
+        #expect(total == 50, "a lista mudou: confira se algum método novo que muda o mural ficou de fora")
 
         for index in 0..<total {
             let scene = try makeScene()

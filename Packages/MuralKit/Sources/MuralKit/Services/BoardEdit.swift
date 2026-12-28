@@ -266,6 +266,7 @@ extension BoardModel {
         restore(\.titleSetByUser, of: &item, made: made, target: target)
         restore(\.caption, of: &item, made: made, target: target)
         restore(\.table, of: &item, made: made, target: target)
+        restore(\.plot, of: &item, made: made, target: target)
         // Só o lugar livre num post-it que continua na mesma pasta; trocar de pasta cuida dele em `restoreParent`.
         if target.parentID == made.parentID {
             restore(\.folderPosition, of: &item, made: made, target: target)

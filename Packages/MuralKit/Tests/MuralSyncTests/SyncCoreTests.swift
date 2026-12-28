@@ -21,9 +21,9 @@ struct SyncCoreTests {
     /// pasta do exemplo e sem lugar livre, para a estrutura ser válida: o conserto do `BoardMerge` não os mexe.
     private static func board() -> Board {
         var board = SyncFixtures.realisticBoard()
-        // Sem os cartões das versões 18, 19 e 24 (áudio, arquivo, cartão de app, livro, tabela), pelo mesmo motivo das etiquetas logo
+        // Sem os cartões das versões 18, 19, 24 e 25 (áudio, arquivo, app, livro, tabela, função), pelo mesmo motivo das etiquetas logo
         // abaixo.
-        board.items.removeAll { [.audio, .fileReference, .appLink, .book, .table].contains($0.kind) }
+        board.items.removeAll { [.audio, .fileReference, .appLink, .book, .table, .plot].contains($0.kind) }
         let folder = board.items[0]
         for kind in [ItemKind.reminder, .link, .music] {
             var item = SyncFixtures.fullItem(kind: kind)

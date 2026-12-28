@@ -154,6 +154,9 @@ public enum CloudSchemaSample {
                     rows: [[.text("Janeiro"), .number(1234.56), .date(date(19))], [.text("Fevereiro"), .empty, .empty]],
                     chart: TableSnapshot.Chart(kind: .bar, category: 0, values: [1], title: "Vendas", unit: "R$"), showsChart: true,
                     source: TableSnapshot.Source(file: FileReferenceInfo(displayName: "Vendas.xlsx"), sheet: "2026", readAt: date(20)))),
+            BoardItem(
+                kind: .plot, title: "Função de exemplo", createdAt: date(21), position: place(9, 0),
+                plot: PlotSnapshot(expressions: ["a*sin(b*x)"], vertical: PlotSnapshot.Interval(minimum: -2, maximum: 2))),
         ]
     }
 }

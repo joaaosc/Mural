@@ -18,7 +18,7 @@ enum EveryKindBoard {
     /// Os kinds cobertos, na ordem do `switch` de `sample(for:)`.
     static let kinds: [ItemKind] = [
         .image, .video, .audio, .text, .pdf, .book, .checklist, .sticky, .link, .reminder, .music, .contact, .fileReference, .appLink,
-        .table, .folder,
+        .table, .plot, .folder,
     ]
 
     static func pngData() -> Data {
@@ -128,6 +128,10 @@ enum EveryKindBoard {
                     columns: [.init(name: "Mês"), .init(name: "Valor", kind: .number, format: .init(decimals: 2))],
                     rows: [[.text("Janeiro"), .number(1234.56)], [.date(reference), .empty]],
                     chart: .init(kind: .bar, category: 0, values: [1]), showsChart: true))
+        case .plot:
+            return BoardItem(
+                id: uuid, kind: kind, title: "Onda", createdAt: reference, parentID: parentID, position: position,
+                plot: PlotSnapshot(expressions: ["a*sin(b*x)", "1/x"], vertical: .init(minimum: -2, maximum: 2)))
         }
     }
 

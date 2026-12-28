@@ -15,7 +15,7 @@ public enum NoteFolding {
             case .text: item.text
             case .checklist: item.checklist?.intro
             case .image, .video, .audio, .pdf, .book, .sticky, .folder, .link, .reminder, .music, .contact, .fileReference, .appLink,
-                .table:
+                .table, .plot:
                 nil
             }
         guard let source, !source.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }

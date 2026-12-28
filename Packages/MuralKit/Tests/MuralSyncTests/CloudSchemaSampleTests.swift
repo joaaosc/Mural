@@ -142,8 +142,8 @@ struct CloudSchemaSampleTests {
         #expect(connector.head == .both && connector.color != nil, "a seta e a cor não são as padrão, para o esquema ter os dois campos")
         #expect(CardRecordMapping.fields(for: connector) == connectorRecord.fields, "reenviá-la não mudaria nenhum campo")
         #expect(
-            CardRecordMapping.boardFormatVersion(from: muralRecord) == 24,
-            "das partes do exemplo, a que exige a versão mais alta é a tabela")
+            CardRecordMapping.boardFormatVersion(from: muralRecord) == 25,
+            "das partes do exemplo, a que exige a versão mais alta é a função")
     }
 
     @Test("O registro de mídia traz o arquivo dado e o cartão da imagem, com o nome do arquivo")

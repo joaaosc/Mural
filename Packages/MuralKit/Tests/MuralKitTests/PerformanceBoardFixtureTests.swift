@@ -34,10 +34,10 @@ struct PerformanceBoardFixtureTests {
         let board = PerformanceBoardFixture.make(size: .items100, mediaDensity: .percent10)
         let kinds = Set(board.items.map(\.kind.rawValue))
 
-        // O contato e os cartões das versões 18, 19 e 24 (áudio, referência a arquivo, cartão de app, livro, tabela) ainda não fazem parte da
+        // O contato e os cartões das versões 18, 19, 24 e 25 (áudio, arquivo, cartão de app, livro, tabela, função) ainda não fazem parte da
         // fixture de desempenho: os índices obrigatórios e a distribuição são fixos (as medições antigas continuam comparáveis), e os
         // dessas versões subiriam o mural para ela.
-        for kind in ItemKind.allCases where ![.contact, .audio, .fileReference, .appLink, .book, .table].contains(kind) {
+        for kind in ItemKind.allCases where ![.contact, .audio, .fileReference, .appLink, .book, .table, .plot].contains(kind) {
             #expect(kinds.contains(kind.rawValue), "faltou o tipo \(kind.rawValue)")
         }
 

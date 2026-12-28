@@ -69,11 +69,12 @@ extension SyncFixtures {
         let table = BoardItem(
             kind: .table, title: "Vendas",
             table: TableSnapshot(columns: [.init(name: "Mês"), .init(name: "Valor", kind: .number)], rows: [[.text("Jan"), .number(1.5)]]))
+        let plot = BoardItem(kind: .plot, title: "Onda", plot: PlotSnapshot(expressions: ["a*sin(b*x)"]))
         let freeText = BoardFreeText(text: "Oi", position: BoardPoint(x: 5, y: 6), createdAt: fractionalDate)
         return Board(
             items: [
                 folder, subfolder, sticky, note, image, video, pdf, list, link, reminder, music, contact, audio, reference, appLink, book,
-                table,
+                table, plot,
             ],
             freeTexts: [freeText])
     }

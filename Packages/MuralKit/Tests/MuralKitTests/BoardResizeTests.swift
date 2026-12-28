@@ -214,10 +214,10 @@ struct BoardResizeTests {
 
     // MARK: Quem pode mudar de tamanho
 
-    @Test("Post-its, imagens e tabelas mudam de tamanho pelos cantos")
+    @Test("Post-its, imagens, tabelas e funções mudam de tamanho pelos cantos")
     func resizableKinds() {
         for kind in ItemKind.allCases {
-            #expect(BoardLayout.isResizable(kind) == [.sticky, .image, .table].contains(kind), "\(kind)")
+            #expect(BoardLayout.isResizable(kind) == [.sticky, .image, .table, .plot].contains(kind), "\(kind)")
         }
     }
 

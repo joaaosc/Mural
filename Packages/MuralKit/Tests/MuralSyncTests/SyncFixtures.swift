@@ -120,6 +120,7 @@ enum SyncFixtures {
                 source: .init(
                     file: FileReferenceInfo(displayName: "a.xlsx", bookmark: Data([1, 2]), path: "/Users/fulana/a.xlsx", isMissing: true),
                     sheet: "Plan1", readAt: thirdFractionalDate)),
+            plot: PlotSnapshot(expressions: ["a*sin(b*x)"], vertical: .init(minimum: -0.3, maximum: 1.1)),
             colorTag: .purple,
             tags: ["Viagem", "Cliente 001"],
             highlights: [

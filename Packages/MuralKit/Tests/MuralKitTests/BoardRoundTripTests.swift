@@ -336,12 +336,14 @@ struct BoardRoundTripTests {
         return probe.formatVersion > build30FormatVersion
     }
 
-    /// O lugar do Mapas grava a origem (`AppLinkSnapshot.map`, formato 23) e a tabela é um tipo novo (formato 24): a build 30 perderia
-    /// os dois ao regravar, e por isso recusa o mural.
-    private func isBeyondBuild30(_ board: Board) -> Bool { board.items.contains { $0.appLink?.map != nil || $0.kind == .table } }
+    /// O lugar do Mapas grava a origem (`AppLinkSnapshot.map`, formato 23), e a tabela e a função são tipos novos (formatos 24 e 25): a
+    /// build 30 perderia os três ao regravar, e por isso recusa o mural.
+    private func isBeyondBuild30(_ board: Board) -> Bool {
+        board.items.contains { $0.appLink?.map != nil || $0.kind == .table || $0.kind == .plot }
+    }
 
     /// Decodifica `data` com o tipo da build 30 e confere que ela vê os mesmos cartões, textos, posições e recursos que `board` tem.
-    /// Só o lugar do Mapas e a tabela a fazem recusar o mural.
+    /// Só o lugar do Mapas, a tabela e a função a fazem recusar o mural.
     private func expectBuild30Reads(_ data: Data, matches board: Board, _ name: String) throws {
         #expect(build30Refuses(data) == isBeyondBuild30(board), "\(name): a build 30 recusa o mural (versão \(board.formatVersion))?")
         let old = try decoder().decode(Build30Board.self, from: data)
@@ -361,7 +363,9 @@ struct BoardRoundTripTests {
         #expect(old.freeTexts == board.freeTexts && old.ink == board.ink && old.connectors == board.connectors, "\(name)")
     }
 
-    @Test("a build 30 só recusa o board.json com lugar do Mapas ou tabela; nos outros vê os mesmos cartões", arguments: RoundTripSample.all)
+    @Test(
+        "a build 30 só recusa o board.json com lugar do Mapas, tabela ou função; nos outros vê os mesmos cartões",
+        arguments: RoundTripSample.all)
     func build30ReadsWhatThisBranchWrites(_ sample: RoundTripSample) throws {
         try expectBuild30Reads(encoder().encode(sample.board), matches: sample.board, sample.name)
     }
@@ -381,7 +385,7 @@ struct BoardRoundTripTests {
     }
 
     @Test(
-        "o mural com diagrama grava a versão 20 e a build 30 o recusa; sem diagrama, só o lugar do Mapas e a tabela passam da 19",
+        "o mural com diagrama grava a versão 20 e a build 30 o recusa; sem diagrama, só o lugar do Mapas, a tabela e a função passam da 19",
         arguments: RoundTripSample.all)
     func diagramsMapPlacesAndTablesAreAllBuild30Refuses(_ sample: RoundTripSample) throws {
         #expect(

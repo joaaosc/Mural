@@ -318,6 +318,22 @@ struct CardRecordMappingTests {
         #expect(throws: CardRecordMappingError.self) { try CardRecordMapping.card(from: record) }
     }
 
+    @Test("A função vai e volta pelo iCloud sem mudar um valor; uma fora dos limites é recusada")
+    func plotRoundTrip() throws {
+        var plot = PlotSnapshot(expressions: ["a*x"], vertical: .init(minimum: 0, maximum: 0.3))
+        plot.setValue(0.1, of: "a")
+        let item = BoardItem(kind: .plot, title: "Reta", createdAt: Date(timeIntervalSinceReferenceDate: 0), plot: plot)
+        var record = try SyncFixtures.cardRecord(item)
+        guard case .card(let decoded, _) = try CardRecordMapping.card(from: record) else {
+            Issue.record("a função não foi lida")
+            return
+        }
+        #expect(decoded == SharedFieldPolicy.shared(item) && decoded.plot == plot)
+
+        record.fields["plot"] = .data(try JSONEncoder().encode(PlotSnapshot(expressions: [])))
+        #expect(throws: CardRecordMappingError.self) { try CardRecordMapping.card(from: record) }
+    }
+
     // MARK: Cartão: versão do formato
 
     @Test("A versão do formato do registro é a que o cartão exige")
@@ -335,6 +351,7 @@ struct CardRecordMappingTests {
             ("lugar na pasta", BoardItem(kind: .sticky, title: "p", parentID: UUID(), folderPosition: BoardPoint(x: 1, y: 2)), 9),
             ("legenda", BoardItem(kind: .image, title: "i", caption: "legenda"), 10),
             ("tabela", BoardItem(kind: .table, title: "t", table: TableSnapshot(columns: [.init(name: "A")], rows: [])), 24),
+            ("função", BoardItem(kind: .plot, title: "f", plot: PlotSnapshot(expressions: ["x"])), 25),
             ("tamanho", BoardItem(kind: .sticky, title: "t", size: BoardSize(width: 200, height: 150)), 11),
             ("tamanho de imagem", BoardItem(kind: .image, title: "i", size: BoardSize(width: 200, height: 150)), 12),
             (

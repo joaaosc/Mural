@@ -233,6 +233,10 @@ extension BoardPortablePackageError: PortugueseLocalizedError {
             String(
                 localized: "O pacote tem um cartão de tabela inválido.", bundle: #bundle,
                 comment: "Erro ao importar: um cartão de tabela está danificado.")
+        case .invalidPlot:
+            String(
+                localized: "O pacote tem um cartão de função inválido.", bundle: #bundle,
+                comment: "Erro ao importar: um cartão de gráfico de função está danificado.")
         case .missingAsset(let name):
             String(
                 localized: "Falta um arquivo de mídia no pacote (\(name)).", bundle: #bundle,

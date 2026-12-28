@@ -100,6 +100,7 @@ struct SearchDocumentTests {
                 kind: .table, title: "T",
                 table: TableSnapshot(
                     columns: [.init(name: "Cidade"), .init(name: "Habitantes", kind: .number)], rows: [[.text("Quioto"), .number(1)]])),
+            BoardItem(kind: .plot, title: "Onda", plot: PlotSnapshot(expressions: ["a*sin(x)", "x^2"])),
             BoardItem(
                 kind: .appLink, title: "A",
                 appLink: AppLinkSnapshot(
@@ -117,6 +118,7 @@ struct SearchDocumentTests {
         #expect(place.fields[.appLink] == "Mapas")
         #expect(place.fields[.title] == nil, "Mapas sem autoria não expõe título legado, nem na linha do resultado")
         #expect(try document(titled: "T", in: board).fields[.table] == "Cidade\nHabitantes\nQuioto")
+        #expect(try document(titled: "Onda", in: board).fields[.plot] == "a*sin(x)\nx^2")
         let audio = try document(titled: "Gravação", in: board)
         #expect(audio.fields == [.title: "Gravação", .caption: "Reunião"], "áudio: só título e legenda")
     }

@@ -32,6 +32,8 @@ public enum ItemKind: String, Codable, Sendable, CaseIterable {
     case appLink
     /// Tabela copiada do Excel, do Numbers ou de um arquivo, mostrada também como gráfico (`BoardItem.table`).
     case table
+    /// Gráfico de funções digitadas, como `a*sin(b*x)`, com controles para os valores (`BoardItem.plot`).
+    case plot
     /// Pasta que agrupa outros cartões (uma coleção).
     case folder
 
@@ -39,7 +41,7 @@ public enum ItemKind: String, Codable, Sendable, CaseIterable {
     public var storesFile: Bool {
         switch self {
         case .image, .video, .audio, .pdf, .book: true
-        case .text, .checklist, .sticky, .link, .reminder, .music, .contact, .fileReference, .appLink, .table, .folder: false
+        case .text, .checklist, .sticky, .link, .reminder, .music, .contact, .fileReference, .appLink, .table, .plot, .folder: false
         }
     }
 }

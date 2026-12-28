@@ -92,6 +92,50 @@ extension TableSnapshot {
     public struct Chart: Codable, Hashable, Sendable {
         public enum Kind: String, Codable, Sendable, CaseIterable {
             case bar, line, pie
+            case scatter, area, histogram
+        }
+
+        /// Como as séries de barras e áreas se somam; sem escolha, ficam lado a lado.
+        public enum Stacking: String, Codable, Sendable, CaseIterable {
+            case total, percent
+        }
+
+        public enum Order: String, Codable, Sendable, CaseIterable {
+            case ascending, descending
+        }
+
+        public enum Trend: String, Codable, Sendable, CaseIterable {
+            case linear, quadratic, cubic, quartic, exponential, power, logarithmic
+        }
+
+        public struct Axis: Codable, Hashable, Sendable {
+            /// `nil` deixa o limite com o sistema.
+            public var minimum: Double?
+            public var maximum: Double?
+            public var isLogarithmic: Bool
+
+            public init(minimum: Double? = nil, maximum: Double? = nil, isLogarithmic: Bool = false) {
+                self.minimum = minimum
+                self.maximum = maximum
+                self.isLogarithmic = isLogarithmic
+            }
+
+            var isValid: Bool {
+                let limits = [minimum, maximum].compactMap(\.self)
+                guard limits.allSatisfy({ $0.isFinite && ($0 > 0 || !isLogarithmic) }) else { return false }
+                return limits.count < 2 || PlotSnapshot.Interval(minimum: limits[0], maximum: limits[1]).isValid
+            }
+        }
+
+        /// Uma linha reta de comparação, como uma meta ou um valor de tabela.
+        public struct Reference: Codable, Hashable, Sendable {
+            public var value: Double
+            public var label: String?
+
+            public init(value: Double, label: String? = nil) {
+                self.value = value
+                self.label = label
+            }
         }
 
         public var kind: Kind
@@ -100,6 +144,18 @@ extension TableSnapshot {
         public var values: [Int]
         public var title: String?
         public var unit: String?
+        // Desde o formato 25. Opcionais, para um gráfico simples continuar gravando os mesmos bytes.
+        public var stacking: Stacking?
+        public var order: Order?
+        public var trend: Trend?
+        /// A coluna com a margem de erro de cada coluna de valores.
+        public var errors: [Int: Int]?
+        public var reference: Reference?
+        /// Só na dispersão, em que X também é medida.
+        public var horizontalAxis: Axis?
+        public var verticalAxis: Axis?
+        /// Funções desenhadas por cima dos pontos.
+        public var overlay: PlotSnapshot?
 
         public init(kind: Kind, category: Int?, values: [Int], title: String? = nil, unit: String? = nil) {
             self.kind = kind
@@ -110,7 +166,27 @@ extension TableSnapshot {
         }
 
         func fits(columnCount: Int) -> Bool {
-            !values.isEmpty && (values + (category.map { [$0] } ?? [])).allSatisfy { (0..<columnCount).contains($0) }
+            let errors = errors ?? [:]
+            // Coluna repetida seriam duas séries iguais, uma por cima da outra.
+            return !values.isEmpty && Set(values).count == values.count
+                && (values + (category.map { [$0] } ?? []) + errors.keys + errors.values).allSatisfy { (0..<columnCount).contains($0) }
+        }
+
+        /// Se usa algo que o formato 24 não conhece: uma versão antiga do app perderia isso ao gravar o mural de novo.
+        var needsExtendedFormat: Bool {
+            switch kind {
+            case .bar, .line, .pie: break
+            case .scatter, .area, .histogram: return true
+            }
+            // Comparar com o gráfico simples inteiro: um campo novo entra na conta sem ninguém se lembrar dele aqui.
+            return values.count > 1 || self != Chart(kind: kind, category: category, values: values, title: title, unit: unit)
+        }
+
+        /// Os textos e os números que vêm de fora; as colunas são conferidas em `fits`.
+        var isValid: Bool {
+            (title?.count ?? 0) <= 1_000 && (unit?.count ?? 0) <= 100
+                && reference.map { $0.value.isFinite && ($0.label?.count ?? 0) <= 100 } != false
+                && horizontalAxis?.isValid != false && verticalAxis?.isValid != false && overlay?.isValid != false
         }
     }
 
@@ -158,7 +234,7 @@ extension TableSnapshot {
     public var isValid: Bool {
         (1...Self.maximumColumns).contains(columns.count) && rows.count <= Self.maximumRows
             && columns.allSatisfy { $0.name.count <= Self.maximumTextCharacters }
-            && (chart?.title?.count ?? 0) <= 1_000 && (chart?.unit?.count ?? 0) <= 100
+            && chart?.isValid != false
             && (source.map { $0.file.displayName.count <= 255 && ($0.sheet?.count ?? 0) <= 255 } ?? true)
             && ((try? JSONEncoder().encode(self).count) ?? Int.max) <= Self.maximumEncodedBytes
     }

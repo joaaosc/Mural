@@ -14,6 +14,8 @@ public enum SearchField: String, CaseIterable, Sendable {
     case appLink
     /// Nomes das colunas e células de texto de uma tabela.
     case table
+    /// As contas de um cartão de função.
+    case plot
     /// O texto extraído do PDF ou EPUB do cartão (não entra em `SearchDocument.fields`: vive em pedaços no índice).
     case documentText
 }
@@ -106,6 +108,7 @@ public struct SearchDocument: Identifiable, Sendable, Equatable {
                     table.columns.map(\.name) + [table.chart?.title]
                         + table.rows.joined().map { if case .text(let text) = $0 { text } else { nil } })
             }
+            if let plot = item.plot { fields[.plot] = joined(plot.expressions) }
             if let appLink = item.appLink {
                 if appLink.app == .maps {
                     // Anexo 6 §2.4: nunca indexa place.name, place.address, subtitle nem título legado sem autoria da pessoa.

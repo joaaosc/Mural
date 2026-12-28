@@ -59,6 +59,7 @@ public enum BoardPortablePackageError: Error, Equatable, Sendable {
     case invalidFileReference(UUID)
     case invalidAppLink(UUID)
     case invalidTable(UUID)
+    case invalidPlot(UUID)
     case missingAsset(String)
     case duplicateAsset(String)
     case unreferencedAsset(String)
@@ -411,6 +412,7 @@ public actor BoardPortablePackageService {
             try validateFileReference(of: item)
             try validateAppLink(of: item)
             try validateTable(of: item)
+            try validatePlot(of: item)
             if item.kind.storesFile {
                 guard let fileName = item.fileName else {
                     throw BoardPortablePackageError.missingAsset("\(item.id.uuidString):fileName")
@@ -538,6 +540,16 @@ public actor BoardPortablePackageService {
         }
         guard item.table?.isValid == true, item.fileName == nil, item.title.count <= 1_000 else {
             throw BoardPortablePackageError.invalidTable(item.id)
+        }
+    }
+
+    private func validatePlot(of item: BoardItem) throws {
+        guard item.kind == .plot else {
+            if item.plot != nil { throw BoardPortablePackageError.invalidPlot(item.id) }
+            return
+        }
+        guard item.plot?.isValid == true, item.fileName == nil, item.title.count <= 1_000 else {
+            throw BoardPortablePackageError.invalidPlot(item.id)
         }
     }
 

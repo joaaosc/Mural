@@ -35,7 +35,8 @@ public struct Board: Codable, Equatable, Sendable {
     ///   reconheciam `books.apple.com` para `.books` e recusariam o cartão como corrompido.
     /// - 23: cartão de lugar do Mapas com metadados de origem/Place ID (`AppLinkSnapshot.map`).
     /// - 24: cartão de tabela, mostrado também como gráfico (`ItemKind.table`, `BoardItem.table`).
-    public static let currentFormatVersion = tablesFormatVersion
+    /// - 25: cartão de função (`ItemKind.plot`, `BoardItem.plot`) e as opções novas do gráfico de tabela (dispersão, tendência, várias séries).
+    public static let currentFormatVersion = plotsFormatVersion
 
     /// A versão que as etiquetas com nome exigem. Fica num literal só, usado pela regra e pelos testes, porque outro trabalho em
     /// paralelo também sobe o formato: se ele entrar antes, este número vira 17 num lugar só.
@@ -72,6 +73,8 @@ public struct Board: Codable, Equatable, Sendable {
 
     /// A versão que o cartão de tabela exige.
     static let tablesFormatVersion = 24
+    /// A versão que o cartão de função e as opções novas do gráfico exigem.
+    static let plotsFormatVersion = 25
 
     /// Quantos níveis de pasta podem ficar uns dentro dos outros. Uma pasta solta no mural é o nível 1;
     /// uma pasta nunca fica abaixo do nível 8. Cartões que não são pasta cabem em qualquer pasta.
@@ -259,6 +262,9 @@ public struct Board: Codable, Equatable, Sendable {
             version = max(version, mapPlaceFormatVersion)
         }
         if items.contains(where: { $0.kind == .table }) { version = max(version, tablesFormatVersion) }
+        if items.contains(where: { $0.kind == .plot || $0.table?.chart?.needsExtendedFormat == true }) {
+            version = max(version, plotsFormatVersion)
+        }
         return version
     }
 

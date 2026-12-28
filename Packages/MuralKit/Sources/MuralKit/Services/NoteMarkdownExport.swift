@@ -25,7 +25,8 @@ public enum NoteMarkdownExport {
             result = metadata(for: item) + (item.text ?? "")
         case .checklist:
             result = checklist(item.checklistDocument, metadata: metadata(for: item))
-        case .image, .video, .audio, .pdf, .book, .folder, .link, .reminder, .music, .contact, .fileReference, .appLink, .table:
+        case .image, .video, .audio, .pdf, .book, .folder, .link, .reminder, .music, .contact, .fileReference, .appLink, .table,
+            .plot:
             return ""
         }
         let broken = withHardBreaks(result)

@@ -64,6 +64,11 @@ public struct BoardItem: Codable, Identifiable, Hashable, Sendable {
         get { kindData?.values.table }
         set { kindValues.table = newValue }
     }
+    /// As funções e os controles, quando `kind == .plot`; murais anteriores à versão 25 não têm o campo.
+    public var plot: PlotSnapshot? {
+        get { kindData?.values.plot }
+        set { kindValues.plot = newValue }
+    }
     /// Cor escolhida pela pessoa no menu do cartão, como as tags do Finder.
     public var colorTag: TagColor?
     /// Etiquetas com nome, como as tags do Finder: várias por cartão ou pasta, na forma de `TagName.normalize`. A cor de cada nome
@@ -115,6 +120,7 @@ public struct BoardItem: Codable, Identifiable, Hashable, Sendable {
         fileReference: FileReferenceInfo? = nil,
         appLink: AppLinkSnapshot? = nil,
         table: TableSnapshot? = nil,
+        plot: PlotSnapshot? = nil,
         colorTag: TagColor? = nil,
         tags: [String] = [],
         highlights: [PDFHighlight] = [],
@@ -141,7 +147,7 @@ public struct BoardItem: Codable, Identifiable, Hashable, Sendable {
         self.kindData = KindData(
             KindValues(
                 link: link, reminder: reminder, music: music, contact: contact, fileReference: fileReference, appLink: appLink,
-                table: table))
+                table: table, plot: plot))
         self.colorTag = colorTag
         self.tags = tags
         self.highlights = highlights
@@ -161,13 +167,14 @@ extension BoardItem {
         var fileReference: FileReferenceInfo?
         var appLink: AppLinkSnapshot?
         var table: TableSnapshot?
+        var plot: PlotSnapshot?
     }
 
     /// Caixa imutável de `KindValues`; compara e espalha pelo conteúdo, para o cartão ser igual com caixas diferentes.
     final class KindData: Hashable, Sendable {
         let values: KindValues
 
-        /// `nil` para os sete campos vazios: os cartões comuns não alocam caixa nenhuma.
+        /// `nil` para os oito campos vazios: os cartões comuns não alocam caixa nenhuma.
         init?(_ values: KindValues) {
             guard values != KindValues() else { return nil }
             self.values = values
@@ -183,7 +190,7 @@ extension BoardItem {
     private enum CodingKeys: String, CodingKey {
         case id, kind, title, createdAt, parentID, position, fileName, text, caption
         case checklist, stickyColor, imageMetadata, tag, keySentences, link, reminder, music, contact, fileReference, appLink
-        case table, colorTag, tags, highlights, attachments, folderPosition, size, titleSetByUser
+        case table, plot, colorTag, tags, highlights, attachments, folderPosition, size, titleSetByUser
     }
 
     public init(from decoder: any Decoder) throws {
@@ -213,6 +220,7 @@ extension BoardItem {
             fileReference: try container.decodeIfPresent(FileReferenceInfo.self, forKey: .fileReference),
             appLink: try container.decodeIfPresent(AppLinkSnapshot.self, forKey: .appLink),
             table: try container.decodeIfPresent(TableSnapshot.self, forKey: .table),
+            plot: try container.decodeIfPresent(PlotSnapshot.self, forKey: .plot),
             colorTag: try container.decodeIfPresent(TagColor.self, forKey: .colorTag),
             tags: try container.decodeIfPresent([String].self, forKey: .tags) ?? [],
             highlights: try container.decodeIfPresent(PDFHighlightList.self, forKey: .highlights)?.highlights ?? [],
@@ -245,6 +253,7 @@ extension BoardItem {
         try container.encodeIfPresent(fileReference, forKey: .fileReference)
         try container.encodeIfPresent(appLink, forKey: .appLink)
         try container.encodeIfPresent(table, forKey: .table)
+        try container.encodeIfPresent(plot, forKey: .plot)
         try container.encodeIfPresent(colorTag, forKey: .colorTag)
         // Sem etiqueta, a chave fica de fora: o cartão grava os mesmos bytes de antes da versão 16.
         if !tags.isEmpty {
@@ -268,7 +277,7 @@ extension BoardItem {
     public enum Field: String, CaseIterable, Sendable {
         case kind, title, createdAt, parentID, position, fileName, text, caption
         case checklist, stickyColor, imageMetadata, tag, keySentences, link, reminder, music, contact, fileReference, appLink
-        case table, colorTag, tags, highlights, attachments, folderPosition, size
+        case table, plot, colorTag, tags, highlights, attachments, folderPosition, size
         case titleSetByUser
     }
 
@@ -300,6 +309,7 @@ extension BoardItem {
         case .fileReference: fileReference != other.fileReference
         case .appLink: appLink != other.appLink
         case .table: table != other.table
+        case .plot: plot != other.plot
         case .colorTag: colorTag != other.colorTag
         case .tags: tags != other.tags
         case .highlights: highlights != other.highlights

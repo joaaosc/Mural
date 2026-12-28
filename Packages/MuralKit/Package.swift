@@ -23,6 +23,7 @@ let package = Package(
             name: "MuralKit",
             dependencies: [
                 "MuralBook",
+                "NumberKit",
                 .product(name: "StretchText", package: "StretchText"),
             ],
             resources: [.process("Localizable.xcstrings")],

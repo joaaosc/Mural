@@ -176,7 +176,7 @@ public struct ReadingLayout: Equatable, Sendable {
         case .text: Column(width: noteWidth)
         case .sticky: Column(width: stickySide, maxHeight: stickySide)
         case .checklist, .reminder, .contact, .fileReference, .appLink: Column(width: formWidth)
-        case .pdf, .book, .table: Column(width: pdfWidth)
+        case .pdf, .book, .table, .plot: Column(width: pdfWidth)
         case .image: Column(width: imageMaxWidth, maxHeight: imageMaxHeight)
         case .music: Column(width: musicTracksWidth)
         case .link, .video, .audio, .folder: Column(width: nil)

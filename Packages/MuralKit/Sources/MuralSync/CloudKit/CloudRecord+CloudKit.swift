@@ -106,7 +106,7 @@ extension CloudSchema.Key {
         case .createdAt, .x, .y, .layer, .folderX, .folderY, .width, .height: .floatingPoint
         case .kind, .title, .parentID, .fileName, .text, .caption, .stickyColor, .colorTag, .tag, .checklist, .imageMetadata, .link,
             .reminder, .music, .contact, .attachments, .name, .file, .cardID, .tags, .fromID, .toID, .head, .color, .fileReference,
-            .appLink, .table, .highlights, .diagram, .alignment:
+            .appLink, .table, .plot, .highlights, .diagram, .alignment:
             nil
         }
     }
@@ -122,7 +122,7 @@ extension CloudSchema.RecordType {
             [
                 .kind, .title, .createdAt, .parentID, .x, .y, .layer, .folderX, .folderY, .fileName, .text, .caption, .stickyColor,
                 .colorTag, .tag, .checklist, .imageMetadata, .link, .reminder, .music, .contact, .attachments, .width, .height,
-                .formatVersion, .tags, .fileReference, .appLink, .table, .highlights, .titleSetByUser,
+                .formatVersion, .tags, .fileReference, .appLink, .table, .plot, .highlights, .titleSetByUser,
             ]
         case .freeText:
             [.text, .x, .y, .createdAt, .width, .height, .formatVersion, .alignment]

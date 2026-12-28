@@ -508,6 +508,35 @@
         }
       }
     },
+    "O pacote tem um cartão de função inválido." : {
+      "comment" : "Erro ao importar: um cartão de gráfico de função está danificado.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Das Paket enthält eine ungültige Funktionskarte."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "The package has an invalid function card."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El paquete tiene una tarjeta de función no válida."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le paquet contient une carte de fonction non valide."
+          }
+        }
+      }
+    },
     "Álbum" : {
       "comment" : "Título padrão de um link de álbum do Apple Music sem nome.",
       "localizations" : {
