@@ -100,6 +100,7 @@ struct ChartSeriesTests {
         // `3 × 0,1` não é 0,3 na conta do computador: os três 0,3 ficavam na faixa de baixo.
         let tenths = TableSnapshot.bins(of: [0.1, 0.2, 0.3, 0.3, 0.3, 0.4, 0.5, 0.5])
         #expect(tenths.map(\.lower) == [0.1, 0.2, 0.3, 0.4] && tenths.map(\.count) == [1, 1, 3, 3])
+        #expect(TableSnapshot.bins(of: [0.3, 0.4, 0.5, 0.6, 0.6, 0.7]).map(\.lower).first == 0.3)
         // Extremos que um mural de fora pode trazer: não travam nem criam faixas sem fim.
         for hostile in [[-1e308, 1e308], [1e16, 1e16 + 2], [0, 5e-324], [-1e-300, 1e300], [1e308, 1e308]] {
             let bins = TableSnapshot.bins(of: hostile)

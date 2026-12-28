@@ -73,7 +73,7 @@ public enum BoardMerge {
     /// - Campo que o local não mudou, vale o do remote; que o remote não mudou, o do local; mudado para o mesmo valor, ele.
     /// - Mudado dos dois jeitos, o texto passa pela `TextMerge`, a lista pela `ChecklistMerge` e os anexos se somam pelo nome do
     ///   arquivo (primeiro os do remote), e os destaques de PDF se juntam um a um pelo `id` (`PDFHighlight.merge`), sem conflito. Os outros campos ficam como no local, a última mudança a chegar ao iCloud.
-    /// - Se o texto ou a lista colidem, o cartão fica com a versão do remote e o que o local escreveu vira uma cópia de conflito.
+    /// - Se o texto, a lista, as células de uma tabela ou as contas de uma função colidem, o cartão fica com a versão do remote e o que o local escreveu vira uma cópia de conflito.
     /// - O título de um post-it acompanha o texto final sempre que o texto passa pela junção (juntado ou em colisão), como ao editar o
     ///   post-it; o de uma nota ou lista segue a regra dos campos.
     /// - Sem `base` (o cartão é novo para o iCloud), vale o local em tudo, sem cópia.
@@ -125,6 +125,11 @@ public enum BoardMerge {
                 var seen = Set<String>()
                 let union = ((theirs.attachments ?? []) + (mine.attachments ?? [])).filter { seen.insert($0.fileName).inserted }
                 merged.attachments = union.isEmpty ? nil : union
+            // Uma tabela ou uma função não se junta por dentro: células dos dois lados viram dois cartões. Só o desenho mudado nos dois
+            // segue a regra dos outros campos.
+            case .table where differsInCells(mine, original) || differsInCells(theirs, original): collided = true
+            case .plot where mine.plot?.expressions != original.plot?.expressions || theirs.plot?.expressions != original.plot?.expressions:
+                collided = true
             default:
                 assign(field, from: mine, to: &merged)
             }
@@ -319,9 +324,13 @@ public enum BoardMerge {
         return StackingOrder.sorted(items.map(\.id), layers: layers).compactMap { pending[$0]?.popFirst() }
     }
 
-    /// O texto ou a lista são o que as pessoas escrevem; é a diferença neles que não pode se perder em silêncio.
+    /// O texto, a lista, as células e as contas são o que as pessoas escrevem; é a diferença neles que não pode se perder em silêncio.
     private static func differsInContent(_ lhs: BoardItem, _ rhs: BoardItem) -> Bool {
-        lhs.text != rhs.text || lhs.checklist != rhs.checklist
+        lhs.text != rhs.text || lhs.checklist != rhs.checklist || differsInCells(lhs, rhs) || lhs.plot?.expressions != rhs.plot?.expressions
+    }
+
+    private static func differsInCells(_ lhs: BoardItem, _ rhs: BoardItem) -> Bool {
+        lhs.table?.rows != rhs.table?.rows || lhs.table?.columns != rhs.table?.columns
     }
 
     /// O título de um post-it para o texto dado, como em `BoardModel.updateSticky`: a primeira linha, ou vazio sem texto.

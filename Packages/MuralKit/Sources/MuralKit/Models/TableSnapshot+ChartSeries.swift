@@ -249,8 +249,13 @@ extension TableSnapshot {
         let sized = { (number: Double) in isFraction ? number / scale : number * scale }
         let multiple = [1, 2, 2.5, 5, 10].first { sized($0) >= raw * (1 - 1e-9) } ?? 10
         let step = sized(multiple)
-        let start = (low / step).rounded(.down)
-        let count = (high / step).rounded(.down) - start + 1
+        // `0,3 ÷ 0,1` dá 2,9999…: sem conferir com a divisa, sobraria uma faixa vazia antes do menor valor.
+        let edge = { (number: Double) in
+            let place = (number / step).rounded(.down)
+            return sized((place + 1) * multiple) <= number ? place + 1 : place
+        }
+        let start = edge(low)
+        let count = edge(high) - start + 1
         // Valores iguais, ou tão grandes e próximos que a largura some no arredondamento: uma faixa com todos.
         guard step.isNormal, (1...100).contains(count), sized((start + 1) * multiple) > sized(start * multiple) else {
             let half = max(0.5, abs(low) * 1e-9)
@@ -263,10 +268,9 @@ extension TableSnapshot {
         // O maior valor em cima de uma divisa abriria uma faixa só para ele.
         if bins.count > 1, let last = bins.last, high <= last.lower { bins.removeLast() }
         for number in numbers {
-            var index = min(bins.count - 1, max(0, Int(((number / step).rounded(.down) - start))))
-            // A divisão arredonda: quem manda é a divisa que aparece no eixo.
+            var index = min(bins.count - 1, max(0, Int(edge(number) - start)))
+            // A divisão também arredonda para cima.
             if index > 0, number < bins[index].lower { index -= 1 }
-            if index < bins.count - 1, number >= bins[index].upper { index += 1 }
             bins[index].count += 1
         }
         return bins

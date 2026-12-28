@@ -197,6 +197,37 @@ struct MergeItemTests {
         #expect(result.conflictCopy == nil)
     }
 
+    @Test("Células da mesma tabela mudadas nos dois lados: ficam a que chegou e uma cópia com as daqui")
+    func tableCellsCollide() throws {
+        var base = note(1)
+        base.kind = .table
+        base.table = .blank()
+        var (local, remote) = (base, base)
+        local.table?.setText("12", row: 1, column: 0)
+        remote.table?.setText("pão", row: 0, column: 0)
+
+        let result = BoardMerge.mergeItem(base: base, local: local, remote: remote, now: now)
+        #expect(result.merged.table == remote.table)
+        #expect(result.conflictCopy?.table == local.table)
+    }
+
+    @Test("Contas da mesma função mudadas nos dois lados viram cópia; só a janela mudada nos dois, não")
+    func plotExpressionsCollide() throws {
+        var base = note(1)
+        base.kind = .plot
+        base.plot = PlotSnapshot(expressions: ["sin(x)"])
+        var (local, remote) = (base, base)
+        local.plot?.vertical = .init(minimum: 0, maximum: 2)
+        remote.plot?.vertical = .init(minimum: 0, maximum: 3)
+        let window = BoardMerge.mergeItem(base: base, local: local, remote: remote, now: now)
+        #expect(window.merged.plot == local.plot && window.conflictCopy == nil)
+
+        remote.plot?.expressions = ["cos(x)"]
+        let result = BoardMerge.mergeItem(base: base, local: local, remote: remote, now: now)
+        #expect(result.merged.plot == remote.plot)
+        #expect(result.conflictCopy?.plot == local.plot)
+    }
+
     @Test("A marca de título dado pela pessoa segue o título que ganha a junção")
     func titleMarkFollowsTheTitle() {
         let base = note(1, text: "texto")
