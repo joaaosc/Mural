@@ -20,6 +20,11 @@ extension TableSnapshot.Chart {
     /// Se é mais que o gráfico simples de uma coluna.
     public var isExtended: Bool { needsExtendedFormat }
 
+    /// Se a coluna entra no desenho: como valor, eixo ou margem de erro.
+    public func uses(_ column: Int) -> Bool {
+        values.contains(column) || category == column || errors?.contains { $0.key == column || $0.value == column } == true
+    }
+
     /// Sem as escolhas que este tipo não usa: quem volta para barras simples volta a um mural que as versões antigas abrem.
     public func cleaned() -> Self {
         var chart = self
@@ -143,7 +148,8 @@ extension TableSnapshot {
                 data.omittedValues += numbers.count { $0 != nil }
                 continue
             }
-            let total = isPercent ? numbers.reduce(0) { $0 + max(0, $1 ?? 0) } : 1
+            // O total é o da linha inteira, também com as colunas que passaram do máximo de séries.
+            let total = isPercent ? chart.values.reduce(0) { $0 + max(0, rows[row][$1].number ?? 0) } : 1
             let text = chart.category.map { self.text(row: row, column: $0, locale: locale) } ?? ""
             let label = text.isEmpty ? (row + 1).formatted(.number.locale(locale)) : text
             for (index, number) in numbers.enumerated() {
@@ -215,8 +221,10 @@ extension TableSnapshot {
         guard let axis, let low, let high else { return nil }
         if axis.isLogarithmic {
             // De potência a potência de 10. O sistema tentaria incluir o zero, que esta escala não tem.
-            let lower = axis.minimum ?? pow(10, log10(low).rounded(.down))
-            let upper = axis.maximum ?? pow(10, log10(high).rounded(.up))
+            // O editor desenha a prévia antes de recusar um limite: zero e negativo não têm lugar nesta escala.
+            let lower = axis.minimum.flatMap { $0 > 0 ? $0 : nil } ?? pow(10, log10(low).rounded(.down))
+            let upper = axis.maximum.flatMap { $0 > 0 ? $0 : nil } ?? pow(10, log10(high).rounded(.up))
+            guard lower > 0, (lower * 10).isFinite else { return nil }
             return lower...(upper > lower && upper.isFinite ? upper : lower * 10)
         }
         // A barra cortada na base mentiria sobre o tamanho dela.
@@ -235,16 +243,23 @@ extension TableSnapshot {
         guard let low = numbers.min(), let high = numbers.max() else { return [] }
         let wanted = (log2(Double(numbers.count)).rounded(.up) + 1)
         let raw = high / wanted - low / wanted
-        let power = pow(10, log10(raw).rounded(.down))
-        let step = [1, 2, 2.5, 5, 10].map { $0 * power }.first { $0 >= raw * (1 - 1e-9) } ?? raw
+        let exponent = log10(raw).rounded(.down)
+        let (scale, isFraction) = (pow(10, abs(exponent)), exponent < 0)
+        // Dividir por 10ⁿ inteiro: `3 × 0,1` daria uma divisa em 0,30000000000000004, e o valor 0,3 cairia na faixa errada.
+        let sized = { (number: Double) in isFraction ? number / scale : number * scale }
+        let multiple = [1, 2, 2.5, 5, 10].first { sized($0) >= raw * (1 - 1e-9) } ?? 10
+        let step = sized(multiple)
         let start = (low / step).rounded(.down)
         let count = (high / step).rounded(.down) - start + 1
         // Valores iguais, ou tão grandes e próximos que a largura some no arredondamento: uma faixa com todos.
-        guard step.isNormal, (1...100).contains(count), start * step + step > start * step else {
+        guard step.isNormal, (1...100).contains(count), sized((start + 1) * multiple) > sized(start * multiple) else {
             let half = max(0.5, abs(low) * 1e-9)
             return [Bin(lower: low - half, upper: high + half, count: numbers.count)]
         }
-        var bins = (0..<Int(count)).map { Bin(lower: (start + Double($0)) * step, upper: (start + Double($0) + 1) * step, count: 0) }
+        var bins = (0..<Int(count)).map { index in
+            let place = start + Double(index)
+            return Bin(lower: sized(place * multiple), upper: sized((place + 1) * multiple), count: 0)
+        }
         // O maior valor em cima de uma divisa abriria uma faixa só para ele.
         if bins.count > 1, let last = bins.last, high <= last.lower { bins.removeLast() }
         for number in numbers {

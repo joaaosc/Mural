@@ -17,6 +17,9 @@ struct TrendEquationTests {
         #expect(try equation(.polynomial(degree: 2), [(-1, 6), (0, 1), (1, 0), (2, 3)]) == "y = 2·x² − 3·x + 1")
         #expect(try equation(.polynomial(degree: 1), [(1, 0), (2, 0), (3, 0)]) == "y = 0")
         #expect(try equation(.polynomial(degree: 1), [(0, 0), (1, 2e-7), (2, 4e-7)]) == "y = 2×10⁻⁷·x")
+        // Os pontos são simétricos: o termo de x² é zero, e a conta deixa ali uma sobra de 10⁻¹⁸.
+        let symmetric: [(x: Double, y: Double)] = [(1, 2.4), (2, 5.2), (3, 6.4), (4, 9.2), (5, 10.4), (6, 13.2), (7, 14.4), (8, 17.2)]
+        #expect(try equation(.polynomial(degree: 2), symmetric) == "y = 2,0381·x + 0,628571")
         #expect(try equation(.power, [(1, 3), (2, 0.75), (4, 0.1875)]) == "y = 3·x^(−2)")
     }
 
@@ -34,8 +37,8 @@ struct TrendEquationTests {
         do {
             trend = try Trend(model, points: points)
         } catch {
-            // Recusar é permitido; mostrar uma equação que não dá a curva, não.
-            #expect(error == .notComputable)
+            // Recusar é permitido só longe do zero; mostrar uma equação que não dá a curva, nunca.
+            #expect(error == .notComputable && start == 2_010)
             return
         }
         var text = trend.equation(locale: Self.portuguese).replacing("y = ", with: "").replacing("−", with: "-")

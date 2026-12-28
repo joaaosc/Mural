@@ -95,8 +95,19 @@ extension Trend {
 
     /// `y = 2,5·x² − 3·x + 1`, com quantas casas a conta pedir (no mínimo 6 algarismos) para quem a copiar chegar à curva desenhada.
     public func equation(locale: Locale = .autoupdatingCurrent) -> String {
-        let rounded = (6...15).lazy.map { digits in coefficients.map { $0.rounded(toDigits: digits) } }.first(where: matchesCurve)
+        let rounded = [withoutNoise, coefficients].lazy
+            .flatMap { exact in (6...15).lazy.map { digits in exact.map { $0.rounded(toDigits: digits) } } }
+            .first(where: matchesCurve)
         return "y = " + text(rounded ?? coefficients, locale: locale)
+    }
+
+    /// Sem os termos que não mudam a curva: a parábola ajustada a uma reta traria um `8×10⁻¹⁸·x²`, que é só sobra de arredondamento.
+    private var withoutNoise: [Double] {
+        guard case .polynomial = model else { return coefficients }
+        let reach = abs(line.center - offset) + line.scale
+        let sizes = coefficients.enumerated().map { abs($1) * pow(reach, Double($0)) }
+        let largest = sizes.max() ?? 0
+        return zip(coefficients, sizes).map { $1 <= largest * 1e-12 ? 0 : $0 }
     }
 
     private func matchesCurve(_ coefficients: [Double]) -> Bool {

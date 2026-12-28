@@ -62,6 +62,11 @@ struct ChartSeriesTests {
         #expect(data.series[0].points.map(\.value) == [5, 400] && data.omittedValues == 1)
         #expect(data.series[0].points.map(\.low) == [5, 399] && data.series[0].points.map(\.high) == [14, 401])
         #expect(data.verticalDomain == 1...1_000)
+        // Limites que esta escala não tem, como a pessoa os digita antes de o editor recusar.
+        for (minimum, maximum) in [(-5.0, -10.0), (0, 0), (-1, 100), (1e308, nil), (nil, -1)] as [(Double?, Double?)] {
+            chart.verticalAxis = .init(minimum: minimum, maximum: maximum, isLogarithmic: true)
+            #expect((table.chartData(chart, locale: Self.locale).verticalDomain?.lowerBound ?? 1) > 0)
+        }
     }
 
     @Test("Limites escolhidos valem e o que ficou fora é contado; a barra continua a sair do zero")
@@ -92,7 +97,9 @@ struct ChartSeriesTests {
         for bin in bins.dropLast() { #expect(bin.count == numbers.count { $0 >= bin.lower && $0 < bin.upper }) }
         #expect(TableSnapshot.bins(of: []).isEmpty)
         #expect(TableSnapshot.bins(of: [4, 4, 4]).map(\.count) == [3])
-        #expect(TableSnapshot.bins(of: [0.1, 0.2, 0.3, 0.4, 0.7, 0.8]).map(\.count).reduce(0, +) == 6)
+        // `3 × 0,1` não é 0,3 na conta do computador: os três 0,3 ficavam na faixa de baixo.
+        let tenths = TableSnapshot.bins(of: [0.1, 0.2, 0.3, 0.3, 0.3, 0.4, 0.5, 0.5])
+        #expect(tenths.map(\.lower) == [0.1, 0.2, 0.3, 0.4] && tenths.map(\.count) == [1, 1, 3, 3])
         // Extremos que um mural de fora pode trazer: não travam nem criam faixas sem fim.
         for hostile in [[-1e308, 1e308], [1e16, 1e16 + 2], [0, 5e-324], [-1e-300, 1e300], [1e308, 1e308]] {
             let bins = TableSnapshot.bins(of: hostile)
@@ -126,6 +133,10 @@ struct ChartSeriesTests {
         let table = table([(0..<9).map { .number(Double($0)) }])
         let data = table.chartData(.init(kind: .line, category: nil, values: Array(0..<9)))
         #expect(data.series.count == TableSnapshot.Chart.maximumSeries && data.omittedColumns == 3)
+        // A parte de cada uma continua a ser sobre a linha inteira: 1 em 36, e não 1 em 15.
+        var chart = TableSnapshot.Chart(kind: .bar, category: nil, values: Array(0..<9))
+        chart.stacking = .percent
+        #expect(table.chartData(chart).series[1].points[0].value == 1.0 / 36)
     }
 
     @Test("Voltar para barras simples devolve o gráfico de sempre, no formato que as versões antigas abrem")

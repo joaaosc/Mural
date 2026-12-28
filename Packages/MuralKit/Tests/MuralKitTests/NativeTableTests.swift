@@ -50,7 +50,14 @@ struct NativeTableTests {
     @Test("Um número de outro tipo fica como a pessoa digitou, em vez de aparecer com a moeda da coluna")
     func mixedStyles() {
         let money = table([["R$ 5,00", "10%", "3"]])
-        #expect(money.rows == [[.number(5)], [.text("10%")], [.text("3")]])
+        #expect(money.rows == [[.number(5)], [.text("10%")], [.number(3)]] && shown(money, column: 0)[2].contains("3,00"))
+        // Sem símbolo, o número é do tipo da coluna, como no Excel.
+        #expect(table([["10%", "30", "2,5"]]).rows == [[.number(0.1)], [.number(0.3)], [.number(0.025)]])
+        var single = table([["R$ 5,00"]])
+        single.setText("30", row: 0, column: 0, locale: brazil)
+        #expect(single.rows == [[.number(30)]] && single.columns[0].format?.currencyCode == "BRL")
+        #expect(shown(table([["2024", "2025", "1.000"]]), column: 0) == ["2024", "2025", "1000"])
+        #expect(shown(table([["500", "1.000"]]), column: 0) == ["500", "1.000"])
         #expect(shown(money, column: 0)[1] == "10%")
         #expect(table([["10%"]]).rows == [[.number(0.1)]] && shown(table([["10%"]]), column: 0) == ["10%"])
         #expect(table([["texto", "10%"]]).columns[0].kind == .text)
@@ -65,6 +72,7 @@ struct NativeTableTests {
         edited.insertColumn(at: 1)
         #expect(edited.columns.count == 4 && edited.rows[0] == [.text("a"), .empty, .number(1), .number(3)])
         #expect(edited.chart?.values == [2] && edited.chart?.category == 0 && edited.chart?.errors == [2: 3])
+        #expect((0..<4).map { edited.chart?.uses($0) } == [true, false, true, true])
         edited.removeColumn(at: 0)
         #expect(edited.chart?.values == [1] && edited.chart?.category == nil && edited.chart?.errors == [1: 2])
         edited.removeColumn(at: 1)

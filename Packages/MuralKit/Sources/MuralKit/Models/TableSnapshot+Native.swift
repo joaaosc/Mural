@@ -26,7 +26,16 @@ extension TableSnapshot {
     fileprivate mutating func set(_ cell: TableBuilder.Cell, row: Int, column: Int) {
         rows[row][column] = .empty
         var value = cell.value
-        if case .number = value, let typed = cell.format { value = adopt(typed, in: column) ? value : .text(cell.text) }
+        if case .number(let number) = value, var typed = cell.format {
+            // Como no Excel, o número sem símbolo é da coluna: "30" numa de reais são R$ 30, e numa de porcentagem são 30%.
+            if typed.style == .decimal, let format = columns[column].format, format.style != .decimal {
+                if format.style == .percent { value = .number(number / 100) }
+                typed.style = format.style
+                typed.currencyCode = format.currencyCode
+                typed.usesGrouping = typed.usesGrouping || format.usesGrouping
+            }
+            if !adopt(typed, in: column) { value = .text(cell.text) }
+        }
         if case .text(let text) = value { value = .text(String(text.prefix(Self.maximumTextCharacters))) }
         rows[row][column] = value
         settle(column)
@@ -74,7 +83,8 @@ extension TableSnapshot {
         guard format.style == typed.style, format.currencyCode == typed.currencyCode else { return false }
         // As casas só aumentam: nenhum algarismo digitado some da tela.
         format.decimals = if let shown = format.decimals, let new = typed.decimals { max(shown, new) } else { nil }
-        format.usesGrouping = format.usesGrouping || typed.usesGrouping
+        // Se já há milhares sem separador, podem ser anos: 2026 não pode virar "2.026" por causa de outra célula.
+        if typed.usesGrouping, !rows.contains(where: { abs($0[column].number ?? 0) >= 1_000 }) { format.usesGrouping = true }
         columns[column].format = format
         return true
     }
@@ -124,7 +134,8 @@ extension TableText {
         let fields = lines.map(markdownCells)
         let width = fields[0].count
         guard (1...TableSnapshot.maximumNativeColumns).contains(width), fields.allSatisfy({ $0.count == width }),
-            fields[1].allSatisfy({ $0.wholeMatch(of: /:?-+:?/) != nil })
+            fields[1].allSatisfy({ $0.wholeMatch(of: /:?-+:?/) != nil }),
+            fields.joined().allSatisfy({ $0.count <= TableSnapshot.maximumTextCharacters })
         else { return nil }
         var table = TableSnapshot.blank(rows: fields.count - 2, columns: width)
         for (column, name) in fields[0].enumerated() { table.rename(column: column, to: name) }
