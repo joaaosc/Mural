@@ -38,7 +38,12 @@ struct FoldedTextView: View {
                     ParagraphButton(id: id, row: row) {
                         folds.toggle(id)
                         let memory =
-                            folds.closed.isEmpty ? nil : OpenStretchMemory(source: result.segmentation.source, closedIDs: folds.closed)
+                            folds.closed.isEmpty
+                            ? nil
+                            : OpenStretchMemory(
+                                source: result.segmentation.source,
+                                closedIDs: folds.closed,
+                                allIDs: result.document.stretchIDs)
                         session?.recordStretches(memory, for: itemID)
                     }
                 }
@@ -49,6 +54,12 @@ struct FoldedTextView: View {
         }
         .scrollTargetLayout(isEnabled: note != nil)
         .onChange(of: result) { _, new in
+            if let existing = session?.workspace.openStretches[itemID],
+                let pruned = existing.pruned(for: new),
+                pruned != existing
+            {
+                session?.recordStretches(pruned, for: itemID)
+            }
             folds = ParagraphFolds(closed: session?.workspace.openStretches[itemID]?.collapsed(in: new) ?? [])
             folds.search(note?.stretchesToOpen ?? [])
         }

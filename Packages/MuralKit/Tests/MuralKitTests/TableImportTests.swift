@@ -386,6 +386,44 @@ struct SpreadsheetFileTests {
         #expect(
             TableSnapshot.text(.number(1e-9), format: .init(decimals: 2), locale: brazil) == "0,00",
             "com casas escolhidas na planilha, vale o que ela mostrava")
+
+        // M6: exportação CSV em pt-BR e reimportação preservam tanto os valores extremos quanto o tipo .number.
+        let exportedCSV = table.csv(locale: brazil)
+        let reimported = try TableText.table(fromCSV: Data(exportedCSV.utf8), locale: brazil).table
+        #expect(reimported.columns.map(\.kind) == [.number, .number])
+        #expect(reimported.rows == table.rows)
+    }
+
+    @Test("Linhas ocultas duplicadas num XLSX malformado não deslocam nem descartam a linha visível seguinte")
+    func duplicateHiddenRowsKeepFollowingVisibleRow() throws {
+        let rows = """
+            <row r="1"><c r="A1" t="inlineStr"><is><t>Nome</t></is></c><c r="B1" t="inlineStr"><is><t>Valor</t></is></c></row>
+            <row r="2" hidden="1"><c r="A2" t="inlineStr"><is><t>Oculta</t></is></c><c r="B2"><v>99</v></c></row>
+            <row r="2" hidden="1"><c r="A2" t="inlineStr"><is><t>Oculta</t></is></c><c r="B2"><v>99</v></c></row>
+            <row r="3"><c r="A3" t="inlineStr"><is><t>Visível</t></is></c><c r="B3"><v>42</v></c></row>
+            """
+        let imported = try read(workbook(rows))
+        #expect(imported.table.columns.map(\.name) == ["Nome", "Valor"])
+        #expect(imported.table.rows == [[.text("Visível"), .number(42)]])
+        #expect(imported.omittedRows == 0)
+        #expect(imported.omittedHidden)
+    }
+
+    @Test("Planilha com dados apenas em linhas ou colunas ocultas informa allHidden em vez de vazia")
+    func allHiddenSheetThrowsAllHidden() throws {
+        let hiddenRow = """
+            <row r="1" hidden="1"><c r="A1" t="inlineStr"><is><t>Segredo</t></is></c><c r="B1"><v>10</v></c></row>
+            """
+        #expect(throws: TableImportError.allHidden) { try read(workbook(hiddenRow)) }
+
+        let hiddenColSheet = """
+            <worksheet><cols><col min="1" max="1" hidden="1"/></cols><sheetData>\
+            <row r="1"><c r="A1" t="inlineStr"><is><t>Segredo</t></is></c></row>\
+            </sheetData></worksheet>
+            """
+        #expect(throws: TableImportError.allHidden) {
+            try read(workbook("", extra: ["xl/p.xml": hiddenColSheet]))
+        }
     }
 
     @Test("Linhas e colunas ocultas na planilha ficam de fora, sem deixar buraco, e o aviso diz")
@@ -619,7 +657,7 @@ struct SpreadsheetFileTests {
         for length in stride(from: 0, to: real.count, by: 997) {
             #expect(throws: TableImportError.self) { try SpreadsheetFile(data: real.prefix(length)) }
         }
-        for error in [TableImportError.unreadable, .tooLarge, .empty, .protectedOrLegacy, .numbersDocument] {
+        for error in [TableImportError.unreadable, .tooLarge, .empty, .allHidden, .protectedOrLegacy, .numbersDocument] {
             #expect(error.errorDescription?.isEmpty == false)
         }
     }

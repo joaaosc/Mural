@@ -25,6 +25,8 @@ extension BoardModel {
     enum TableFile {
         case table(BoardItem, warning: String?)
         case workbook(Workbook)
+        /// Planilha válida sem dados visíveis (tudo oculto): não cria referência ao arquivo e informa o motivo.
+        case rejected(reason: String)
         /// Tem extensão de planilha e não pôde ser lido: entra como qualquer arquivo, com o motivo.
         case unreadable(warning: String)
         case notATable
@@ -49,6 +51,8 @@ extension BoardModel {
             case "numbers": throw .numbersDocument
             default: return .notATable
             }
+        } catch .allHidden {
+            return .rejected(reason: TableImportError.allHidden.localizedDescription)
         } catch {
             return .unreadable(warning: "\(url.lastPathComponent): \(error.localizedDescription)")
         }

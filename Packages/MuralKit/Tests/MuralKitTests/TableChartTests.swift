@@ -82,6 +82,31 @@ struct TableChartTests {
         #expect(TableSnapshot.slices(of: Array(points.prefix(2)), other: "Outros").slices == Array(points.prefix(2)))
     }
 
+    @Test("Pizza com valores muito grandes normaliza os pesos sem transbordar para infinito nem mostrar 0%")
+    func slicesWithExtremeValuesPreservePercentages() {
+        let pair = [
+            TableSnapshot.ChartPoint(id: 0, label: "A", date: nil, value: 9e307),
+            TableSnapshot.ChartPoint(id: 1, label: "B", date: nil, value: 9e307),
+        ]
+        let pairSlices = TableSnapshot.slices(of: pair, other: "Outros")
+        #expect(pairSlices.slices.count == 2)
+        #expect(pairSlices.totalWeight.isFinite)
+        #expect(abs(pairSlices.share(at: 0) - 0.5) < 1e-12)
+        #expect(abs(pairSlices.share(at: 1) - 0.5) < 1e-12)
+
+        // Mais de 6 fatias gigantes agrupam em "Outros" com peso e fração finitos.
+        let seven = (0..<7).map {
+            TableSnapshot.ChartPoint(id: $0, label: "F\($0)", date: nil, value: 5e307)
+        }
+        let grouped = TableSnapshot.slices(of: seven, other: "Outros")
+        #expect(grouped.slices.count == TableSnapshot.maximumSlices)
+        #expect(grouped.grouped == 2)
+        #expect(grouped.totalWeight.isFinite)
+        #expect(grouped.slices.last?.value.isFinite == true)
+        #expect(abs(grouped.share(at: 0) - (1.0 / 7.0)) < 1e-12)
+        #expect(abs(grouped.share(at: 5) - (2.0 / 7.0)) < 1e-12)
+    }
+
     @Test("Trocar para gráfico e voltar não muda os dados; gráfico fora das colunas é recusado")
     func switchingKeepsTheData() throws {
         let model = BoardModel(

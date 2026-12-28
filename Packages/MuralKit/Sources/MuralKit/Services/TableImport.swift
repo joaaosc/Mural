@@ -15,6 +15,8 @@ public enum TableImportError: Error, Equatable, Sendable {
     case unreadable
     case tooLarge
     case empty
+    /// A planilha contém células preenchidas apenas em linhas, colunas ou abas ocultas.
+    case allHidden
     /// `.xls` antigo ou `.xlsx` com senha: os dois têm o mesmo começo e nenhum pode ser lido aqui.
     case protectedOrLegacy
     /// Documento do Numbers, que só o próprio Numbers lê.
@@ -447,12 +449,17 @@ public enum TableText {
         var exponent = 0
         if let mark = rest.first {
             // Com potência não há separador de milhar: "1.234e-5" só pode ter ponto decimal.
-            guard mark == "E" || mark == "e", groups == 0, let written = Int(String(rest.dropFirst())), (-400...400).contains(written)
+            let rawExponent = String(rest.dropFirst()).replacing("\u{2212}", with: "-")
+            guard mark == "E" || mark == "e", groups == 0, let written = Int(rawExponent), (-400...400).contains(written)
             else { return nil }
             exponent = written
         }
-        // Mais algarismos que um número de planilha guarda: seriam arredondados.
-        guard whole.count + fraction.count <= 17 else { return nil }
+        // Mais algarismos significativos que um número de planilha guarda: seriam arredondados (zeros à esquerda de decimais não contam).
+        let significantDigits =
+            whole == "0"
+            ? fraction.drop(while: { $0 == "0" }).count
+            : whole.count + fraction.count
+        guard significantDigits <= 17 else { return nil }
         let power = format.style == .percent ? exponent - 2 : exponent
         guard let value = Double("\(sign)\(whole).\(fraction.isEmpty ? "0" : fraction)e\(power)"), value.isFinite else { return nil }
         format.decimals = exponent == 0 ? fraction.count : nil

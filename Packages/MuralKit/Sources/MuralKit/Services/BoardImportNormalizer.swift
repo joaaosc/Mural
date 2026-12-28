@@ -230,11 +230,11 @@ enum BoardImportNormalizer {
         return metadata
     }
 
-    /// Lê só o cabeçalho, sem decodificar a imagem. Como o `ImageInspector`, não considera a orientação.
+    /// Lê só o cabeçalho, sem decodificar a imagem, aplicando a orientação EXIF como no `ImageInspector`.
     private static func pixelSize(of url: URL) -> (width: Int, height: Int)? {
         guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
             let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
         else { return nil }
-        return (properties[kCGImagePropertyPixelWidth] as? Int ?? 0, properties[kCGImagePropertyPixelHeight] as? Int ?? 0)
+        return ImageInspector.orientedPixelSize(from: properties)
     }
 }

@@ -125,4 +125,57 @@ struct NoteTaskToggleSessionTests {
         session.toggleNoteTask(id, segment: 0, source: Self.body)
         #expect(session.model?.item(id: id)?.text == Self.body)
     }
+
+    @Test("Marcar tarefa registra desfazer e refazer preservando parágrafos recolhidos")
+    func toggleTaskUndoAndRedoPreservesStretches() async throws {
+        let directory = try root()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let (session, id) = try await makeSession(directory: directory)
+        let undo = UndoManager()
+        undo.groupsByEvent = false
+        session.undoManager = undo
+
+        let folded = try #require(StretchID(path: [1]))
+        session.recordStretches(OpenStretchMemory(source: Self.body, closedIDs: [folded]), for: id)
+
+        undo.beginUndoGrouping()
+        session.toggleNoteTask(id, segment: 0, source: Self.body)
+        undo.endUndoGrouping()
+        #expect(session.model?.item(id: id)?.text == Self.marked)
+        #expect(undo.canUndo)
+        #expect(session.workspace.openStretches[id]?.matches(Self.marked) == true)
+        #expect(session.workspace.openStretches[id]?.closedIDs == [folded])
+
+        undo.undo()
+        #expect(session.model?.item(id: id)?.text == Self.body)
+        #expect(session.workspace.openStretches[id]?.matches(Self.body) == true)
+        #expect(session.workspace.openStretches[id]?.closedIDs == [folded])
+
+        undo.redo()
+        #expect(session.model?.item(id: id)?.text == Self.marked)
+        #expect(session.workspace.openStretches[id]?.matches(Self.marked) == true)
+        #expect(session.workspace.openStretches[id]?.closedIDs == [folded])
+        await session.handleWindowWillClose()
+    }
+
+    @Test("Desfazer tarefa depois de editar o texto avisa e não sobrescreve a edição")
+    func toggleTaskUndoAfterTextChangeWarns() async throws {
+        let directory = try root()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let (session, id) = try await makeSession(directory: directory)
+        let undo = UndoManager()
+        undo.groupsByEvent = false
+        session.undoManager = undo
+
+        undo.beginUndoGrouping()
+        session.toggleNoteTask(id, segment: 0, source: Self.body)
+        undo.endUndoGrouping()
+
+        let edited = Self.marked + "\n\nTexto posterior"
+        session.model?.updateNote(id, title: "Obra", text: edited)
+        undo.undo()
+        #expect(session.model?.item(id: id)?.text == edited)
+        #expect(session.model?.lastError?.contains("desfazer") == true)
+        await session.handleWindowWillClose()
+    }
 }

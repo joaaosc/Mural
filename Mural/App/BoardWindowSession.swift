@@ -230,6 +230,8 @@ final class BoardWindowSession {
     private(set) var noteDrafts: [UUID: NoteDraft] = [:]
     /// A gravação do rascunho que espera a pausa na digitação (`setNoteDraft`).
     @ObservationIgnored private var noteDraftSave: Task<Void, Never>?
+    /// Tarefas de colagem de imagens em notas ainda em andamento, canceladas ao fechar a janela.
+    @ObservationIgnored private var pendingNoteImageTasks: [UUID: Task<Void, Never>] = [:]
     /// O cartão como estava quando o rascunho começou: a pausa na digitação já grava o rascunho no mural, então só ele diz se a
     /// pessoa digitou algo nesta edição (`reconcileDrafts`, cartão apagado em outro Mac). Trocado a cada rascunho novo.
     @ObservationIgnored private var noteDraftOrigins: [UUID: NoteDraft] = [:]
@@ -912,9 +914,11 @@ final class BoardWindowSession {
         // Cancela já e só espera no fim: o original do iCloud Fotos pode demorar a chegar, e a edição e a última gravação não
         // podem ficar atrás dele. Cancelada, a importação não põe nada no mural (as guardas de `importPhotos` e `importFiles`).
         photoTask?.cancel()
+        cancelPendingNoteImagePastes()
         contactThumbnails?.cancelAll()
         fileReferenceRefreshTask?.cancel()
         fileReferenceRefreshTask = nil
+        stripPendingNoteImageMarkers()
         finishEditing()
         if let model { AudioPlaybackController.shared.stop(ownedBy: ObjectIdentifier(model)) }
         // Depois de concluir a edição e publicar as legendas (que ainda podem registrar entradas) e antes da última gravação: a
@@ -1402,6 +1406,57 @@ final class BoardWindowSession {
     /// Pausa a importação de arquivos depois da cópia e antes de pôr os cartões; os testes a usam para cancelar no meio.
     @ObservationIgnored var beforeFileImportCommit: (() async -> Void)?
 
+    /// Acompanha a gravação de imagens coladas na nota em edição e aplica o Markdown final.
+    /// No fechamento da janela, tarefas em voo são canceladas e seus marcadores provisórios são removidos antes da última gravação.
+    @discardableResult
+    func startNoteImagePaste(
+        _ pending: [(token: UUID, source: NoteImagePaste.Source)],
+        for itemID: UUID,
+        replaceInEditor: @escaping @MainActor (UUID, String) -> Bool
+    ) -> Task<Void, Never>? {
+        guard !pending.isEmpty, !isClosed else { return nil }
+        let operationID = UUID()
+        let task = Task { @MainActor [weak self] in
+            guard let self else { return }
+            defer { self.pendingNoteImageTasks.removeValue(forKey: operationID) }
+            let attachments = await self.prepareNoteImages(pending.map(\.source), for: itemID)
+            guard !Task.isCancelled, !self.isClosed else { return }
+            for (index, entry) in pending.enumerated() {
+                let markdown =
+                    attachments.indices.contains(index)
+                    ? attachments[index].map { NoteImageMarkup.line(fileName: $0.fileName) } ?? "" : ""
+                if !replaceInEditor(entry.token, markdown) {
+                    self.replacePendingImage(entry.token, with: markdown, in: itemID)
+                }
+            }
+        }
+        pendingNoteImageTasks[operationID] = task
+        return task
+    }
+
+    private func cancelPendingNoteImagePastes() {
+        for task in pendingNoteImageTasks.values { task.cancel() }
+        pendingNoteImageTasks.removeAll()
+    }
+
+    /// Remove marcadores provisórios `mural-colando:` de rascunhos abertos e de notas já gravadas antes do encerramento da janela.
+    private func stripPendingNoteImageMarkers() {
+        for (itemID, var draft) in noteDrafts {
+            if let cleaned = NoteImageMarkup.removingPendingLines(from: draft.text) {
+                draft.text = cleaned
+                noteDrafts[itemID] = draft
+            }
+        }
+        guard let model, !model.isReadOnly else { return }
+        var changed = false
+        for item in model.board.items where item.kind == .text {
+            guard let text = item.text, let cleaned = NoteImageMarkup.removingPendingLines(from: text) else { continue }
+            model.updateNote(item.id, title: item.title, text: cleaned)
+            changed = true
+        }
+        if changed { captureBoardIfNeeded() }
+    }
+
     /// Grava as imagens coladas e as liga à nota. Se a janela fechou ou a apresentação mudou no
     /// meio, descarta tudo e devolve `nil` para cada imagem.
     ///
@@ -1412,20 +1467,29 @@ final class BoardWindowSession {
         let epoch = presentationEpoch
         var stored: [NoteAttachment?] = []
         for source in sources {
+            guard !isClosed, !Task.isCancelled, presentationEpoch == epoch else { break }
             stored.append(await storeNoteImage(source, model))
         }
-        guard !isClosed, presentationEpoch == epoch else {
+        guard !isClosed, !Task.isCancelled, presentationEpoch == epoch else {
             for attachment in stored.compactMap({ $0 }) { model.discardNoteImage(attachment) }
             return sources.map { _ in nil }
         }
         var result: [NoteAttachment?] = []
+        var addedFiles: [String] = []
         for attachment in stored {
             if let attachment, model.addNoteAttachment(attachment, to: itemID) {
                 result.append(attachment)
+                addedFiles.append(attachment.fileName)
             } else {
                 if let attachment { model.discardNoteImage(attachment) }
                 result.append(nil)
             }
+        }
+        // Mantém os arquivos recém-colados protegidos enquanto a nota segue em edição (possibilidade de ⇧⌘Z).
+        if editingItemID == itemID, !addedFiles.isEmpty {
+            let beforeCount = editingHeldFiles.count
+            editingHeldFiles.formUnion(addedFiles)
+            if editingHeldFiles.count != beforeCount { refreshHeldFiles() }
         }
         captureBoardIfNeeded()
         if result.contains(where: { $0 == nil }) {
@@ -1905,7 +1969,13 @@ final class BoardWindowSession {
     /// - Parameter keepingDraft: a gravação da pausa na digitação: o texto vai ao mural e a edição continua com o rascunho.
     @discardableResult
     private func commitNoteDraft(for itemID: UUID, keepingDraft: Bool = false) -> Bool {
-        guard let draft = noteDrafts[itemID] else { return true }
+        guard let draft = noteDrafts[itemID] else {
+            // Mesmo sem rascunho pendente, ao concluir a edição reconcilia anexos que possam ter ficado sem citação no texto.
+            if !keepingDraft, let model, !model.isReadOnly, model.reconcileNoteAttachments(for: itemID) {
+                captureBoardIfNeeded()
+            }
+            return true
+        }
         guard let model, let item = model.item(id: itemID) else { return false }
         guard !model.isReadOnly else { return false }
         switch item.kind {
@@ -3215,6 +3285,7 @@ final class BoardWindowSession {
         photoImportTask?.cancel()
         photoImportTask = nil
         photoImportOperationID = nil
+        cancelPendingNoteImagePastes()
         exportTask?.cancel()
         exportTask = nil
         isPreparingExport = false

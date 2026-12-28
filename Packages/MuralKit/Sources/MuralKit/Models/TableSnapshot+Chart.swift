@@ -79,24 +79,68 @@ extension TableSnapshot {
 
     public struct Slices: Equatable, Sendable {
         public var slices: [ChartPoint]
+        /// Pesos normalizados pelo maior valor positivo (`<= 1` por ponto original), sempre finitos para evitar transbordo em `Double`.
+        public var weights: [Double]
         /// Quantos pontos a última fatia soma; 0 quando cada ponto tem a sua.
         public var grouped = 0
         /// Pontos de valor zero ou negativo, que uma pizza não mostra.
         public var omitted = 0
         public var total: Double { slices.reduce(0) { $0 + $1.value } }
+        /// Soma dos pesos normalizados, sempre finita e positiva quando há fatias.
+        public var totalWeight: Double { weights.reduce(0, +) }
+
+        public init(slices: [ChartPoint], weights: [Double]? = nil, grouped: Int = 0, omitted: Int = 0) {
+            self.slices = slices
+            self.weights = weights ?? Self.normalizedWeights(of: slices.map(\.value))
+            self.grouped = grouped
+            self.omitted = omitted
+        }
+
+        /// Fração exata (`0...1`) da fatia `index`, imune a transbordo de `Double` na soma dos valores originais.
+        public func share(at index: Int) -> Double {
+            guard weights.indices.contains(index) else { return 0 }
+            let sum = totalWeight
+            guard sum > 0, sum.isFinite else { return 0 }
+            return weights[index] / sum
+        }
+
+        /// Peso normalizado da fatia `index` para desenho no `SectorMark`.
+        public func weight(at index: Int) -> Double {
+            guard weights.indices.contains(index) else { return 0 }
+            return weights[index]
+        }
+
+        fileprivate static func normalizedWeights(of values: [Double]) -> [Double] {
+            guard let scale = values.filter({ $0.isFinite && $0 > 0 }).max(), scale > 0 else {
+                return Array(repeating: 0, count: values.count)
+            }
+            return values.map { value in value.isFinite && value > 0 ? value / scale : 0 }
+        }
     }
 
     /// As fatias da pizza, na ordem da tabela, com as menores somadas no fim. `other` é o nome dessa soma.
+    /// Os pesos são normalizados pelo maior valor antes de somar e agrupar, evitando que valores extremos produzam `Double.infinity`.
     public static func slices(of points: [ChartPoint], other: String) -> Slices {
-        let positive = points.filter { $0.value > 0 }
-        var result = Slices(slices: positive, omitted: points.count - positive.count)
-        guard positive.count > maximumSlices else { return result }
+        let positive = points.filter { $0.value.isFinite && $0.value > 0 }
+        guard let scale = positive.map(\.value).max(), scale > 0 else {
+            return Slices(slices: [], weights: [], omitted: points.count)
+        }
+        let omitted = points.count - positive.count
+        guard positive.count > maximumSlices else {
+            let weights = positive.map { $0.value / scale }
+            return Slices(slices: positive, weights: weights, omitted: omitted)
+        }
         let largest = Set(positive.sorted { $0.value > $1.value }.prefix(maximumSlices - 1).map(\.id))
+        let kept = positive.filter { largest.contains($0.id) }
         let rest = positive.filter { !largest.contains($0.id) }
-        result.slices = positive.filter { largest.contains($0.id) }
-        result.slices.append(ChartPoint(id: -1, label: other, date: nil, value: rest.reduce(0) { $0 + $1.value }))
-        result.grouped = rest.count
-        return result
+        let groupedWeight = rest.reduce(0.0) { $0 + $1.value / scale }
+        let rawRestSum = rest.reduce(0.0) { $0 + $1.value }
+        let groupedValue = rawRestSum.isFinite ? rawRestSum : Double.greatestFiniteMagnitude
+        var slices = kept
+        slices.append(ChartPoint(id: -1, label: other, date: nil, value: groupedValue))
+        var weights = kept.map { $0.value / scale }
+        weights.append(groupedWeight)
+        return Slices(slices: slices, weights: weights, grouped: rest.count, omitted: omitted)
     }
 }
 

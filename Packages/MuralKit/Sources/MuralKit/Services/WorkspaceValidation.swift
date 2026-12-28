@@ -80,11 +80,17 @@ extension BoardWorkspaceState {
         }
         canonical.readingPositions = validPositions
 
-        // Memória de parágrafos abertos só vale para nota com o mesmo texto.
-        for (itemID, memory) in canonical.openStretches.sorted(by: { $0.key.uuidString < $1.key.uuidString })
-        where !isValid(memory: memory, itemID: itemID, items: itemsByID) {
-            canonical.openStretches.removeValue(forKey: itemID)
-            issues.append(.removedOpenStretches(itemID))
+        // Memória de parágrafos abertos só vale para nota com o mesmo texto; higieniza duplicatas e limites sem segmentar todas as notas.
+        for (itemID, memory) in canonical.openStretches.sorted(by: { $0.key.uuidString < $1.key.uuidString }) {
+            let clean = memory.sanitized()
+            if isValid(memory: clean, itemID: itemID, items: itemsByID) {
+                if clean != memory {
+                    canonical.openStretches[itemID] = clean
+                }
+            } else {
+                canonical.openStretches.removeValue(forKey: itemID)
+                issues.append(.removedOpenStretches(itemID))
+            }
         }
 
         // A escolha de dobra de um cartão apagado não serve para mais nada.

@@ -77,4 +77,64 @@ struct OpenStretchMemoryTests {
             #expect(result.issues.contains(issue))
         }
     }
+
+    @Test("Decodificação limita e deduplica listas enormes e recupera o resto do estado quando há ID malformado")
+    func decodingBoundsDuplicatesAndIsolatesMalformedIDs() throws {
+        let note = BoardItem(kind: .text, title: "N", text: Self.body)
+        let other = BoardItem(kind: .text, title: "O", text: Self.body)
+        let position = ReadingPosition.item(itemID: note.id, visibleContentY: 120)
+        let hash = KeySentenceRecord.hash(of: Self.body)
+
+        // 1) Muitos "0" repetidos + profundidade excessiva são reduzidos sem explodir memória.
+        let deep = Array(repeating: "0", count: OpenStretchMemory.maximumDepth + 5).joined(separator: ".")
+        let repeated = Array(repeating: "0", count: 50_000) + [deep, "1"]
+        let payload: [String: Any] = [
+            "schemaVersion": BoardWorkspaceState.currentSchemaVersion,
+            "contentRevision": 1,
+            "canvas": ["confirmedZoom": 1.0, "anchor": ["logicalCenter": ["_0": ["x": 0, "y": 0]]]],
+            "path": [],
+            "readingPositions": [note.id.uuidString, try JSONSerialization.jsonObject(with: JSONEncoder().encode(position))],
+            "openStretches": [
+                note.id.uuidString, ["sourceHash": hash, "openIDs": [], "closedIDs": repeated],
+                other.id.uuidString, ["sourceHash": hash, "openIDs": [], "closedIDs": ["-1", "abc"]],
+            ],
+            "themePalette": "warm",
+        ]
+        let data = try JSONSerialization.data(withJSONObject: payload)
+        let decoded = try JSONDecoder().decode(BoardWorkspaceState.self, from: data)
+        #expect(decoded.readingPositions[note.id] == position)
+        #expect(decoded.themePalette == "warm")
+        #expect(decoded.openStretches[note.id]?.closedIDs == Self.ids([0]))
+
+        // Entrada só com IDs malformados vira vazia e é removida na validação, sem perder leitura nem tema.
+        let validated = decoded.canonicalized(for: Board(items: [note, other])).state
+        #expect(validated.openStretches[note.id]?.closedIDs == Self.ids([0]))
+        #expect(validated.openStretches[other.id] == nil)
+        #expect(validated.readingPositions[note.id] == position)
+        #expect(validated.themePalette == "warm")
+    }
+
+    @Test("Memória com allIDs grava o complemento em openIDs para compatibilidade com build anterior e trata tudo recolhido")
+    func backwardsCompatibleOpenIDsComplement() throws {
+        let threeParagraphs = "Primeiro. Dois.\n\nSegundo. Dois.\n\nTerceiro. Dois."
+        let result = NoteFolding.fold(threeParagraphs, record: nil)
+        let all = result.document.stretchIDs
+        try #require(all.count == 3)
+
+        // Recolher apenas o segundo parágrafo mantém o primeiro e o terceiro em openIDs.
+        let partial = OpenStretchMemory(source: threeParagraphs, closedIDs: [all[1]], allIDs: all)
+        #expect(partial.closedIDs == [all[1]])
+        #expect(partial.openIDs == [all[0], all[2]])
+        #expect(partial.collapsed(in: result) == [all[1]])
+
+        // Simulando a build anterior (ignora closedIDs e regrava só openIDs): volta preservando a escolha.
+        let legacyRoundTrip = OpenStretchMemory(source: threeParagraphs, openIDs: partial.openIDs)
+        #expect(legacyRoundTrip.collapsed(in: result) == [all[1]])
+
+        // Recolher todos deixa openIDs vazio e preserva tudo recolhido via closedIDs.
+        let allClosed = OpenStretchMemory(source: threeParagraphs, closedIDs: Set(all), allIDs: all)
+        #expect(allClosed.openIDs.isEmpty)
+        #expect(allClosed.closedIDs == all)
+        #expect(allClosed.collapsed(in: result) == Set(all))
+    }
 }

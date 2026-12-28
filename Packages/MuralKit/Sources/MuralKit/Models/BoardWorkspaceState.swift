@@ -21,6 +21,8 @@ public struct BoardWorkspaceState: Codable, Equatable, Sendable {
 
     /// Maior nome de tema aceito na validação.
     public static let maximumThemePaletteLength = 32
+    /// Teto de entradas aceitas em `openStretches` ao ler `view-state.json`.
+    public static let maximumOpenStretchEntries = 4_096
 
     public init(
         schemaVersion: Int = Self.currentSchemaVersion,
@@ -68,11 +70,44 @@ extension BoardWorkspaceState {
             path: try container.decode([WorkspaceDestination].self, forKey: .path),
             filter: try container.decodeIfPresent(WorkspaceFilter.self, forKey: .filter),
             readingPositions: try container.decode([UUID: ReadingPosition].self, forKey: .readingPositions),
-            openStretches: try container.decodeIfPresent([UUID: OpenStretchMemory].self, forKey: .openStretches) ?? [:],
+            // Recuperação isolada: um erro em `openStretches` descarta só as entradas inválidas sem mandar `view-state.json` para a quarentena.
+            openStretches: Self.decodeOpenStretches(from: container),
             // `try?`: um tipo diferente vindo de uma versão futura vale como "sem tema próprio" e não derruba o estado inteiro.
             themePalette: (try? container.decodeIfPresent(String.self, forKey: .themePalette)) ?? nil,
             // `try?` pelo mesmo motivo: lixo nesta chave perde só as escolhas de dobra, e não manda o arquivo para a quarentena.
             foldOverrides: (try? container.decodeIfPresent([UUID: Bool].self, forKey: .foldOverrides)) ?? [:])
+    }
+
+    private static func decodeOpenStretches(from container: KeyedDecodingContainer<CodingKeys>) -> [UUID: OpenStretchMemory] {
+        guard container.contains(.openStretches), (try? container.decodeNil(forKey: .openStretches)) != true else { return [:] }
+        if var list = try? container.nestedUnkeyedContainer(forKey: .openStretches) {
+            var result: [UUID: OpenStretchMemory] = [:]
+            var pairsRead = 0
+            while !list.isAtEnd, pairsRead < maximumOpenStretchEntries {
+                pairsRead += 1
+                let keyEntry = (try? list.decode(FailableWorkspaceEntry<UUID>.self)) ?? FailableWorkspaceEntry(value: nil)
+                guard !list.isAtEnd else { break }
+                let valueEntry =
+                    (try? list.decode(FailableWorkspaceEntry<OpenStretchMemory>.self)) ?? FailableWorkspaceEntry(value: nil)
+                if let id = keyEntry.value, let memory = valueEntry.value {
+                    result[id] = memory
+                }
+            }
+            return result
+        }
+        return (try? container.decode([UUID: OpenStretchMemory].self, forKey: .openStretches)) ?? [:]
+    }
+}
+
+private struct FailableWorkspaceEntry<Value: Decodable>: Decodable {
+    let value: Value?
+
+    init(value: Value?) {
+        self.value = value
+    }
+
+    init(from decoder: any Decoder) {
+        value = try? Value(from: decoder)
     }
 }
 

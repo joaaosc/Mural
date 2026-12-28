@@ -71,17 +71,152 @@ struct NoteImagePasteTests {
 
     // MARK: Leitura
 
-    @Test("Foto de câmera convertida para PNG fica em pé: os pixels giram, porque o PNG não leva a orientação", arguments: [1, 6])
-    func conversionAppliesOrientation(orientation: Int) async throws {
+    /// Imagem assimétrica 8×6 com 4 quadrantes distintos para comprovar direção de rotação e espelhamento EXIF:
+    /// topo-esq vermelho, topo-dir verde, baixo-esq azul, baixo-dir amarelo.
+    private func makeQuadrantCGImage(withAlpha: Bool = false) throws -> CGImage {
+        let context = try #require(
+            CGContext(
+                data: nil, width: 8, height: 6, bitsPerComponent: 8, bytesPerRow: 32,
+                space: CGColorSpaceCreateDeviceRGB(),
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        // Em CGContext, y=0 fica embaixo e y=3..6 fica no topo.
+        context.setFillColor(red: 1, green: 0, blue: 0, alpha: 1)
+        context.fill(CGRect(x: 0, y: 3, width: 4, height: 3))
+        context.setFillColor(red: 0, green: 1, blue: 0, alpha: 1)
+        context.fill(CGRect(x: 4, y: 3, width: 4, height: 3))
+        context.setFillColor(red: 0, green: 0, blue: 1, alpha: 1)
+        context.fill(CGRect(x: 0, y: 0, width: 4, height: 3))
+        context.setFillColor(red: 1, green: 1, blue: 0, alpha: withAlpha ? 0.5 : 1)
+        context.fill(CGRect(x: 4, y: 0, width: 4, height: 3))
+        return try #require(context.makeImage())
+    }
+
+    private func dominantChannel(in bitmap: NSBitmapImageRep, x: Int, y: Int) -> String {
+        guard let color = bitmap.colorAt(x: x, y: y)?.usingColorSpace(.deviceRGB) else { return "?" }
+        let r = color.redComponent > 0.5
+        let g = color.greenComponent > 0.5
+        let b = color.blueComponent > 0.5
+        switch (r, g, b) {
+        case (true, false, false): return "R"
+        case (false, true, false): return "G"
+        case (false, false, true): return "B"
+        case (true, true, false): return "Y"
+        default: return "?"
+        }
+    }
+
+    @Test("Conversão para PNG aplica corretamente rotação e espelhamento nas 8 orientações EXIF e remove GPS", arguments: 1...8)
+    func conversionAppliesAllExifOrientationsAndStripsGPS(orientation: Int) async throws {
         let photo = NSMutableData()
-        let destination = try #require(CGImageDestinationCreateWithData(photo, UTType.jpeg.identifier as CFString, 1, nil))
-        CGImageDestinationAddImage(
-            destination, try #require(makeBitmap().cgImage), [kCGImagePropertyOrientation: orientation] as CFDictionary)
+        let destination = try #require(CGImageDestinationCreateWithData(photo, UTType.tiff.identifier as CFString, 1, nil))
+        let props: [CFString: Any] = [
+            kCGImagePropertyOrientation: orientation,
+            kCGImagePropertyGPSDictionary: [kCGImagePropertyGPSLatitude: 37.3318, kCGImagePropertyGPSLongitude: -122.0312],
+        ]
+        CGImageDestinationAddImage(destination, try makeQuadrantCGImage(withAlpha: true), props as CFDictionary)
         #expect(CGImageDestinationFinalize(destination))
 
         let png = try #require(await PasteboardImporter.pngData(from: photo as Data))
         let image = try #require(NSBitmapImageRep(data: png))
-        #expect(image.pixelsWide == (orientation == 1 ? 8 : 6) && image.pixelsHigh == (orientation == 1 ? 6 : 8))
+        let swaps = (5...8).contains(orientation)
+        #expect(image.pixelsWide == (swaps ? 6 : 8))
+        #expect(image.pixelsHigh == (swaps ? 8 : 6))
+
+        // Em NSBitmapImageRep, (x: 0, y: 0) é topo-esquerdo.
+        let tl = dominantChannel(in: image, x: 1, y: 1)
+        let tr = dominantChannel(in: image, x: image.pixelsWide - 2, y: 1)
+        let bl = dominantChannel(in: image, x: 1, y: image.pixelsHigh - 2)
+        let br = dominantChannel(in: image, x: image.pixelsWide - 2, y: image.pixelsHigh - 2)
+        let expected: (String, String, String, String) =
+            switch orientation {
+            case 1: ("R", "G", "B", "Y")
+            case 2: ("G", "R", "Y", "B")
+            case 3: ("Y", "B", "G", "R")
+            case 4: ("B", "Y", "R", "G")
+            case 5: ("R", "B", "G", "Y")
+            case 6: ("B", "R", "Y", "G")
+            case 7: ("Y", "G", "B", "R")
+            case 8: ("G", "Y", "R", "B")
+            default: ("?", "?", "?", "?")
+            }
+        #expect((tl, tr, bl, br) == expected)
+
+        // O PNG gerado preserva canal alfa e não carrega dicionário GPS da origem.
+        #expect(image.hasAlpha)
+        let outSource = try #require(CGImageSourceCreateWithData(png as CFData, nil))
+        let outProps = CGImageSourceCopyPropertiesAtIndex(outSource, 0, nil) as? [CFString: Any]
+        #expect(outProps?[kCGImagePropertyGPSDictionary] == nil)
+    }
+
+    @Test("Conversão recusa imagem acima do teto de pixels antes de decodificar")
+    func conversionRejectsOversizedImageBeforeDecoding() async {
+        #expect(PasteboardImporter.allowsPixelDimensions(width: 10_000, height: 10_000))
+        #expect(PasteboardImporter.allowsPixelDimensions(width: 30_000, height: 30_000) == false)
+        #expect(PasteboardImporter.allowsPixelDimensions(width: 0, height: 100) == false)
+
+        // Cabeçalho PNG sintético declarando 30.000 × 30.000 px: ImageIO lê o IHDR e a guarda recusa antes da decodificação.
+        let oversizedHeaderPNG = Self.syntheticPNGHeader(width: 30_000, height: 30_000)
+        let converted = await PasteboardImporter.pngData(from: oversizedHeaderPNG)
+        #expect(converted == nil)
+    }
+
+    private static func syntheticPNGHeader(width: UInt32, height: UInt32) -> Data {
+        func crc32(_ bytes: Data) -> UInt32 {
+            var crc: UInt32 = 0xFFFF_FFFF
+            for byte in bytes {
+                crc ^= UInt32(byte)
+                for _ in 0..<8 {
+                    crc = (crc & 1) != 0 ? (crc >> 1) ^ 0xEDB8_8320 : (crc >> 1)
+                }
+            }
+            return ~crc
+        }
+        func chunk(type: String, payload: Data) -> Data {
+            var result = Data()
+            var len = UInt32(payload.count).bigEndian
+            result.append(Data(bytes: &len, count: 4))
+            let typeData = Data(type.utf8)
+            var crcInput = typeData
+            crcInput.append(payload)
+            result.append(crcInput)
+            var crc = crc32(crcInput).bigEndian
+            result.append(Data(bytes: &crc, count: 4))
+            return result
+        }
+        var data = Data([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A])
+        var ihdr = Data()
+        var w = width.bigEndian
+        var h = height.bigEndian
+        ihdr.append(Data(bytes: &w, count: 4))
+        ihdr.append(Data(bytes: &h, count: 4))
+        ihdr.append(contentsOf: [8, 6, 0, 0, 0])  // 8-bit RGBA
+        data.append(chunk(type: "IHDR", payload: ihdr))
+        data.append(chunk(type: "IEND", payload: Data()))
+        return data
+    }
+
+    @Test("Foto JPEG EXIF 6 colada diretamente na nota preserva os bytes originais e usa proporção orientada")
+    func directJpegExif6PasteKeepsOrientedDimensionsAndOriginalBytes() async throws {
+        let photo = NSMutableData()
+        let destination = try #require(CGImageDestinationCreateWithData(photo, UTType.jpeg.identifier as CFString, 1, nil))
+        CGImageDestinationAddImage(
+            destination, try makeQuadrantCGImage(), [kCGImagePropertyOrientation: 6] as CFDictionary)
+        #expect(CGImageDestinationFinalize(destination))
+        let originalBytes = photo as Data
+
+        let directory = try root()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let (session, id) = try await makeSession(directory: directory)
+        let model = try #require(session.model)
+
+        let attachment = try #require(
+            await session.prepareNoteImages([.data(originalBytes, fileExtension: "jpg")], for: id).first ?? nil)
+        // Origem é 8×6 com EXIF 6 -> exibição em pé é 6×8 (proporção 3:4).
+        #expect(attachment.pixelWidth == 6)
+        #expect(attachment.pixelHeight == 8)
+        let storedURL = try #require(model.noteImageURL(named: attachment.fileName))
+        #expect(try Data(contentsOf: storedURL) == originalBytes)
+        await session.handleWindowWillClose()
     }
 
     @Test("PNG vira dados png")
@@ -357,6 +492,99 @@ struct NoteImagePasteTests {
             (try? FileManager.default.subpathsOfDirectory(atPath: directory.path))?
             .filter { $0.hasSuffix(".png") } ?? []
         #expect(leftovers.isEmpty, "\(items.path): \(leftovers)")
+    }
+
+    @Test("Imagem desfeita voltando ao texto original sai do modelo, do disco e da cópia compartilhada")
+    func undoneImageDoesNotLeakIntoExportedCopy() async throws {
+        let directory = try root()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let library = BoardLibrary(rootDirectory: directory)
+        let route = try await library.createNamedBoard("Notas")
+        let session = BoardWindowSession(route: route, registry: BoardSessionRegistry(library: library))
+        try await makeReady(session)
+        let model = try #require(session.model)
+        let id = model.createNote().id
+        model.updateNote(id, title: "Diário", text: "Corpo original")
+        await session.flushAndPrepareToLeave()
+
+        // Abre edição, cola imagem e desfaz até voltar exatamente ao título e corpo originais.
+        session.beginEditing(id)
+        let token = UUID()
+        session.setNoteDraft(
+            NoteDraft(title: "Diário", text: "Corpo original\n\n\(NoteImageMarkup.pendingLine(token: token))"), for: id)
+        let attachment = try #require(await session.prepareNoteImages([.data(pngData(), fileExtension: "png")], for: id).first ?? nil)
+        // Enquanto em edição, o arquivo continua protegido para eventual ⇧⌘Z.
+        #expect(fileExists(attachment.fileName, model: model))
+
+        session.setNoteDraft(NoteDraft(title: "Diário", text: "Corpo original"), for: id)
+        #expect(session.finishEditing())
+        let itemAfterFinish = try #require(model.item(id: id))
+        #expect(itemAfterFinish.attachments == nil)
+
+        await session.flushAndPrepareToLeave()
+        #expect(fileExists(attachment.fileName, model: model) == false)
+
+        // Exporta cópia compartilhável e confirma ausência em board.json e em Items/.
+        let exported = try await library.exportPackage(route, profile: .share(includeLocation: false))
+        defer { Task { try? await library.cleanupTransfer(exported) } }
+        let exportedBoardData = try Data(contentsOf: exported.appendingPathComponent("board.json"))
+        let exportedBoard = try JSONDecoder().decode(Board.self, from: exportedBoardData)
+        let exportedItem = try #require(exportedBoard.items.first { $0.id == id })
+        #expect(exportedItem.attachments == nil)
+        let exportedItems =
+            (try? FileManager.default.contentsOfDirectory(atPath: exported.appendingPathComponent("Items").path)) ?? []
+        #expect(exportedItems.contains(attachment.fileName) == false)
+
+        await session.handleWindowWillClose()
+    }
+
+    @Test("Fechar a janela durante a colagem remove o marcador provisório e não deixa arquivo órfão")
+    func closingWindowDuringPendingPasteLeavesCleanNoteAndDisk() async throws {
+        let directory = try root()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let library = BoardLibrary(rootDirectory: directory)
+        let route = try await library.createNamedBoard("Notas")
+        let session = BoardWindowSession(route: route, registry: BoardSessionRegistry(library: library))
+        try await makeReady(session)
+        let model = try #require(session.model)
+        let id = model.createNote().id
+        model.updateNote(id, title: "Rascunho", text: "Antes")
+
+        let gate = Gate()
+        session.storeNoteImage = { source, model in
+            await gate.pass()
+            return await NoteImagePaste.store(source, with: model)
+        }
+
+        session.beginEditing(id)
+        let token = UUID()
+        let pendingText = "Antes\n\n\(NoteImageMarkup.pendingLine(token: token))"
+        session.setNoteDraft(NoteDraft(title: "Rascunho", text: pendingText), for: id)
+        let pasteTask = session.startNoteImagePaste(
+            [(token: token, source: .data(pngData(), fileExtension: "png"))],
+            for: id,
+            replaceInEditor: { _, _ in false }
+        )
+        await gate.untilSomeoneWaits()
+
+        // Fecha completamente a janela enquanto a gravação ainda está suspensa, depois libera o Gate.
+        await session.handleWindowWillClose()
+        gate.open()
+        await pasteTask?.value
+
+        let reopened = BoardWindowSession(
+            route: route, registry: BoardSessionRegistry(library: BoardLibrary(rootDirectory: directory)))
+        try await makeReady(reopened)
+        let reopenedModel = try #require(reopened.model)
+        let item = try #require(reopenedModel.item(id: id))
+        #expect(item.text == "Antes")
+        #expect(item.text?.contains("mural-colando:") != true)
+        #expect(item.attachments == nil)
+        let leftovers =
+            (try? FileManager.default.subpathsOfDirectory(atPath: directory.path))?
+            .filter { $0.hasSuffix(".png") } ?? []
+        #expect(leftovers.isEmpty, "arquivos órfãos: \(leftovers)")
+        await reopened.handleWindowWillClose()
     }
 }
 

@@ -131,18 +131,9 @@ struct NoteEditorView: View {
     /// Grava as imagens coladas e troca cada marcador pela linha final (ou o remove se falhou).
     private func receiveImages(_ pending: [(token: UUID, source: NoteImagePaste.Source)]) {
         guard !pending.isEmpty else { return }
-        let session = session
-        let itemID = itemID
         let controller = controller
-        Task {
-            let attachments = await session.prepareNoteImages(pending.map(\.source), for: itemID)
-            for (index, entry) in pending.enumerated() {
-                let markdown =
-                    attachments.indices.contains(index) ? attachments[index].map { NoteImageMarkup.line(fileName: $0.fileName) } ?? "" : ""
-                if !controller.replacePending(entry.token, with: markdown) {
-                    session.replacePendingImage(entry.token, with: markdown, in: itemID)
-                }
-            }
+        session.startNoteImagePaste(pending, for: itemID) { token, markdown in
+            controller.replacePending(token, with: markdown)
         }
     }
 

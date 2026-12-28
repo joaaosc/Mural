@@ -12,13 +12,27 @@ public enum ImageInspector {
             let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
         else { return nil }
 
-        let width = properties[kCGImagePropertyPixelWidth] as? Int ?? 0
-        let height = properties[kCGImagePropertyPixelHeight] as? Int ?? 0
+        let (width, height) = orientedPixelSize(from: properties)
         let profile = properties[kCGImagePropertyProfileName] as? String
         let size = (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? Int) ?? 0
 
         let palette = Self.palette(from: source, count: paletteSize)
         return ImageMetadata(pixelWidth: width, pixelHeight: height, fileSizeBytes: size, colorProfile: profile, palette: palette)
+    }
+
+    /// Calcula largura e altura de apresentação a partir das propriedades do cabeçalho, invertendo os eixos nas
+    /// orientações EXIF 5 a 8 (rotação ±90°, com ou sem espelhamento) para acompanhar a renderização da miniatura.
+    static func orientedPixelSize(from properties: [CFString: Any]) -> (width: Int, height: Int) {
+        let rawWidth = (properties[kCGImagePropertyPixelWidth] as? NSNumber)?.intValue ?? 0
+        let rawHeight = (properties[kCGImagePropertyPixelHeight] as? NSNumber)?.intValue ?? 0
+        let orientation =
+            (properties[kCGImagePropertyOrientation] as? NSNumber)?.intValue
+            ?? ((properties[kCGImagePropertyTIFFDictionary] as? [CFString: Any])?[kCGImagePropertyTIFFOrientation] as? NSNumber)?.intValue
+            ?? 1
+        if (5...8).contains(orientation) {
+            return (rawHeight, rawWidth)
+        }
+        return (rawWidth, rawHeight)
     }
 
     /// Paleta por amostragem: reduz a imagem a uma grade pequena, agrupa cores

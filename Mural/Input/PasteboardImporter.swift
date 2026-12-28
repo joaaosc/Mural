@@ -73,15 +73,35 @@ enum PasteboardImporter {
         NSPasteboard.PasteboardType(UTType.gif.identifier),
     ]
 
+    /// Teto de pixels aceito na conversão para PNG, igual ao carregador de miniaturas e capas.
+    nonisolated static let maximumConversionPixels: Int = BookCoverLoader.maximumSourcePixels
+
+    /// Confere se as dimensões cabem no teto de pixels antes de alocar qualquer buffer descomprimido.
+    nonisolated static func allowsPixelDimensions(
+        width: Double, height: Double, maxPixels: Int = maximumConversionPixels
+    ) -> Bool {
+        width.isFinite && height.isFinite && width > 0 && height > 0 && width * height <= Double(maxPixels)
+    }
+
     /// Converte uma imagem para PNG fora do Main Actor (ImageIO é seguro entre threads). A foto da câmera chega deitada, com a
     /// orientação anotada à parte; o PNG não leva essa anotação, então os pixels é que são girados.
     @concurrent
     nonisolated static func pngData(from data: Data) async -> Data? {
-        guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
-        let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
-        let isUpright = properties?[kCGImagePropertyOrientation] as? Int ?? 1 == 1
-        // Sem tamanho máximo, a "miniatura" tem o tamanho da imagem.
-        let turned = [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true]
+        guard
+            let source = CGImageSourceCreateWithData(
+                data as CFData, [kCGImageSourceShouldCache: false] as CFDictionary),
+            let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+            let width = (properties[kCGImagePropertyPixelWidth] as? NSNumber)?.doubleValue,
+            let height = (properties[kCGImagePropertyPixelHeight] as? NSNumber)?.doubleValue,
+            allowsPixelDimensions(width: width, height: height)
+        else { return nil }
+        let orientation = (properties[kCGImagePropertyOrientation] as? NSNumber)?.intValue ?? 1
+        let isUpright = orientation == 1
+        // Sem tamanho máximo, a "miniatura" tem o tamanho da imagem, já validado contra o teto de pixels acima.
+        let turned: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+        ]
         guard
             let image = isUpright
                 ? CGImageSourceCreateImageAtIndex(source, 0, nil)

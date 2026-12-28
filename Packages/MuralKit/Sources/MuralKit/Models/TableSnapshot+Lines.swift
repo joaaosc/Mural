@@ -137,14 +137,24 @@ extension TableSnapshot {
 }
 
 extension TableSnapshot.Value {
-    /// O valor inteiro, sem o arredondamento da tela.
+    /// O valor inteiro, sem o arredondamento da tela. Números fora da faixa decimal comum saem em notação científica
+    /// (preservando o separador decimal regional) para sobreviverem à reimportação CSV sem virar texto.
     fileprivate func exact(percent: Bool, locale: Locale) -> String {
         switch self {
         case .empty: ""
         case .text(let text): TableSnapshot.inert(text)
         case .number(let number) where percent:
-            number.formatted(.percent.grouping(.never).precision(.significantDigits(1...15)).locale(locale))
-        case .number(let number): number.formatted(.number.grouping(.never).precision(.significantDigits(1...17)).locale(locale))
+            if number != 0 && !(1e-6..<1e13).contains(abs(number)) {
+                number.formatted(.percent.notation(.scientific).grouping(.never).precision(.significantDigits(1...15)).locale(locale))
+            } else {
+                number.formatted(.percent.grouping(.never).precision(.significantDigits(1...15)).locale(locale))
+            }
+        case .number(let number):
+            if number != 0 && !(1e-6..<1e15).contains(abs(number)) {
+                number.formatted(.number.notation(.scientific).grouping(.never).precision(.significantDigits(1...17)).locale(locale))
+            } else {
+                number.formatted(.number.grouping(.never).precision(.significantDigits(1...17)).locale(locale))
+            }
         case .date(let date):
             date.formatted(
                 TableSnapshot.hasTime(date)

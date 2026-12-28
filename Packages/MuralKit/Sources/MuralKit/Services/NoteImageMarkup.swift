@@ -153,6 +153,39 @@ public enum NoteImageMarkup {
         return lines.joined(separator: "\n")
     }
 
+    /// Remove todos os marcadores provisórios (`mural-colando:…`) do texto, limpando linhas em branco extras ao redor.
+    /// - Returns: `nil` se o texto não continha nenhum marcador provisório.
+    public static func removingPendingLines(from text: String) -> String? {
+        guard text.contains(pendingScheme) else { return nil }
+        var lines = text.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
+        var changed = false
+        var index = 0
+        while index < lines.count {
+            let line = lines[index]
+            if isPendingLine(line.trimmingCharacters(in: .whitespaces)) {
+                lines.remove(at: index)
+                changed = true
+                if index == 0 {
+                    while lines.first.map(isBlank) == true { lines.removeFirst() }
+                } else if index >= lines.count {
+                    while lines.last.map(isBlank) == true { lines.removeLast() }
+                } else if isBlank(lines[index - 1]), isBlank(lines[index]) {
+                    lines.remove(at: index)
+                }
+            } else if line.contains(pendingScheme) {
+                let cleaned = line.replacing(/!\[[^\]]*\]\(mural-colando:[0-9A-Fa-f-]+\)/, with: "")
+                if cleaned != line {
+                    lines[index] = cleaned
+                    changed = true
+                }
+                index += 1
+            } else {
+                index += 1
+            }
+        }
+        return changed ? lines.joined(separator: "\n") : nil
+    }
+
     // MARK: Tamanho da imagem
 
     /// Faixa e passo da largura da imagem, em porcentagem da coluna. 100 % é o padrão e não é gravado.

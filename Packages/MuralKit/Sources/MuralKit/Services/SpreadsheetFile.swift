@@ -71,7 +71,9 @@ public struct SpreadsheetFile: Sendable {
         if sheets.count > 1, let first = sheets[0], Self.isExportSummary(first.path, in: archive) { sheets[0] = nil }
         let readable = sheets.compactMap(\.self)
         let opened = sheets.indices.contains(active) ? sheets[active] : nil
-        guard let suggested = opened.flatMap({ $0.isHidden ? nil : $0 }) ?? readable.first(where: { !$0.isHidden }) else { throw .empty }
+        guard let suggested = opened.flatMap({ $0.isHidden ? nil : $0 }) ?? readable.first(where: { !$0.isHidden }) else {
+            throw readable.isEmpty ? .empty : .allHidden
+        }
         self.sheets = readable
         suggestedSheet = suggested
         self.uses1904Dates = uses1904Dates
@@ -96,19 +98,21 @@ public struct SpreadsheetFile: Sendable {
         var isPhonetic = false
         var hiddenColumns = IndexSet()
         var isHiddenRow = false
-        var hiddenRows = 0
+        var hiddenRows = IndexSet()
         var omittedHidden = false
 
         func endRow() {
             defer { current = [] }
             guard !isHiddenRow else {
-                hiddenRows += 1
+                // Contabiliza índices distintos para que linhas ocultas duplicadas num XML malformado não desloquem linhas visíveis.
+                if (1...1_048_576).contains(row) { hiddenRows.insert(row) }
                 if !current.isEmpty { omittedHidden = true }
                 return
             }
             guard !current.isEmpty else { return }
-            // As ocultas não deixam buraco: a posição conta só as linhas à vista.
-            let position = row - hiddenRows
+            // As ocultas anteriores não deixam buraco: a posição conta só as linhas à vista.
+            let hiddenBefore = row > 1 ? hiddenRows.count(in: 1..<row) : 0
+            let position = row - hiddenBefore
             let first = firstRow ?? position
             firstRow = first
             // As linhas vazias do meio ficam, porque separam blocos; as que passam da folga só contam se têm dados.
@@ -167,9 +171,13 @@ public struct SpreadsheetFile: Sendable {
             default: break
             }
         }
-        var table = try TableBuilder.build(rows, overflowRows: overflow)
-        table.omittedHidden = omittedHidden
-        return table
+        do throws(TableImportError) {
+            var table = try TableBuilder.build(rows, overflowRows: overflow)
+            table.omittedHidden = omittedHidden
+            return table
+        } catch .empty where omittedHidden {
+            throw .allHidden
+        }
     }
 
     private static func isTrue(_ attribute: String?) -> Bool { attribute == "1" || attribute == "true" }

@@ -1,4 +1,5 @@
 import Foundation
+import MuralBook
 import Testing
 
 @testable import MuralKit
@@ -110,5 +111,40 @@ struct TableFileImportTests {
         #expect(both.omissionNotice?.contains("1 linha") == true && both.omissionNotice?.contains("3 colunas") == true)
         #expect(scene.model.addTable(both, title: "Tabela")?.title == "Total")
         #expect(scene.model.lastError == both.omissionNotice)
+    }
+
+    @Test("XLSX com dados apenas em linhas ocultas não vira referência de arquivo e informa o motivo específico")
+    func allHiddenWorkbookIsNotImportedAsFileReference() async throws {
+        let scene = try Scene()
+        let zip = try Self.makeSingleSheetXLSX(
+            rowsXML: #"<row r="1" hidden="1"><c r="A1" t="inlineStr"><is><t>Confidencial</t></is></c></row>"#)
+        let prepared = await scene.model.prepareFiles([try scene.file("Oculta.xlsx", zip)])
+        #expect(prepared.items.isEmpty)
+        #expect(prepared.workbooks.isEmpty)
+        #expect(prepared.failures == ["Oculta.xlsx"])
+        #expect(prepared.reasons == [TableImportError.allHidden.localizedDescription])
+    }
+
+    private static func makeSingleSheetXLSX(rowsXML: String) throws -> Data {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("MuralOculta-\(UUID().uuidString)")
+        let destination = folder.appendingPathExtension("xlsx")
+        defer {
+            try? FileManager.default.removeItem(at: folder)
+            try? FileManager.default.removeItem(at: destination)
+        }
+        let office = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+        let files = [
+            "xl/workbook.xml": "<workbook xmlns:r=\"\(office)\"><sheets><sheet name=\"Dados\" r:id=\"a\"/></sheets></workbook>",
+            "xl/_rels/workbook.xml.rels":
+                "<Relationships><Relationship Id=\"a\" Type=\"\(office)/worksheet\" Target=\"/xl/p.xml\"/></Relationships>",
+            "xl/p.xml": "<worksheet><sheetData>\(rowsXML)</sheetData></worksheet>",
+        ]
+        for (path, content) in files {
+            let url = folder.appendingPathComponent(path)
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try Data(content.utf8).write(to: url)
+        }
+        try ZipArchive.writeStored(folder: folder, to: destination)
+        return try Data(contentsOf: destination)
     }
 }

@@ -260,4 +260,17 @@ struct NoteFoldChoiceSessionTests {
         #expect(reopened.workspace.foldOverrides.isEmpty)
         await reopened.handleWindowWillClose()
     }
+
+    @Test("Em zoom baixo o controle do StretchText expande e a reserva acompanha a mesma dimensão efetiva")
+    func foldToggleEffectiveSideMatchesLowZoomScale() {
+        #expect(NoteFoldToggle.scale(forZoom: 1.0) == 1.0)
+        #expect(NoteFoldToggle.effectiveSide(atZoom: 1.0) == NoteFoldToggle.side)
+
+        let lowZoom: CGFloat = CanvasZoom.range.lowerBound
+        let scale = NoteFoldToggle.scale(forZoom: lowZoom)
+        let effective = NoteFoldToggle.effectiveSide(atZoom: lowZoom)
+        #expect(scale > 1.0)
+        #expect(abs(effective * lowZoom - NoteFoldToggle.minimumScreenSide) < 0.001)
+        #expect(abs(effective - 50) < 0.001)
+    }
 }

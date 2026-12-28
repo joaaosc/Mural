@@ -299,7 +299,7 @@ struct NoteBodyEditorTests {
         #expect(textView.string == "antes\n\n![x](f.png)")
     }
 
-    @Test("Imagem desfeita antes de chegar não volta como linha provisória ao refazer")
+    @Test("Imagem desfeita antes de chegar não volta como linha provisória ao refazer e limpa canRedo")
     func redoOfUnfinishedImageLeavesNoPendingLine() throws {
         let (textView, controller, window) = makeEditor(text: "antes")
         let undoManager = try #require(window.undoManager)
@@ -309,8 +309,89 @@ struct NoteBodyEditorTests {
         let token = try #require(undoStep(undoManager) { controller.insert([source]).first?.token })
         undoManager.undo()
         #expect(!controller.replacePending(token, with: "![x](f.png)"))
+        #expect(undoManager.canRedo == false)
         undoManager.redo()
         #expect(textView.string == "antes")
+        #expect(undoManager.canRedo == false)
+    }
+
+    @Test("Desfazer depois de digitar durante colagem atrasada desfaz só a digitação")
+    func undoPreservesInterleavedTyping() throws {
+        let (textView, controller, window) = makeEditor(text: "antes")
+        let undoManager = try #require(window.undoManager)
+        undoManager.groupsByEvent = false
+        textView.setSelectedRange(NSRange(location: 5, length: 0))
+        let sourceA = NoteImagePaste.Piece.image(.data(try TestImage.png(width: 8, height: 8), fileExtension: "png"))
+        let tokenA = try #require(undoStep(undoManager) { controller.insert([sourceA]).first?.token })
+
+        undoStep(undoManager) {
+            let end = NSRange(location: (textView.string as NSString).length, length: 0)
+            textView.insertText("\n\nparágrafo", replacementRange: end)
+        }
+        #expect(undoStep(undoManager) { controller.replacePending(tokenA, with: "![a](a.png)") })
+        #expect(textView.string == "antes\n\n![a](a.png)\n\nparágrafo")
+
+        undoManager.undo()
+        #expect(textView.string == "antes\n\n![a](a.png)")
+        undoManager.undo()
+        #expect(textView.string == "antes")
+        undoManager.redo()
+        #expect(textView.string == "antes\n\n![a](a.png)")
+        undoManager.redo()
+        #expect(textView.string == "antes\n\n![a](a.png)\n\nparágrafo")
+    }
+
+    @Test("Duas colagens concluídas em ordem inversa desfazem uma por vez sem destruir a outra")
+    func undoPreservesSecondPasteFinishedFirst() throws {
+        let (textView, controller, window) = makeEditor(text: "antes")
+        let undoManager = try #require(window.undoManager)
+        undoManager.groupsByEvent = false
+        textView.setSelectedRange(NSRange(location: 5, length: 0))
+        let sourceA = NoteImagePaste.Piece.image(.data(try TestImage.png(width: 8, height: 8), fileExtension: "png"))
+        let sourceB = NoteImagePaste.Piece.image(.data(try TestImage.png(width: 6, height: 6), fileExtension: "png"))
+
+        let tokenA = try #require(undoStep(undoManager) { controller.insert([sourceA]).first?.token })
+        let tokenB = try #require(undoStep(undoManager) { controller.insert([sourceB]).first?.token })
+
+        // B termina antes de A.
+        #expect(undoStep(undoManager) { controller.replacePending(tokenB, with: "![b](b.png)") })
+        #expect(undoStep(undoManager) { controller.replacePending(tokenA, with: "![a](a.png)") })
+        #expect(textView.string == "antes\n\n![a](a.png)\n\n![b](b.png)")
+
+        undoManager.undo()
+        #expect(textView.string == "antes\n\n![a](a.png)")
+        undoManager.undo()
+        #expect(textView.string == "antes")
+        undoManager.redo()
+        #expect(textView.string == "antes\n\n![a](a.png)")
+        undoManager.redo()
+        #expect(textView.string == "antes\n\n![a](a.png)\n\n![b](b.png)")
+    }
+
+    @Test("Desfazer colagem antes de chegar mantém demais passos do histórico acessíveis")
+    func cancelledPastePreservesEarlierUndoHistory() throws {
+        let (textView, controller, window) = makeEditor(text: "zero")
+        let undoManager = try #require(window.undoManager)
+        undoManager.groupsByEvent = false
+        undoStep(undoManager) {
+            textView.insertText(" antes", replacementRange: NSRange(location: 4, length: 0))
+        }
+        #expect(textView.string == "zero antes")
+
+        let source = NoteImagePaste.Piece.image(.data(try TestImage.png(width: 8, height: 8), fileExtension: "png"))
+        let token = try #require(undoStep(undoManager) { controller.insert([source]).first?.token })
+        undoManager.undo()
+        #expect(textView.string == "zero antes")
+        #expect(!controller.replacePending(token, with: "![x](f.png)"))
+        #expect(undoManager.canRedo == false)
+        #expect(undoManager.canUndo)
+
+        undoManager.undo()
+        #expect(textView.string == "zero")
+        #expect(undoManager.canRedo)
+        undoManager.redo()
+        #expect(textView.string == "zero antes")
+        #expect(undoManager.canRedo == false)
     }
 
     @Test func appendAtEndSeparatesImageWithBlankLine() throws {

@@ -5884,6 +5884,35 @@
         }
       }
     },
+    "Todos os dados desta planilha estão em linhas ou colunas ocultas e não foram importados." : {
+      "comment" : "Erro ao abrir um .xlsx cujas células preenchidas estão todas ocultas.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle Daten in dieser Tabelle befinden sich in ausgeblendeten Zeilen oder Spalten und wurden nicht importiert."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All data in this spreadsheet is in hidden rows or columns and wasn’t imported."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todos los datos de esta hoja están en filas o columnas ocultas y no se importaron."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toutes les données de cette feuille se trouvent dans des lignes ou colonnes masquées et n’ont pas été importées."
+          }
+        }
+      }
+    },
     "Um arquivo de mídia do mural está faltando (%@)." : {
       "comment" : "Erro: falta uma foto, vídeo ou áudio de um cartão. O valor é o nome do arquivo.",
       "localizations" : {

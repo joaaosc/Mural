@@ -175,19 +175,19 @@ private struct TablePie: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Chart(slices.slices) { slice in
-                SectorMark(angle: .value(slice.label, slice.value), angularInset: 1)
+            Chart(Array(slices.slices.enumerated()), id: \.element.id) { index, slice in
+                SectorMark(angle: .value(slice.label, slices.weight(at: index)), angularInset: 1)
                     .foregroundStyle(color(of: slice))
             }
             .chartLegend(.hidden)
             VStack(alignment: .leading, spacing: 3) {
                 if let unit { Text(unit).foregroundStyle(Theme.cardMetadata) }
-                ForEach(slices.slices) { slice in
+                ForEach(Array(slices.slices.enumerated()), id: \.element.id) { index, slice in
                     HStack(spacing: 5) {
                         RoundedRectangle(cornerRadius: 2).fill(color(of: slice)).frame(width: 9, height: 9)
                         Text(slice.label).lineLimit(1)
                         Spacer(minLength: 4)
-                        Text(slice.value / slices.total, format: .percent.precision(.fractionLength(0...1)))
+                        Text(slices.share(at: index), format: .percent.precision(.fractionLength(0...1)))
                             .monospacedDigit()
                             .fixedSize()
                     }

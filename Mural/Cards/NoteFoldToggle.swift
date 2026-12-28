@@ -3,6 +3,18 @@ import SwiftUI
 /// O mesmo controle no cartão e na página. Desligar oculta as setas sem apagar a escolha de cada parágrafo.
 struct NoteFoldToggle: View {
     static let side: CGFloat = 24
+    static let minimumScreenSide: CGFloat = 20
+
+    /// Escala aplicada ao botão no cartão para manter a área mínima clicável em zoom baixo.
+    static func scale(forZoom zoom: CGFloat) -> CGFloat {
+        let safeZoom = zoom.isFinite && zoom > 0 ? zoom : 1
+        return max(1, minimumScreenSide / (side * safeZoom))
+    }
+
+    /// Dimensão efetiva nas coordenadas do mural (coincide com o espaço que o título do `PaperCard` precisa reservar).
+    static func effectiveSide(atZoom zoom: CGFloat) -> CGFloat {
+        side * scale(forZoom: zoom)
+    }
 
     @Binding var isOn: Bool
     /// O título da nota, quando há vários destes na tela: sem ele o VoiceOver diria o mesmo em todos os cartões.

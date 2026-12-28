@@ -62,16 +62,21 @@ struct PaperCard: View {
             let folded = preview(CGSize(width: proxy.size.width, height: max(0, proxy.size.height - inset)))
             VStack(alignment: .leading, spacing: 5) {
                 if !title.isEmpty {
-                    Text(title)
-                        .font(CardType.noteTitle)
-                        .lineLimit(2)
-                        .padding(.leading, showsFoldToggle ? NoteFoldToggle.side : 0)
-                        .frame(minHeight: showsFoldToggle ? NoteFoldToggle.side - 4 : 0, alignment: .leading)
-                        .layoutPriority(1)
+                    if showsFoldToggle {
+                        PaperCardFoldAwareTitle(title: title, maxWidth: proxy.size.width)
+                            .layoutPriority(1)
+                    } else {
+                        Text(title)
+                            .font(CardType.noteTitle)
+                            .lineLimit(2)
+                            .layoutPriority(1)
+                    }
                     if folded != nil {
                         Rectangle().fill(.primary.opacity(0.22)).frame(height: 1)
                             .accessibilityHidden(true)
                     }
+                } else if showsFoldToggle {
+                    PaperCardFoldExtraTopSpacer()
                 }
                 if let folded {
                     NoteBody(folded: folded)
@@ -85,6 +90,36 @@ struct PaperCard: View {
                     NoteMoreLinesSeal(hiddenLines: folded.hiddenLines, tint: tint)
                 }
             }
+        }
+    }
+}
+
+/// View-folha para o título da nota quando o botão do StretchText está presente: só ela lê `canvasZoom`, evitando reavaliar
+/// o corpo do `PaperCard` e a prévia dobrada durante o zoom, enquanto impede que o controle expandido cubra o título em 40%.
+private struct PaperCardFoldAwareTitle: View {
+    let title: String
+    let maxWidth: CGFloat
+
+    @Environment(\.canvasZoom) private var canvasZoom
+
+    var body: some View {
+        let reserved = min(NoteFoldToggle.effectiveSide(atZoom: canvasZoom), max(NoteFoldToggle.side, maxWidth * 0.45))
+        Text(title)
+            .font(CardType.noteTitle)
+            .lineLimit(2)
+            .padding(.leading, reserved)
+            .frame(minHeight: max(0, reserved - 4), alignment: .leading)
+    }
+}
+
+/// Completa o recuo superior de notas sem título quando o botão do StretchText cresce em zoom baixo, sem ler `canvasZoom` no corpo do cartão.
+private struct PaperCardFoldExtraTopSpacer: View {
+    @Environment(\.canvasZoom) private var canvasZoom
+
+    var body: some View {
+        let extra = max(0, NoteFoldToggle.effectiveSide(atZoom: canvasZoom) - NoteFoldToggle.side)
+        if extra > 0 {
+            Color.clear.frame(height: extra)
         }
     }
 }

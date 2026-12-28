@@ -131,6 +131,13 @@ final class NoteBodyEditorController {
             if !after.allSatisfy(\.isWhitespace) { built += String(repeating: "\n", count: max(0, 2 - leading)) }
         }
 
+        if !tokens.isEmpty, let markdownTextView = textView as? MarkdownSourceTextView {
+            guard markdownTextView.insertTrackedImagePaste(built, replacing: selected, tokens: Set(tokens.map(\.token))) else {
+                return []
+            }
+            return tokens
+        }
+
         let attributed = NSAttributedString(string: built, attributes: textView.typingAttributes)
         guard textView.shouldChangeText(in: selected, replacementString: built), let storage = textView.textStorage else { return [] }
         storage.replaceCharacters(in: selected, with: attributed)
@@ -148,10 +155,12 @@ final class NoteBodyEditorController {
         return insert(pieces)
     }
 
-    /// Troca a linha do marcador no texto vivo, desfazível.
+    /// Troca a linha do marcador no texto vivo, atualizando a entrada própria do desfazer sem afetar edições intermediárias.
     /// - Returns: `false` se o marcador não está mais no texto.
     func replacePending(_ token: UUID, with markdown: String) -> Bool {
-        (textView as? MarkdownSourceTextView)?.settledTokens.insert(token)
+        if let markdownTextView = textView as? MarkdownSourceTextView, markdownTextView.tracksPendingToken(token) {
+            return markdownTextView.resolveTrackedPending(token, with: markdown)
+        }
         guard let textView,
             let newText = NoteImageMarkup.replacingPending(token, with: markdown, in: textView.string)
         else { return false }
@@ -185,13 +194,55 @@ final class NoteBodyEditorController {
 
 /// `NSTextView` do corpo: aceita imagens ao colar e ao soltar, e conclui a edição com Esc.
 class MarkdownSourceTextView: NSTextView {
+    /// Alvo dedicado por passo de desfazer enquanto há imagens em voo, permitindo remover apenas passos cancelados.
+    private final class UndoTarget: NSObject {}
+
+    /// Passo reversível rastreado enquanto há colagem de imagem em andamento: atualizar o marcador in-place preserva
+    /// digitações intercaladas e outras colagens independentes sem quebrar deslocamentos UTF-16 do `NSTextView`.
+    private final class TrackedStep {
+        let target = UndoTarget()
+        var beforeText: String
+        var afterText: String
+        var beforeSelection: NSRange
+        var afterSelection: NSRange
+        var insertedTokens: Set<UUID>
+        let isCoalescableTyping: Bool
+
+        init(
+            beforeText: String,
+            afterText: String,
+            beforeSelection: NSRange,
+            afterSelection: NSRange,
+            insertedTokens: Set<UUID>,
+            isCoalescableTyping: Bool
+        ) {
+            self.beforeText = beforeText
+            self.afterText = afterText
+            self.beforeSelection = beforeSelection
+            self.afterSelection = afterSelection
+            self.insertedTokens = insertedTokens
+            self.isCoalescableTyping = isCoalescableTyping
+        }
+    }
+
     /// Chamado com as peças quando o colar ou soltar traz alguma imagem.
     var onPasteImages: (([NoteImagePaste.Piece]) -> Void)?
     var onEscape: (() -> Void)?
     var onFirstResponderChange: ((Bool) -> Void)?
     var onWindowChange: (() -> Void)?
-    /// Marcadores de imagem já atendidos: ninguém mais troca a linha provisória deles.
-    var settledTokens: Set<UUID> = []
+
+    private var inFlightTokens: Set<UUID> = []
+    private var trackedSteps: [TrackedStep] = []
+    private weak var lastCoalescableStep: TrackedStep?
+    private var isApplyingTrackedTransition = false
+    private var isInterceptingShouldChange = false
+    private var pendingEditSnapshot: (text: String, selection: NSRange)?
+    private var pendingEditIsSimpleTyping = false
+    private var deferredRemovedTargets: [UndoTarget] = []
+
+    isolated deinit {
+        NotificationCenter.default.removeObserver(self)
+    }
 
     override var readablePasteboardTypes: [NSPasteboard.PasteboardType] {
         var types = super.readablePasteboardTypes
@@ -249,28 +300,264 @@ class MarkdownSourceTextView: NSTextView {
         return result
     }
 
+    override func breakUndoCoalescing() {
+        super.breakUndoCoalescing()
+        lastCoalescableStep = nil
+    }
+
+    func resetTrackedTypingCoalescing() {
+        lastCoalescableStep = nil
+    }
+
+    override func shouldChangeText(inRanges affectedCharRanges: [NSValue], replacementStrings: [String]?) -> Bool {
+        guard !inFlightTokens.isEmpty, !isApplyingTrackedTransition, !isInterceptingShouldChange,
+            undoManager?.isUndoing != true, undoManager?.isRedoing != true
+        else {
+            return super.shouldChangeText(inRanges: affectedCharRanges, replacementStrings: replacementStrings)
+        }
+        // Enquanto alguma imagem está sendo gravada, edições intermediárias entram como `TrackedStep` para que a resolução
+        // assíncrona atualize seus textos sem invalidar intervalos UTF-16 do `NSUndoTyping`.
+        isInterceptingShouldChange = true
+        let undoManager = self.undoManager
+        undoManager?.disableUndoRegistration()
+        let allowed = super.shouldChangeText(inRanges: affectedCharRanges, replacementStrings: replacementStrings)
+        undoManager?.enableUndoRegistration()
+        isInterceptingShouldChange = false
+        if allowed {
+            pendingEditSnapshot = (text: string, selection: selectedRange())
+            pendingEditIsSimpleTyping = Self.isSimpleTyping(
+                affectedCharRanges: affectedCharRanges, replacementStrings: replacementStrings)
+        } else {
+            pendingEditSnapshot = nil
+            pendingEditIsSimpleTyping = false
+        }
+        return allowed
+    }
+
+    override func didChangeText() {
+        super.didChangeText()
+        guard !isApplyingTrackedTransition, let snapshot = pendingEditSnapshot else { return }
+        pendingEditSnapshot = nil
+        let isSimple = pendingEditIsSimpleTyping
+        pendingEditIsSimpleTyping = false
+        guard string != snapshot.text, undoManager?.isUndoing != true, undoManager?.isRedoing != true else { return }
+        if isSimple, let coalescable = lastCoalescableStep, coalescable.afterText == snapshot.text {
+            coalescable.afterText = string
+            coalescable.afterSelection = selectedRange()
+        } else {
+            let step = TrackedStep(
+                beforeText: snapshot.text,
+                afterText: string,
+                beforeSelection: snapshot.selection,
+                afterSelection: selectedRange(),
+                insertedTokens: [],
+                isCoalescableTyping: isSimple
+            )
+            trackedSteps.append(step)
+            lastCoalescableStep = isSimple ? step : nil
+            registerUndoStep(step, forward: true)
+        }
+    }
+
+    /// Insere um bloco contendo marcadores provisórios de imagem como uma única operação identificável no desfazer.
+    func insertTrackedImagePaste(_ built: String, replacing selected: NSRange, tokens: Set<UUID>) -> Bool {
+        guard isEditable, let storage = textStorage else { return false }
+        breakUndoCoalescing()
+        let beforeText = string
+        let beforeSelection = selectedRange()
+
+        let undoManager = self.undoManager
+        isApplyingTrackedTransition = true
+        undoManager?.disableUndoRegistration()
+        let allowed = super.shouldChangeText(in: selected, replacementString: built)
+        if allowed {
+            let attributed = NSAttributedString(string: built, attributes: typingAttributes)
+            storage.replaceCharacters(in: selected, with: attributed)
+            let location = min(selected.location + (built as NSString).length, storage.length)
+            setSelectedRange(NSRange(location: location, length: 0))
+            super.didChangeText()
+        }
+        undoManager?.enableUndoRegistration()
+        isApplyingTrackedTransition = false
+        guard allowed else { return false }
+
+        scrollRangeToVisible(selectedRange())
+        let step = TrackedStep(
+            beforeText: beforeText,
+            afterText: string,
+            beforeSelection: beforeSelection,
+            afterSelection: selectedRange(),
+            insertedTokens: tokens,
+            isCoalescableTyping: false
+        )
+        trackedSteps.append(step)
+        inFlightTokens.formUnion(tokens)
+        lastCoalescableStep = nil
+        registerUndoStep(step, forward: true)
+        return true
+    }
+
+    /// Informa se este marcador pertence a uma colagem registrada por `insertTrackedImagePaste`.
+    func tracksPendingToken(_ token: UUID) -> Bool {
+        inFlightTokens.contains(token)
+    }
+
+    /// Substitui o marcador resolvido no texto vivo e nos passos rastreados correspondentes.
+    /// Se a colagem já foi desfeita ou removida antes de chegar, elimina a operação cancelada do histórico sem deixar
+    /// entradas mortas em `canRedo`.
+    func resolveTrackedPending(_ token: UUID, with markdown: String) -> Bool {
+        inFlightTokens.remove(token)
+        let marker = NoteImageMarkup.pendingLine(token: token)
+        let liveReplacement = NoteImageMarkup.replacingPending(token, with: markdown, in: string)
+        let isPresent = liveReplacement != nil
+        let effectiveReplacement = isPresent ? markdown : ""
+
+        var remaining: [TrackedStep] = []
+        remaining.reserveCapacity(trackedSteps.count)
+        for step in trackedSteps {
+            step.insertedTokens.remove(token)
+            if let updatedBefore = NoteImageMarkup.replacingPending(token, with: effectiveReplacement, in: step.beforeText) {
+                step.beforeSelection = Self.adjustedRange(
+                    step.beforeSelection, in: step.beforeText, to: updatedBefore, marker: marker)
+                step.beforeText = updatedBefore
+            }
+            if let updatedAfter = NoteImageMarkup.replacingPending(token, with: effectiveReplacement, in: step.afterText) {
+                step.afterSelection = Self.adjustedRange(
+                    step.afterSelection, in: step.afterText, to: updatedAfter, marker: marker)
+                step.afterText = updatedAfter
+            }
+            if step.beforeText == step.afterText, step.insertedTokens.isEmpty {
+                removeTargetFromUndoManager(step.target)
+                if lastCoalescableStep === step { lastCoalescableStep = nil }
+            } else {
+                remaining.append(step)
+            }
+        }
+        trackedSteps = remaining
+
+        if let liveReplacement {
+            let newSelection = Self.adjustedRange(selectedRange(), in: string, to: liveReplacement, marker: marker)
+            applyTrackedTransition(to: liveReplacement, selection: newSelection)
+        }
+
+        if inFlightTokens.isEmpty {
+            breakUndoCoalescing()
+            trackedSteps.removeAll()
+            lastCoalescableStep = nil
+        }
+        // Quando o chamador envolveu `replacePending` num grupo explícito (`beginUndoGrouping`), o `UndoManager` empilharia um
+        // grupo vazio se nada fosse registrado; um marcador temporário removido ao fechar o grupo faz o sistema descartá-lo.
+        if let undoManager, undoManager.groupingLevel > 0, !undoManager.canRedo {
+            let emptyGroupMarker = UndoTarget()
+            undoManager.registerUndo(withTarget: emptyGroupMarker) { _ in }
+            deferredRemovedTargets.append(emptyGroupMarker)
+        }
+        return isPresent
+    }
+
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
         let center = NotificationCenter.default
-        for name in [Notification.Name.NSUndoManagerDidUndoChange, .NSUndoManagerDidRedoChange] {
+        let names: [Notification.Name] = [
+            .NSUndoManagerDidUndoChange, .NSUndoManagerDidRedoChange, .NSUndoManagerDidCloseUndoGroup,
+        ]
+        for name in names {
             center.removeObserver(self, name: name, object: nil)
-            if window != nil { center.addObserver(self, selector: #selector(skipSettledPending), name: name, object: nil) }
+            if window != nil { center.addObserver(self, selector: #selector(handleUndoNotification(_:)), name: name, object: nil) }
         }
         if window != nil { onWindowChange?() }
     }
 
-    /// Colar uma imagem são dois passos no desfazer: a linha provisória e a troca dela pela imagem. Para a pessoa é um só: o ⌘Z (ou o
-    /// ⇧⌘Z) que para numa linha provisória já atendida segue até o passo seguinte. Refazer uma imagem desfeita antes de chegar volta.
-    /// shortcut: o que foi digitado enquanto a imagem chegava é desfeito junto; separar se a espera um dia passar de um instante.
-    @objc private func skipSettledPending(_ notification: Notification) {
-        guard let undoManager, notification.object as? UndoManager === undoManager,
-            settledTokens.contains(where: { string.contains(NoteImageMarkup.pendingLine(token: $0)) })
-        else { return }
-        if notification.name == .NSUndoManagerDidRedoChange, undoManager.canRedo {
-            undoManager.redo()
-        } else if undoManager.canUndo {
-            undoManager.undo()
+    @objc private func handleUndoNotification(_ notification: Notification) {
+        guard let undoManager, notification.object as? UndoManager === undoManager else { return }
+        if notification.name == .NSUndoManagerDidCloseUndoGroup {
+            flushDeferredRemovedTargets(in: undoManager)
+        } else {
+            lastCoalescableStep = nil
         }
+    }
+
+    private func registerUndoStep(_ step: TrackedStep, forward: Bool) {
+        guard let undoManager else { return }
+        undoManager.registerUndo(withTarget: step.target) { [weak self] _ in
+            guard let self else { return }
+            self.lastCoalescableStep = nil
+            let destinationText = forward ? step.beforeText : step.afterText
+            let destinationSelection = forward ? step.beforeSelection : step.afterSelection
+            self.applyTrackedTransition(to: destinationText, selection: destinationSelection)
+            self.registerUndoStep(step, forward: !forward)
+        }
+    }
+
+    private func applyTrackedTransition(to newText: String, selection: NSRange) {
+        guard let storage = textStorage else { return }
+        let undoManager = self.undoManager
+        isApplyingTrackedTransition = true
+        undoManager?.disableUndoRegistration()
+        if string != newText {
+            let old = Array(string.utf16)
+            let new = Array(newText.utf16)
+            var prefix = 0
+            while prefix < old.count, prefix < new.count, old[prefix] == new[prefix] { prefix += 1 }
+            var suffix = 0
+            while suffix < old.count - prefix, suffix < new.count - prefix,
+                old[old.count - 1 - suffix] == new[new.count - 1 - suffix]
+            {
+                suffix += 1
+            }
+            let range = NSRange(location: prefix, length: old.count - prefix - suffix)
+            let replacement = String(decoding: new[prefix..<(new.count - suffix)], as: UTF16.self)
+            let attributed = NSAttributedString(string: replacement, attributes: typingAttributes)
+            storage.replaceCharacters(in: range, with: attributed)
+        }
+        let length = storage.length
+        let clampedLocation = min(selection.location, length)
+        let clampedLength = min(selection.length, length - clampedLocation)
+        setSelectedRange(NSRange(location: clampedLocation, length: clampedLength))
+        super.didChangeText()
+        undoManager?.enableUndoRegistration()
+        isApplyingTrackedTransition = false
+        scrollRangeToVisible(selectedRange())
+    }
+
+    private func removeTargetFromUndoManager(_ target: UndoTarget) {
+        guard let undoManager else { return }
+        if undoManager.groupingLevel == 0 {
+            undoManager.removeAllActions(withTarget: target)
+        } else {
+            deferredRemovedTargets.append(target)
+        }
+    }
+
+    private func flushDeferredRemovedTargets(in undoManager: UndoManager) {
+        guard undoManager.groupingLevel == 0, !deferredRemovedTargets.isEmpty else { return }
+        let targets = deferredRemovedTargets
+        deferredRemovedTargets.removeAll()
+        for target in targets {
+            undoManager.removeAllActions(withTarget: target)
+        }
+    }
+
+    private static func isSimpleTyping(affectedCharRanges: [NSValue], replacementStrings: [String]?) -> Bool {
+        guard affectedCharRanges.count == 1, let replacement = replacementStrings?.first else { return false }
+        let range = affectedCharRanges[0].rangeValue
+        let isSingleInsert = range.length == 0 && replacement.count == 1 && !replacement.contains("\n")
+        let isSingleDelete = range.length == 1 && replacement.isEmpty
+        return isSingleInsert || isSingleDelete
+    }
+
+    private static func adjustedRange(_ range: NSRange, in oldText: String, to newText: String, marker: String) -> NSRange {
+        let newLength = (newText as NSString).length
+        let oldNS = oldText as NSString
+        let markerRange = oldNS.range(of: marker)
+        var location = range.location
+        if markerRange.location != NSNotFound, location >= NSMaxRange(markerRange) {
+            let delta = newLength - oldNS.length
+            location = max(0, location + delta)
+        }
+        let clampedLocation = min(location, newLength)
+        let clampedLength = min(range.length, newLength - clampedLocation)
+        return NSRange(location: clampedLocation, length: clampedLength)
     }
 }
 
@@ -352,6 +639,7 @@ struct NoteBodyEditor: NSViewRepresentable {
         }
         if textView.string != text {
             let selection = textView.selectedRange()
+            textView.resetTrackedTypingCoalescing()
             textView.string = text
             let length = (text as NSString).length
             let location = min(selection.location, length)

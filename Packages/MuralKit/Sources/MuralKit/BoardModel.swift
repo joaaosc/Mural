@@ -829,6 +829,10 @@ public final class BoardModel {
             case .workbook(let workbook):
                 workbooks.append(workbook)
                 continue
+            case .rejected(let reason):
+                failures.append(url.lastPathComponent)
+                reasons.append(reason)
+                continue
             case .unreadable(let warning): notice = warning
             case .notATable: break
             }
@@ -1086,14 +1090,31 @@ public final class BoardModel {
         let cleanTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
         let resolvedTitle = cleanTitle.isEmpty ? (body.map { ContentClassifier.title(forText: $0) } ?? "") : cleanTitle
         let explicitTitle = ContentClassifier.shouldMarkExplicitNoteTitle(cleanTitle: cleanTitle, body: body)
-        guard item.title != resolvedTitle || item.text != body || item.titleSetByUser != explicitTitle else { return }
+        let textChanged = item.title != resolvedTitle || item.text != body || item.titleSetByUser != explicitTitle
         if item.text != body { item.keySentences = nil }
         item.title = resolvedTitle
         item.text = body
         item.titleSetByUser = explicitTitle
+        // Reconcilia anexos mesmo quando título e corpo voltam ao estado original (ex.: imagem colada e desfeita antes de concluir).
+        let previousAttachments = item.attachments
         let dropped = reconcileAttachments(of: &item)
+        guard textChanged || item.attachments != previousAttachments || !dropped.isEmpty else { return }
         board.update(item)
         releaseFiles(named: dropped, saved: persist())
+    }
+
+    /// Reconcilia os anexos de uma nota já gravada com as referências atuais do texto, liberando arquivos órfãos.
+    /// - Returns: `true` se a lista de anexos mudou ou liberou arquivos.
+    @discardableResult
+    public func reconcileNoteAttachments(for itemID: UUID) -> Bool {
+        guard !isReadOnly else { return false }
+        guard var item = item(id: itemID), item.kind == .text else { return false }
+        let previousAttachments = item.attachments
+        let dropped = reconcileAttachments(of: &item)
+        guard item.attachments != previousAttachments || !dropped.isEmpty else { return false }
+        board.update(item)
+        releaseFiles(named: dropped, saved: persist())
+        return true
     }
 
     /// Marca ou desmarca a tarefa do bloco `segment` da nota. `source` é o texto que a página mostrava:

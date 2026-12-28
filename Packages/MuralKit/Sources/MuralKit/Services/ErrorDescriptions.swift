@@ -285,6 +285,11 @@ extension TableImportError: PortugueseLocalizedError {
             String(
                 localized: "Não há nenhuma célula preenchida para mostrar.", bundle: #bundle,
                 comment: "Erro ao abrir uma planilha ou CSV: a planilha escolhida está vazia.")
+        case .allHidden:
+            String(
+                localized: "Todos os dados desta planilha estão em linhas ou colunas ocultas e não foram importados.",
+                bundle: #bundle,
+                comment: "Erro ao abrir um .xlsx cujas células preenchidas estão todas ocultas.")
         case .protectedOrLegacy:
             String(
                 localized:

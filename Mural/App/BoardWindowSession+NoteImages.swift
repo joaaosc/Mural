@@ -17,21 +17,40 @@ extension BoardWindowSession {
             let after = model.item(id: itemID)?.text
         else { return false }
         carryOpenStretches(of: itemID, from: before, to: after)
-        registerNoteTextUndo(itemID, restoring: before, replacing: after)
+        registerNoteTextUndo(
+            itemID,
+            restoring: before,
+            replacing: after,
+            actionName: Self.resizeActionName
+        ) { isRedoing in
+            let actionName = Self.resizeActionName
+            return isRedoing
+                ? String(
+                    localized: "Nada para refazer em “\(actionName)”: o texto da nota mudou depois do tamanho.",
+                    comment: "Aviso ao refazer: o valor é o nome da ação do menu Editar")
+                : String(
+                    localized: "Nada para desfazer em “\(actionName)”: o texto da nota mudou depois do tamanho.",
+                    comment: "Aviso ao desfazer: o valor é o nome da ação do menu Editar")
+        }
         captureBoardIfNeeded()
         return true
     }
 
-    /// O desfazer da imagem troca só o texto da nota, e só se ele continua como a ação o deixou: uma edição feita depois
-    /// vale mais que a entrada. O refazer nasce aqui mesmo, ao desfazer.
-    private func registerNoteTextUndo(_ itemID: UUID, restoring target: String, replacing current: String) {
+    /// Registra o desfazer e refazer de uma alteração pontual na leitura da nota (tamanho de imagem ou tarefa),
+    /// trocando o texto só se ele continua como a ação o deixou e transferindo os parágrafos abertos nos dois sentidos.
+    func registerNoteTextUndo(
+        _ itemID: UUID,
+        restoring target: String,
+        replacing current: String,
+        actionName: String,
+        changedMessage: @escaping @MainActor (Bool) -> String
+    ) {
         guard let undoManager, !isClosed, !isClosing else { return }
         undoManager.registerUndo(withTarget: self) { [self] _ in
             guard !isClosed else { return }
             revealForUndo?()
             // Pela sessão (referência fraca): o `undoManager` preso no fecho faria um ciclo enquanto a entrada vive.
             let isRedoing = self.undoManager?.isRedoing == true
-            let actionName = Self.resizeActionName
             // Com a nota em edição ou com rascunho, o rascunho é a fonte do texto e gravaria por cima do desfazer.
             guard editingItemID != itemID, noteDrafts[itemID] == nil else {
                 model?.lastError =
@@ -48,21 +67,20 @@ extension BoardWindowSession {
             guard model.replaceNoteText(itemID, from: current, to: target) else {
                 // Só o mural para ver já avisou pelo próprio `replaceNoteText`.
                 if !model.isReadOnly {
-                    model.lastError =
-                        isRedoing
-                        ? String(
-                            localized: "Nada para refazer em “\(actionName)”: o texto da nota mudou depois do tamanho.",
-                            comment: "Aviso ao refazer: o valor é o nome da ação do menu Editar")
-                        : String(
-                            localized: "Nada para desfazer em “\(actionName)”: o texto da nota mudou depois do tamanho.",
-                            comment: "Aviso ao desfazer: o valor é o nome da ação do menu Editar")
+                    model.lastError = changedMessage(isRedoing)
                 }
                 return
             }
             carryOpenStretches(of: itemID, from: current, to: target)
-            registerNoteTextUndo(itemID, restoring: current, replacing: target)
+            registerNoteTextUndo(
+                itemID,
+                restoring: current,
+                replacing: target,
+                actionName: actionName,
+                changedMessage: changedMessage
+            )
             captureBoardIfNeeded()
         }
-        undoManager.setActionName(Self.resizeActionName)
+        undoManager.setActionName(actionName)
     }
 }
