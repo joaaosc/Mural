@@ -358,6 +358,19 @@ final class WindowToolbarUITests: XCTestCase {
         app.terminate()
     }
 
+    /// O botão ao lado da engrenagem abre os Ajustes já na aba Extensões, mesmo com eles abertos em outra aba.
+    @MainActor
+    func testSidebarExtensionsButtonOpensItsTab() throws {
+        let app = launch(width: 1240)
+        let general = element("settings-visual-effects", in: app)
+        app.typeKey(",", modifierFlags: .command)
+        XCTAssertTrue(general.waitForExistence(timeout: 5), "os Ajustes abrem na aba Geral")
+        // Por coordenada pelo motivo descrito em `testSidebarFadeKeepsControlsInUse`.
+        element("sidebar-extensions", in: app).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).click()
+        XCTAssertTrue(element("extensions-mathpackage", in: app).waitForExistence(timeout: 5), "a aba Extensões aparece")
+        XCTAssertTrue(general.waitForNonExistence(timeout: 5))
+    }
+
     /// A lista de murais com as linhas se dissolvendo sob o bloco do alto (barra, seletor e busca) e sob o rodapé continua em uso de
     /// verdade: o seletor troca de modo, a busca recebe texto e mostra resultados, e o botão de Ajustes do rodapé abre os Ajustes. As
     /// capturas da janela, no claro, no escuro e no modo Desenhar, servem para ver o vidro único e o esmaecimento.

@@ -14174,6 +14174,35 @@
         }
       }
     },
+    "As compras no app estão desativadas neste Mac." : {
+      "comment" : "Aba Extensões, quando o Tempo de Uso ou um perfil proíbe compras",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "In‑App‑Käufe sind auf diesem Mac deaktiviert."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "In-app purchases are turned off on this Mac."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Las compras dentro de la app están desactivadas en este Mac."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Les achats intégrés sont désactivés sur ce Mac."
+          }
+        }
+      }
+    },
     "As faixas não puderam ser carregadas." : {
       "localizations" : {
         "de" : {
@@ -20813,6 +20842,35 @@
         }
       }
     },
+    "Dado, gráfico e função vivos no mesmo mural." : {
+      "comment" : "Resumo do MathPackage na aba Extensões",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Lebendige Daten, Diagramme und Funktionen auf einem Board."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Live data, charts and functions on the same board."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Datos, gráficos y funciones vivos en el mismo tablero."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Données, graphiques et fonctions vivants sur le même tableau."
+          }
+        }
+      }
+    },
     "Data" : {
       "comment" : "Rótulo da data da foto, na coluna de informações",
       "localizations" : {
@@ -21770,6 +21828,35 @@
         }
       }
     },
+    "Digite a sin(b x) e arraste a e b para ver a curva mudar." : {
+      "comment" : "Descrição da função com controles; a sin(b x) é o que a pessoa digita e não muda",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Gib a sin(b x) ein und ziehe a und b, um die Kurve zu verändern."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Type a sin(b x) and drag a and b to see the curve change."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Escribe a sin(b x) y arrastra a y b para ver cambiar la curva."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Saisissez a sin(b x), puis faites glisser a et b pour voir la courbe changer."
+          }
+        }
+      }
+    },
     "Digite o título ou o autor." : {
       "comment" : "Instrução inicial na folha de busca de livros",
       "localizations" : {
@@ -21965,6 +22052,35 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Nuage de points"
+          }
+        }
+      }
+    },
+    "Dispersão, área, histograma, várias séries, margem de erro e escala logarítmica." : {
+      "comment" : "Descrição do gráfico completo, na aba Extensões",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Punkte, Fläche, Histogramm, mehrere Reihen, Fehlerbalken und logarithmische Skala."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Scatter, area, histogram, multiple series, error bars and logarithmic scale."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dispersión, área, histograma, varias series, margen de error y escala logarítmica."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nuage de points, aire, histogramme, plusieurs séries, marge d’erreur et échelle logarithmique."
           }
         }
       }
@@ -25192,6 +25308,64 @@
         }
       }
     },
+    "Extensões" : {
+      "comment" : "Aba dos Ajustes, e botão ao pé da lista de murais, com as compras no app.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Erweiterungen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Extensions"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Extensiones"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Extensions"
+          }
+        }
+      }
+    },
+    "Extensões e compras do Buvard" : {
+      "comment" : "Dica do botão de extensões ao pé da lista de murais",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Erweiterungen und Käufe in Buvard"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Buvard extensions and purchases"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Extensiones y compras de Buvard"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Extensions et achats de Buvard"
+          }
+        }
+      }
+    },
     "Extra" : {
       "localizations" : {
         "de" : {
@@ -25966,6 +26140,35 @@
         }
       }
     },
+    "Figura para entregar" : {
+      "comment" : "Recurso do MathPackage: exportar a figura do gráfico",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Druckfertige Abbildungen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Print-ready figures"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Figura lista para entregar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Figures prêtes à rendre"
+          }
+        }
+      }
+    },
     "Figura…" : {
       "comment" : "Menu Exportar de uma tabela: o gráfico em PDF ou PNG de alta resolução",
       "localizations" : {
@@ -26566,6 +26769,35 @@
         }
       }
     },
+    "Função com controles" : {
+      "comment" : "Recurso do MathPackage: gráfico de função com controles deslizantes",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Funktionen mit Reglern"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Functions with sliders"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Función con controles"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Fonctions avec curseurs"
+          }
+        }
+      }
+    },
     "Função por cima dos pontos" : {
       "comment" : "Seção do editor de gráfico: uma função desenhada sobre os pontos medidos",
       "localizations" : {
@@ -26882,6 +27114,35 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Grille magnétique"
+          }
+        }
+      }
+    },
+    "Gráfico completo" : {
+      "comment" : "Recurso do MathPackage",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Vollständige Diagramme"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Complete charts"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Gráfico completo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Graphique complet"
           }
         }
       }
@@ -29696,6 +29957,35 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Déplacer vers la barre latérale"
+          }
+        }
+      }
+    },
+    "Liberado" : {
+      "comment" : "Estado de uma extensão que a pessoa já tem",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Freigeschaltet"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Unlocked"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Desbloqueado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Débloqué"
           }
         }
       }
@@ -45219,6 +45509,35 @@
         }
       }
     },
+    "PDF nítido em qualquer tamanho e PNG de alta resolução." : {
+      "comment" : "Descrição da figura, na aba Extensões",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "In jeder Größe scharfes PDF und hochauflösendes PNG."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "PDF that stays sharp at any size and high-resolution PNG."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "PDF nítido en cualquier tamaño y PNG de alta resolución."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "PDF net à toutes les tailles et PNG haute résolution."
+          }
+        }
+      }
+    },
     "PDF…" : {
       "localizations" : {
         "de" : {
@@ -48633,6 +48952,35 @@
         }
       }
     },
+    "Reta, polinômio, exponencial, potência e logaritmo, com a equação e o R²." : {
+      "comment" : "Descrição da tendência, na aba Extensões",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Linear, polynomisch, exponentiell, Potenz und logarithmisch, mit Gleichung und R²."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Linear, polynomial, exponential, power and logarithmic, with the equation and R²."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Recta, polinomio, exponencial, potencia y logaritmo, con la ecuación y el R²."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Droite, polynôme, exponentielle, puissance et logarithme, avec l’équation et le R²."
+          }
+        }
+      }
+    },
     "Retângulo" : {
       "comment" : "Forma que a tinta desenha",
       "localizations" : {
@@ -50763,6 +51111,35 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Somme"
+          }
+        }
+      }
+    },
+    "Soma, média, mediana e desvio padrão de cada coluna." : {
+      "comment" : "Descrição dos totais, na aba Extensões",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Summe, Mittelwert, Median und Standardabweichung jeder Spalte."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Sum, mean, median and standard deviation of each column."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Suma, media, mediana y desviación estándar de cada columna."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Somme, moyenne, médiane et écart type de chaque colonne."
           }
         }
       }
@@ -53718,6 +54095,35 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Afficher tous les tableaux"
+          }
+        }
+      }
+    },
+    "Ver, copiar e ler os valores do que já está no mural é sempre gratuito." : {
+      "comment" : "Rodapé do MathPackage na aba Extensões",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ansehen, Kopieren und Ablesen der Werte von allem, was schon auf dem Board ist, bleibt immer kostenlos."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Viewing, copying and reading values from what’s already on the board is always free."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ver, copiar y leer los valores de lo que ya está en el tablero siempre es gratis."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Voir, copier et lire les valeurs de ce qui est déjà sur le tableau reste toujours gratuit."
           }
         }
       }

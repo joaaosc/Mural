@@ -4,7 +4,7 @@ import SwiftUI
 ///
 /// A aba escolhida fica guardada: a janela reabre onde a pessoa estava.
 struct MuralSettingsView: View {
-    @AppStorage("settingsTab", store: AppearancePreferences.appDefaults)
+    @AppStorage(SettingsTab.storageKey, store: AppearancePreferences.appDefaults)
     private var selection: SettingsTab = .general
     #if DEBUG
     /// As cópias no iCloud Drive; `nil` sem iCloud Drive.
@@ -26,6 +26,9 @@ struct MuralSettingsView: View {
             }
             Tab(SettingsTab.panel.title, systemImage: SettingsTab.panel.symbolName, value: .panel) {
                 PanelSettingsView(hotKeys: .shared, position: .shared)
+            }
+            Tab(SettingsTab.extensions.title, systemImage: SettingsTab.extensions.symbolName, value: .extensions) {
+                ExtensionsSettingsView()
             }
         }
         .frame(width: 500, height: 570)

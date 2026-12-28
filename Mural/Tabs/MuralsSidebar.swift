@@ -290,7 +290,7 @@ struct MuralsSidebar: View {
         Task { await organization.setSection(section.id, collapsed: !section.isCollapsed) }
     }
 
-    /// A música, se o miniplayer foi levado para cá, a contagem e os botões de Ajustes e
+    /// A música, se o miniplayer foi levado para cá, a contagem e os botões de Extensões, de Ajustes e
     /// de Sair. Sair fica aqui pelo mesmo motivo de `GeneralSettingsView`: sem janela aberta o Buvard some do Dock, e o ícone da
     /// barra de menus é o único outro caminho.
     private var footer: some View {
@@ -302,6 +302,15 @@ struct MuralsSidebar: View {
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                 Spacer()
+                Button(SettingsTab.extensions.title, systemImage: SettingsTab.extensions.symbolName) {
+                    AppearancePreferences.appDefaults.set(SettingsTab.extensions.rawValue, forKey: SettingsTab.storageKey)
+                    openSettings()
+                }
+                .labelStyle(.iconOnly)
+                .buttonStyle(.borderless)
+                .foregroundStyle(.secondary)
+                .help("Extensões e compras do Buvard")
+                .accessibilityIdentifier("sidebar-extensions")
                 Button("Ajustes", systemImage: "gearshape") { openSettings() }
                     .labelStyle(.iconOnly)
                     .buttonStyle(.borderless)
