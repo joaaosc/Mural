@@ -12,7 +12,7 @@ extension BoardWindowSession {
     /// Grava o arquivo na pasta temporária do contêiner e abre o painel de salvar.
     func exportTable(_ itemID: UUID, as format: TableExportFormat) {
         guard let item = model?.item(id: itemID), let table = item.table else { return }
-        exportFile(of: item, as: format == .csv ? .commaSeparatedText : .png) { name in
+        exportFile(of: item, as: format == .csv ? .commaSeparatedText : .png, failure: Self.tableFailure) { name in
             switch format {
             case .csv: try await Self.writeCSV(table, name: name)
             case .chartImage: try await Self.writeChart(of: table, title: item.title, name: name)
@@ -27,34 +27,63 @@ extension BoardWindowSession {
         figureExport = item
     }
 
-    /// Grava a figura do gráfico ou da função e abre o painel de salvar.
-    func exportFigure(_ itemID: UUID, options: FigureOptions) {
-        guard let item = model?.item(id: itemID), FigureRenderer.canRender(item) else { return }
-        exportFile(of: item, as: options.format.contentType) { name in
+    /// Grava a figura do gráfico ou da função e abre o painel de salvar. Recebe o cartão, e não o id: sai o que a prévia mostrou, mesmo
+    /// que ele mude ou suma por baixo da folha.
+    func exportFigure(of item: BoardItem, options: FigureOptions) {
+        exportFile(of: item, as: options.format.contentType, failure: Self.figureFailure) { name in
             switch options.format {
             case .pdf:
                 guard let data = FigureRenderer.pdf(of: item, options: options) else { throw BoardImageExportError.renderFailed }
                 return try await Self.write(data, name: "\(name).pdf")
             case .png:
                 guard let image = FigureRenderer.image(of: item, options: options) else { throw BoardImageExportError.renderFailed }
-                return try await BoardImageExporter.encodePNG(image, name: name)
+                return try await BoardImageExporter.encodePNG(image, name: name, pixelsPerInch: 72 * options.size.pixelScale)
             }
         }
     }
 
     /// Os dois tipos juntos: Word, Pages e Keynote colam o PDF nítido, e quem só aceita imagem usa a outra.
-    func copyFigure(_ itemID: UUID, options: FigureOptions, to pasteboard: NSPasteboard = .general) {
-        guard let item = model?.item(id: itemID), let pdf = FigureRenderer.pdf(of: item, options: options) else { return }
+    func copyFigure(of item: BoardItem, options: FigureOptions, to pasteboard: NSPasteboard = .general) async {
+        guard let pdf = FigureRenderer.pdf(of: item, options: options), let image = FigureRenderer.image(of: item, options: options),
+            let png = await Self.png(image, size: options.size.points)
+        else {
+            notice = Self.figureFailure
+            return
+        }
         let content = NSPasteboardItem()
         content.setData(pdf, forType: .pdf)
-        if let image = FigureRenderer.image(of: item, options: options) {
-            content.setData(NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]) ?? Data(), forType: .png)
-        }
+        content.setData(png, forType: .png)
         pasteboard.clearContents()
         pasteboard.writeObjects([content])
     }
 
-    private func exportFile(of item: BoardItem, as contentType: UTType, write: @escaping (String) async throws -> URL) {
+    /// Comprimir milhões de pontos leva tempo: fora do ator principal, a janela não trava.
+    @concurrent
+    nonisolated private static func png(_ image: CGImage, size: CGSize) async -> Data? {
+        let bitmap = NSBitmapImageRep(cgImage: image)
+        bitmap.size = size
+        return bitmap.representation(using: .png, properties: [:])
+    }
+
+    private static var figureFailure: SessionNotice {
+        SessionNotice(
+            title: String(localized: "Figura não exportada", comment: "Título do alerta de falha ao exportar ou copiar um gráfico"),
+            message: String(
+                localized: "Não foi possível criar a figura deste gráfico.",
+                comment: "Mensagem do alerta de falha ao exportar ou copiar um gráfico"))
+    }
+
+    private static var tableFailure: SessionNotice {
+        SessionNotice(
+            title: String(localized: "Tabela não exportada", comment: "Título do alerta de falha ao exportar um cartão de tabela"),
+            message: String(
+                localized: "Não foi possível salvar o arquivo da tabela.",
+                comment: "Mensagem do alerta de falha ao exportar um cartão de tabela"))
+    }
+
+    private func exportFile(
+        of item: BoardItem, as contentType: UTType, failure: SessionNotice, write: @escaping (String) async throws -> URL
+    ) {
         guard canExportImage else { return }
         let capturedEpoch = presentationEpoch
         let title = item.title.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -63,11 +92,6 @@ extension BoardWindowSession {
         Task { @MainActor [weak self] in
             guard let self else { return }
             defer { exportProgress = nil }
-            let failure = SessionNotice(
-                title: String(localized: "Tabela não exportada", comment: "Título do alerta de falha ao exportar um cartão de tabela"),
-                message: String(
-                    localized: "Não foi possível salvar o arquivo da tabela.",
-                    comment: "Mensagem do alerta de falha ao exportar um cartão de tabela"))
             do {
                 let url = try await write(name)
                 if isClosed || isPresentationSuspended || presentationEpoch != capturedEpoch

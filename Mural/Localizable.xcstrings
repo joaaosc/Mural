@@ -1492,6 +1492,35 @@
         }
       }
     },
+    "Figura não exportada" : {
+      "comment" : "Título do alerta de falha ao exportar ou copiar um gráfico",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Abbildung nicht exportiert"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Figure Not Exported"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Figura no exportada"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Figure non exportée"
+          }
+        }
+      }
+    },
     "Figura…" : {
       "comment" : "Menu Exportar de uma tabela: o gráfico em PDF ou PNG de alta resolução",
       "localizations" : {
@@ -2538,6 +2567,35 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "« %@ » n’est pas compris ici"
+          }
+        }
+      }
+    },
+    "Não foi possível criar a figura deste gráfico." : {
+      "comment" : "Mensagem do alerta de falha ao exportar ou copiar um gráfico",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Die Abbildung dieses Diagramms konnte nicht erstellt werden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "The figure for this chart couldn’t be created."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se pudo crear la figura de este gráfico."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Impossible de créer la figure de ce graphique."
           }
         }
       }

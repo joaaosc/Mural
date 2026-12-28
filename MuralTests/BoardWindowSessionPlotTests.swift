@@ -153,7 +153,32 @@ struct BoardWindowSessionPlotTests {
         await fixture.grouped { created = fixture.session.createCard(.plot) }
         let pasteboard = NSPasteboard(name: NSPasteboard.Name("MuralTests-\(UUID().uuidString)"))
         defer { pasteboard.releaseGlobally() }
-        fixture.session.copyFigure(try #require(created), options: FigureOptions(), to: pasteboard)
-        #expect(pasteboard.data(forType: .pdf) != nil && pasteboard.data(forType: .png) != nil)
+        let item = try #require(created.flatMap(fixture.model.item))
+        await fixture.session.copyFigure(of: item, options: FigureOptions(size: .column), to: pasteboard)
+        #expect(pasteboard.data(forType: .pdf) != nil && fixture.session.notice == nil)
+        // No tamanho de papel, e não em 1/72 de polegada por ponto: colada, a figura de 8,5 cm teria 70.
+        let pasted = try #require(pasteboard.data(forType: .png).flatMap(NSBitmapImageRep.init))
+        #expect(abs(pasted.size.width - 241) < 1 && pasted.pixelsWide > 2_000)
+        let image = try #require(FigureRenderer.image(of: item, options: FigureOptions(size: .column)))
+        let url = try await BoardImageExporter.encodePNG(image, name: "Figura", pixelsPerInch: 600)
+        defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+        #expect(abs(try #require(NSBitmapImageRep(data: Data(contentsOf: url))).size.width - 241) < 1)
+    }
+
+    @Test("A figura vai para o papel: com o Mac no escuro ela sai igual")
+    func figureIgnoresDarkMode() throws {
+        var table = TableSnapshot.measures
+        table.chart = .init(kind: .scatter, category: 1, values: [2, 3])
+        table.chart?.trend = .linear
+        table.chart?.reference = .init(value: 12, label: "Meta")
+        let item = BoardItem(kind: .table, title: "Medidas", table: table)
+        let before = NSApp.appearance
+        defer { NSApp.appearance = before }
+        let images = try [NSAppearance.Name.aqua, .darkAqua].map { name in
+            NSApp.appearance = NSAppearance(named: name)
+            let image = try #require(FigureRenderer.image(of: item, options: FigureOptions(size: .slide)))
+            return try #require(NSBitmapImageRep(cgImage: image).tiffRepresentation)
+        }
+        #expect(images[0] == images[1])
     }
 }

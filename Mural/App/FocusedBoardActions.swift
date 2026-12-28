@@ -51,7 +51,8 @@ final class FocusedBoardActions {
     }
 
     func copyFigure(_ itemID: UUID) {
-        session?.copyFigure(itemID, options: FigureOptions())
+        guard let session, let item = session.model?.item(id: itemID) else { return }
+        Task { await session.copyFigure(of: item, options: FigureOptions()) }
     }
 
     func pasteAsNote() {

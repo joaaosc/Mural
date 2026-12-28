@@ -201,7 +201,7 @@ enum BoardImageExporter {
 
     /// Codifica e grava, fora do ator principal. Qualquer falha apaga a pasta criada.
     @concurrent
-    nonisolated static func encodePNG(_ image: CGImage, name: String) async throws -> URL {
+    nonisolated static func encodePNG(_ image: CGImage, name: String, pixelsPerInch: CGFloat? = nil) async throws -> URL {
         try Task.checkCancellation()
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("MuralExport-\(UUID().uuidString)", isDirectory: true)
@@ -211,7 +211,9 @@ enum BoardImageExporter {
             try? FileManager.default.removeItem(at: directory)
             throw BoardImageExportError.writeFailed
         }
-        CGImageDestinationAddImage(destination, image, nil)
+        // Sem a resolução, o Word e o Pages leem cada ponto como 1/72 de polegada, e a figura de 17 cm entra com mais de um metro.
+        let resolution = pixelsPerInch.map { [kCGImagePropertyDPIWidth: $0, kCGImagePropertyDPIHeight: $0] as CFDictionary }
+        CGImageDestinationAddImage(destination, image, resolution)
         guard CGImageDestinationFinalize(destination) else {
             try? FileManager.default.removeItem(at: directory)
             throw BoardImageExportError.writeFailed

@@ -64,8 +64,12 @@ struct PlotWindowForm: View {
         .onSubmit(onCommit)
         .onChange(of: fields) {
             if let horizontal = fields.horizontal { plot.horizontal = horizontal }
-            // Um lado só não faz uma janela: até o outro chegar, a altura continua automática.
-            plot.vertical = fields.vertical
+            // Um lado só, ou um par trocado a caminho do certo, não muda nada; os dois vazios voltam ao automático.
+            if let vertical = fields.vertical {
+                plot.vertical = vertical
+            } else if fields.bottom == nil, fields.top == nil, invalid.isDisjoint(with: ["plot-bottom", "plot-top"]) {
+                plot.vertical = nil
+            }
         }
         .onChange(of: plot.horizontal) { _, new in
             if fields.horizontal != new { (fields.left, fields.right) = (new.minimum, new.maximum) }

@@ -100,22 +100,32 @@ struct BoardWindowSessionRemoteTests {
         #expect(scene.session.lastPersistedBoard?.item(id: arrival.id)?.text == "chegou")
     }
 
-    @Test("A célula que se está digitando entra no mural antes da troca, no lugar em que a pessoa a via")
+    @Test("Outra versão da tabela que se edita: ficam a que chegou e uma cópia com o que a pessoa digitava")
     func typedCellIsKept() async throws {
         let (scene, notes) = try await makeScene(["um"])
         defer { try? FileManager.default.removeItem(at: scene.directory) }
-        let id = try #require(scene.model.addTable(TableImport(table: .blank()), title: "Preços", into: nil, at: nil)).id
+        let table = try #require(scene.model.addTable(TableImport(table: .blank()), title: "Preços", into: nil, at: nil))
         scene.session.captureBoardIfNeeded()
         await scene.session.flushAndPrepareToLeave()
         let base = synced(scene.model.board)
-        scene.session.setCellDraft(TableCellDraft(place: .init(row: 1, column: 0), text: "12"), for: id)
+        scene.session.setCellDraft(TableCellDraft(place: .init(row: 1, column: 0), text: "12"), for: table.id)
 
+        // De outro cartão: a digitação continua como estava, sem ser gravada pela metade.
         try await scene.session.applyRemote(
             received(RemoteBoardChanges(savedItems: [edited(notes[0], text: "um editado lá")]), base: base))
+        #expect(scene.session.hasPageDrafts && scene.model.board.item(id: table.id)?.table == .blank())
 
-        #expect(scene.model.board.item(id: id)?.table?.rows[1][0] == .number(12) && !scene.session.hasPageDrafts)
-        #expect(scene.model.board.item(id: notes[0].id)?.text == "um editado lá")
-        #expect(try await diskBoard(scene).item(id: id)?.table?.rows[1][0] == .number(12))
+        var remote = SharedFieldPolicy.shared(table)
+        remote.table?.setText("pão", row: 0, column: 0)
+        try await scene.session.applyRemote(received(RemoteBoardChanges(savedItems: [remote]), base: synced(scene.model.board)))
+
+        let disk = try await diskBoard(scene)
+        for board in [scene.model.board, disk] {
+            #expect(board.item(id: table.id)?.table == remote.table)
+            let copies = board.items.filter { $0.kind == .table && $0.id != table.id }
+            #expect(copies.map { $0.table?.rows[1][0] } == [.number(12)])
+        }
+        #expect(!scene.session.hasPageDrafts)
     }
 
     @Test("Sem aba carregada ou com a janela fechada, applyRemote recusa")

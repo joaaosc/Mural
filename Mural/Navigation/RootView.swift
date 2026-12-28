@@ -1107,13 +1107,13 @@ private struct LoadedRootView: View {
             .sheet(item: $session.figureExport) { item in
                 FigureExportSheet(
                     item: item, onCancel: { session.figureExport = nil },
-                    onCopy: {
+                    onCopy: { options in
                         session.figureExport = nil
-                        session.copyFigure(item.id, options: $0)
+                        Task { await session.copyFigure(of: item, options: options) }
                     },
-                    onExport: {
+                    onExport: { options in
                         session.figureExport = nil
-                        session.exportFigure(item.id, options: $0)
+                        session.exportFigure(of: item, options: options)
                     })
             }
             .sheet(item: $freeTextEditor) { request in

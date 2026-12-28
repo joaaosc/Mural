@@ -2345,8 +2345,10 @@ final class BoardWindowSession {
             manifestName = name
         }
 
-        // O que está sob o cursor vale como edição feita: depois da troca, a célula dele poderia ser outra.
-        commitPageDrafts()
+        // Chegou outra versão do cartão que se edita: o que está sob o cursor vale como edição feita, e a junção guarda os dois lados.
+        // Se o que chegou é de outros cartões, a digitação segue sem ser mexida.
+        let arriving = Set(received.changes.savedItems.map(\.id)).union(received.changes.deletedItemIDs)
+        if [cellDraft?.itemID, plotDraft?.itemID].contains(where: { $0.map(arriving.contains) == true }) { commitPageDrafts() }
         let before = model.board
         // Edição local que o disco ainda não tem: a gravação traz junto o que há para enviar, e `onPersisted` não diz "só junção".
         let hadLocalEdits = lastPersistedBoard.map { $0 != before } ?? true
