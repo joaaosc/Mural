@@ -189,6 +189,8 @@ final class BoardWindowSession {
     var workbookChoices: [WorkbookChoice] = []
     /// O cartão de tabela com o editor de gráfico aberto.
     var chartEditing: ChartEditRequest?
+    /// O cartão com a folha de exportar figura aberta, como estava ao pedir.
+    var figureExport: BoardItem?
     private(set) var exportTransfer: MuralExportTransfer?
     private(set) var exportDocument: MuralPackageDocument?
     private(set) var isPreparingExport = false

@@ -1104,6 +1104,18 @@ private struct LoadedRootView: View {
                         session.setChart(chart, isShown: true, for: request.id)
                     })
             }
+            .sheet(item: $session.figureExport) { item in
+                FigureExportSheet(
+                    item: item, onCancel: { session.figureExport = nil },
+                    onCopy: {
+                        session.figureExport = nil
+                        session.copyFigure(item.id, options: $0)
+                    },
+                    onExport: {
+                        session.figureExport = nil
+                        session.exportFigure(item.id, options: $0)
+                    })
+            }
             .sheet(item: $freeTextEditor) { request in
                 if let freeText = model.freeText(id: request.id) {
                     BoardFreeTextEditorView(

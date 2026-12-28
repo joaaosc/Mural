@@ -99,4 +99,61 @@ struct BoardWindowSessionPlotTests {
         let share = try #require(table.chartData(chart).series.first?.points.first)
         #expect(CompleteChart.valueText(share, table: table, chart: chart).contains("%"))
     }
+
+    @Test(
+        "A figura sai no tamanho pedido: PDF com desenho, e não uma foto dele, e PNG de alta resolução",
+        arguments: FigureOptions.Size.allCases)
+    func figures(size: FigureOptions.Size) throws {
+        var table = TableSnapshot.measures
+        table.chart = .init(kind: .bar, category: 0, values: [2, 3])
+        for item in [BoardItem(kind: .plot, title: "Onda", plot: .starter), BoardItem(kind: .table, title: "Medidas", table: table)] {
+            var options = FigureOptions(size: size)
+            let data = try #require(FigureRenderer.pdf(of: item, options: options))
+            let page = try #require(CGDataProvider(data: data as CFData).flatMap(CGPDFDocument.init)?.page(at: 1))
+            #expect(page.getBoxRect(.mediaBox).size == size.points)
+            // Um PDF com uma imagem dentro ficaria borrado ao aumentar.
+            #expect(!hasImage(try #require(page.dictionary)))
+
+            options.isTransparent = true
+            let image = try #require(FigureRenderer.image(of: item, options: options))
+            #expect(abs(CGFloat(image.width) - size.points.width * size.pixelScale) <= 1)
+            let corner = try #require(NSBitmapImageRep(cgImage: image).colorAt(x: 1, y: 1))
+            #expect(corner.alphaComponent == 0)
+        }
+    }
+
+    /// Procura uma imagem na página e nos grupos de desenho dentro dela.
+    private func hasImage(_ dictionary: CGPDFDictionaryRef) -> Bool {
+        var resources: CGPDFDictionaryRef?
+        var objects: CGPDFDictionaryRef?
+        guard CGPDFDictionaryGetDictionary(dictionary, "Resources", &resources), let resources,
+            CGPDFDictionaryGetDictionary(resources, "XObject", &objects), let objects
+        else { return false }
+        var found = false
+        CGPDFDictionaryApplyBlock(
+            objects,
+            { _, value, _ in
+                var stream: CGPDFStreamRef?
+                var subtype: UnsafePointer<CChar>?
+                guard CGPDFObjectGetValue(value, .stream, &stream), let stream, let inner = CGPDFStreamGetDictionary(stream) else {
+                    return true
+                }
+                CGPDFDictionaryGetName(inner, "Subtype", &subtype)
+                found = subtype.map { String(cString: $0) } == "Image" || hasImage(inner)
+                return !found
+            }, nil)
+        return found
+    }
+
+    @Test("Copiar a figura põe PDF e imagem na área de transferência")
+    func copyingFigure() async throws {
+        let fixture = try await BoardWindowSessionTableTests.makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        var created: UUID?
+        await fixture.grouped { created = fixture.session.createCard(.plot) }
+        let pasteboard = NSPasteboard(name: NSPasteboard.Name("MuralTests-\(UUID().uuidString)"))
+        defer { pasteboard.releaseGlobally() }
+        fixture.session.copyFigure(try #require(created), options: FigureOptions(), to: pasteboard)
+        #expect(pasteboard.data(forType: .pdf) != nil && pasteboard.data(forType: .png) != nil)
+    }
 }

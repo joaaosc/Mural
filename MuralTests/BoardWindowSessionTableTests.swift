@@ -348,4 +348,24 @@ struct BoardWindowSessionTableTests {
             return
         }
     }
+
+    @Test("Os totais contam só os números da coluna, e a média ganha as casas que a coluna não mostra")
+    func totals() throws {
+        let columns: [TableSnapshot.Column] = [
+            .init(name: "Item", kind: .text), .init(name: "Massa", kind: .number, format: .init(decimals: 0)),
+            .init(name: "Uma", kind: .number),
+        ]
+        let table = TableSnapshot(
+            columns: columns,
+            rows: [
+                [.text("a"), .number(1), .number(7)], [.text("b"), .number(2), .empty], [.text("c"), .text("perdido"), .empty],
+                [.text("d"), .number(4), .empty],
+            ])
+        let lines = TableTotals.lines(of: table, locale: Locale(identifier: "pt_BR"))
+        #expect(lines.map(\.id) == [1, 2] && lines.map(\.omitted) == [1, 3])
+        #expect(try #require(lines.first).values == ["3", "7", "2,33", "2,00", "1", "4", "1,53"])
+        #expect(lines.last?.values == ["1", "7", "7", "7", "7", "7", "–"])
+        #expect(TableTotals.measures.count == lines[0].values.count)
+        #expect(!TableTotals.hasNumbers(TableSnapshot.blank(rows: 2, columns: 2)))
+    }
 }

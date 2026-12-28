@@ -3,7 +3,7 @@ import MuralKit
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// O que sai de um cartão de tabela: os dados em CSV ou o desenho do gráfico em PNG.
+/// O que sai de um cartão de tabela sem o pacote de gráficos: os dados em CSV ou o desenho em PNG.
 enum TableExportFormat {
     case csv, chartImage
 }
@@ -11,10 +11,54 @@ enum TableExportFormat {
 extension BoardWindowSession {
     /// Grava o arquivo na pasta temporária do contêiner e abre o painel de salvar.
     func exportTable(_ itemID: UUID, as format: TableExportFormat) {
-        guard canExportImage, let item = model?.item(id: itemID), let table = item.table else { return }
+        guard let item = model?.item(id: itemID), let table = item.table else { return }
+        exportFile(of: item, as: format == .csv ? .commaSeparatedText : .png) { name in
+            switch format {
+            case .csv: try await Self.writeCSV(table, name: name)
+            case .chartImage: try await Self.writeChart(of: table, title: item.title, name: name)
+            }
+        }
+    }
+
+    func requestFigureExport(_ itemID: UUID) {
+        // A folha mostra o que está na tela, mesmo com o cursor ainda num campo.
+        commitPageDrafts()
+        guard canExportImage, let item = model?.item(id: itemID), FigureRenderer.canRender(item) else { return }
+        figureExport = item
+    }
+
+    /// Grava a figura do gráfico ou da função e abre o painel de salvar.
+    func exportFigure(_ itemID: UUID, options: FigureOptions) {
+        guard let item = model?.item(id: itemID), FigureRenderer.canRender(item) else { return }
+        exportFile(of: item, as: options.format.contentType) { name in
+            switch options.format {
+            case .pdf:
+                guard let data = FigureRenderer.pdf(of: item, options: options) else { throw BoardImageExportError.renderFailed }
+                return try await Self.write(data, name: "\(name).pdf")
+            case .png:
+                guard let image = FigureRenderer.image(of: item, options: options) else { throw BoardImageExportError.renderFailed }
+                return try await BoardImageExporter.encodePNG(image, name: name)
+            }
+        }
+    }
+
+    /// Os dois tipos juntos: Word, Pages e Keynote colam o PDF nítido, e quem só aceita imagem usa a outra.
+    func copyFigure(_ itemID: UUID, options: FigureOptions, to pasteboard: NSPasteboard = .general) {
+        guard let item = model?.item(id: itemID), let pdf = FigureRenderer.pdf(of: item, options: options) else { return }
+        let content = NSPasteboardItem()
+        content.setData(pdf, forType: .pdf)
+        if let image = FigureRenderer.image(of: item, options: options) {
+            content.setData(NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]) ?? Data(), forType: .png)
+        }
+        pasteboard.clearContents()
+        pasteboard.writeObjects([content])
+    }
+
+    private func exportFile(of item: BoardItem, as contentType: UTType, write: @escaping (String) async throws -> URL) {
+        guard canExportImage else { return }
         let capturedEpoch = presentationEpoch
         let title = item.title.trimmingCharacters(in: .whitespacesAndNewlines)
-        let name = title.isEmpty ? ItemKind.table.creationTitle : BoardName.sanitized(title)
+        let name = title.isEmpty ? item.kind.creationTitle : BoardName.sanitized(title)
         exportProgress = String(localized: "Preparando arquivo…", comment: "Texto de progresso ao exportar um cartão de tabela")
         Task { @MainActor [weak self] in
             guard let self else { return }
@@ -25,13 +69,9 @@ extension BoardWindowSession {
                     localized: "Não foi possível salvar o arquivo da tabela.",
                     comment: "Mensagem do alerta de falha ao exportar um cartão de tabela"))
             do {
-                let url =
-                    switch format {
-                    case .csv: try await Self.writeCSV(table, name: name)
-                    case .chartImage: try await Self.writeChart(of: table, title: item.title, name: name)
-                    }
+                let url = try await write(name)
                 if isClosed || isPresentationSuspended || presentationEpoch != capturedEpoch
-                    || !fileExport.present(url, contentType: format == .csv ? .commaSeparatedText : .png, failure: failure)
+                    || !fileExport.present(url, contentType: contentType, failure: failure)
                 {
                     await TemporaryExports.removeInBackground([url.deletingLastPathComponent()])
                 }
@@ -41,14 +81,21 @@ extension BoardWindowSession {
         }
     }
 
+    static func writeCSV(_ table: TableSnapshot, name: String) async throws -> URL {
+        // Com a marca de UTF-8 no começo, o Excel lê os acentos certos ao abrir o arquivo com dois cliques.
+        try await write(encodedCSV(table), name: "\(name).csv")
+    }
+
     @concurrent
-    nonisolated static func writeCSV(_ table: TableSnapshot, name: String) async throws -> URL {
+    nonisolated private static func encodedCSV(_ table: TableSnapshot) async -> Data { Data([0xEF, 0xBB, 0xBF] + Array(table.csv().utf8)) }
+
+    @concurrent
+    nonisolated private static func write(_ data: Data, name: String) async throws -> URL {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent("MuralExport-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        let url = directory.appendingPathComponent("\(name).csv", isDirectory: false)
+        let url = directory.appendingPathComponent(name, isDirectory: false)
         do {
-            // Com a marca de UTF-8 no começo, o Excel lê os acentos certos ao abrir o arquivo com dois cliques.
-            try Data([0xEF, 0xBB, 0xBF] + Array(table.csv().utf8)).write(to: url)
+            try data.write(to: url)
         } catch {
             try? FileManager.default.removeItem(at: directory)
             throw error

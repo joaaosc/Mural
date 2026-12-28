@@ -199,14 +199,22 @@ struct CardContextMenu: View {
                 Divider()
                 Button("Copiar Gráfico como Imagem") { boardActions.copyChartImage(item.id) }
                     .disabled(table.chart == nil)
+                if NumberKitAccess.isUnlocked {
+                    Button("Figura…") { boardActions.exportFigure(item.id) }
+                        .disabled(table.chart == nil)
+                }
             }
         }
     }
 
     @ViewBuilder
     private var plotMenu: some View {
-        if item.plot != nil {
+        if item.plot != nil, let boardActions {
             Button("Copiar Função") { PasteboardExporter.copy(item, from: model) }
+            Button("Copiar Gráfico como Imagem") { boardActions.copyFigure(item.id) }
+            if NumberKitAccess.isUnlocked {
+                Button("Exportar Figura…") { boardActions.exportFigure(item.id) }
+            }
         }
     }
 

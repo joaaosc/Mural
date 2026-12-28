@@ -45,6 +45,15 @@ final class FocusedBoardActions {
         session?.copyChartImage(itemID)
     }
 
+    /// Abre a escolha de formato e tamanho da figura.
+    func exportFigure(_ itemID: UUID) {
+        session?.requestFigureExport(itemID)
+    }
+
+    func copyFigure(_ itemID: UUID) {
+        session?.copyFigure(itemID, options: FigureOptions())
+    }
+
     func pasteAsNote() {
         session?.pasteAsNote()
     }

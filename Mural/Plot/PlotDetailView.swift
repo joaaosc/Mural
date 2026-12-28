@@ -32,6 +32,11 @@ struct PlotDetailView: View {
                         .lineLimit(2)
                         .accessibilityAddTraits(.isHeader)
                 }
+                Spacer()
+                if canEdit {
+                    Button("Exportar Figura…", systemImage: "square.and.arrow.up") { session?.requestFigureExport(item.id) }
+                        .accessibilityIdentifier("plot-export-figure")
+                }
             }
             PlotCurves(plot: plot, heldVertical: held.map { hold($0) }, readsPointer: true)
                 .frame(minHeight: 220, maxHeight: .infinity)

@@ -13,6 +13,7 @@ struct TableDetailView: View {
     @State private var sortOrder: [TableSnapshot.LineOrder] = []
     /// As linhas na ordem pedida; `nil` na ordem da tabela. Guardadas para não ordenar de novo a cada linha marcada.
     @State private var sorted: [TableSnapshot.Line]?
+    @State private var showsTotals = false
     @Environment(\.readingLayout) private var layout
 
     var body: some View {
@@ -39,9 +40,18 @@ struct TableDetailView: View {
                     Button("Ordem original", systemImage: "arrow.uturn.backward") { sortOrder = [] }
                         .accessibilityIdentifier("table-original-order")
                 }
+                if NumberKitAccess.isUnlocked, TableTotals.hasNumbers(table) {
+                    Button("Totais", systemImage: "sum") { showsTotals = true }
+                        .popover(isPresented: $showsTotals, arrowEdge: .bottom) { TableTotals(table: table) }
+                        .accessibilityIdentifier("table-totals-button")
+                }
                 Button("Editar Gráfico…", systemImage: "chart.bar.xaxis", action: { session?.editChart(of: item.id) })
                     .disabled(table.chart == nil && table.chartValueColumns.isEmpty)
                     .accessibilityIdentifier("table-edit-chart")
+                if NumberKitAccess.isUnlocked, table.showsChart {
+                    Button("Exportar Figura…", systemImage: "square.and.arrow.up") { session?.requestFigureExport(item.id) }
+                        .accessibilityIdentifier("table-export-figure")
+                }
             }
             if table.isNative {
                 NativeTableEditor(
@@ -66,6 +76,7 @@ struct TableDetailView: View {
             sortOrder = []
             sorted = nil
             selection = []
+            showsTotals = false
         }
     }
 
