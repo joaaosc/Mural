@@ -66,7 +66,6 @@ struct ChartEditorSheet: View {
             }
         }
         .integrationSheetSize(minWidth: 640, idealWidth: 720)
-        .accessibilityIdentifier("chart-editor")
     }
 
     private var form: some View {
