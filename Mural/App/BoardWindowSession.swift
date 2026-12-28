@@ -1672,7 +1672,9 @@ final class BoardWindowSession {
     /// página dele já editando. O texto e o post-it que ficarem vazios ao concluir são descartados.
     @discardableResult
     func createCard(_ kind: ItemKind) -> UUID? {
-        guard acceptsNewContent, let model, [.text, .sticky, .table, .plot].contains(kind) else { return nil }
+        guard acceptsNewContent, let model, [.text, .sticky, .table, .plot].contains(kind),
+            kind != .plot || NumberKitAccess.isUnlocked
+        else { return nil }
         let folderID = currentFolderID
         let anchor = cardCreationAnchor(for: kind)
         if kind == .table || kind == .plot {

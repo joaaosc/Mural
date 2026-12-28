@@ -12,7 +12,7 @@ extension BoardWindowSession {
     }
 
     func setPlotDraft(_ plot: PlotSnapshot?, for itemID: UUID) {
-        plotDraft = canEdit ? plot.map { (itemID, $0) } : nil
+        plotDraft = canEdit && NumberKitAccess.isUnlocked ? plot.map { (itemID, $0) } : nil
     }
 
     /// Uma entrada de desfazer por gesto: arrastar um controle grava ao soltar, e não a cada passo.

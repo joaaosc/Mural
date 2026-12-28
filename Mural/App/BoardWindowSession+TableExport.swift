@@ -21,6 +21,7 @@ extension BoardWindowSession {
     }
 
     func requestFigureExport(_ itemID: UUID) {
+        guard NumberKitAccess.isUnlocked else { return }
         // A folha mostra o que está na tela, mesmo com o cursor ainda num campo.
         commitPageDrafts()
         guard canExportImage, let item = model?.item(id: itemID), FigureRenderer.canRender(item) else { return }

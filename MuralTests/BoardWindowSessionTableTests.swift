@@ -31,6 +31,15 @@ struct BoardWindowSessionTableTests {
         let route = try await library.createNamedBoard("Tabelas")
         let session = BoardWindowSession(route: route, registry: BoardSessionRegistry(library: library))
         await session.load()
+        try makeReady(session)
+        let undo = UndoManager()
+        undo.groupsByEvent = false
+        session.undoManager = undo
+        return Fixture(directory: directory, session: session, model: try #require(session.model), undo: undo)
+    }
+
+    /// O mural só aceita cartões depois de a tela dizer o tamanho dela.
+    static func makeReady(_ session: BoardWindowSession) throws {
         let metrics = CanvasScrollMetrics(
             contentOffset: CanvasZoom.origin, containerSize: CGSize(width: 900, height: 700),
             contentSize: CGSize(width: 12_000, height: 12_000))
@@ -38,10 +47,6 @@ struct BoardWindowSessionTableTests {
             session.restoreCanvas(boardID: session.boardID, generation: session.presentationGeneration, metrics: metrics)
         }
         try #require(session.restorationPhase == .ready)
-        let undo = UndoManager()
-        undo.groupsByEvent = false
-        session.undoManager = undo
-        return Fixture(directory: directory, session: session, model: try #require(session.model), undo: undo)
     }
 
     private func pasteboard(_ text: String, png: Bool = false) -> NSPasteboard {
