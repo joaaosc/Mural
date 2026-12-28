@@ -10,7 +10,7 @@ import UniformTypeIdentifiers
 @Suite("Cartões de tabela numa sessão", .serialized)
 @MainActor
 struct BoardWindowSessionTableTests {
-    private struct Fixture {
+    struct Fixture {
         let directory: URL
         let session: BoardWindowSession
         let model: BoardModel
@@ -24,7 +24,7 @@ struct BoardWindowSessionTableTests {
         }
     }
 
-    private func makeFixture() async throws -> Fixture {
+    static func makeFixture() async throws -> Fixture {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent("MuralTables-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let library = BoardLibrary(rootDirectory: directory)
@@ -57,7 +57,7 @@ struct BoardWindowSessionTableTests {
 
     @Test("Células do Excel com vírgula decimal viram um cartão de tabela, mesmo com a imagem delas junto; desfazer tira, refazer devolve")
     func pastedCells() async throws {
-        let fixture = try await makeFixture()
+        let fixture = try await Self.makeFixture()
         defer { try? FileManager.default.removeItem(at: fixture.directory) }
         let source = pasteboard(Self.cells, png: true)
         defer { source.releaseGlobally() }
@@ -79,7 +79,7 @@ struct BoardWindowSessionTableTests {
 
     @Test("Mostrar como Gráfico usa o gráfico sugerido, com uma entrada de desfazer; editar muda só o gráfico; copiar leva as células")
     func chartOfTheCard() async throws {
-        let fixture = try await makeFixture()
+        let fixture = try await Self.makeFixture()
         defer { try? FileManager.default.removeItem(at: fixture.directory) }
         let source = pasteboard(Self.cells)
         defer { source.releaseGlobally() }
@@ -126,7 +126,7 @@ struct BoardWindowSessionTableTests {
 
     @Test("Mudar o tamanho do cartão tem uma entrada de desfazer, também quando o canto puxado muda a posição")
     func resizing() async throws {
-        let fixture = try await makeFixture()
+        let fixture = try await Self.makeFixture()
         defer { try? FileManager.default.removeItem(at: fixture.directory) }
         let source = pasteboard(Self.cells)
         defer { source.releaseGlobally() }
@@ -223,7 +223,7 @@ struct BoardWindowSessionTableTests {
 
     @Test("Colar como Nota mantém o texto da tabela, letra por letra")
     func pasteAsNote() async throws {
-        let fixture = try await makeFixture()
+        let fixture = try await Self.makeFixture()
         defer { try? FileManager.default.removeItem(at: fixture.directory) }
         let source = pasteboard("a\tb\n1\t2")
         defer { source.releaseGlobally() }
@@ -234,7 +234,7 @@ struct BoardWindowSessionTableTests {
 
     @Test("Vários arquivos com planilhas perguntam um por vez; cancelar um não leva o próximo, e o cartão entra na pasta pedida")
     func workbooksAreAskedOneAtATime() async throws {
-        let fixture = try await makeFixture()
+        let fixture = try await Self.makeFixture()
         defer { try? FileManager.default.removeItem(at: fixture.directory) }
         let files = try ["Um", "Dois"].map { try workbook(named: $0, in: fixture.directory) }
         let folder = fixture.model.createFolder(named: "Contas", anchor: nil)
@@ -275,5 +275,77 @@ struct BoardWindowSessionTableTests {
         let destination = directory.appendingPathComponent("\(name).xlsx")
         try ZipArchive.writeStored(folder: folder, to: destination)
         return destination
+    }
+
+    // MARK: Tabela criada no mural
+
+    @Test("Nova Tabela abre a página dela; a célula digitada vira valor com uma entrada de desfazer")
+    func nativeTable() async throws {
+        let fixture = try await Self.makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        var created: UUID?
+        await fixture.grouped { created = fixture.session.createCard(.table) }
+        let id = try #require(created)
+        var table: TableSnapshot? { fixture.model.item(id: id)?.table }
+        #expect(table == .blank() && fixture.session.path == [.item(id)])
+        #expect(fixture.undo.undoActionName == "Nova Tabela")
+
+        fixture.session.setCellDraft(TableCellDraft(place: .init(row: nil, column: 0), text: "Preço"), for: id)
+        #expect(fixture.session.hasUnsavedChanges && table?.columns[0].name == "")
+        await fixture.grouped { fixture.session.commitCellDraft() }
+        fixture.session.setCellDraft(TableCellDraft(place: .init(row: 1, column: 0), text: "12"), for: id)
+        // Inserir a linha não pode perder a célula que ainda estava sob o cursor.
+        await fixture.grouped { fixture.session.editTable(id) { $0.insertRow(at: 0) } }
+        #expect(table?.columns[0].name == "Preço" && table?.rows.count == 4 && table?.rows[2][0] == .number(12))
+        #expect(fixture.undo.undoActionName == "Editar Tabela")
+        fixture.undo.undo()
+        #expect(table?.rows.count == 3 && table?.columns[0].name == "Preço" && table?.rows[1][0] == .empty)
+    }
+
+    @Test("Fechar a janela com o cursor na célula grava o que estava digitado")
+    func closingKeepsTheCell() async throws {
+        let fixture = try await Self.makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        var created: UUID?
+        await fixture.grouped { created = fixture.session.createCard(.table) }
+        let id = try #require(created)
+        fixture.session.setCellDraft(TableCellDraft(place: .init(row: 0, column: 2), text: "fim"), for: id)
+        await fixture.grouped { await fixture.session.prepareToClose() }
+        #expect(fixture.model.item(id: id)?.table?.rows[0][2] == .text("fim"))
+        #expect(!fixture.session.hasUnsavedChanges)
+    }
+
+    @Test("Um lugar que não existe mais, ou uma tabela do Excel, não muda com o rascunho")
+    func staleDraftChangesNothing() async throws {
+        let fixture = try await Self.makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        var created: UUID?
+        await fixture.grouped { created = fixture.session.createCard(.table) }
+        let id = try #require(created)
+        fixture.session.setCellDraft(TableCellDraft(place: .init(row: 9, column: 0), text: "x"), for: id)
+        await fixture.grouped { fixture.session.commitCellDraft() }
+        #expect(fixture.model.item(id: id)?.table == .blank())
+
+        await fixture.grouped {
+            await fixture.session.importPasted(PasteboardImporter.read(from: pasteboard(Self.cells)), into: nil, animation: nil)
+        }
+        let pasted = try #require(fixture.model.board.items.last)
+        fixture.session.setCellDraft(TableCellDraft(place: .init(row: 0, column: 0), text: "x"), for: pasted.id)
+        await fixture.grouped { fixture.session.commitCellDraft() }
+        #expect(fixture.model.item(id: pasted.id)?.table == pasted.table && pasted.table?.isNative == false)
+    }
+
+    @Test("Uma tabela em Markdown colada no mural vira tabela que se edita; um texto com uma tabela no meio continua nota")
+    func pastedMarkdown() throws {
+        let markdown = "| Item | Valor |\n| --- | ---: |\n| Mesa | 3 |"
+        guard case .table(let read) = PasteboardImporter.read(from: pasteboard(markdown)) else {
+            Issue.record("não virou tabela")
+            return
+        }
+        #expect(read.table.isNative && read.table.columns.map(\.name) == ["Item", "Valor"])
+        guard case .text = PasteboardImporter.read(from: pasteboard("Lista de compras\n\n\(markdown)")) else {
+            Issue.record("deixou de ser nota")
+            return
+        }
     }
 }

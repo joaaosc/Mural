@@ -90,6 +90,12 @@ struct MuralCommands: Commands {
                 Button("Nova Nota Adesiva", action: { actions?.newSticky() })
                     .keyboardShortcut("n", modifiers: [.command, .option])
                     .disabled(!(actions?.canCreateContent ?? false))
+                Button("Nova Tabela", action: { actions?.newTable() })
+                    .disabled(!(actions?.canCreateContent ?? false))
+                if NumberKitAccess.isUnlocked {
+                    Button("Nova Função", action: { actions?.newPlot() })
+                        .disabled(!(actions?.canCreateContent ?? false))
+                }
                 // ⌃⌘N, como a pasta do Finder: ⇧⌘N e ⌥⌘N já criam card e sticker.
                 Button("Nova Pasta de Cartões…", action: { actions?.newFolder() })
                     .keyboardShortcut("n", modifiers: [.command, .control])

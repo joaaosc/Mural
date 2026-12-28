@@ -2,11 +2,12 @@ import MuralKit
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Página da tabela, só para ver: marcar e copiar linhas e ordenar a tela por uma coluna. A ordem não muda o cartão.
+/// Página da tabela. A que veio de uma planilha é só para ver: marcar e copiar linhas e ordenar a tela por uma coluna, sem mudar o
+/// cartão. A criada no mural se edita aqui.
 struct TableDetailView: View {
-    let title: String
+    let item: BoardItem
     let table: TableSnapshot
-    let onEditChart: () -> Void
+    let session: BoardWindowSession?
 
     @State private var selection = Set<TableSnapshot.Line.ID>()
     @State private var sortOrder: [TableSnapshot.LineOrder] = []
@@ -28,12 +29,7 @@ struct TableDetailView: View {
                 if let chartTitle = chart.title, chartTitle != title {
                     Text(chartTitle).font(.headline).lineLimit(2)
                 }
-                TableChart(table: table, chart: chart)
-                    .frame(minHeight: 180, idealHeight: 280, maxHeight: 320)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(TableChart.spokenParts(of: table, chart).joined(separator: ", "))
-                    .accessibilityChartDescriptor(TableChartDescriptor(title: chart.title ?? title, table: table, chart: chart))
-                    .accessibilityIdentifier("table-chart")
+                TableChartPanel(title: chart.title ?? title, table: table, chart: chart)
             }
             HStack {
                 Text(TableCard.sizeParts(of: table).joined(separator: " · "))
@@ -43,24 +39,19 @@ struct TableDetailView: View {
                     Button("Ordem original", systemImage: "arrow.uturn.backward") { sortOrder = [] }
                         .accessibilityIdentifier("table-original-order")
                 }
-                Button("Editar Gráfico…", systemImage: "chart.bar.xaxis", action: onEditChart)
+                Button("Editar Gráfico…", systemImage: "chart.bar.xaxis", action: { session?.editChart(of: item.id) })
                     .disabled(table.chart == nil && table.chartValueColumns.isEmpty)
                     .accessibilityIdentifier("table-edit-chart")
             }
-            Table(lines, selection: $selection, sortOrder: $sortOrder) {
-                TableColumnForEach(table.columns.indices, id: \.self) { column in
-                    TableColumn(table.columnName(column), sortUsing: TableSnapshot.LineOrder(column: column)) { line in
-                        Text(TableSnapshot.text(line.cells[column], format: table.columns[column].format))
-                            .monospacedDigit()
-                            .lineLimit(1)
-                    }
-                    .width(min: 60, ideal: table.columns[column].kind == .text ? 180 : 110)
-                    .alignment(table.columns[column].kind == .number ? .trailing : .leading)
-                }
+            if table.isNative {
+                NativeTableEditor(
+                    table: table, canEdit: session?.canEdit == true,
+                    onDraft: { session?.setCellDraft($0, for: item.id) },
+                    onCommit: { session?.commitCellDraft() },
+                    onEdit: { session?.editTable(item.id, $0) })
+            } else {
+                readOnlyTable(lines)
             }
-            .clipShape(.rect(cornerRadius: 12))
-            .onCopyCommand(perform: selection.isEmpty ? nil : { [copiedSelection(from: lines)] })
-            .accessibilityIdentifier("table-detail")
         }
         .frame(maxWidth: layout.pdfWidth)
         // A página começa abaixo dos controles flutuantes, como a do PDF: a tabela rola dentro do próprio quadro.
@@ -78,14 +69,49 @@ struct TableDetailView: View {
         }
     }
 
+    private var title: String { item.title }
+
+    private func readOnlyTable(_ lines: [TableSnapshot.Line]) -> some View {
+        Table(lines, selection: $selection, sortOrder: $sortOrder) {
+            TableColumnForEach(table.columns.indices, id: \.self) { column in
+                TableColumn(table.columnName(column), sortUsing: TableSnapshot.LineOrder(column: column)) { line in
+                    Text(TableSnapshot.text(line.cells[column], format: table.columns[column].format))
+                        .monospacedDigit()
+                        .lineLimit(1)
+                }
+                .width(min: 60, ideal: table.columns[column].kind == .text ? 180 : 110)
+                .alignment(table.columns[column].kind == .number ? .trailing : .leading)
+            }
+        }
+        .clipShape(.rect(cornerRadius: 12))
+        .onCopyCommand(perform: selection.isEmpty ? nil : { [copiedSelection(from: lines)] })
+        .accessibilityIdentifier("table-detail")
+    }
+
     /// As linhas marcadas, na ordem da tela, no formato que o Excel e o Numbers colam em células.
     private func copiedSelection(from lines: [TableSnapshot.Line]) -> NSItemProvider {
         NSItemProvider(object: table.tabSeparated(rows: lines.map(\.id).filter(selection.contains)) as NSString)
     }
 }
 
+/// O gráfico no alto da página. Numa view própria, marcar uma linha da tabela não refaz os pontos nem a descrição falada.
+private struct TableChartPanel: View {
+    let title: String
+    let table: TableSnapshot
+    let chart: TableSnapshot.Chart
+
+    var body: some View {
+        TableChart(table: table, chart: chart, readsPointer: true)
+            .frame(minHeight: 180, idealHeight: 280, maxHeight: 320)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(TableChart.spokenParts(of: table, chart).joined(separator: ", "))
+            .accessibilityChartDescriptor(TableChartDescriptor(title: title, table: table, chart: chart))
+            .accessibilityIdentifier("table-chart")
+    }
+}
+
 #if DEBUG
 #Preview("Página da tabela", traits: .fixedLayout(width: 900, height: 600)) {
-    TableDetailView(title: "Vendas de 2026", table: .preview, onEditChart: {})
+    TableDetailView(item: BoardItem(kind: .table, title: "Vendas de 2026", table: .preview), table: .preview, session: nil)
 }
 #endif

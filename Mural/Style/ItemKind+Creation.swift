@@ -21,6 +21,7 @@ extension ItemKind {
         case .fileReference: String(localized: "Referência a arquivo", comment: "Tipo de cartão: aponta para um arquivo ou pasta do Mac")
         case .appLink: String(localized: "Cartão de app", comment: "Tipo de cartão: atalho para um app da Apple")
         case .table: String(localized: "Tabela", comment: "Tipo de cartão: tabela de dados, que também pode aparecer como gráfico")
+        case .plot: String(localized: "Função", comment: "Tipo de cartão: gráfico de funções digitadas, como a*sin(x)")
         }
     }
 
@@ -43,6 +44,7 @@ extension ItemKind {
         case .fileReference: "document"
         case .appLink: "app"
         case .table: "tablecells"
+        case .plot: "function"
         }
     }
 }

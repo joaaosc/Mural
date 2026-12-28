@@ -43,6 +43,33 @@ extension BoardWindowSession {
         captureBoardIfNeeded()
     }
 
+    /// Muda uma tabela criada no mural, a partir de como ela está agora. Uma entrada de desfazer.
+    func editTable(_ itemID: UUID, _ change: (inout TableSnapshot) -> Void) {
+        commitCellDraft()
+        guard !isClosed, canEdit, var table = model?.item(id: itemID)?.table else { return }
+        change(&table)
+        guard recordUndo("Editar Tabela", items: [itemID], { model?.setTable(table, for: itemID) == true }) else { return }
+        captureBoardIfNeeded()
+    }
+
+    func setCellDraft(_ draft: TableCellDraft?, for itemID: UUID) {
+        cellDraft = canEdit ? draft.map { (itemID, $0) } : nil
+    }
+
+    /// O que está digitado na célula vira o valor dela. Também ao sair do app ou fechar a janela com o cursor ainda na célula.
+    func commitCellDraft() {
+        guard let (itemID, draft) = cellDraft else { return }
+        cellDraft = nil
+        editTable(itemID) { table in
+            guard draft.place.exists(in: table) else { return }
+            if let row = draft.place.row {
+                table.setText(draft.text, row: row, column: draft.place.column)
+            } else {
+                table.rename(column: draft.place.column, to: draft.text)
+            }
+        }
+    }
+
     /// Um cartão de tabela com entrada própria de desfazer. O texto acima da tabela é o título; sem ele vale `title`.
     @discardableResult
     func addTable(

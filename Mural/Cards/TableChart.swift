@@ -9,17 +9,27 @@ struct TableChart: View {
     let table: TableSnapshot
     let chart: TableSnapshot.Chart
     let font: Font
+    let readsPointer: Bool
     private let points: [TableSnapshot.ChartPoint]
     private let omitted: Int
 
-    init(table: TableSnapshot, chart: TableSnapshot.Chart, font: Font = CardType.caption) {
+    init(table: TableSnapshot, chart: TableSnapshot.Chart, font: Font = CardType.caption, readsPointer: Bool = false) {
         self.table = table
         self.chart = chart
         self.font = font
-        (points, omitted) = table.chartPoints(chart)
+        self.readsPointer = readsPointer
+        (points, omitted) = chart.isExtended ? ([], 0) : table.chartPoints(chart)
     }
 
     var body: some View {
+        if chart.isExtended {
+            CompleteChart(table: table, chart: chart, readsPointer: readsPointer).font(font)
+        } else {
+            simple
+        }
+    }
+
+    private var simple: some View {
         VStack(alignment: .leading, spacing: 6) {
             if points.isEmpty || (chart.kind == .pie && slices.slices.isEmpty) {
                 Text("Nada para desenhar")
@@ -145,6 +155,7 @@ struct TableChart: View {
 
     /// O gráfico em palavras, para quem o ouve: o tipo, quantos pontos, o maior e o menor.
     static func spokenParts(of table: TableSnapshot, _ chart: TableSnapshot.Chart) -> [String] {
+        if chart.isExtended { return CompleteChart.spokenParts(of: table, chart) }
         let read = table.chartPoints(chart)
         let slices = chart.kind == .pie ? slices(of: read.points) : nil
         let points = slices?.slices ?? read.points
@@ -211,6 +222,7 @@ struct TableChartDescriptor: AXChartDescriptorRepresentable {
     let chart: TableSnapshot.Chart
 
     func makeChartDescriptor() -> AXChartDescriptor {
+        if chart.isExtended { return makeCompleteDescriptor() }
         let read = table.chartPoints(chart).points
         let points = chart.kind == .pie ? TableChart.slices(of: read).slices : read
         let format = chart.values.first.flatMap { table.columns[$0].format }
@@ -232,17 +244,65 @@ struct TableChartDescriptor: AXChartDescriptorRepresentable {
     }
 }
 
+extension TableChartDescriptor {
+    private func makeCompleteDescriptor() -> AXChartDescriptor {
+        let data = table.chartData(chart)
+        let isScatter = chart.kind == .scatter
+        let bins = Dictionary(uniqueKeysWithValues: data.bins.enumerated().map { ($0.offset, CompleteChart.binText($0.element)) })
+        let labels = Dictionary(
+            uniqueKeysWithValues: data.categories.enumerated().map { ($0.element.id, "\($0.offset + 1). \($0.element.label)") })
+        let format = chart.stacking == .percent ? .init(style: .percent) : chart.values.first.flatMap { table.columns[$0].format }
+        var series = data.series.map { series in
+            AXDataSeriesDescriptor(
+                name: table.columnName(series.id), isContinuous: chart.kind == .line || chart.kind == .area,
+                dataPoints: series.points.map { point in
+                    isScatter ? AXDataPoint(x: point.x, y: point.value) : AXDataPoint(x: labels[point.id] ?? point.label, y: point.value)
+                })
+        }
+        if !bins.isEmpty {
+            series = [
+                AXDataSeriesDescriptor(
+                    name: chart.values.first.map(table.columnName) ?? "", isContinuous: false,
+                    dataPoints: data.bins.enumerated().map { AXDataPoint(x: bins[$0.offset] ?? "", y: Double($0.element.count)) })
+            ]
+        }
+        let values = data.bins.map { Double($0.count) } + data.series.flatMap { $0.points.map(\.value) }
+        let horizontal = data.series.flatMap { $0.points.map(\.x) }
+        let xAxis: any AXDataAxisDescriptor =
+            isScatter
+            ? AXNumericDataAxisDescriptor(
+                title: chart.category.map(table.columnName) ?? "", range: (horizontal.min() ?? 0)...(horizontal.max() ?? 0),
+                gridlinePositions: []
+            ) { TableSnapshot.text(.number($0), format: chart.category.flatMap { table.columns[$0].format }) }
+            : AXCategoricalDataAxisDescriptor(
+                title: chart.category.map(table.columnName) ?? "",
+                categoryOrder: bins.isEmpty ? data.categories.compactMap { labels[$0.id] } : bins.sorted { $0.key < $1.key }.map(\.value))
+        return AXChartDescriptor(
+            title: title, summary: TableChart.spokenParts(of: table, chart).joined(separator: ", "), xAxis: xAxis,
+            yAxis: AXNumericDataAxisDescriptor(
+                title: chart.unit ?? "", range: min(0, values.min() ?? 0)...max(0, values.max() ?? 0), gridlinePositions: []
+            ) { TableSnapshot.text(.number($0), format: bins.isEmpty ? format : nil) },
+            additionalAxes: [], series: series)
+    }
+}
+
 extension TableSnapshot.ChartPoint {
     /// Só lido na linha do tempo, em que todo ponto tem data.
     fileprivate var day: Date { date ?? .distantPast }
 }
 
 extension TableSnapshot.Chart.Kind {
+    /// Os tipos do editor simples.
+    static let basic: [Self] = [.bar, .line, .pie]
+
     var title: LocalizedStringKey {
         switch self {
         case .bar: "Barras"
         case .line: "Linha"
         case .pie: "Pizza"
+        case .scatter: "Dispersão"
+        case .area: "Área"
+        case .histogram: "Histograma"
         }
     }
 
@@ -251,6 +311,9 @@ extension TableSnapshot.Chart.Kind {
         case .bar: String(localized: "Gráfico de barras")
         case .line: String(localized: "Gráfico de linha")
         case .pie: String(localized: "Gráfico de pizza")
+        case .scatter: String(localized: "Gráfico de dispersão")
+        case .area: String(localized: "Gráfico de área")
+        case .histogram: String(localized: "Histograma")
         }
     }
 }

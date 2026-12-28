@@ -41,6 +41,9 @@ enum PasteboardImporter {
         if let text = pasteboard.string(forType: .string), let table = TableText.pasted(text) {
             return .table(table)
         }
+        if let text = pasteboard.string(forType: .string), let table = TableText.markdownTable(text) {
+            return .table(TableImport(table: table))
+        }
         if let png = pasteboard.data(forType: .png) {
             return .data(png, fileExtension: "png", kind: .image, title: NoteImageMarkup.defaultAlt)
         }

@@ -72,6 +72,13 @@ struct CardView: View {
             } else {
                 CardTitleFallback(title: item.title)
             }
+        case .plot:
+            if let plot = item.plot {
+                PlotCard(title: item.title, plot: plot)
+                    .colorTagDot(item.colorTag)
+            } else {
+                CardTitleFallback(title: item.title)
+            }
         case .audio:
             AudioCard(url: model.fileURL(for: item), title: item.title)
                 .colorTagDot(item.colorTag)

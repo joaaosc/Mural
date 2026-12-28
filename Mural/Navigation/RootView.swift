@@ -918,6 +918,8 @@ private struct LoadedRootView: View {
             onPaste: handlePaste,
             onNewNote: { createCard(.text) },
             onNewSticky: { createCard(.sticky) },
+            onNewTable: { createCard(.table) },
+            onNewPlot: { createCard(.plot) },
             onNewFolder: newFolderAction)
     }
 

@@ -73,7 +73,7 @@ enum CardAccessibilityValue {
         switch kind {
         case .image: return String(localized: "Foto", comment: "Nome de um cartão de foto sem título")
         case .video: return String(localized: "Vídeo", comment: "Nome de um cartão de vídeo sem título")
-        case .table: return kind.creationTitle
+        case .table, .plot: return kind.creationTitle
         default: return title
         }
     }
@@ -126,6 +126,8 @@ enum CardAccessibilityValue {
                 let city = snapshot.place?.name ?? snapshot.displayName
                 parts.append(weather.map { WeatherFormat.spoken($0, city: city) } ?? WeatherFormat.spoken(weatherStatus, city: city))
             }
+        case .plot:
+            if let plot = item.plot { parts += PlotCurves.spokenParts(of: plot) }
         case .table:
             // Sem título o rótulo já é "Tabela" (`name(kind:title:)`).
             if !item.title.isEmpty { parts.append(ItemKind.table.creationTitle) }

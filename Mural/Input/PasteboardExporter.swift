@@ -45,6 +45,8 @@ enum PasteboardExporter {
             pasteboard.setString(path, forType: .string)
         } else if let table = item.table {
             pasteboard.setString(table.tabSeparated(), forType: .string)
+        } else if let plot = item.plot {
+            pasteboard.setString(plot.expressions.joined(separator: "\n"), forType: .string)
         } else if let url = model.fileURL(for: item) {
             pasteboard.writeObjects([url as NSURL])
         } else if let checklist = item.checklist {

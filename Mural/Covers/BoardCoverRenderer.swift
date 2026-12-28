@@ -70,7 +70,7 @@ enum BoardCoverRenderer {
                         add(peek.fileURL, kind: peek.kind, maxPixelSize: folderPeekMaxPixelSize)
                     case .link:
                         if includingLinkPreviews { add(peek.fileURL, kind: .image, maxPixelSize: folderPeekMaxPixelSize) }
-                    case .music, .text, .checklist, .sticky, .reminder, .contact, .folder, .audio, .fileReference, .appLink, .table:
+                    case .music, .text, .checklist, .sticky, .reminder, .contact, .folder, .audio, .fileReference, .appLink, .table, .plot:
                         break
                     }
                 }
@@ -79,7 +79,7 @@ enum BoardCoverRenderer {
                 if let name = item.contact?.thumbnailFile {
                     add(linkPreviewFiles?.existingURL(for: name), kind: .image, maxPixelSize: ContactAvatar.thumbnailMaxPixelSize)
                 }
-            case .text, .checklist, .sticky, .reminder, .audio, .fileReference, .appLink, .table:
+            case .text, .checklist, .sticky, .reminder, .audio, .fileReference, .appLink, .table, .plot:
                 break
             }
         }

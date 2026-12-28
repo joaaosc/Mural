@@ -22,7 +22,7 @@ nonisolated enum MinimapCardStyle: Hashable, Sendable {
         case .text, .checklist: self = .paper
         case .sticky: self = .sticky(item.stickyColor ?? .yellow)
         case .folder: self = .folder(item.colorTag)
-        case .pdf, .book, .link, .reminder, .music, .contact, .audio, .fileReference, .appLink, .table: self = .neutral
+        case .pdf, .book, .link, .reminder, .music, .contact, .audio, .fileReference, .appLink, .table, .plot: self = .neutral
         }
     }
 

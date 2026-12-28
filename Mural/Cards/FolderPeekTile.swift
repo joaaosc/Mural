@@ -80,7 +80,7 @@ struct FolderPeekTile: View {
                 .background(Theme.sticky(item.stickyColor))
         case .link where item.fileURL != nil && showsLinkPreviews:
             ThumbnailView(url: item.fileURL, kind: .image, maxPixelSize: 240)
-        case .text, .checklist, .folder, .link, .reminder, .music, .contact, .audio, .fileReference, .appLink, .table:
+        case .text, .checklist, .folder, .link, .reminder, .music, .contact, .audio, .fileReference, .appLink, .table, .plot:
             label(ink: .secondary, design: .default)
         }
     }

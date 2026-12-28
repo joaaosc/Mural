@@ -115,6 +115,17 @@ private struct TableCardGrid: View {
 #if DEBUG
 extension TableSnapshot {
     /// Tabela pequena das prévias e dos testes de desenho.
+    /// Duas medidas com margem de erro, para o gráfico completo.
+    static let measures = TableSnapshot(
+        columns: [
+            .init(name: "Amostra"), .init(name: "Tempo (s)", kind: .number), .init(name: "Altura", kind: .number),
+            .init(name: "Largura", kind: .number), .init(name: "Erro", kind: .number),
+        ],
+        rows: (1...8).map { row in
+            let x = Double(row)
+            return [.text("A\(row)"), .number(x), .number(2 * x + (row.isMultiple(of: 2) ? 1.2 : 0.4)), .number(14 - x), .number(0.6)]
+        })
+
     static let preview = TableSnapshot(
         columns: [
             Column(name: "Mês"),

@@ -149,6 +149,7 @@ nonisolated enum EditorSymbols {
         case .fileReference: "document"
         case .appLink: "app"
         case .table: "tablecells"
+        case .plot: "function"
         }
     }
 

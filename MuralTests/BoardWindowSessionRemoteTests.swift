@@ -100,6 +100,24 @@ struct BoardWindowSessionRemoteTests {
         #expect(scene.session.lastPersistedBoard?.item(id: arrival.id)?.text == "chegou")
     }
 
+    @Test("A célula que se está digitando entra no mural antes da troca, no lugar em que a pessoa a via")
+    func typedCellIsKept() async throws {
+        let (scene, notes) = try await makeScene(["um"])
+        defer { try? FileManager.default.removeItem(at: scene.directory) }
+        let id = try #require(scene.model.addTable(TableImport(table: .blank()), title: "Preços", into: nil, at: nil)).id
+        scene.session.captureBoardIfNeeded()
+        await scene.session.flushAndPrepareToLeave()
+        let base = synced(scene.model.board)
+        scene.session.setCellDraft(TableCellDraft(place: .init(row: 1, column: 0), text: "12"), for: id)
+
+        try await scene.session.applyRemote(
+            received(RemoteBoardChanges(savedItems: [edited(notes[0], text: "um editado lá")]), base: base))
+
+        #expect(scene.model.board.item(id: id)?.table?.rows[1][0] == .number(12) && !scene.session.hasPageDrafts)
+        #expect(scene.model.board.item(id: notes[0].id)?.text == "um editado lá")
+        #expect(try await diskBoard(scene).item(id: id)?.table?.rows[1][0] == .number(12))
+    }
+
     @Test("Sem aba carregada ou com a janela fechada, applyRemote recusa")
     func unavailableSessionRefuses() async throws {
         let directory = try root()

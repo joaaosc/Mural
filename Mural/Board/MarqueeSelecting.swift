@@ -6,6 +6,8 @@ struct BoardBackgroundMenu {
     var onPaste: () -> Void
     var onNewNote: () -> Void
     var onNewSticky: () -> Void
+    var onNewTable: () -> Void
+    var onNewPlot: () -> Void
     /// `nil` esconde "Nova Pasta de Cartões…" (nível máximo de pastas).
     var onNewFolder: (() -> Void)?
 }
@@ -79,6 +81,8 @@ private struct MarqueeSelecting: ViewModifier {
                             Divider()
                             Button("Nova Nota", action: backgroundMenu.onNewNote)
                             Button("Nova Nota Adesiva", action: backgroundMenu.onNewSticky)
+                            Button("Nova Tabela", action: backgroundMenu.onNewTable)
+                            if NumberKitAccess.isUnlocked { Button("Nova Função", action: backgroundMenu.onNewPlot) }
                             if let onNewFolder = backgroundMenu.onNewFolder {
                                 Button("Nova Pasta de Cartões…", action: onNewFolder)
                             }

@@ -82,7 +82,11 @@ struct ItemDetailView: View {
             ChecklistDetailView(item: item, model: model, session: session)
         case .table:
             if let table = item.table {
-                TableDetailView(title: item.title, table: table, onEditChart: { session?.editChart(of: item.id) }).id(item.id)
+                TableDetailView(item: item, table: table, session: session).id(item.id)
+            }
+        case .plot:
+            if let plot = item.plot {
+                PlotDetailView(item: item, plot: plot, session: session).id(item.id)
             }
         case .folder:
             EmptyView()

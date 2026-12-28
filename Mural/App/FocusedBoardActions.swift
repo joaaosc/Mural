@@ -116,6 +116,14 @@ final class FocusedBoardActions {
         session?.createCard(.sticky)
     }
 
+    func newTable() {
+        session?.createCard(.table)
+    }
+
+    func newPlot() {
+        session?.createCard(.plot)
+    }
+
     /// Pede o nome antes de criar: a folha é da cena focada.
     func newFolder() {
         request = .newFolder

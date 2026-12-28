@@ -231,6 +231,7 @@ struct BoardInfoView: View {
                 localized: "\(count) cartões de app",
                 comment: "Rótulo acessível de cartões de app; one: 1 cartão de app; other: N cartões de app")
         case .table: String(localized: "\(count) tabelas", comment: "Rótulo acessível de tabelas; singular: 1 tabela; plural: N tabelas")
+        case .plot: String(localized: "\(count) funções", comment: "Contagem de cartões de função; o valor é a quantidade")
         case .folder: String(localized: "\(count) pastas", comment: "Rótulo acessível de pastas; singular: 1 pasta; plural: N pastas")
         }
     }
@@ -257,6 +258,7 @@ struct BoardInfoView: View {
         case .fileReference: ("document", .gray, String(localized: "Referências a arquivo", comment: "Tipo de cartão"))
         case .appLink: ("app", .blue, String(localized: "Cartões de app", comment: "Tipo de cartão"))
         case .table: ("tablecells", .mint, String(localized: "Tabelas", comment: "Tipo de cartão"))
+        case .plot: ("function", .cyan, String(localized: "Funções", comment: "Tipo de cartão, no plural: gráficos de funções digitadas"))
         case .folder: ("folder", .brown, String(localized: "Pastas", comment: "Tipo de cartão"))
         }
     }

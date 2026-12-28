@@ -71,6 +71,7 @@ struct CardContextMenu: View {
         musicMenu
         notesMenu
         tableMenu
+        plotMenu
         foldMenu
         moveMenu
         sizeMenu
@@ -187,6 +188,10 @@ struct CardContextMenu: View {
             Button("Editar Gráfico…") { boardActions.editChart(item.id) }
                 .disabled(!canChart)
             Button("Copiar Tabela") { PasteboardExporter.copy(item, from: model) }
+            Button("Copiar como Markdown") {
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(table.markdown(), forType: .string)
+            }
             Menu("Exportar") {
                 Button("CSV…") { boardActions.exportTable(item.id, as: .csv) }
                 Button("Imagem do Gráfico…") { boardActions.exportTable(item.id, as: .chartImage) }
@@ -195,6 +200,13 @@ struct CardContextMenu: View {
                 Button("Copiar Gráfico como Imagem") { boardActions.copyChartImage(item.id) }
                     .disabled(table.chart == nil)
             }
+        }
+    }
+
+    @ViewBuilder
+    private var plotMenu: some View {
+        if item.plot != nil {
+            Button("Copiar Função") { PasteboardExporter.copy(item, from: model) }
         }
     }
 

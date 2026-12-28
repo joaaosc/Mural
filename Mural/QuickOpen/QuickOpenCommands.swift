@@ -33,6 +33,14 @@ enum QuickOpenCommands {
         add(
             "new-sticky", "Nova Nota Adesiva", symbol: "square.text.square", shortcut: "⌥⌘N", when: actions?.canCreateContent ?? false
         ) { actions?.newSticky() }
+        add("new-table", "Nova Tabela", symbol: ItemKind.table.creationSymbol, when: actions?.canCreateContent ?? false) {
+            actions?.newTable()
+        }
+        if NumberKitAccess.isUnlocked {
+            add("new-plot", "Nova Função", symbol: ItemKind.plot.creationSymbol, when: actions?.canCreateContent ?? false) {
+                actions?.newPlot()
+            }
+        }
         add("new-folder", "Nova Pasta de Cartões…", symbol: "folder.badge.plus", shortcut: "⌃⌘N", when: actions?.canCreateFolder ?? false) {
             actions?.newFolder()
         }

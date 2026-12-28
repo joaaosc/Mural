@@ -94,6 +94,10 @@
           "product-name": "MuralSync",
           "build-phase": { "build-phase": "frameworks" },
         }, {
+          "package": "MuralKit",
+          "product-name": "NumberKit",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
           "package": "StretchText",
           "product-name": "StretchText",
           "build-phase": { "build-phase": "frameworks" },
@@ -187,6 +191,10 @@
         }, {
           "package": "MuralKit",
           "product-name": "MuralSync",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
+          "package": "MuralKit",
+          "product-name": "NumberKit",
           "build-phase": { "build-phase": "frameworks" },
         }, {
           "package": "StretchText",

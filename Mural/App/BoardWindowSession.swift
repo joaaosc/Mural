@@ -175,6 +175,10 @@ final class BoardWindowSession {
     /// só isto, e não o `workspace`, que muda a cada rolagem e zoom. Quem não está aqui segue o ajuste global.
     private(set) var foldOverrides: [UUID: Bool] = [:]
     private(set) var captionDrafts: [UUID: String] = [:]
+    /// A célula sob o cursor numa tabela criada no mural (`BoardWindowSession+Tables`). Nenhuma view a lê.
+    @ObservationIgnored var cellDraft: (itemID: UUID, draft: TableCellDraft)?
+    /// A função como está na página aberta (`BoardWindowSession+Plots`), até soltar o controle ou sair do campo.
+    @ObservationIgnored var plotDraft: (itemID: UUID, plot: PlotSnapshot)?
     private(set) var importDestination: BoardImportDestination?
     /// Os tipos que o painel de arquivos aceita neste pedido: qualquer arquivo em "Arquivos…", só áudio no Gravador.
     private(set) var importContentTypes: [UTType] = PasteboardImporter.importableTypes
@@ -386,7 +390,7 @@ final class BoardWindowSession {
     /// Há alterações ainda não confirmadas em disco (sujas no domínio, pendentes no debounce, em voo na fila ou em rascunho).
     var hasUnsavedChanges: Bool {
         if isDirty || pendingBoard != nil || pendingWorkspace != nil || pendingWriteCount > 0 || !noteDrafts.isEmpty
-            || ink.pendingShape != nil
+            || ink.pendingShape != nil || hasPageDrafts
         {
             return true
         }
@@ -924,6 +928,7 @@ final class BoardWindowSession {
         // Depois de concluir a edição e publicar as legendas (que ainda podem registrar entradas) e antes da última gravação: a
         // gravação de saída publica as legendas de novo, mas aí já não há o que mudar nem o que registrar.
         commitCaptionDrafts()
+        commitPageDrafts()
         endUndoHistory()
         await flushAndPrepareToLeave()
         // `markClosed` e a saída do registro vêm depois: nenhuma cópia da importação sobra no disco.
@@ -1661,26 +1666,43 @@ final class BoardWindowSession {
 
     // MARK: Edição de notas e post-its
 
-    /// Cria um card de texto ou post-it vazio na pasta aberta (ou no mural) e abre a
-    /// página dele já editando. Se ficar vazio ao concluir, ele é descartado.
+    /// Cria um card de texto, post-it ou tabela vazio na pasta aberta (ou no mural) e abre a
+    /// página dele já editando. O texto e o post-it que ficarem vazios ao concluir são descartados.
     @discardableResult
     func createCard(_ kind: ItemKind) -> UUID? {
-        guard acceptsNewContent, let model, kind == .text || kind == .sticky else { return nil }
+        guard acceptsNewContent, let model, [.text, .sticky, .table, .plot].contains(kind) else { return nil }
         let folderID = currentFolderID
         let anchor = cardCreationAnchor(for: kind)
+        if kind == .table || kind == .plot {
+            let created =
+                kind == .table
+                ? model.addTable(TableImport(table: .blank()), title: kind.creationTitle, into: folderID, at: anchor)
+                : model.addPlot(.starter, title: kind.creationTitle, into: folderID, at: anchor)
+            guard let item = created else { return nil }
+            // Vazios, estes já são cartões que se veem: entram no desfazer agora, e não quando a edição acaba.
+            recordCreation(kind == .table ? "Nova Tabela" : "Nova Função", items: [item.id], reveals: false)
+            captureBoardIfNeeded()
+            openNewCard(item.id)
+            return item.id
+        }
         let item =
             kind == .text
             ? model.createNote(into: folderID, anchor: anchor)
             : model.createSticky(into: folderID, at: folderID.flatMap { folderVisibleCenters[$0] }, anchor: anchor)
         newItemIDs.insert(item.id)
         captureBoardIfNeeded()
+        openNewCard(item.id)
+        beginEditing(item.id)
+        return item.id
+    }
+
+    /// Abre a página do cartão recém-criado por cima da pasta em que ele nasceu.
+    private func openNewCard(_ itemID: UUID) {
         let folders = path.filter {
             if case .collection = $0 { return true }
             return false
         }
-        setNavigation(path: folders + [.item(item.id)], filter: nil)
-        beginEditing(item.id)
-        return item.id
+        setNavigation(path: folders + [.item(itemID)], filter: nil)
     }
 
     /// Cria um texto livre diretamente no mural e deixa a edição para a folha da interface.
@@ -2158,6 +2180,7 @@ final class BoardWindowSession {
         // última gravação, para os arquivos dos cartões apagados saírem do rascunho em vez de seguirem para o mural salvo. Se a
         // promoção falhar, perde-se só o desfazer. As legendas em rascunho entram antes, para não registrar entrada depois do fim.
         commitCaptionDrafts()
+        commitPageDrafts()
         endUndoHistory()
         guard await flushAndPrepareToLeaveSuccessfully() else { return nil }
         // O mural salvo é cópia do que acabou de ser gravado: uma edição feita durante a cópia dos `Items` (segundos com vídeo ou
@@ -2320,6 +2343,8 @@ final class BoardWindowSession {
             manifestName = name
         }
 
+        // O que está sob o cursor vale como edição feita: depois da troca, a célula dele poderia ser outra.
+        commitPageDrafts()
         let before = model.board
         // Edição local que o disco ainda não tem: a gravação traz junto o que há para enviar, e `onPersisted` não diz "só junção".
         let hadLocalEdits = lastPersistedBoard.map { $0 != before } ?? true
@@ -3261,8 +3286,9 @@ final class BoardWindowSession {
             return
         }
         guard !windowCloseHandled else { return }
-        // A forma já desenhada precisa entrar no modelo antes que o fechamento bloqueie novas edições.
+        // A forma já desenhada e o que está sob o cursor precisam entrar no modelo antes que o fechamento bloqueie novas edições.
         ink.commitPendingShape()
+        commitPageDrafts()
         windowCloseHandled = true
         openSessions.retainDraftsDuringClose(self)
         let photoTask = photoImportTask
@@ -3314,6 +3340,7 @@ final class BoardWindowSession {
         // A forma nas alças entra no que vai ser gravado (saída do app, cópia, envio do arquivo).
         ink.commitPendingShape()
         commitCaptionDrafts()
+        commitPageDrafts()
         commitNoteDrafts()
         captureBoardIfNeeded()
         let canvas = zoom.prepareToLeave()
