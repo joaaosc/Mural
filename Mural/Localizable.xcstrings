@@ -8137,6 +8137,35 @@
         }
       }
     },
+    "Abr" : {
+      "comment" : "Abreviação de abril na tabela de exemplo das boas-vindas",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apr"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apr"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abr"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avr"
+          }
+        }
+      }
+    },
     "Abra o editor pelo menu Janela ou pelo painel para escrever com calma. Depois, \"Colar no Mural\" leva o texto para o mural que você escolher." : {
       "comment" : "Instrução completa sobre o editor de texto",
       "localizations" : {
@@ -12682,6 +12711,34 @@
         }
       }
     },
+    "Área para desenhar à mão livre" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bereich zum Freihandzeichnen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Freehand drawing area"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Área para dibujar a mano alzada"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zone de dessin à main levée"
+          }
+        }
+      }
+    },
     "Arquivo" : {
       "comment" : "Tipo de uma referência a arquivo do Mac, quando o tamanho é desconhecido",
       "localizations" : {
@@ -13028,6 +13085,35 @@
         }
       }
     },
+    "Arraste cartões até a pasta para guardar, passe o ponteiro para espiar, mova as setas ou risque à mão livre." : {
+      "comment" : "Resumo da 1ª página das boas-vindas",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ziehe Karten in den Ordner, fahre mit dem Zeiger darüber für eine Vorschau, bewege Pfeile oder skizziere frei."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drag cards into the folder to file them, hover to peek inside, move connected arrows, or sketch freehand."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrastra tarjetas a la carpeta para guardarlas, pasa el puntero para asomarte, mueve las flechas o dibuja a mano alzada."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glissez des cartes dans le dossier, survolez-le pour en voir le contenu, déplacez les flèches ou dessinez à main levée."
+          }
+        }
+      }
+    },
     "Arraste de um canto ao oposto; com Shift, círculo" : {
       "comment" : "Dica de como desenhar uma elipse",
       "localizations" : {
@@ -13258,34 +13344,6 @@
         }
       }
     },
-    "Arraste um cartão até a pasta e solte para guardá-lo. Passe o ponteiro na pasta para espiar o que há dentro." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Ziehe eine Karte auf den Ordner und lasse sie los, um sie dort abzulegen. Bewege den Zeiger über den Ordner, um einen Blick hineinzuwerfen."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Drag a card onto the folder and release to put it inside. Hover over the folder to peek inside."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Arrastra una tarjeta hasta la carpeta y suéltala para guardarla. Pasa el puntero sobre la carpeta para ver lo que hay dentro."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Faites glisser une carte sur le dossier et relâchez-la pour l’y ranger. Passez le pointeur sur le dossier pour apercevoir ce qu’il contient."
-          }
-        }
-      }
-    },
     "Arraste uma gravação do %@ para cá" : {
       "comment" : "Orientação de arrastar; o valor é o nome do app Gravador",
       "localizations" : {
@@ -13395,34 +13453,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Les notes affichent tout le texte au départ. Utilisez les flèches pour réduire ou développer les paragraphes. Vous pouvez modifier ce réglage sur chaque carte."
-          }
-        }
-      }
-    },
-    "As notas longas abrem numa página de leitura. Aumente o texto e a coluna acompanha." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Lange Notizen öffnen sich auf einer Leseseite. Vergrößere den Text und die Spalte passt sich an."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Long notes open on a reading page. Increase the text size, and the column adjusts with it."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Las notas largas se abren en una página de lectura. Aumenta el texto y la columna se adapta."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Les notes longues s’ouvrent dans une page de lecture. Agrandissez le texte et la colonne s’adapte."
           }
         }
       }
@@ -14562,6 +14592,35 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Recherche"
+          }
+        }
+      }
+    },
+    "Busca ⌘K até dentro de PDFs e livros, painel na barra de menus e Editor dedicado." : {
+      "comment" : "Texto do pilar de integração macOS nas boas-vindas",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⌘K-Suche sogar in PDFs und Büchern, Menüleisten-Panel und eigener Editor."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⌘K search even inside PDFs and books, menu bar panel, and a dedicated Editor."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Búsqueda ⌘K incluso dentro de PDFs y libros, panel en la barra de menús y Editor dedicado."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recherche ⌘K jusque dans les PDF et livres, panneau dans la barre des menus et Éditeur dédié."
           }
         }
       }
@@ -16363,6 +16422,7 @@
       }
     },
     "Casa" : {
+      "comment" : "Etiqueta de exemplo na tela de boas-vindas",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -16759,6 +16819,35 @@
         }
       }
     },
+    "Colar dados do Excel ou Numbers" : {
+      "comment" : "Item de lista na demonstração de dados das boas-vindas",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daten aus Excel oder Numbers einfügen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paste data from Excel or Numbers"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pegar datos de Excel o Numbers"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coller des données d’Excel ou Numbers"
+          }
+        }
+      }
+    },
     "Colar link do %@" : {
       "localizations" : {
         "de" : {
@@ -16924,6 +17013,35 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Collez avec ⌘V, faites glisser des fichiers dans la fenêtre ou utilisez la barre en bas."
+          }
+        }
+      }
+    },
+    "Cole do Excel ou Numbers e alterne entre tabela e gráfico nativo sem perder nenhum dado." : {
+      "comment" : "Resumo da 2ª página das boas-vindas",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Füge Daten aus Excel oder Numbers ein und wechsle nahtlos zwischen Tabelle und nativem Diagramm."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paste from Excel or Numbers and switch between a table and native charts without losing a single value."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pega desde Excel o Numbers y alterna entre tabla y gráfico nativo sin perder ningún dato."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collez depuis Excel ou Numbers et basculez entre tableau et graphique natif sans perdre aucune donnée."
           }
         }
       }
@@ -19546,6 +19664,35 @@
         }
       }
     },
+    "Da planilha ao gráfico em um clique" : {
+      "comment" : "Título da 2ª página das boas-vindas",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Von der Tabelle zum Diagramm mit einem Klick"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From spreadsheet to chart in one click"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De la hoja de cálculo al gráfico en un clic"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du tableur au graphique en un clic"
+          }
+        }
+      }
+    },
     "Data" : {
       "comment" : "Rótulo da data da foto, na coluna de informações",
       "localizations" : {
@@ -19571,35 +19718,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Date"
-          }
-        }
-      }
-    },
-    "Decidir até sexta." : {
-      "comment" : "Texto da nota adesiva de exemplo na página de ligações das boas-vindas",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Bis Freitag entscheiden."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Decide by Friday."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Decidir antes del viernes."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Décider d’ici vendredi."
           }
         }
       }
@@ -19858,34 +19976,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Dessiner"
-          }
-        }
-      }
-    },
-    "Desenhe e ligue as ideias" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Ideen zeichnen und verbinden"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Draw and Connect Ideas"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Dibuja y conecta las ideas"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Dessinez et reliez vos idées"
           }
         }
       }
@@ -21666,34 +21756,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Envoyer un message à %@"
-          }
-        }
-      }
-    },
-    "Envio de cópias" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Kopien senden"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Sending copies"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Envío de copias"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Envoi de copies"
           }
         }
       }
@@ -23578,6 +23640,35 @@
         }
       }
     },
+    "Exportar o gráfico em PNG" : {
+      "comment" : "Item de lista na demonstração de dados das boas-vindas",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diagramm als PNG exportieren"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Export the chart as PNG"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exportar el gráfico como PNG"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exporter le graphique en PNG"
+          }
+        }
+      }
+    },
     "Exportar Seleção…" : {
       "localizations" : {
         "de" : {
@@ -24118,6 +24209,35 @@
         }
       }
     },
+    "Feito para o Mac" : {
+      "comment" : "Título do pilar de integração macOS nas boas-vindas",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für den Mac gemacht"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Built for Mac"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hecho para el Mac"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conçu pour le Mac"
+          }
+        }
+      }
+    },
     "Ferramenta de desenho desligada" : {
       "comment" : "Aviso falado ao desligar a ferramenta de desenho",
       "localizations" : {
@@ -24230,6 +24350,35 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Outils de dessin"
+          }
+        }
+      }
+    },
+    "Fev" : {
+      "comment" : "Abreviação de fevereiro na tabela de exemplo das boas-vindas",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feb"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feb"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feb"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fév"
           }
         }
       }
@@ -25351,35 +25500,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Conserver des copies dans iCloud Drive"
-          }
-        }
-      }
-    },
-    "Guia de interface da Apple" : {
-      "comment" : "Título do cartão de link de exemplo na tela de boas-vindas",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Apple-Richtlinien für Benutzeroberflächen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Apple Human Interface Guidelines"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Guía de interfaz de Apple"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Guide d’interface d’Apple"
           }
         }
       }
@@ -27046,6 +27166,35 @@
         }
       }
     },
+    "Jan" : {
+      "comment" : "Abreviação de janeiro na tabela de exemplo das boas-vindas",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jan"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jan"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ene"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jan"
+          }
+        }
+      }
+    },
     "Jogo" : {
       "localizations" : {
         "de" : {
@@ -27070,34 +27219,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Jeu"
-          }
-        }
-      }
-    },
-    "Junte tudo" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Bring alles zusammen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Bring it all together"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Reúnelo todo"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Rassemblez tout"
           }
         }
       }
@@ -27275,30 +27396,31 @@
         }
       }
     },
-    "Leia com conforto" : {
+    "Leituras do semestre" : {
+      "comment" : "Título do cartão de tabela na demonstração das boas-vindas",
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Komfortabel lesen"
+            "state" : "translated",
+            "value" : "Lektüre im Halbjahr"
           }
         },
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Read comfortably"
+            "state" : "translated",
+            "value" : "Half-Year Reading"
           }
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Lee con comodidad"
+            "state" : "translated",
+            "value" : "Lecturas del semestre"
           }
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Lisez confortablement"
+            "state" : "translated",
+            "value" : "Lectures du semestre"
           }
         }
       }
@@ -27826,34 +27948,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Appeler le menuisier demain."
-          }
-        }
-      }
-    },
-    "Ligue cartões com setas e escreva à mão livre direto no mural." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Verbinde Karten mit Pfeilen und schreibe freihändig direkt auf dem Board."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Connect cards with arrows and draw freehand directly on the board."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Conecta tarjetas con flechas y escribe a mano alzada directamente en el tablero."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Reliez des cartes par des flèches et écrivez à main levée directement sur le tableau."
           }
         }
       }
@@ -28438,6 +28532,35 @@
         }
       }
     },
+    "Luz" : {
+      "comment" : "Etiqueta de exemplo na tela de boas-vindas",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Licht"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Light"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Luz"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lumière"
+          }
+        }
+      }
+    },
     "Luz quente, madeira à vista e um canto de leitura junto da janela. Nada de branco frio." : {
       "comment" : "Texto da nota de exemplo na tela de boas-vindas",
       "localizations" : {
@@ -28463,6 +28586,35 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Lumière chaude, bois apparent et coin lecture près de la fenêtre. Pas de blanc froid."
+          }
+        }
+      }
+    },
+    "Mai" : {
+      "comment" : "Abreviação de maio na tabela de exemplo das boas-vindas",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mai"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "May"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "May"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mai"
           }
         }
       }
@@ -28794,6 +28946,35 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Plans"
+          }
+        }
+      }
+    },
+    "Mar" : {
+      "comment" : "Abreviação de março na tabela de exemplo das boas-vindas",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mär"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mar"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mar"
           }
         }
       }
@@ -29732,6 +29913,35 @@
         }
       }
     },
+    "Mês" : {
+      "comment" : "Cabeçalho da coluna de meses na tabela de exemplo das boas-vindas",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monat"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Month"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mois"
+          }
+        }
+      }
+    },
     "Metadados bibliográficos: Open Library (CC0)" : {
       "localizations" : {
         "de" : {
@@ -29842,6 +30052,34 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Mode de la barre latérale"
+          }
+        }
+      }
+    },
+    "Modo de visualização da tabela" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Darstellungsmodus der Tabelle"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Table display mode"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modo de visualización de la tabla"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mode d’affichage du tableau"
           }
         }
       }
@@ -30465,6 +30703,34 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Afficher ou masquer les tableaux (⌃⌘S)"
+          }
+        }
+      }
+    },
+    "Mostrar ou ocultar setas para recolher parágrafos" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pfeile zum Einklappen von Absätzen ein- oder ausblenden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show or hide arrows to collapse paragraphs"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar u ocultar flechas para contraer párrafos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher ou masquer les flèches pour réduire les paragraphes"
           }
         }
       }
@@ -31433,34 +31699,6 @@
         }
       }
     },
-    "Murais no Mac, envio de cópias e conteúdo online." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Boards auf dem Mac, Kopien und Online-Inhalte."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Boards on your Mac, sending copies, and online content."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Tableros en el Mac, envío de copias y contenido en línea."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Tableaux sur le Mac, envoi de copies et contenu en ligne."
-          }
-        }
-      }
-    },
     "Murais no seu Mac" : {
       "localizations" : {
         "de" : {
@@ -31791,89 +32029,60 @@
         }
       }
     },
-    "Mural de exemplo com uma nota ligada por uma seta a uma nota adesiva, que tem um sublinhado desenhado à mão." : {
-      "comment" : "Descrição de acessibilidade da demonstração de ligações das boas-vindas.",
+    "Mural de exemplo com uma pasta que guarda cartões, uma nota ligada por seta a uma nota adesiva e desenho à mão livre." : {
+      "comment" : "Descrição de acessibilidade da demonstração de organização nas boas-vindas.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Beispiel-Board mit einer Notiz, die durch einen Pfeil mit einer Haftnotiz verbunden ist. Die Haftnotiz hat eine handgezeichnete Unterstreichung."
+            "state" : "translated",
+            "value" : "Beispiel-Board mit einem Ordner voller Karten, einer durch einen Pfeil mit einer Haftnotiz verbundenen Notiz und Freihandzeichnung."
           }
         },
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Sample board with a note connected by an arrow to a sticky note that has a hand-drawn underline."
+            "state" : "translated",
+            "value" : "Sample board with a folder holding cards, a note linked by an arrow to a sticky note, and freehand drawing."
           }
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Tablero de ejemplo con una nota conectada mediante una flecha a una nota adhesiva, que tiene un subrayado dibujado a mano."
+            "state" : "translated",
+            "value" : "Tablero de ejemplo con una carpeta que guarda tarjetas, una nota unida por una flecha a una nota adhesiva y dibujo a mano alzada."
           }
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Tableau d’exemple avec une note reliée par une flèche à une note adhésive comportant un soulignement dessiné à la main."
+            "state" : "translated",
+            "value" : "Tableau d’exemple avec un dossier contenant des cartes, une note reliée par une flèche à une note adhésive et un dessin à main levée."
           }
         }
       }
     },
-    "Mural de exemplo com uma nota, um link e uma nota adesiva, que podem ser arrastados." : {
-      "comment" : "Descrição de acessibilidade da demonstração de boas-vindas.",
+    "Mural de exemplo com uma tabela que alterna entre grade e gráficos de barras, linha ou pizza, ligada a uma lista." : {
+      "comment" : "Descrição de acessibilidade da demonstração de dados vivos nas boas-vindas.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Beispiel-Board mit einer Notiz, einem Link und einer Haftnotiz, die du ziehen kannst."
+            "state" : "translated",
+            "value" : "Beispiel-Board mit einer Tabelle, die zwischen Raster sowie Balken-, Linien- und Kreisdiagramm wechselt, verbunden mit einer Checkliste."
           }
         },
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Sample board with a note, a link, and a sticky note that can be dragged."
+            "state" : "translated",
+            "value" : "Sample board with a table that switches between a grid and bar, line, or pie charts, linked to a checklist."
           }
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Tablero de ejemplo con una nota, un enlace y una nota adhesiva, que se pueden arrastrar."
+            "state" : "translated",
+            "value" : "Tablero de ejemplo con una tabla que alterna entre cuadrícula y gráficos de barras, líneas o pastel, ligada a una lista."
           }
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Tableau d’exemple avec une note, un lien et une note adhésive que vous pouvez faire glisser."
-          }
-        }
-      }
-    },
-    "Mural de exemplo com uma pasta que já guarda uma nota, e uma nota e uma nota adesiva soltas para arrastar até ela." : {
-      "comment" : "Descrição de acessibilidade da demonstração de organização das boas-vindas.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Beispiel-Board mit einem Ordner, der bereits eine Notiz enthält, sowie einer losen Notiz und einer losen Haftnotiz, die du hineinziehen kannst."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Sample board with a folder that already contains a note, and a loose note and sticky note to drag into it."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Tablero de ejemplo con una carpeta que ya contiene una nota, y una nota y una nota adhesiva sueltas para arrastrar hasta ella."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Tableau d’exemple avec un dossier contenant déjà une note, ainsi qu’une note et une note adhésive à l’extérieur à faire glisser dedans."
+            "state" : "translated",
+            "value" : "Tableau d’exemple avec une table qui bascule entre grille et graphiques en barres, courbes ou secteurs, reliée à une liste."
           }
         }
       }
@@ -36324,6 +36533,35 @@
         }
       }
     },
+    "Notas longas, PDFs e livros abrem numa página calma. Recolha parágrafos ou ajuste o tamanho do texto." : {
+      "comment" : "Resumo da 3ª página das boas-vindas",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lange Notizen, PDFs und Bücher öffnen sich in einer ruhigen Leseansicht. Klappe Absätze ein oder passe die Textgröße an."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Long notes, PDFs, and books open in a calm reading page. Collapse paragraphs or adjust the text size."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las notas largas, PDFs y libros se abren en una página serena. Contrae párrafos o ajusta el tamaño del texto."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notes longues, PDF et livres s’ouvrent sur une page apaisée. Réduisez des paragraphes ou ajustez la taille du texte."
+          }
+        }
+      }
+    },
     "Notas não salvas" : {
       "comment" : "Título do alerta quando o painel de salvar notas termina com erro",
       "localizations" : {
@@ -37516,34 +37754,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le blocage prend fin à la fermeture de Buvard. Réessayez de bloquer le contenu pour enregistrer la modification."
-          }
-        }
-      }
-    },
-    "O Buvard salva seus murais neste Mac, mesmo sem internet." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Buvard sichert deine Boards auf diesem Mac, auch offline."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Buvard saves your boards on this Mac, even when offline."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Buvard guarda tus tableros en este Mac, incluso sin conexión."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Buvard enregistre vos tableaux sur ce Mac, même hors ligne."
           }
         }
       }
@@ -39872,6 +40082,35 @@
         }
       }
     },
+    "Offline, sem conta nem assinatura. Exporte cópias .buvard, ache tudo com ⌘K e escolha um tema acima." : {
+      "comment" : "Resumo da 4ª página das boas-vindas",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Offline, ohne Konto und ohne Abo. Exportiere .buvard-Kopien, finde alles mit ⌘K und wähle oben dein Thema."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Offline, with no account or subscription. Export .buvard copies, find anything with ⌘K, and pick a theme above."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin conexión, sin cuenta ni suscripción. Exporta copias .buvard, encuentra todo con ⌘K y elige un tema arriba."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hors ligne, sans compte ni abonnement. Exportez des copies .buvard, trouvez tout avec ⌘K et choisissez un thème ci-dessus."
+          }
+        }
+      }
+    },
     "OK" : {
       "comment" : "Botão que fecha um alerta",
       "localizations" : {
@@ -40049,30 +40288,31 @@
         }
       }
     },
-    "Organize do seu jeito" : {
+    "Organize sem virar bagunça" : {
+      "comment" : "Título da 1ª página das boas-vindas",
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Organisiere es auf deine Art"
+            "state" : "translated",
+            "value" : "Ordnung statt Chaos"
           }
         },
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Organize your way"
+            "state" : "translated",
+            "value" : "Stay organized without clutter"
           }
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Organízalo a tu manera"
+            "state" : "translated",
+            "value" : "Organiza sin perder el orden"
           }
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Organisez à votre façon"
+            "state" : "translated",
+            "value" : "Organisez sans désordre"
           }
         }
       }
@@ -41199,6 +41439,64 @@
         }
       }
     },
+    "Páginas" : {
+      "comment" : "Cabeçalho da coluna de páginas lidas na tabela de exemplo das boas-vindas",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seiten"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pages"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Páginas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pages"
+          }
+        }
+      }
+    },
+    "Páginas por mês" : {
+      "comment" : "Título do gráfico na demonstração de tabelas das boas-vindas",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seiten pro Monat"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pages per Month"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Páginas por mes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pages par mois"
+          }
+        }
+      }
+    },
     "Painel" : {
       "comment" : "Aba dos Ajustes que configura o painel da barra de menus.",
       "localizations" : {
@@ -41651,6 +41949,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Paragraphe entier"
+          }
+        }
+      }
+    },
+    "Parágrafos" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Absätze"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paragraphs"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Párrafos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paragraphes"
           }
         }
       }
@@ -43471,35 +43797,6 @@
         }
       }
     },
-    "Princípios e padrões para criar apps que parecem do Mac." : {
-      "comment" : "Resumo do cartão de link de exemplo na tela de boas-vindas",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Prinzipien und Muster für Apps, die sich auf dem Mac zu Hause anfühlen."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Principles and patterns for designing apps that feel right at home on Mac."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Principios y patrones para diseñar apps que se sienten propias del Mac."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Principes et modèles pour concevoir des apps fidèles à l’esprit du Mac."
-          }
-        }
-      }
-    },
     "Prioridade %@" : {
       "localizations" : {
         "de" : {
@@ -43668,6 +43965,35 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Page suivante"
+          }
+        }
+      }
+    },
+    "Próximos passos" : {
+      "comment" : "Título da lista na demonstração de dados das boas-vindas",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nächste Schritte"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next Steps"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Próximos pasos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prochaines étapes"
           }
         }
       }
@@ -44327,34 +44653,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Rétablir %@"
-          }
-        }
-      }
-    },
-    "Refazer a ligação" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Verbindung neu erstellen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Redo the connector"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Rehacer la conexión"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Refaire le lien"
           }
         }
       }
@@ -45092,6 +45390,62 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Restaurer les achats"
+          }
+        }
+      }
+    },
+    "Restaurar demonstração" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demo zurücksetzen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset demo"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restablecer demostración"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réinitialiser la démo"
+          }
+        }
+      }
+    },
+    "Restaurar os cartões e apagar traços" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Karten zurücksetzen und Striche löschen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset cards and clear strokes"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restablecer las tarjetas y borrar trazos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réinitialiser les cartes et effacer les traits"
           }
         }
       }
@@ -45903,6 +46257,35 @@
         }
       }
     },
+    "Salvar a tabela como CSV" : {
+      "comment" : "Item de lista na demonstração de dados das boas-vindas",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tabelle als CSV speichern"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save the table as CSV"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guardar la tabla como CSV"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrer le tableau en CSV"
+          }
+        }
+      }
+    },
     "Salvar Mural…" : {
       "localizations" : {
         "de" : {
@@ -46014,6 +46397,34 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Enregistrez le tableau avant de le placer sur iCloud."
+          }
+        }
+      }
+    },
+    "Salvos localmente, mesmo sem internet. Envie cópias .buvard quando quiser." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lokal gespeichert, auch ohne Internet. Teile .buvard-Kopien, wann immer du möchtest."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saved locally, even offline. Share .buvard copies whenever you choose."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guardados en local, incluso sin internet. Envía copias .buvard cuando quieras."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrés en local, même hors ligne. Partagez des copies .buvard quand vous le souhaitez."
           }
         }
       }
@@ -46792,30 +47203,31 @@
         }
       }
     },
-    "Seus murais são seus" : {
+    "Seus murais ficam no Mac" : {
+      "comment" : "Título da 4ª página das boas-vindas",
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Deine Boards gehören dir"
+            "state" : "translated",
+            "value" : "Deine Boards bleiben auf deinem Mac"
           }
         },
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Your boards are yours"
+            "state" : "translated",
+            "value" : "Your boards stay on your Mac"
           }
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Tus tableros son tuyos"
+            "state" : "translated",
+            "value" : "Tus tableros se quedan en tu Mac"
           }
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Vos tableaux vous appartiennent"
+            "state" : "translated",
+            "value" : "Vos tableaux restent sur votre Mac"
           }
         }
       }
@@ -48248,34 +48660,6 @@
         }
       }
     },
-    "Textos, links e notas adesivas viram cartões. Arraste os cartões daqui para onde quiser." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Texte, Links und Haftnotizen werden zu Karten. Ziehe die Karten von hier an eine beliebige Stelle."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Text, links, and sticky notes become cards. Drag cards from here wherever you like."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Los textos, enlaces y notas adhesivas se convierten en tarjetas. Arrastra las tarjetas desde aquí a donde quieras."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Les textes, les liens et les notes adhésives deviennent des cartes. Faites glisser les cartes d’ici où vous le souhaitez."
-          }
-        }
-      }
-    },
     "Tipo" : {
       "comment" : "Rótulo do seletor de tipo do gráfico: barras, linha ou pizza",
       "localizations" : {
@@ -49198,6 +49582,35 @@
         }
       }
     },
+    "Trocar para barras, linha ou pizza" : {
+      "comment" : "Item de lista na demonstração de dados das boas-vindas",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zu Balken, Linie oder Kreis wechseln"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Switch to bar, line, or pie chart"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambiar a barras, línea o pastel"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Basculer en barres, courbe ou secteurs"
+          }
+        }
+      }
+    },
     "Tudo" : {
       "comment" : "Modo para repetir todas as músicas",
       "localizations" : {
@@ -49310,6 +49723,35 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Un signe moins devant un mot l’exclut : -brouillon"
+          }
+        }
+      }
+    },
+    "Um mural que vira sala de leitura" : {
+      "comment" : "Título da 3ª página das boas-vindas",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Board, das zum Leseraum wird"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A board that turns into a reading room"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un tablero que se vuelve sala de lectura"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un tableau qui devient salon de lecture"
           }
         }
       }
@@ -50061,34 +50503,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Vous soutenez Buvard. Merci !"
-          }
-        }
-      }
-    },
-    "Você escolhe com quem compartilhar uma cópia do mural." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Du entscheidest, mit wem du eine Kopie des Boards teilst."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "You choose who to share a copy of your board with."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Tú eliges con quién compartir una copia del tablero."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Vous choisissez avec qui partager une copie du tableau."
           }
         }
       }

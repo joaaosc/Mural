@@ -1,21 +1,22 @@
 import MuralKit
 import SwiftUI
 
-/// A página de leitura em miniatura: a nota longa é a página de verdade (`NotePageContent`, com o texto dobrado que abre no lugar),
-/// numa coluna cuja largura vem da mesma regra do app (`ReadingLayout.noteWidth(scale:)`). O controle muda a escala do texto, e a
-/// coluna cresce junto.
+/// Página 3: a página de leitura real (`NotePageContent`) em sangria total, com o dobramento de parágrafos (`StretchText`)
+/// ativo para a pessoa clicar e recolher/expandir na hora, mais a pílula flutuante em Liquid Glass para ajustar a escala do
+/// texto e ver a coluna acompanhar (`ReadingLayout.noteWidth(scale:)`).
 ///
-/// Simplificado em relação à página do cartão: sem sessão (a posição de leitura e os parágrafos abertos não são guardados) e com a
-/// escala só desta demonstração, que não mexe na preferência de leitura da pessoa (`DetailZoomController` grava `detailTextScale`).
+/// Simplificado em relação à página do cartão: sem sessão (posição de leitura e escolhas não são gravadas) e a escala fica só
+/// nesta demonstração, sem mexer em `detailTextScale`.
 struct WelcomeReadingDemo: View {
     @State private var zoom = 1.0
-    @State private var size = CGSize(width: 696, height: 296)
+    @State private var foldsParagraphs = true
+    @State private var size = CGSize(width: 760, height: 360)
     @State private var note = Self.makeNote()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private static let steps = [1.0, 1.25, 1.5, 1.75, 2.0]
     /// Quanto a página de exemplo é menor que uma página de verdade: o texto e a coluna se encolhem juntos.
-    private static let miniature = 0.75
+    private static let miniature = 0.78
 
     private static func makeNote() -> BoardItem {
         BoardItem(
@@ -55,18 +56,21 @@ struct WelcomeReadingDemo: View {
         ScrollView {
             NotePageContent(item: note, model: nil, session: nil)
                 .frame(maxWidth: column, alignment: .leading)
-                .padding(.horizontal, 28)
-                .padding(.top, 28)
-                .padding(.bottom, 72)
+                .padding(.horizontal, 40)
+                .padding(.top, 38)
+                .padding(.bottom, 96)
                 .frame(maxWidth: .infinity)
         }
         .environment(\.detailTextScale, zoom * Self.miniature)
+        .environment(\.foldsNoteParagraphs, foldsParagraphs)
         .discreetScrollIndicators()
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Theme.page)
-        .clipShape(.rect(cornerRadius: 14, style: .continuous))
-        .overlay { RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(.separator) }
-        .overlay(alignment: .bottom) { zoomControl.padding(.bottom, 12) }
+        .background { WelcomeReadingBackdrop() }
+        .overlay { WelcomeStageBlend(height: 88).allowsHitTesting(false) }
+        .overlay(alignment: .bottom) {
+            readingBar
+                .padding(.bottom, 14)
+        }
         .onGeometryChange(for: CGSize.self) {
             $0.size
         } action: {
@@ -74,26 +78,45 @@ struct WelcomeReadingDemo: View {
         }
     }
 
-    private var zoomControl: some View {
-        HStack(spacing: 2) {
-            Button("Diminuir o texto", systemImage: "textformat.size.smaller") { step(by: -1) }
-                .disabled(zoom <= Self.steps[0])
-            Text(zoom, format: .percent.precision(.fractionLength(0)))
-                .monospacedDigit()
-                .frame(minWidth: 44)
-            Button("Aumentar o texto", systemImage: "textformat.size.larger") { step(by: 1) }
-                .disabled(zoom >= Self.steps[Self.steps.count - 1])
+    /// Barra flutuante em Liquid Glass: alterna o dobramento de parágrafos e ajusta a escala do texto/coluna.
+    private var readingBar: some View {
+        HStack(spacing: 4) {
+            WelcomeGlassSegmentButton(
+                title: "Parágrafos",
+                systemImage: foldsParagraphs ? "rectangle.compress.vertical" : "rectangle.expand.vertical",
+                isSelected: foldsParagraphs,
+                accessibilityIdentifier: "welcome-reading-fold"
+            ) {
+                withAnimation(reduceMotion ? nil : .snappy(duration: 0.22)) {
+                    foldsParagraphs.toggle()
+                }
+            }
+            .help("Mostrar ou ocultar setas para recolher parágrafos")
+
+            Divider().frame(height: 14).padding(.horizontal, 2)
+
+            HStack(spacing: 2) {
+                Button("Diminuir o texto", systemImage: "textformat.size.smaller") { step(by: -1) }
+                    .disabled(zoom <= Self.steps[0])
+                    .frame(width: 28, height: 28)
+                    .contentShape(.circle)
+                Text(zoom, format: .percent.precision(.fractionLength(0)))
+                    .font(.callout.monospacedDigit())
+                    .frame(minWidth: 44)
+                Button("Aumentar o texto", systemImage: "textformat.size.larger") { step(by: 1) }
+                    .disabled(zoom >= Self.steps[Self.steps.count - 1])
+                    .frame(width: 28, height: 28)
+                    .contentShape(.circle)
+            }
+            .labelStyle(.iconOnly)
+            .buttonStyle(.plain)
+            .foregroundStyle(.primary)
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel("Tamanho do texto")
+            .accessibilityIdentifier("welcome-reading-zoom")
         }
-        .labelStyle(.iconOnly)
-        .buttonStyle(.borderless)
-        .foregroundStyle(.primary)
-        .padding(.horizontal, 8)
-        .padding(.vertical, 4)
-        .background(.background, in: .capsule)
-        .overlay { Capsule().strokeBorder(.separator) }
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("Tamanho do texto")
-        .accessibilityIdentifier("welcome-reading-zoom")
+        .padding(4)
+        .glassEffect(.regular, in: .capsule)
     }
 
     private func step(by offset: Int) {

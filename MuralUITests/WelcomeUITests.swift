@@ -8,10 +8,13 @@ final class WelcomeUITests: XCTestCase {
     }
 
     @MainActor
-    private func launch() -> XCUIApplication {
+    private func launch(appearance: String? = nil) -> XCUIApplication {
         let app = XCUIApplication()
         app.terminate()
-        app.launchArguments = ["-ApplePersistenceIgnoreState", "YES", "-uiTesting"]
+        var args = ["-ApplePersistenceIgnoreState", "YES"]
+        if let appearance { args += ["-appAppearance", appearance] }
+        args.append("-uiTesting")
+        app.launchArguments = args
         addTeardownBlock { @MainActor in app.terminate() }
         app.launchInPortuguese()
         app.activate()
@@ -54,10 +57,10 @@ final class WelcomeUITests: XCTestCase {
         XCTAssertTrue(sheet.waitForNonExistence(timeout: 3), "a folha de boas-vindas não deveria abrir em modo de teste")
     }
 
-    /// Ajuda › Boas-vindas ao Buvard abre a folha; Continuar passa pelas cinco páginas (a demonstração de cada uma aparece), a última
-    /// diz Começar, e Começar fecha a folha.
+    /// Ajuda › Boas-vindas ao Buvard abre a folha; Continuar passa pelas quatro páginas (a demonstração de cada uma aparece), a
+    /// última diz Começar, e Começar fecha a folha.
     @MainActor
-    func testHelpMenuOpensSheetAndWalksThroughFivePages() throws {
+    func testHelpMenuOpensSheetAndWalksThroughFourPages() throws {
         let app = launch()
         chooseMenuCommand("Boas-vindas ao Buvard", in: app)
 
@@ -69,13 +72,13 @@ final class WelcomeUITests: XCTestCase {
         XCTAssertTrue(skip.exists, "Pular fica sempre à vista")
         XCTAssertFalse(back.isEnabled, "na primeira página não há para onde voltar")
 
-        for page in 1...5 {
+        for page in 1...4 {
             let demo = app.descendants(matching: .any)["welcome-demo-\(page)"].firstMatch
             XCTAssertTrue(demo.waitForExistence(timeout: 5), "a página \(page) deveria mostrar a demonstração dela")
             let dots = app.descendants(matching: .any)["welcome-page-dots"].firstMatch
-            XCTAssertEqual(dots.label, "Página \(page) de 5")
+            XCTAssertEqual(dots.label, "Página \(page) de 4")
             attachWindow(of: app, named: "boas-vindas-pagina-\(page)")
-            if page < 5 {
+            if page < 4 {
                 XCTAssertEqual(next.label, "Continuar")
                 next.click()
             }
@@ -97,5 +100,50 @@ final class WelcomeUITests: XCTestCase {
         XCTAssertTrue(sheet.waitForExistence(timeout: 5))
         app.typeKey(.escape, modifierFlags: [])
         XCTAssertTrue(sheet.waitForNonExistence(timeout: 5), "Esc pula a folha")
+    }
+
+    /// Modo claro: valida controles interativos de vidro em cada página (desenhar, tabela↔pizza, parágrafos e paleta ao vivo).
+    @MainActor
+    func testLightAppearanceAndInteractiveStageControls() throws {
+        let app = launch(appearance: "light")
+        chooseMenuCommand("Boas-vindas ao Buvard", in: app)
+
+        let sheet = app.descendants(matching: .any)["welcome-sheet"].firstMatch
+        XCTAssertTrue(sheet.waitForExistence(timeout: 5))
+        let next = app.buttons["welcome-next"].firstMatch
+
+        // Página 1: alterna para Desenhar e volta a Mover.
+        let drawMode = app.buttons["welcome-mode-draw"].firstMatch
+        XCTAssertTrue(drawMode.waitForExistence(timeout: 5))
+        drawMode.click()
+        app.buttons["welcome-mode-arrange"].firstMatch.click()
+        attachWindow(of: app, named: "boas-vindas-claro-1")
+        next.click()
+
+        // Página 2: alterna Barras → Tabela → Pizza.
+        let tableMode = app.buttons["welcome-data-table"].firstMatch
+        XCTAssertTrue(tableMode.waitForExistence(timeout: 5))
+        tableMode.click()
+        attachWindow(of: app, named: "boas-vindas-claro-2-tabela")
+        app.buttons["welcome-data-pie"].firstMatch.click()
+        attachWindow(of: app, named: "boas-vindas-claro-2-pizza")
+        next.click()
+
+        // Página 3: alterna o dobramento de parágrafos na sala de leitura.
+        let foldToggle = app.buttons["welcome-reading-fold"].firstMatch
+        XCTAssertTrue(foldToggle.waitForExistence(timeout: 5))
+        attachWindow(of: app, named: "boas-vindas-claro-3")
+        foldToggle.click()
+        next.click()
+
+        // Página 4: troca de paleta ao vivo no palco e restaura Neutro para manter o estado limpo.
+        let warm = app.buttons["welcome-theme-warm"].firstMatch
+        XCTAssertTrue(warm.waitForExistence(timeout: 5))
+        warm.click()
+        attachWindow(of: app, named: "boas-vindas-claro-4-quente")
+        app.buttons["welcome-theme-neutral"].firstMatch.click()
+
+        next.click()
+        XCTAssertTrue(sheet.waitForNonExistence(timeout: 5))
     }
 }

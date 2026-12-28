@@ -12,129 +12,180 @@ struct WelcomeDemoContent {
     var arrivalID: UUID?
     /// A pasta da demonstração, quando há uma.
     var folderID: UUID?
-    /// Os dois cartões da ligação que o botão "Refazer a ligação" desenha de novo.
-    var connection: (from: UUID, to: UUID)?
+    /// Quantos traços já vieram prontos, para distinguir rabiscos novos feitos pela pessoa.
+    var initialStrokeCount = 0
     /// O que o mural mostra, para a leitura de tela.
     var summary: String
 }
 
-/// As três demonstrações que são murais (a leitura e a privacidade têm view própria).
-enum WelcomeDemoScenario {
-    case gather, organize, connect
+/// O conteúdo em memória da demonstração de dados vivos: uma tabela que alterna entre grade e gráficos Swift Charts,
+/// ligada por seta a uma lista de acompanhamento no mesmo mural.
+struct WelcomeDataContent {
+    let model: BoardModel
+    let tableID: UUID
+    let checklistID: UUID
+    let chartTitle: String
+    let summary: String
+}
 
-    func makeContent() -> WelcomeDemoContent {
-        switch self {
-        case .gather: Self.gatherContent()
-        case .organize: Self.organizeContent()
-        case .connect: Self.connectContent()
-        }
-    }
+/// Construtores dos murais de demonstração das boas-vindas.
+enum WelcomeDemoContentFactory {
+    // MARK: Página 1 — Mural estruturado (pasta com prévia, nota, post-it, seta e tinta)
 
-    // MARK: Cartões de exemplo
-
-    private static func note(at x: Double, _ y: Double, parent: UUID? = nil) -> BoardItem {
-        BoardItem(
-            kind: .text,
-            title: String(localized: "Ideias para a sala", comment: "Título da nota de exemplo na tela de boas-vindas"),
-            parentID: parent, position: BoardPoint(x: x, y: y),
-            text: String(
-                localized: "Luz quente, madeira à vista e um canto de leitura junto da janela. Nada de branco frio.",
-                comment: "Texto da nota de exemplo na tela de boas-vindas"))
-    }
-
-    private static func sticky(at x: Double, _ y: Double, text: String, color: StickyColor) -> BoardItem {
-        BoardItem(kind: .sticky, title: text, position: BoardPoint(x: x, y: y), text: text, stickyColor: color)
-    }
-
-    private static func link(at x: Double, _ y: Double) -> BoardItem {
-        BoardItem(
-            kind: .link,
-            title: String(localized: "Guia de interface da Apple", comment: "Título do cartão de link de exemplo na tela de boas-vindas"),
-            position: BoardPoint(x: x, y: y),
-            link: LinkInfo(
-                url: URL(string: "https://developer.apple.com/design/human-interface-guidelines")!, siteName: "Apple Developer",
-                summary: String(
-                    localized: "Princípios e padrões para criar apps que parecem do Mac.",
-                    comment: "Resumo do cartão de link de exemplo na tela de boas-vindas"),
-                preview: .ready(fetchedAt: .now)))
-    }
-
-    private static func makeModel(_ board: Board) -> BoardModel {
-        // Uma pasta que nunca é criada: com a gravação adiada o modelo não escreve nada, e nenhum cartão tem arquivo.
-        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(
-            "MuralBoasVindas-\(UUID().uuidString)", isDirectory: true)
-        return BoardModel(board: board, store: BoardStore(directory: directory), persistence: .deferred)
-    }
-
-    // MARK: Páginas
-
-    private static func gatherContent() -> WelcomeDemoContent {
-        // Cartões de 240 pt: na área de 696 pt da demonstração cabem dois e uma nota adesiva, sem um cobrir o outro.
-        let arriving = sticky(
-            at: 548, 28,
-            text: String(localized: "Ligar para o marceneiro amanhã.", comment: "Texto da nota adesiva de exemplo na tela de boas-vindas"),
-            color: .yellow)
-        let board = Board(items: [note(at: 16, 28), link(at: 272, 28), arriving])
-        return WelcomeDemoContent(
-            model: makeModel(board), arrivalID: arriving.id,
-            summary: String(
-                localized: "Mural de exemplo com uma nota, um link e uma nota adesiva, que podem ser arrastados.",
-                comment: "Descrição de acessibilidade da demonstração de boas-vindas."
-            ))
-    }
-
-    private static func organizeContent() -> WelcomeDemoContent {
+    static func workspaceContent() -> WelcomeDemoContent {
         let folder = BoardItem(
             kind: .folder,
             title: String(localized: "Fim de semana", comment: "Título da pasta de exemplo na tela de boas-vindas"),
-            position: BoardPoint(x: 24, y: 28))
-        let inside = BoardItem(
+            position: BoardPoint(x: 34, y: 68))
+        let insideNote = BoardItem(
             kind: .text,
             title: String(localized: "Roteiro", comment: "Título da nota dentro da pasta de exemplo na tela de boas-vindas"),
             parentID: folder.id,
             text: String(
                 localized: "Sábado: feira de manhã e almoço no parque. Domingo: museu depois do café.",
                 comment: "Texto da nota dentro da pasta de exemplo na tela de boas-vindas"))
-        let board = Board(items: [
-            folder, inside, note(at: 292, 28),
-            sticky(
-                at: 548, 28,
-                text: String(
-                    localized: "Reservar a mesa para as oito.",
-                    comment: "Texto da nota adesiva de exemplo na página de organização das boas-vindas"),
-                color: .pink),
-        ])
-        return WelcomeDemoContent(
-            model: makeModel(board), folderID: folder.id,
-            summary: String(
-                localized:
-                    "Mural de exemplo com uma pasta que já guarda uma nota, e uma nota e uma nota adesiva soltas para arrastar até ela.",
-                comment: "Descrição de acessibilidade da demonstração de organização das boas-vindas."
-            ))
-    }
-
-    private static func connectContent() -> WelcomeDemoContent {
-        let origin = note(at: 60, 28)
-        let target = sticky(
-            at: 460, 60,
+        let insideSticky = BoardItem(
+            kind: .sticky,
+            title: String(
+                localized: "Reservar a mesa para as oito.",
+                comment: "Texto da nota adesiva de exemplo na página de organização das boas-vindas"),
+            parentID: folder.id,
             text: String(
-                localized: "Decidir até sexta.",
-                comment: "Texto da nota adesiva de exemplo na página de ligações das boas-vindas"),
-            color: .orange)
-        let model = makeModel(Board(items: [origin, target]))
-        // Um sublinhado à mão livre sob o post-it.
+                localized: "Reservar a mesa para as oito.",
+                comment: "Texto da nota adesiva de exemplo na página de organização das boas-vindas"),
+            stickyColor: .pink)
+
+        let note = BoardItem(
+            kind: .text,
+            title: String(localized: "Ideias para a sala", comment: "Título da nota de exemplo na tela de boas-vindas"),
+            position: BoardPoint(x: 218, y: 50),
+            text: String(
+                localized: "Luz quente, madeira à vista e um canto de leitura junto da janela. Nada de branco frio.",
+                comment: "Texto da nota de exemplo na tela de boas-vindas"),
+            tags: [
+                String(localized: "Casa", comment: "Etiqueta de exemplo na tela de boas-vindas"),
+                String(localized: "Luz", comment: "Etiqueta de exemplo na tela de boas-vindas"),
+            ])
+
+        let stickyText = String(
+            localized: "Ligar para o marceneiro amanhã.", comment: "Texto da nota adesiva de exemplo na tela de boas-vindas")
+        let arriving = BoardItem(
+            kind: .sticky, title: stickyText, position: BoardPoint(x: 548, y: 84), text: stickyText, stickyColor: .yellow)
+
+        let model = makeModel(Board(items: [folder, insideNote, insideSticky, note, arriving]))
+        model.addConnector(from: note.id, to: arriving.id)
+
+        // Sublinhado à mão livre sob o post-it, mostrando a tinta integrada ao mesmo mural.
         let underline = (0...22).map { step -> BoardPoint in
-            let x = 458 + Double(step) * 5.2
-            return BoardPoint(x: x, y: 200 + 4 * sin(Double(step) * 1.1))
+            let x = 546 + Double(step) * 5.4
+            return BoardPoint(x: x, y: 222 + 3.5 * sin(Double(step) * 1.1))
         }
         model.addStroke(
             InkStroke(points: underline, width: 3, color: InkColor(red: 214, green: 48, blue: 49), tool: .pen))
-        model.addConnector(from: origin.id, to: target.id)
+
         return WelcomeDemoContent(
-            model: model, connection: (origin.id, target.id),
+            model: model,
+            arrivalID: arriving.id,
+            folderID: folder.id,
+            initialStrokeCount: model.board.ink.count,
             summary: String(
-                localized: "Mural de exemplo com uma nota ligada por uma seta a uma nota adesiva, que tem um sublinhado desenhado à mão.",
-                comment: "Descrição de acessibilidade da demonstração de ligações das boas-vindas."
+                localized:
+                    "Mural de exemplo com uma pasta que guarda cartões, uma nota ligada por seta a uma nota adesiva e desenho à mão livre.",
+                comment: "Descrição de acessibilidade da demonstração de organização nas boas-vindas."
             ))
+    }
+
+    // MARK: Página 2 — Dados vivos (tabela que vira gráfico nativo)
+
+    static func dataContent() -> WelcomeDataContent {
+        let monthColumn = String(localized: "Mês", comment: "Cabeçalho da coluna de meses na tabela de exemplo das boas-vindas")
+        let pagesColumn = String(
+            localized: "Páginas", comment: "Cabeçalho da coluna de páginas lidas na tabela de exemplo das boas-vindas")
+        let tableTitle = String(
+            localized: "Leituras do semestre", comment: "Título do cartão de tabela na demonstração das boas-vindas")
+        let chartTitle = String(
+            localized: "Páginas por mês", comment: "Título do gráfico na demonstração de tabelas das boas-vindas")
+
+        let months = [
+            String(localized: "Jan", comment: "Abreviação de janeiro na tabela de exemplo das boas-vindas"),
+            String(localized: "Fev", comment: "Abreviação de fevereiro na tabela de exemplo das boas-vindas"),
+            String(localized: "Mar", comment: "Abreviação de março na tabela de exemplo das boas-vindas"),
+            String(localized: "Abr", comment: "Abreviação de abril na tabela de exemplo das boas-vindas"),
+            String(localized: "Mai", comment: "Abreviação de maio na tabela de exemplo das boas-vindas"),
+        ]
+        let counts: [Double] = [180, 245, 310, 270, 390]
+
+        let initialChart = TableSnapshot.Chart(kind: .bar, category: 0, values: [1], title: chartTitle)
+        let snapshot = TableSnapshot(
+            columns: [
+                TableSnapshot.Column(name: monthColumn, kind: .text),
+                TableSnapshot.Column(name: pagesColumn, kind: .number, format: TableSnapshot.NumberFormat(decimals: 0)),
+            ],
+            rows: zip(months, counts).map { [.text($0), .number($1)] },
+            chart: initialChart,
+            showsChart: true)
+
+        let tableItem = BoardItem(
+            kind: .table,
+            title: tableTitle,
+            position: BoardPoint(x: 48, y: 56),
+            table: snapshot,
+            size: BoardSize(width: 360, height: 228))
+
+        let checklistDoc = ChecklistDocument(
+            title: String(localized: "Próximos passos", comment: "Título da lista na demonstração de dados das boas-vindas"),
+            sections: [
+                ChecklistSection(
+                    title: "",
+                    entries: [
+                        ChecklistEntry(
+                            text: String(
+                                localized: "Colar dados do Excel ou Numbers",
+                                comment: "Item de lista na demonstração de dados das boas-vindas"),
+                            isDone: true),
+                        ChecklistEntry(
+                            text: String(
+                                localized: "Trocar para barras, linha ou pizza",
+                                comment: "Item de lista na demonstração de dados das boas-vindas"),
+                            isDone: true),
+                        ChecklistEntry(
+                            text: String(
+                                localized: "Exportar o gráfico em PNG",
+                                comment: "Item de lista na demonstração de dados das boas-vindas")),
+                        ChecklistEntry(
+                            text: String(
+                                localized: "Salvar a tabela como CSV",
+                                comment: "Item de lista na demonstração de dados das boas-vindas")),
+                    ])
+            ])
+        let checklistItem = BoardItem(
+            kind: .checklist,
+            title: checklistDoc.title,
+            position: BoardPoint(x: 472, y: 50),
+            checklist: checklistDoc,
+            colorTag: .blue)
+
+        let model = makeModel(Board(items: [tableItem, checklistItem]))
+        model.addConnector(from: tableItem.id, to: checklistItem.id)
+
+        return WelcomeDataContent(
+            model: model,
+            tableID: tableItem.id,
+            checklistID: checklistItem.id,
+            chartTitle: chartTitle,
+            summary: String(
+                localized:
+                    "Mural de exemplo com uma tabela que alterna entre grade e gráficos de barras, linha ou pizza, ligada a uma lista.",
+                comment: "Descrição de acessibilidade da demonstração de dados vivos nas boas-vindas."
+            ))
+    }
+
+    // MARK: Modelo isolado
+
+    private static func makeModel(_ board: Board) -> BoardModel {
+        // Uma pasta que nunca é criada: com a gravação adiada o modelo não escreve nada, e nenhum cartão tem arquivo.
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(
+            "MuralBoasVindas-\(UUID().uuidString)", isDirectory: true)
+        return BoardModel(board: board, store: BoardStore(directory: directory), persistence: .deferred)
     }
 }

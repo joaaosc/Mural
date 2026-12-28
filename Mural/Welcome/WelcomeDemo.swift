@@ -9,13 +9,13 @@ struct WelcomeDemo: View {
         // Um contêiner de verdade (e não um `Group`): o identificador e a acessibilidade valem para a demonstração toda.
         ZStack {
             switch page {
-            case .gather: WelcomeBoardDemo(scenario: .gather)
-            case .organize: WelcomeBoardDemo(scenario: .organize)
+            case .workspace: WelcomeBoardDemo()
+            case .data: WelcomeDataDemo()
             case .read: WelcomeReadingDemo()
-            case .draw: WelcomeBoardDemo(scenario: .connect)
-            case .privacy: WelcomePrivacyDemo()
+            case .local: WelcomePrivacyDemo()
             }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("welcome-demo-\(page.number)")
     }

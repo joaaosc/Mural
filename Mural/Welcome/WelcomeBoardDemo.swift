@@ -1,29 +1,32 @@
 import MuralKit
 import SwiftUI
 
-/// Um mini-mural que a pessoa pode mexer: cartões, pasta, ligação e tinta são os componentes do mural de verdade (`CardButton`,
-/// `ConnectorLayer`, `InkLayerView`) sobre um `BoardModel` que só existe na memória.
-///
-/// Simplificado em relação ao mural: não há `BoardWindowSession` (o canvas inteiro depende dela para zoom, rolagem, seleção e
-/// desfazer), então o arrasto, a regra de guardar na pasta (`FolderDropTracker`, a mesma do mural) e a prévia da pasta são
-/// versões enxutas, desta demonstração. Abrir um cartão não faz nada.
+/// Página 1: mini-mural vivo onde a pessoa pode arrastar cartões, guardar na pasta, espiar o leque da pasta, ver a seta
+/// acompanhar o movimento e alternar para desenhar à mão livre — tudo sobre um `BoardModel` real só em memória.
 struct WelcomeBoardDemo: View {
-    let scenario: WelcomeDemoScenario
+    private enum InteractionMode: Equatable {
+        case arrange, draw
+    }
 
     @State private var content: WelcomeDemoContent
-    @State private var area = CGSize(width: 696, height: 296)
+    @State private var mode: InteractionMode = .arrange
+    @State private var area = CGSize(width: 760, height: 360)
     @State private var drag: Drag?
     @State private var hoveredFolder: UUID?
     @State private var hasArrived: Bool
-    @State private var isRedoingConnection = false
     @State private var inkCache = InkRenderCache()
     @State private var inkState = InkCanvasState()
     @GestureState private var isDragging = false
+    @GestureState private var liveStrokePoints: [CGPoint] = []
     @Namespace private var namespace
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var colorScheme
 
-    /// O espaço de coordenadas em que o arrasto é medido.
+    /// O espaço de coordenadas em que o arrasto e o traço são medidos.
     private static let space = "welcome-board"
+    private static let topClearance: Double = 46
+    private static let bottomClearance: Double = 60
+    private static let penColor = InkColor(red: 214, green: 48, blue: 49)
 
     private struct Drag {
         let id: UUID
@@ -31,9 +34,8 @@ struct WelcomeBoardDemo: View {
         var tracker: FolderDropTracker
     }
 
-    init(scenario: WelcomeDemoScenario) {
-        self.scenario = scenario
-        let content = scenario.makeContent()
+    init() {
+        let content = WelcomeDemoContentFactory.workspaceContent()
         _content = State(initialValue: content)
         _hasArrived = State(initialValue: content.arrivalID == nil)
     }
@@ -42,11 +44,11 @@ struct WelcomeBoardDemo: View {
         board
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .coordinateSpace(.named(Self.space))
-            .background(LinearGradient(colors: [Theme.canvas, Theme.canvasDeep], startPoint: .top, endPoint: .bottom))
-            .clipShape(.rect(cornerRadius: 14, style: .continuous))
-            .overlay { RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(.separator) }
-            .overlay(alignment: .bottomTrailing) {
-                if content.connection != nil { redoButton }
+            .background { WelcomeStageBackdrop() }
+            .overlay { WelcomeStageBlend(height: 56).allowsHitTesting(false) }
+            .overlay(alignment: .bottom) {
+                modePill
+                    .padding(.bottom, 14)
             }
             .onGeometryChange(for: CGSize.self) {
                 $0.size
@@ -54,12 +56,14 @@ struct WelcomeBoardDemo: View {
                 area = $0
             }
             .animation(reduceMotion ? nil : .smooth(duration: 0.2), value: hoveredFolder)
-            // A chegada do cartão: pouco depois de a página abrir.
+            // A chegada da nota adesiva: pouco depois de a página abrir.
             .task {
                 guard !hasArrived else { return }
-                do { try await Task.sleep(for: .milliseconds(450)) } catch { return }
+                do { try await Task.sleep(for: .milliseconds(420)) } catch { return }
                 guard !Task.isCancelled else { return }
-                withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .spring(duration: 0.5, bounce: 0.25)) { hasArrived = true }
+                withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .spring(duration: 0.48, bounce: 0.24)) {
+                    hasArrived = true
+                }
             }
             // Um arrasto cancelado não chama `onEnded`: o cartão não pode ficar solto no ar.
             .task(id: isDragging) {
@@ -86,24 +90,43 @@ struct WelcomeBoardDemo: View {
                 .allowsHitTesting(false)
                 .transition(.opacity)
             }
-            ForEach(Array(visibleItems.enumerated()), id: \.element.id) { index, item in
+            ForEach(Array(content.model.rootItems.enumerated()), id: \.element.id) { index, item in
                 card(item, index: index)
             }
             if !model.board.ink.isEmpty {
                 InkLayerView(model: model, viewport: CGRect(origin: .zero, size: area), zoom: 1, cache: inkCache, state: inkState)
                     .allowsHitTesting(false)
             }
+            if !liveStrokePoints.isEmpty {
+                liveInkCanvas
+                    .allowsHitTesting(false)
+            }
+            if mode == .draw {
+                Color.clear
+                    .contentShape(.rect)
+                    .gesture(drawGesture)
+                    .accessibilityLabel("Área para desenhar à mão livre")
+            }
             peek(in: model)
         }
     }
 
-    private var visibleItems: [BoardItem] {
-        content.model.rootItems.filter { hasArrived || $0.id != content.arrivalID }
+    private var liveInkCanvas: some View {
+        let points = liveStrokePoints
+        let scheme = colorScheme
+        return Canvas { context, _ in
+            InkStyle.draw(
+                InkStyle.path(through: points), tool: .pen, width: 3,
+                color: InkStyle.color(Self.penColor, in: scheme), in: context)
+        }
     }
 
     private func card(_ item: BoardItem, index: Int) -> some View {
         let size = BoardLayout.size(of: item)
         let origin = displayedOrigin(of: item)
+        let isShown = hasArrived || item.id != content.arrivalID
+        // A escala e a opacidade acontecem no centro do próprio cartão ANTES do `.offset`, para ele surgir exatamente no lugar
+        // sobre o sublinhado sem deslizar por cima dos cartões vizinhos.
         return CardButton(
             item: item, model: content.model, hero: CardHero(namespace: namespace, isEnabled: false, isPresented: false),
             onOpen: {}, onNudge: { id, delta in nudge(id, by: delta) }
@@ -111,56 +134,102 @@ struct WelcomeBoardDemo: View {
         .frame(width: size.width, height: size.height)
         .dropTargetHighlight(highlight(for: item))
         .onHover { inside in hoverChanged(item, inside: inside) }
+        .scaleEffect(isShown || reduceMotion ? 1 : 0.72)
+        .opacity(isShown ? 1 : 0)
         .offset(x: origin.x, y: origin.y)
         .zIndex(drag?.id == item.id ? 100 : Double(index))
-        .transition(reduceMotion ? .opacity : .scale(scale: 0.4).combined(with: .opacity))
-        .highPriorityGesture(moveGesture(for: item))
+        .allowsHitTesting(mode == .arrange && isShown)
+        .highPriorityGesture(moveGesture(for: item), isEnabled: mode == .arrange && isShown)
     }
 
     @ViewBuilder
     private func peek(in model: BoardModel) -> some View {
-        if let hoveredFolder, drag == nil, let folder = model.item(id: hoveredFolder) {
+        if mode == .arrange, let hoveredFolder, drag == nil, let folder = model.item(id: hoveredFolder) {
             let children = model.children(of: hoveredFolder)
             let size = BoardLayout.size(of: folder)
             let width = WelcomeFolderPeek.width(of: children)
-            // À direita do leque da pasta, sem passar da borda da demonstração.
             let folderRight = CGFloat(folder.position.x + size.width)
-            let x = min(folderRight + FolderCard.fanReach + 12, area.width - width - 8)
+            let x = min(folderRight + FolderCard.fanReach + 12, area.width - width - 12)
             WelcomeFolderPeek(children: children, model: model)
-                .offset(x: max(x, 8), y: folder.position.y)
+                .offset(x: max(x, 12), y: max(folder.position.y, Self.topClearance + 4))
                 .zIndex(200)
                 .transition(.opacity)
                 .allowsHitTesting(false)
         }
     }
 
-    private var redoButton: some View {
-        Button("Refazer a ligação", systemImage: "link") { redoConnection() }
-            .buttonStyle(.bordered)
-            .controlSize(.small)
-            .disabled(isRedoingConnection)
-            .padding(12)
-            .accessibilityIdentifier("welcome-redo-connection")
+    // MARK: Pílula flutuante em Liquid Glass
+
+    private var canReset: Bool {
+        let hasUserInk = content.model.board.ink.count > content.initialStrokeCount
+        let hasFiledCards = content.model.rootItems.count < 3
+        return hasUserInk || hasFiledCards
+    }
+
+    private var modePill: some View {
+        HStack(spacing: 3) {
+            WelcomeGlassSegmentButton(
+                title: "Mover", systemImage: "cursorarrow", isSelected: mode == .arrange,
+                accessibilityIdentifier: "welcome-mode-arrange"
+            ) {
+                withAnimation(reduceMotion ? nil : .snappy(duration: 0.22)) { mode = .arrange }
+            }
+            WelcomeGlassSegmentButton(
+                title: "Desenhar", systemImage: "pencil.tip", isSelected: mode == .draw,
+                accessibilityIdentifier: "welcome-mode-draw"
+            ) {
+                hoveredFolder = nil
+                withAnimation(reduceMotion ? nil : .snappy(duration: 0.22)) { mode = .draw }
+            }
+            if canReset {
+                Divider().frame(height: 14).padding(.horizontal, 2)
+                Button {
+                    resetDemo()
+                } label: {
+                    Image(systemName: "arrow.counterclockwise")
+                        .font(.callout.weight(.medium))
+                        .foregroundStyle(.secondary)
+                        .frame(width: 28, height: 28)
+                        .contentShape(.circle)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Restaurar demonstração")
+                .accessibilityIdentifier("welcome-board-reset")
+                .help("Restaurar os cartões e apagar traços")
+            }
+        }
+        .padding(4)
+        .glassEffect(.regular, in: .capsule)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("welcome-board-controls")
+    }
+
+    private func resetDemo() {
+        withAnimation(reduceMotion ? nil : .smooth(duration: 0.25)) {
+            content = WelcomeDemoContentFactory.workspaceContent()
+            hasArrived = true
+            drag = nil
+            hoveredFolder = nil
+            inkCache = InkRenderCache()
+        }
     }
 
     // MARK: Geometria
 
-    /// Onde o cartão está desenhado agora: a posição dele mais o quanto o arrasto já andou.
     private func displayedOrigin(of item: BoardItem) -> CGPoint {
         let translation = drag?.id == item.id ? drag?.translation ?? .zero : .zero
         return CGPoint(x: item.position.x + translation.width, y: item.position.y + translation.height)
     }
 
-    /// Mantém o cartão dentro da demonstração (a pasta leva em conta o leque que sai pela direita).
     private func clamped(_ point: CGPoint, for item: BoardItem) -> BoardPoint {
         let size = BoardLayout.size(of: item)
         let reach = item.kind == .folder ? Double(FolderCard.fanReach) : 0
-        let x = min(max(point.x, 0), max(Double(area.width) - size.width - reach, 0))
-        let y = min(max(point.y, 0), max(Double(area.height) - size.height, 0))
+        let x = min(max(point.x, 12), max(Double(area.width) - size.width - reach - 12, 12))
+        let maxY = max(Double(area.height) - size.height - Self.bottomClearance, Self.topClearance)
+        let y = min(max(point.y, Self.topClearance), maxY)
         return BoardPoint(x: x, y: y)
     }
 
-    /// A pasta solta sob o ponto, se houver; `excluding` é o cartão arrastado, que não vai para dentro de si mesmo.
     private func folderID(at point: CGPoint, excluding id: UUID) -> UUID? {
         content.model.rootItems.last { item in
             guard item.kind == .folder, item.id != id else { return false }
@@ -181,7 +250,7 @@ struct WelcomeBoardDemo: View {
         }
     }
 
-    // MARK: Gestos
+    // MARK: Gestos (arrasto e tinta)
 
     private func moveGesture(for item: BoardItem) -> some Gesture {
         DragGesture(minimumDistance: 4, coordinateSpace: .named(Self.space))
@@ -202,6 +271,28 @@ struct WelcomeBoardDemo: View {
             .onEnded { value in finishDrag(of: item, at: value.location, translation: value.translation) }
     }
 
+    private var drawGesture: some Gesture {
+        DragGesture(minimumDistance: 0, coordinateSpace: .named(Self.space))
+            .updating($liveStrokePoints) { value, points, _ in
+                let clampedPoint = CGPoint(
+                    x: min(max(value.location.x, 4), max(area.width - 4, 4)),
+                    y: min(max(value.location.y, 4), max(area.height - 4, 4)))
+                if points.isEmpty {
+                    points = [clampedPoint]
+                } else if let last = points.last, hypot(clampedPoint.x - last.x, clampedPoint.y - last.y) >= 2 {
+                    points.append(clampedPoint)
+                }
+            }
+            .onEnded { value in
+                let raw = liveStrokePoints.isEmpty ? [value.location] : liveStrokePoints
+                let boardPoints = raw.map { BoardPoint(x: $0.x, y: $0.y) }
+                let simplified = InkGeometry.simplified(boardPoints, tolerance: 0.9)
+                let stroke = InkStroke(
+                    points: simplified.isEmpty ? boardPoints : simplified, width: 3, color: Self.penColor, tool: .pen)
+                content.model.addStroke(stroke)
+            }
+    }
+
     private func finishDrag(of item: BoardItem, at location: CGPoint, translation: CGSize) {
         guard var final = drag, final.id == item.id else { return }
         if item.kind != .folder {
@@ -215,7 +306,6 @@ struct WelcomeBoardDemo: View {
             }
         }
         let target = clamped(CGPoint(x: item.position.x + translation.width, y: item.position.y + translation.height), for: item)
-        // Sem animação: o cartão já estava onde a pessoa o soltou.
         var transaction = Transaction()
         transaction.disablesAnimations = true
         withTransaction(transaction) {
@@ -232,7 +322,7 @@ struct WelcomeBoardDemo: View {
     }
 
     private func hoverChanged(_ item: BoardItem, inside: Bool) {
-        guard item.kind == .folder else { return }
+        guard mode == .arrange, item.kind == .folder else { return }
         if inside {
             if drag == nil { hoveredFolder = item.id }
         } else if hoveredFolder == item.id {
@@ -242,21 +332,5 @@ struct WelcomeBoardDemo: View {
 
     private func highlight(for item: BoardItem) -> DropHighlightState {
         item.kind == .folder && drag?.tracker.target == item.id ? .armed : .none
-    }
-
-    // MARK: Ligação
-
-    /// Apaga a ligação e a desenha de novo, para a pessoa ver a seta aparecer.
-    private func redoConnection() {
-        guard let connection = content.connection, !isRedoingConnection else { return }
-        isRedoingConnection = true
-        let model = content.model
-        let ids = Set(model.board.connectors.map(\.id))
-        withAnimation(.easeOut(duration: 0.2)) { _ = model.removeConnectors(ids: ids) }
-        Task {
-            defer { isRedoingConnection = false }
-            do { try await Task.sleep(for: .milliseconds(450)) } catch { return }
-            withAnimation(.easeIn(duration: 0.3)) { _ = model.addConnector(from: connection.from, to: connection.to) }
-        }
     }
 }

@@ -248,7 +248,7 @@ private final class LocalizedTour {
             }
         }
 
-        let welcomePages = fullStress ? 1...5 : 1...1
+        let welcomePages = fullStress ? 1...4 : 1...1
         for page in welcomePages {
             stop(15 + page, "boas-vindas-\(page)", reset: page == welcomePages.upperBound) {
                 if page == 1 {

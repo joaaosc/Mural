@@ -275,9 +275,9 @@ private final class Tour {
             _ = try? wait("o foco fora do link", timeout: 3) { !Self.keyboardFocused(hide.debugDescription) }
             settle(sheet)
         }
-        // As cinco páginas das boas-vindas: a folha fica aberta entre as paradas e só a última a fecha.
-        for page in 1...5 {
-            stop(27 + page, "boas-vindas-\(page)", reset: page == 5) {
+        // As quatro páginas das boas-vindas: a folha fica aberta entre as paradas e só a última a fecha.
+        for page in 1...4 {
+            stop(27 + page, "boas-vindas-\(page)", reset: page == 4) {
                 if page == 1 {
                     try onBoard()
                     try chooseMenuCommand("Boas-vindas ao Buvard")
@@ -287,7 +287,7 @@ private final class Tour {
                 }
                 let demo = try appear("welcome-demo-\(page)", timeout: 5)
                 let dots = element("welcome-page-dots")
-                try wait("o indicador da página \(page)", timeout: 5) { dots.label == "Página \(page) de 5" }
+                try wait("o indicador da página \(page)", timeout: 5) { dots.label == "Página \(page) de 4" }
                 settle(demo)
             }
         }
