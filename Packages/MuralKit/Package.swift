@@ -43,6 +43,11 @@ let package = Package(
             name: "MuralBook",
             swiftSettings: [.enableUpcomingFeature("ApproachableConcurrency")],
         ),
+        // Contas digitadas, resumo e tendência: só Foundation, sem conhecer o mural nem a loja.
+        .target(
+            name: "NumberKit",
+            swiftSettings: [.enableUpcomingFeature("ApproachableConcurrency")],
+        ),
         .testTarget(
             name: "MuralKitTests",
             dependencies: ["MuralKit", "MuralBook"],
@@ -63,6 +68,11 @@ let package = Package(
         .testTarget(
             name: "MuralBookTests",
             dependencies: ["MuralBook"],
+            swiftSettings: [.enableUpcomingFeature("ApproachableConcurrency")],
+        ),
+        .testTarget(
+            name: "NumberKitTests",
+            dependencies: ["NumberKit"],
             swiftSettings: [.enableUpcomingFeature("ApproachableConcurrency")],
         ),
     ]
