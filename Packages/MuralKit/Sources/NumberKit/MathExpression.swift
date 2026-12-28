@@ -150,14 +150,14 @@ private struct Parser {
         }
     }
 
-    /// `1/2x` é `(1/2)*x`, da esquerda para a direita, como no Excel.
+    /// Da esquerda para a direita, também sem o sinal: `1/2x` é `(1/2)*x`.
     private mutating func product() throws(MathExpression.Failure) {
         try signed()
         while true {
             if let operation = operation(["*": .multiply, "×": .multiply, "·": .multiply, "/": .divide, "÷": .divide]) {
                 try signed()
                 steps.append(.binary(operation))
-            } else if let character = next(), character == "(" || isNameStart(character) {
+            } else if let character = next(), character == "(" || character == "π" || isNameStart(character) {
                 // `2x` e `2(x+1)`. Um número não entra aqui: `1 000` viraria 1 × 0. Por `signed`, que conta a profundidade.
                 try signed()
                 steps.append(.binary(.multiply))
@@ -202,6 +202,9 @@ private struct Parser {
             try close()
         } else if isDigit(at: index) || (character == "." && isDigit(at: index + 1)) {
             try number()
+        } else if character == "π" {
+            index += 1
+            steps.append(.number(.pi))
         } else if isNameStart(character) {
             try name()
         } else {
@@ -240,7 +243,7 @@ private struct Parser {
         } else if key == "min" || key == "max" {
             try arguments(of: name, count: 2)
             steps.append(.binary(key == "min" ? .min : .max))
-        } else if key == "pi" || key == "π" {
+        } else if key == "pi" {
             steps.append(.number(.pi))
         } else if name == "e" {
             steps.append(.number(M_E))
@@ -296,7 +299,8 @@ private struct Parser {
         position < text.count && ("0"..."9").contains(text[position]) && text[position].isASCII
     }
 
+    /// `π` fica de fora: `2πr` é 2 × π × r, e não um nome `πr`.
     private func isNameStart(_ character: Character) -> Bool {
-        character.isLetter || character == "_"
+        (character.isLetter && character != "π") || character == "_"
     }
 }

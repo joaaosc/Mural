@@ -1,6 +1,7 @@
 import Foundation
 
-/// Soma, média e as outras medidas de uma coluna. `nil` sem nenhum número: uma coluna vazia não tem média zero.
+/// Soma, média e as outras medidas de uma coluna. `nil` sem nenhum número (uma coluna vazia não tem média zero) ou quando a soma não cabe
+/// num número.
 public struct NumberSummary: Hashable, Sendable {
     public let count: Int
     public let sum: Double
@@ -23,9 +24,12 @@ public struct NumberSummary: Hashable, Sendable {
         sum = compensatedSum(sorted)
         let rough = sum / Double(count)
         let average = rough + compensatedSum(sorted.map { $0 - rough }) / Double(count)
+        guard average.isFinite else { return nil }
         mean = average
-        standardDeviation =
-            count > 1 ? (compensatedSum(sorted.map { ($0 - average) * ($0 - average) }) / Double(count - 1)).squareRoot() : nil
+        // Em relação à maior distância da média: ao quadrado, números minúsculos virariam 0 e enormes estourariam.
+        let spread = max(last - average, average - first)
+        let squares = compensatedSum(sorted.map { (($0 - average) / spread) * (($0 - average) / spread) })
+        standardDeviation = count == 1 ? nil : spread == 0 ? 0 : spread * (squares / Double(count - 1)).squareRoot()
     }
 }
 

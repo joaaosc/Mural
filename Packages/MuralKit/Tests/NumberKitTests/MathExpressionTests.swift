@@ -40,6 +40,8 @@ struct MathExpressionTests {
         #expect(try value("2x^2", [5]) == 50)
         #expect(try value("3(x+1)(x-1)", [5]) == 72)
         #expect(try value("2pi") == 2 * Double.pi)
+        #expect(try value("2πr", [3]) == 6 * Double.pi)
+        #expect(try value("rπ", [3]) == 3 * Double.pi)
         #expect(try value("2e") == 2 * M_E)
         #expect(try value("2e-x", [1]) == 2 * M_E - 1)
         #expect(try value("1/2x", [4]) == 2)

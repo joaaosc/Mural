@@ -48,6 +48,14 @@ struct StatisticsTests {
         #expect(try #require(NumberSummary([5])).standardDeviation == nil)
         #expect(NumberSummary([]) == nil)
         #expect(NumberSummary([.nan]) == nil)
+        #expect(NumberSummary([1e308, 1e308]) == nil)
+    }
+
+    @Test("Números minúsculos ou enormes não zeram nem estouram o desvio e o R²", arguments: [1e-200, 1, 1e200])
+    func extremeScale(unit: Double) throws {
+        #expect(error(try #require(NumberSummary([unit, 2 * unit, 3 * unit])).standardDeviation, unit) < 1e-12)
+        let trend = try Trend(.polynomial(degree: 1), points: [(1, unit), (2, 2 * unit), (3, 4 * unit)])
+        #expect(error(trend.rSquared, 27.0 / 28) < 1e-12)
     }
 
     // MARK: Tendência
@@ -111,6 +119,45 @@ struct StatisticsTests {
         let values = [12.1, 13.4, 13.9, 15.2, 17.8, 16.4, 19.9, 22.5, 24.1, 23.8, 27.7, 30.2]
         let trend = try Trend(.polynomial(degree: degree), points: values.enumerated().map { (2015 + Double($0), $1) })
         #expect(error(trend.value(at: 2030), in2030) < 1e-11)
+        #expect(error(equation(trend, at: 2030), in2030) < 1e-11)
+    }
+
+    /// O R² refeito a partir da curva desenhada, com X amontoado e um ponto longe (um erro de digitação, por exemplo).
+    @Test("A curva desenhada é a que o R² descreve", arguments: [7.0, 100, 1_000, 1_000_000, 100_000_000])
+    func curveMatchesRSquared(last: Double) throws {
+        let points = zip([1, 2, 3, 4, 5, 6, last], [3.0, 1, 4, 1, 5, 9, 2]).map { (x: $0, y: $1) }
+        for degree in 1...5 {
+            guard let trend = try? Trend(.polynomial(degree: degree), points: points) else { continue }
+            let mean = 25.0 / 7
+            let left = points.reduce(0) { $0 + pow($1.y - trend.value(at: $1.x), 2) }
+            let total = points.reduce(0) { $0 + pow($1.y - mean, 2) }
+            #expect(abs(1 - left / total - (try #require(trend.rSquared))) < 1e-9, "grau \(degree)")
+            for point in points { #expect(abs(equation(trend, at: point.x) - trend.value(at: point.x)) < 1e-5, "grau \(degree)") }
+        }
+    }
+
+    /// Valores certos em frações exatas.
+    @Test("X amontoado com um ponto longe: quinto grau certo")
+    func clusteredX() throws {
+        let points = zip([1.0, 2, 3, 4, 5, 6, 100], [3.0, 1, 4, 1, 5, 9, 2]).map { (x: $0, y: $1) }
+        let trend = try Trend(.polynomial(degree: 5), points: points)
+        #expect(error(trend.rSquared, 0.8397710712552145) < 1e-9)
+        #expect(error(trend.value(at: 3), 2.2673876931999693) < 1e-9)
+    }
+
+    @Test("Exponencial com anos: a equação mostrada dá os mesmos valores da curva", arguments: [0.5, -0.5])
+    func exponentialYears(rate: Double) throws {
+        let points = (0..<8).map { (x: 2015 + Double($0), y: 3 * exp(rate * Double($0))) }
+        let trend = try Trend(.exponential, points: points)
+        #expect(trend.offset == 2015)
+        #expect(error(trend.coefficients[0], 3) < 1e-10)
+        #expect(error(trend.coefficients[1], rate) < 1e-10)
+        #expect(error(trend.value(at: 2016), 3 * exp(rate)) < 1e-10)
+    }
+
+    /// A equação como a pessoa a leria na tela.
+    private func equation(_ trend: Trend, at x: Double) -> Double {
+        trend.coefficients.reversed().reduce(0) { $0 * (x - trend.offset) + $1 }
     }
 
     @Test("Sem dados que bastem, diz o motivo em vez de inventar uma curva")
@@ -123,7 +170,10 @@ struct StatisticsTests {
         #expect(failure(.exponential, [(1, 0), (2, 2)]) == .needsPositiveY)
         #expect(failure(.polynomial(degree: 0), Self.norris) == .notComputable)
         #expect(failure(.polynomial(degree: 1_000_000_000), Self.norris) == .notComputable)
-        #expect(failure(.polynomial(degree: 1), [(1, 1e300), (2, -1e300), (3, 1e300)]) == .notComputable)
+        #expect(failure(.polynomial(degree: 1), [(1, 1.7e308), (2, 1.7e308), (3, 1e308)]) == .notComputable)
+        // O termo de x² não cabe num número: a equação sairia sem ele.
+        #expect(failure(.polynomial(degree: 2), [(1e170, 1), (2e170, 4), (3e170, 9), (4e170, 16)]) == .notComputable)
+        #expect(failure(.power, [(1e6, 1), (1.1e6, 2_000), (1.2e6, 2_000_000)]) == .notComputable)
     }
 
     @Test("Todos os Y iguais: reta deitada, sem R²")
@@ -131,6 +181,12 @@ struct StatisticsTests {
         let trend = try Trend(.polynomial(degree: 1), points: [(1, 4), (2, 4), (3, 4)])
         #expect(trend.coefficients == [4, 0])
         #expect(trend.rSquared == nil)
+        // 0,1 não é exato em binário: a média de vários deles difere de 0,1 na última casa, e isso não é variação.
+        for count in 3...40 {
+            let trend = try Trend(.polynomial(degree: 2), points: (0..<count).map { (Double($0) / 7, 0.1) })
+            #expect(trend.coefficients == [0.1, 0, 0])
+            #expect(trend.rSquared == nil)
+        }
     }
 
     // MARK: Dados do NIST
