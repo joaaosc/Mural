@@ -123,4 +123,18 @@ extension BoardModel {
         persist()
         return true
     }
+
+    /// Troca o conteúdo de uma tabela criada no mural. A que veio de uma planilha é só para ver.
+    /// - Returns: `false`, sem gravar, se o cartão não é uma tabela dessas, nada mudou ou o conteúdo passa dos limites.
+    @discardableResult
+    public func setTable(_ table: TableSnapshot, for itemID: UUID) -> Bool {
+        guard !isReadOnly else { return refuseEdit(false) }
+        guard var item = item(id: itemID), item.table?.isNative == true, table.isNative, item.table != table, table.isValid else {
+            return false
+        }
+        item.table = table
+        board.update(item)
+        persist()
+        return true
+    }
 }

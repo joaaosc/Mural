@@ -11,6 +11,11 @@ public struct TableImport: Equatable, Sendable {
     public var omittedHidden = false
 }
 
+extension TableImport {
+    /// Uma tabela que entra inteira, como a criada no mural.
+    public init(table: TableSnapshot) { self.init(table: table, title: nil) }
+}
+
 public enum TableImportError: Error, Equatable, Sendable {
     case unreadable
     case tooLarge
@@ -322,7 +327,7 @@ public enum TableText {
 
     private static func isBlank(_ text: String) -> Bool { text.allSatisfy(\.isWhitespace) }
 
-    private static func typed(_ fields: [[String]], prefersComma: Bool?, locale: Locale) -> [TableBuilder.Row] {
+    static func typed(_ fields: [[String]], prefersComma: Bool? = nil, locale: Locale) -> [TableBuilder.Row] {
         let comma = usesDecimalComma(fields, fallback: prefersComma ?? (locale.decimalSeparator == ","))
         let dayFirst = isDayFirst(fields, locale: locale)
         return fields.map { row in

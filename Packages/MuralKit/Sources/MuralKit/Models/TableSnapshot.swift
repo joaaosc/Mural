@@ -13,16 +13,19 @@ public struct TableSnapshot: Hashable, Sendable {
 
     public var columns: [Column]
     /// Uma lista por linha, sempre com `columns.count` células.
-    public private(set) var rows: [[Value]]
+    public internal(set) var rows: [[Value]]
     /// O desenho escolhido para o gráfico; continua guardado quando o cartão volta a mostrar a tabela.
     public var chart: Chart?
     public var showsChart: Bool
     /// De onde a cópia veio; `nil` para o que foi colado.
     public var source: Source?
+    /// Criada no mural, pequena e editável (`TableSnapshot+Native`). A que veio de uma planilha é só para ver.
+    public private(set) var isNative: Bool
 
     /// Linhas curtas ganham células vazias e linhas longas ganham colunas sem nome: nenhuma célula fica de fora.
     public init(
-        columns: [Column], rows: [[Value]], chart: Chart? = nil, showsChart: Bool = false, source: Source? = nil
+        columns: [Column], rows: [[Value]], chart: Chart? = nil, showsChart: Bool = false, source: Source? = nil,
+        isNative: Bool = false
     ) {
         let width = max(columns.count, rows.lazy.map(\.count).max() ?? 0)
         self.columns = columns + Array(repeating: Column(), count: width - columns.count)
@@ -30,6 +33,7 @@ public struct TableSnapshot: Hashable, Sendable {
         self.chart = chart.flatMap { $0.fits(columnCount: width) ? $0 : nil }
         self.showsChart = showsChart && self.chart != nil
         self.source = source
+        self.isNative = isNative
     }
 
     /// Só o tamanho e o cabeçalho: espalhar as 100 mil células a cada `Set` ou `Dictionary` de cartões custaria caro.
@@ -205,6 +209,11 @@ extension TableSnapshot {
     }
 }
 
+extension TableSnapshot {
+    /// Se usa algo que o formato 24 não conhece e uma versão antiga do app perderia ao gravar.
+    var needsExtendedFormat: Bool { isNative || chart?.needsExtendedFormat == true }
+}
+
 // MARK: Limites
 
 extension TableSnapshot {
@@ -214,7 +223,7 @@ extension TableSnapshot {
         if columns.count > Self.maximumColumns {
             table = TableSnapshot(
                 columns: Array(columns.prefix(Self.maximumColumns)), rows: rows.map { Array($0.prefix(Self.maximumColumns)) },
-                chart: chart, showsChart: showsChart, source: source)
+                chart: chart, showsChart: showsChart, source: source, isNative: isNative)
         }
         var header = table
         header.rows = []
@@ -234,6 +243,7 @@ extension TableSnapshot {
     public var isValid: Bool {
         (1...Self.maximumColumns).contains(columns.count) && rows.count <= Self.maximumRows
             && columns.allSatisfy { $0.name.count <= Self.maximumTextCharacters }
+            && (!isNative || rows.count <= Self.maximumNativeRows && columns.count <= Self.maximumNativeColumns)
             && chart?.isValid != false
             && (source.map { $0.file.displayName.count <= 255 && ($0.sheet?.count ?? 0) <= 255 } ?? true)
             && ((try? JSONEncoder().encode(self).count) ?? Int.max) <= Self.maximumEncodedBytes
@@ -256,7 +266,7 @@ extension TableSnapshot {
         return columns[index].name
     }
 
-    static func letters(_ index: Int) -> String {
+    public static func letters(_ index: Int) -> String {
         var rest = index + 1
         var letters = ""
         while rest > 0 {
@@ -304,7 +314,7 @@ extension TableSnapshot {
 
 extension TableSnapshot: Codable {
     private enum CodingKeys: String, CodingKey {
-        case columns, rows, chart, showsChart, source
+        case columns, rows, chart, showsChart, source, isNative
     }
 
     /// Um gráfico ilegível some sozinho; os dados continuam.
@@ -323,7 +333,8 @@ extension TableSnapshot: Codable {
             columns: columns, rows: rows,
             chart: try? container.decodeIfPresent(Chart.self, forKey: .chart),
             showsChart: try container.decodeIfPresent(Bool.self, forKey: .showsChart) ?? false,
-            source: try container.decodeIfPresent(Source.self, forKey: .source))
+            source: try container.decodeIfPresent(Source.self, forKey: .source),
+            isNative: try container.decodeIfPresent(Bool.self, forKey: .isNative) ?? false)
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -333,6 +344,7 @@ extension TableSnapshot: Codable {
         try container.encodeIfPresent(chart, forKey: .chart)
         if showsChart { try container.encode(true, forKey: .showsChart) }
         try container.encodeIfPresent(source, forKey: .source)
+        if isNative { try container.encode(true, forKey: .isNative) }
     }
 }
 
