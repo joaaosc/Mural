@@ -24,7 +24,7 @@ struct WelcomePrivacyDemo: View {
                     "command",
                     title: String(localized: "Feito para o Mac", comment: "Título do pilar de integração macOS nas boas-vindas"),
                     text: String(
-                        localized: "Busca ⌘K até dentro de PDFs e livros, painel na barra de menus e Editor dedicado.",
+                        localized: "Busca ⌥⌘F até dentro de PDFs e livros, painel na barra de menus e Editor dedicado.",
                         comment: "Texto do pilar de integração macOS nas boas-vindas"))
                 pillar(
                     "hand.raised",
@@ -60,7 +60,7 @@ struct WelcomePrivacyDemo: View {
         .padding(.top, 48)
         .padding(.bottom, 22)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .background { WelcomeStageBackdrop() }
+        .background { WelcomeDefaultStageBackdrop() }
         .overlay { WelcomeStageBlend(height: 28).allowsHitTesting(false) }
     }
 
@@ -115,10 +115,10 @@ struct WelcomePrivacyDemo: View {
     }
 }
 
-/// Fundo opaco do cartão de pilar em uma view-folha para isolar a leitura de `Theme.paper`.
+/// Fundo opaco do cartão de pilar em uma view-folha: acompanha `defaultPalette` ao vivo mesmo com mural de tema próprio aberto.
 private struct WelcomePaperSurface: View {
     var body: some View {
         RoundedRectangle(cornerRadius: Theme.cardCorner, style: .continuous)
-            .fill(Theme.paper)
+            .fill(ThemeStore.shared.defaultColors.paper)
     }
 }

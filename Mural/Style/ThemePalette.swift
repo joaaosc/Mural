@@ -270,6 +270,9 @@ final class ThemeStore {
     /// As cores da paleta atual.
     var colors: ThemePalette.Colors { palette == .custom ? customColors : palette.colors }
 
+    /// As cores da paleta padrão selecionada (ignorando tema próprio de mural aberto), usadas na prévia ao vivo das boas-vindas.
+    var defaultColors: ThemePalette.Colors { defaultPalette == .custom ? customColors : defaultPalette.colors }
+
     // MARK: Tema próprio
 
     /// A chave das preferências da receita do tema próprio: três números, `[matiz, saturação, profundidade]`.

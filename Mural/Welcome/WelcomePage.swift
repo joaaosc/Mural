@@ -51,7 +51,7 @@ enum WelcomePage: Int, CaseIterable, Identifiable, Sendable {
         case .local:
             String(
                 localized:
-                    "Offline, sem conta nem assinatura. Exporte cópias .buvard, ache tudo com ⌘K e escolha um tema acima.",
+                    "Offline, sem conta nem assinatura. Exporte cópias .buvard, ache tudo com ⌥⌘F e escolha um tema acima.",
                 comment: "Resumo da 4ª página das boas-vindas")
         }
     }

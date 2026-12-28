@@ -112,36 +112,74 @@ final class WelcomeUITests: XCTestCase {
         XCTAssertTrue(sheet.waitForExistence(timeout: 5))
         let next = app.buttons["welcome-next"].firstMatch
 
-        // Página 1: alterna para Desenhar e volta a Mover.
+        // Página 1: alterna para Desenhar, desenha um traço, restaura e volta a Mover conferindo o estado selecionado.
+        let arrangeMode = app.buttons["welcome-mode-arrange"].firstMatch
         let drawMode = app.buttons["welcome-mode-draw"].firstMatch
         XCTAssertTrue(drawMode.waitForExistence(timeout: 5))
+        XCTAssertTrue(arrangeMode.isSelected, "Mover começa selecionado")
+        XCTAssertFalse(drawMode.isSelected)
         drawMode.click()
-        app.buttons["welcome-mode-arrange"].firstMatch.click()
+        XCTAssertTrue(drawMode.isSelected, "Desenhar fica selecionado ao clicar")
+        XCTAssertFalse(arrangeMode.isSelected)
+
+        let stage1 = app.descendants(matching: .any)["welcome-demo-1"].firstMatch
+        XCTAssertTrue(stage1.exists)
+        let startPoint = stage1.coordinate(withNormalizedOffset: CGVector(dx: 0.45, dy: 0.45))
+        let endPoint = stage1.coordinate(withNormalizedOffset: CGVector(dx: 0.58, dy: 0.52))
+        startPoint.press(forDuration: 0.05, thenDragTo: endPoint)
+        let resetButton = app.buttons["welcome-board-reset"].firstMatch
+        XCTAssertTrue(resetButton.waitForExistence(timeout: 5), "Desenhar um traço ativa o botão Restaurar")
+        resetButton.click()
+        XCTAssertTrue(resetButton.waitForNonExistence(timeout: 5), "Restaurar remove o traço desenhado")
+
+        arrangeMode.click()
+        XCTAssertTrue(arrangeMode.isSelected, "Voltar a Mover atualiza a seleção")
+        XCTAssertFalse(drawMode.isSelected)
         attachWindow(of: app, named: "boas-vindas-claro-1")
         next.click()
 
-        // Página 2: alterna Barras → Tabela → Pizza.
+        // Página 2: alterna Barras → Tabela → Pizza conferindo cada mudança de estado.
+        let barMode = app.buttons["welcome-data-bar"].firstMatch
         let tableMode = app.buttons["welcome-data-table"].firstMatch
+        let pieMode = app.buttons["welcome-data-pie"].firstMatch
         XCTAssertTrue(tableMode.waitForExistence(timeout: 5))
+        XCTAssertTrue(barMode.isSelected, "Barras começa selecionado")
         tableMode.click()
+        XCTAssertTrue(tableMode.isSelected, "Tabela fica selecionado")
+        XCTAssertFalse(barMode.isSelected)
         attachWindow(of: app, named: "boas-vindas-claro-2-tabela")
-        app.buttons["welcome-data-pie"].firstMatch.click()
+        pieMode.click()
+        XCTAssertTrue(pieMode.isSelected, "Pizza fica selecionado")
+        XCTAssertFalse(tableMode.isSelected)
         attachWindow(of: app, named: "boas-vindas-claro-2-pizza")
         next.click()
 
-        // Página 3: alterna o dobramento de parágrafos na sala de leitura.
+        // Página 3: dobra um parágrafo individual e alterna o botão Parágrafos conferindo o efeito real.
         let foldToggle = app.buttons["welcome-reading-fold"].firstMatch
         XCTAssertTrue(foldToggle.waitForExistence(timeout: 5))
+        XCTAssertTrue(foldToggle.isSelected, "Parágrafos começa ligado")
+        let firstParagraph = app.buttons["stretch-0"].firstMatch
+        XCTAssertTrue(firstParagraph.waitForExistence(timeout: 5), "Parágrafo dobrável aparece quando ligado")
+        let initialParagraphValue = firstParagraph.value as? String
+        firstParagraph.click()
+        XCTAssertNotEqual(firstParagraph.value as? String, initialParagraphValue, "Clicar dobra o parágrafo")
         attachWindow(of: app, named: "boas-vindas-claro-3")
         foldToggle.click()
+        XCTAssertFalse(foldToggle.isSelected, "Desligar Parágrafos atualiza o estado selecionado")
+        XCTAssertTrue(firstParagraph.waitForNonExistence(timeout: 5), "Desligar oculta as setas dos parágrafos")
         next.click()
 
-        // Página 4: troca de paleta ao vivo no palco e restaura Neutro para manter o estado limpo.
+        // Página 4: troca de paleta ao vivo no palco e confere a seleção antes de restaurar Neutro.
         let warm = app.buttons["welcome-theme-warm"].firstMatch
+        let neutral = app.buttons["welcome-theme-neutral"].firstMatch
         XCTAssertTrue(warm.waitForExistence(timeout: 5))
         warm.click()
+        XCTAssertTrue(warm.isSelected, "Quente fica selecionado ao clicar")
+        XCTAssertFalse(neutral.isSelected)
         attachWindow(of: app, named: "boas-vindas-claro-4-quente")
-        app.buttons["welcome-theme-neutral"].firstMatch.click()
+        neutral.click()
+        XCTAssertTrue(neutral.isSelected, "Neutro volta a ficar selecionado")
+        XCTAssertFalse(warm.isSelected)
 
         next.click()
         XCTAssertTrue(sheet.waitForNonExistence(timeout: 5))

@@ -16,6 +16,7 @@ struct WelcomeBoardDemo: View {
     @State private var hasArrived: Bool
     @State private var inkCache = InkRenderCache()
     @State private var inkState = InkCanvasState()
+    @State private var penColor = WelcomeDemoContentFactory.adaptivePenColor(colorScheme: .light, contrast: .standard)
     @GestureState private var isDragging = false
     @GestureState private var liveStrokePoints: [CGPoint] = []
     @Namespace private var namespace
@@ -24,9 +25,9 @@ struct WelcomeBoardDemo: View {
 
     /// O espaço de coordenadas em que o arrasto e o traço são medidos.
     private static let space = "welcome-board"
-    private static let topClearance: Double = 46
-    private static let bottomClearance: Double = 60
-    private static let penColor = InkColor(red: 214, green: 48, blue: 49)
+    static let topClearance: Double = 46
+    static let bottomClearance: Double = 60
+    static let horizontalMargin: Double = 12
 
     private struct Drag {
         let id: UUID
@@ -44,7 +45,12 @@ struct WelcomeBoardDemo: View {
         board
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .coordinateSpace(.named(Self.space))
-            .background { WelcomeStageBackdrop() }
+            .background {
+                WelcomeStageBackdrop()
+                WelcomePenColorObserver { newColor in
+                    updatePenColor(to: newColor)
+                }
+            }
             .overlay { WelcomeStageBlend(height: 56).allowsHitTesting(false) }
             .overlay(alignment: .bottom) {
                 modePill
@@ -96,15 +102,18 @@ struct WelcomeBoardDemo: View {
             if !model.board.ink.isEmpty {
                 InkLayerView(model: model, viewport: CGRect(origin: .zero, size: area), zoom: 1, cache: inkCache, state: inkState)
                     .allowsHitTesting(false)
+                    .zIndex(50)
             }
             if !liveStrokePoints.isEmpty {
                 liveInkCanvas
                     .allowsHitTesting(false)
+                    .zIndex(55)
             }
             if mode == .draw {
                 Color.clear
                     .contentShape(.rect)
                     .gesture(drawGesture)
+                    .zIndex(150)
                     .accessibilityLabel("Área para desenhar à mão livre")
             }
             peek(in: model)
@@ -114,10 +123,11 @@ struct WelcomeBoardDemo: View {
     private var liveInkCanvas: some View {
         let points = liveStrokePoints
         let scheme = colorScheme
+        let currentPenColor = penColor
         return Canvas { context, _ in
             InkStyle.draw(
                 InkStyle.path(through: points), tool: .pen, width: 3,
-                color: InkStyle.color(Self.penColor, in: scheme), in: context)
+                color: InkStyle.color(currentPenColor, in: scheme), in: context)
         }
     }
 
@@ -129,7 +139,7 @@ struct WelcomeBoardDemo: View {
         // sobre o sublinhado sem deslizar por cima dos cartões vizinhos.
         return CardButton(
             item: item, model: content.model, hero: CardHero(namespace: namespace, isEnabled: false, isPresented: false),
-            onOpen: {}, onNudge: { id, delta in nudge(id, by: delta) }
+            onOpen: {}, onNudge: { id, delta in nudge(id, by: delta) }, allowsContextMenu: false
         )
         .frame(width: size.width, height: size.height)
         .dropTargetHighlight(highlight(for: item))
@@ -206,7 +216,7 @@ struct WelcomeBoardDemo: View {
 
     private func resetDemo() {
         withAnimation(reduceMotion ? nil : .smooth(duration: 0.25)) {
-            content = WelcomeDemoContentFactory.workspaceContent()
+            content = WelcomeDemoContentFactory.workspaceContent(penColor: penColor)
             hasArrived = true
             drag = nil
             hoveredFolder = nil
@@ -214,20 +224,53 @@ struct WelcomeBoardDemo: View {
         }
     }
 
+    private func updatePenColor(to newColor: InkColor) {
+        let oldColor = penColor
+        penColor = newColor
+        // Reaplica a nova cor adaptativa aos traços existentes da demonstração que ainda usavam a cor anterior.
+        let strokes = content.model.board.ink
+        guard strokes.contains(where: { $0.color != newColor && ($0.color == oldColor || strokes.count == content.initialStrokeCount) })
+        else { return }
+        content.model.removeStrokes(ids: Set(strokes.map(\.id)))
+        for stroke in strokes {
+            let recolored = InkStroke(
+                id: stroke.id, points: stroke.points, width: stroke.width,
+                color: stroke.color == oldColor || strokes.count == content.initialStrokeCount ? newColor : stroke.color,
+                tool: stroke.tool)
+            content.model.addStroke(recolored)
+        }
+        inkCache = InkRenderCache()
+    }
+
     // MARK: Geometria
 
     private func displayedOrigin(of item: BoardItem) -> CGPoint {
-        let translation = drag?.id == item.id ? drag?.translation ?? .zero : .zero
-        return CGPoint(x: item.position.x + translation.width, y: item.position.y + translation.height)
+        guard drag?.id == item.id, let translation = drag?.translation else {
+            return CGPoint(x: item.position.x, y: item.position.y)
+        }
+        let target = clamped(CGPoint(x: item.position.x + translation.width, y: item.position.y + translation.height), for: item)
+        return CGPoint(x: target.x, y: target.y)
+    }
+
+    static func clampedOrigin(_ point: CGPoint, for item: BoardItem, in area: CGSize) -> BoardPoint {
+        let size = BoardLayout.size(of: item)
+        let reach = item.kind == .folder ? Double(FolderCard.fanReach) : 0
+        let x = min(max(point.x, horizontalMargin), max(Double(area.width) - size.width - reach - horizontalMargin, horizontalMargin))
+        let maxY = max(Double(area.height) - size.height - bottomClearance, topClearance)
+        let y = min(max(point.y, topClearance), maxY)
+        return BoardPoint(x: x, y: y)
+    }
+
+    static func clampedInkPoint(_ point: CGPoint, in area: CGSize) -> CGPoint {
+        let maxX = max(Double(area.width) - horizontalMargin, horizontalMargin)
+        let maxY = max(Double(area.height) - bottomClearance, topClearance)
+        return CGPoint(
+            x: min(max(Double(point.x), horizontalMargin), maxX),
+            y: min(max(Double(point.y), topClearance), maxY))
     }
 
     private func clamped(_ point: CGPoint, for item: BoardItem) -> BoardPoint {
-        let size = BoardLayout.size(of: item)
-        let reach = item.kind == .folder ? Double(FolderCard.fanReach) : 0
-        let x = min(max(point.x, 12), max(Double(area.width) - size.width - reach - 12, 12))
-        let maxY = max(Double(area.height) - size.height - Self.bottomClearance, Self.topClearance)
-        let y = min(max(point.y, Self.topClearance), maxY)
-        return BoardPoint(x: x, y: y)
+        Self.clampedOrigin(point, for: item, in: area)
     }
 
     private func folderID(at point: CGPoint, excluding id: UUID) -> UUID? {
@@ -274,9 +317,7 @@ struct WelcomeBoardDemo: View {
     private var drawGesture: some Gesture {
         DragGesture(minimumDistance: 0, coordinateSpace: .named(Self.space))
             .updating($liveStrokePoints) { value, points, _ in
-                let clampedPoint = CGPoint(
-                    x: min(max(value.location.x, 4), max(area.width - 4, 4)),
-                    y: min(max(value.location.y, 4), max(area.height - 4, 4)))
+                let clampedPoint = Self.clampedInkPoint(value.location, in: area)
                 if points.isEmpty {
                     points = [clampedPoint]
                 } else if let last = points.last, hypot(clampedPoint.x - last.x, clampedPoint.y - last.y) >= 2 {
@@ -284,11 +325,11 @@ struct WelcomeBoardDemo: View {
                 }
             }
             .onEnded { value in
-                let raw = liveStrokePoints.isEmpty ? [value.location] : liveStrokePoints
+                let raw = liveStrokePoints.isEmpty ? [Self.clampedInkPoint(value.location, in: area)] : liveStrokePoints
                 let boardPoints = raw.map { BoardPoint(x: $0.x, y: $0.y) }
                 let simplified = InkGeometry.simplified(boardPoints, tolerance: 0.9)
                 let stroke = InkStroke(
-                    points: simplified.isEmpty ? boardPoints : simplified, width: 3, color: Self.penColor, tool: .pen)
+                    points: simplified.isEmpty ? boardPoints : simplified, width: 3, color: penColor, tool: .pen)
                 content.model.addStroke(stroke)
             }
     }
@@ -332,5 +373,25 @@ struct WelcomeBoardDemo: View {
 
     private func highlight(for item: BoardItem) -> DropHighlightState {
         item.kind == .folder && drag?.tracker.target == item.id ? .armed : .none
+    }
+}
+
+/// View-folha invisível que observa paleta ativa, modo claro/escuro e contraste para recalcular a cor da caneta
+/// sem fazer o corpo inteiro do mural de demonstração depender de `ThemeStore`.
+private struct WelcomePenColorObserver: View {
+    let onChange: (InkColor) -> Void
+
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    var body: some View {
+        let store = ThemeStore.shared
+        let _ = store.customRecipe
+        let resolved = WelcomeDemoContentFactory.adaptivePenColor(
+            for: store.palette, colorScheme: colorScheme, contrast: contrast)
+        Color.clear
+            .onChange(of: resolved, initial: true) { _, newColor in
+                onChange(newColor)
+            }
     }
 }

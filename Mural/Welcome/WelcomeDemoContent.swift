@@ -1,5 +1,6 @@
 import Foundation
 import MuralKit
+import SwiftUI
 
 /// O mural de exemplo de uma demonstração: um `BoardModel` de verdade, só na memória.
 ///
@@ -8,6 +9,8 @@ import MuralKit
 /// do zero, então o que a pessoa mexeu numa página não vai para a seguinte.
 struct WelcomeDemoContent {
     let model: BoardModel
+    /// Pasta configurada no `BoardStore` (nunca criada em disco, exposta para testes verificarem ausência de gravação).
+    let storeDirectory: URL
     /// O cartão que "chega" quando a página abre; `nil` onde nada chega.
     var arrivalID: UUID?
     /// A pasta da demonstração, quando há uma.
@@ -22,6 +25,8 @@ struct WelcomeDemoContent {
 /// ligada por seta a uma lista de acompanhamento no mesmo mural.
 struct WelcomeDataContent {
     let model: BoardModel
+    /// Pasta configurada no `BoardStore` (nunca criada em disco, exposta para testes verificarem ausência de gravação).
+    let storeDirectory: URL
     let tableID: UUID
     let checklistID: UUID
     let chartTitle: String
@@ -30,9 +35,49 @@ struct WelcomeDataContent {
 
 /// Construtores dos murais de demonstração das boas-vindas.
 enum WelcomeDemoContentFactory {
+    /// Escolhe um tom de caneta com contraste garantido contra ambos os extremos do gradiente de fundo
+    /// (`canvas` e `canvasDeep`) da paleta e aparência atuais (inclusive em Marinho claro + Aumentar Contraste).
+    static func adaptivePenColor(
+        for palette: ThemePalette = ThemeStore.shared.palette,
+        colorScheme: ColorScheme,
+        contrast: ColorSchemeContrast
+    ) -> InkColor {
+        let appearance = PaletteAppearance(colorScheme: colorScheme, contrast: contrast)
+        let tones = palette.tones(appearance)
+        let targetRatio = contrast == .increased ? 4.5 : 3.5
+        let base = appearance.isDark ? PaletteRGB(0.98, 0.44, 0.44) : PaletteRGB(0.80, 0.14, 0.17)
+        let extreme: PaletteRGB = appearance.isDark ? .white : .black
+
+        func minRatio(_ candidate: PaletteRGB) -> Double {
+            min(
+                PaletteRGB.contrastRatio(candidate, tones.canvas),
+                PaletteRGB.contrastRatio(candidate, tones.canvasDeep))
+        }
+
+        var chosen = base
+        if minRatio(chosen) < targetRatio {
+            var low = 0.0
+            var high = 1.0
+            for _ in 0..<24 {
+                let mid = (low + high) / 2
+                let mixed = base.mixed(with: extreme, fraction: mid)
+                if minRatio(mixed) >= targetRatio {
+                    high = mid
+                } else {
+                    low = mid
+                }
+            }
+            chosen = base.mixed(with: extreme, fraction: high)
+        }
+        return InkColor(
+            red: UInt8(min(max((chosen.red * 255).rounded(), 0), 255)),
+            green: UInt8(min(max((chosen.green * 255).rounded(), 0), 255)),
+            blue: UInt8(min(max((chosen.blue * 255).rounded(), 0), 255)))
+    }
+
     // MARK: Página 1 — Mural estruturado (pasta com prévia, nota, post-it, seta e tinta)
 
-    static func workspaceContent() -> WelcomeDemoContent {
+    static func workspaceContent(penColor: InkColor = adaptivePenColor(colorScheme: .light, contrast: .standard)) -> WelcomeDemoContent {
         let folder = BoardItem(
             kind: .folder,
             title: String(localized: "Fim de semana", comment: "Título da pasta de exemplo na tela de boas-vindas"),
@@ -72,7 +117,7 @@ enum WelcomeDemoContentFactory {
         let arriving = BoardItem(
             kind: .sticky, title: stickyText, position: BoardPoint(x: 548, y: 84), text: stickyText, stickyColor: .yellow)
 
-        let model = makeModel(Board(items: [folder, insideNote, insideSticky, note, arriving]))
+        let (model, storeDirectory) = makeModel(Board(items: [folder, insideNote, insideSticky, note, arriving]))
         model.addConnector(from: note.id, to: arriving.id)
 
         // Sublinhado à mão livre sob o post-it, mostrando a tinta integrada ao mesmo mural.
@@ -81,10 +126,11 @@ enum WelcomeDemoContentFactory {
             return BoardPoint(x: x, y: 222 + 3.5 * sin(Double(step) * 1.1))
         }
         model.addStroke(
-            InkStroke(points: underline, width: 3, color: InkColor(red: 214, green: 48, blue: 49), tool: .pen))
+            InkStroke(points: underline, width: 3, color: penColor, tool: .pen))
 
         return WelcomeDemoContent(
             model: model,
+            storeDirectory: storeDirectory,
             arrivalID: arriving.id,
             folderID: folder.id,
             initialStrokeCount: model.board.ink.count,
@@ -165,11 +211,12 @@ enum WelcomeDemoContentFactory {
             checklist: checklistDoc,
             colorTag: .blue)
 
-        let model = makeModel(Board(items: [tableItem, checklistItem]))
+        let (model, storeDirectory) = makeModel(Board(items: [tableItem, checklistItem]))
         model.addConnector(from: tableItem.id, to: checklistItem.id)
 
         return WelcomeDataContent(
             model: model,
+            storeDirectory: storeDirectory,
             tableID: tableItem.id,
             checklistID: checklistItem.id,
             chartTitle: chartTitle,
@@ -182,10 +229,10 @@ enum WelcomeDemoContentFactory {
 
     // MARK: Modelo isolado
 
-    private static func makeModel(_ board: Board) -> BoardModel {
+    private static func makeModel(_ board: Board) -> (BoardModel, URL) {
         // Uma pasta que nunca é criada: com a gravação adiada o modelo não escreve nada, e nenhum cartão tem arquivo.
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(
             "MuralBoasVindas-\(UUID().uuidString)", isDirectory: true)
-        return BoardModel(board: board, store: BoardStore(directory: directory), persistence: .deferred)
+        return (BoardModel(board: board, store: BoardStore(directory: directory), persistence: .deferred), directory)
     }
 }

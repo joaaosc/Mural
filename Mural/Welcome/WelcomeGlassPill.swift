@@ -7,6 +7,15 @@ struct WelcomeStageBackdrop: View {
     }
 }
 
+/// Fundo do palco de tema das boas-vindas em uma view-folha: segue `ThemeStore.shared.defaultPalette` diretamente,
+/// reagindo à escolha de tema mesmo quando um mural aberto atrás possui tema próprio.
+struct WelcomeDefaultStageBackdrop: View {
+    var body: some View {
+        let colors = ThemeStore.shared.defaultColors
+        LinearGradient(colors: [colors.canvas, colors.canvasDeep], startPoint: .top, endPoint: .bottom)
+    }
+}
+
 /// Fundo de leitura em uma view-folha para a página de leitura das boas-vindas.
 struct WelcomeReadingBackdrop: View {
     var body: some View {

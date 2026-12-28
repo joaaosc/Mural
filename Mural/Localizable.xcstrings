@@ -11204,6 +11204,35 @@
         }
       }
     },
+    "Alterar Tarefa" : {
+      "comment" : "Nome da ação no menu Editar (Desfazer Alterar Tarefa)",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aufgabe ändern"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toggle Task"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambiar tarea"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifier la tâche"
+          }
+        }
+      }
+    },
     "Alternar entre ajustar e tamanho real" : {
       "localizations" : {
         "de" : {
@@ -14596,31 +14625,31 @@
         }
       }
     },
-    "Busca ⌘K até dentro de PDFs e livros, painel na barra de menus e Editor dedicado." : {
+    "Busca ⌥⌘F até dentro de PDFs e livros, painel na barra de menus e Editor dedicado." : {
       "comment" : "Texto do pilar de integração macOS nas boas-vindas",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "⌘K-Suche sogar in PDFs und Büchern, Menüleisten-Panel und eigener Editor."
+            "value" : "⌥⌘F-Suche sogar in PDFs und Büchern, Menüleisten-Panel und eigener Editor."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "⌘K search even inside PDFs and books, menu bar panel, and a dedicated Editor."
+            "value" : "⌥⌘F search even inside PDFs and books, menu bar panel, and a dedicated Editor."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Búsqueda ⌘K incluso dentro de PDFs y libros, panel en la barra de menús y Editor dedicado."
+            "value" : "Búsqueda ⌥⌘F incluso dentro de PDFs y libros, panel en la barra de menús y Editor dedicado."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Recherche ⌘K jusque dans les PDF et livres, panneau dans la barre des menus et Éditeur dédié."
+            "value" : "Recherche ⌥⌘F jusque dans les PDF et livres, panneau dans la barre des menus et Éditeur dédié."
           }
         }
       }
@@ -16825,7 +16854,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Daten aus Excel oder Numbers einfügen"
+            "value" : "Aus Excel/Numbers einfügen"
           }
         },
         "en" : {
@@ -16843,7 +16872,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Coller des données d’Excel ou Numbers"
+            "value" : "Coller d’Excel ou Numbers"
           }
         }
       }
@@ -17023,7 +17052,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Füge Daten aus Excel oder Numbers ein und wechsle nahtlos zwischen Tabelle und nativem Diagramm."
+            "value" : "Füge Daten aus Excel oder Numbers ein und wechsle nahtlos zwischen Tabelle und nativem Diagramm, ohne dabei Daten zu verlieren."
           }
         },
         "en" : {
@@ -21413,36 +21442,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Ellipse activée"
-          }
-        }
-      }
-    },
-    "em %@" : {
-      "comment" : "Resumo da opção de colagem escolhida; valor: nome do mural de destino",
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "in %@"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "in %@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "en %@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "dans %@"
           }
         }
       }
@@ -32581,6 +32580,35 @@
         }
       }
     },
+    "Nada para desfazer em “%@”: o texto da nota mudou depois da tarefa." : {
+      "comment" : "Aviso ao desfazer: o valor é o nome da ação do menu Editar",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nichts zu widerrufen bei „%@“: Der Text der Notiz wurde nach der Aufgabe geändert."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing to undo for “%@”: the note’s text changed after the task was toggled."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nada que deshacer en “%@”: el texto de la nota cambió después de la tarea."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rien à annuler pour « %@ » : le texte de la note a changé après la modification de la tâche."
+          }
+        }
+      }
+    },
     "Nada para desfazer em “%@”: o texto da nota mudou depois do tamanho." : {
       "comment" : "Aviso ao desfazer: o valor é o nome da ação do menu Editar",
       "localizations" : {
@@ -32664,6 +32692,35 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Rien à rétablir pour « %@ » : ce que cette action a modifié a déjà été changé depuis."
+          }
+        }
+      }
+    },
+    "Nada para refazer em “%@”: o texto da nota mudou depois da tarefa." : {
+      "comment" : "Aviso ao refazer: o valor é o nome da ação do menu Editar",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nichts zu wiederholen bei „%@“: Der Text der Notiz wurde nach der Aufgabe geändert."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing to redo for “%@”: the note’s text changed after the task was toggled."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nada que rehacer en “%@”: el texto de la nota cambió después de la tarea."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rien à rétablir pour « %@ » : le texte de la note a changé après la modification de la tâche."
           }
         }
       }
@@ -40082,31 +40139,31 @@
         }
       }
     },
-    "Offline, sem conta nem assinatura. Exporte cópias .buvard, ache tudo com ⌘K e escolha um tema acima." : {
+    "Offline, sem conta nem assinatura. Exporte cópias .buvard, ache tudo com ⌥⌘F e escolha um tema acima." : {
       "comment" : "Resumo da 4ª página das boas-vindas",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Offline, ohne Konto und ohne Abo. Exportiere .buvard-Kopien, finde alles mit ⌘K und wähle oben dein Thema."
+            "value" : "Offline, ohne Konto und ohne Abo. Exportiere .buvard-Kopien, finde alles mit ⌥⌘F und wähle oben dein Thema."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Offline, with no account or subscription. Export .buvard copies, find anything with ⌘K, and pick a theme above."
+            "value" : "Offline, with no account or subscription. Export .buvard copies, find anything with ⌥⌘F, and pick a theme above."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sin conexión, sin cuenta ni suscripción. Exporta copias .buvard, encuentra todo con ⌘K y elige un tema arriba."
+            "value" : "Sin conexión, sin cuenta ni suscripción. Exporta copias .buvard, encuentra todo con ⌥⌘F y elige un tema arriba."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hors ligne, sans compte ni abonnement. Exportez des copies .buvard, trouvez tout avec ⌘K et choisissez un thème ci-dessus."
+            "value" : "Hors ligne, sans compte ni abonnement. Exportez des copies .buvard, trouvez tout avec ⌥⌘F et choisissez un thème ci-dessus."
           }
         }
       }
@@ -49588,7 +49645,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zu Balken, Linie oder Kreis wechseln"
+            "value" : "Balken, Linie oder Kreis"
           }
         },
         "en" : {
@@ -49606,7 +49663,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Basculer en barres, courbe ou secteurs"
+            "value" : "Barres, courbe ou secteurs"
           }
         }
       }

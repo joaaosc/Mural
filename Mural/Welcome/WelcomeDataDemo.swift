@@ -101,7 +101,7 @@ struct WelcomeDataDemo: View {
                 let origin = displayedOrigin(of: item)
                 CardButton(
                     item: item, model: model, hero: CardHero(namespace: namespace, isEnabled: false, isPresented: false),
-                    onOpen: {}, onNudge: { id, delta in nudge(id, by: delta) }
+                    onOpen: {}, onNudge: { id, delta in nudge(id, by: delta) }, allowsContextMenu: false
                 )
                 .frame(width: size.width, height: size.height)
                 .offset(x: origin.x, y: origin.y)
@@ -137,16 +137,20 @@ struct WelcomeDataDemo: View {
             TableSnapshot.Chart(kind: $0, category: 0, values: [1], title: content.chartTitle)
         }
         withAnimation(reduceMotion ? nil : .snappy(duration: 0.28)) {
-            displayMode = mode
-            _ = content.model.setChart(chart, isShown: chart != nil, for: content.tableID)
+            if content.model.setChart(chart, isShown: chart != nil, for: content.tableID) {
+                displayMode = mode
+            }
         }
     }
 
     // MARK: Geometria e arrasto
 
     private func displayedOrigin(of item: BoardItem) -> CGPoint {
-        let translation = drag?.id == item.id ? drag?.translation ?? .zero : .zero
-        return CGPoint(x: item.position.x + translation.width, y: item.position.y + translation.height)
+        guard drag?.id == item.id, let translation = drag?.translation else {
+            return CGPoint(x: item.position.x, y: item.position.y)
+        }
+        let target = clamped(CGPoint(x: item.position.x + translation.width, y: item.position.y + translation.height), for: item)
+        return CGPoint(x: target.x, y: target.y)
     }
 
     private func clamped(_ point: CGPoint, for item: BoardItem) -> BoardPoint {

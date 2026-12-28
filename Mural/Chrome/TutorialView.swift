@@ -69,6 +69,7 @@ struct TutorialView: View {
     let onClose: () -> Void
 
     @State private var index = 0
+    @State private var hasSettledInitialFocus = false
     @AppStorage(TutorialPreference.showsButtonKey) private var showsButton = true
     /// O sistema põe o foco do teclado no primeiro controle da folha ("Não mostrar o botão de ajuda"), e no macOS 27 o foco de um botão
     /// de link é um retângulo azul-claro em volta dele (medido em 09/11). O foco nasce no botão de avançar e vai para Fechar na
@@ -134,6 +135,13 @@ struct TutorialView: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Página \(index + 1) de \(pages.count)")
             .accessibilityIdentifier("tutorial-page-dots")
+            .accessibilityAdjustableAction { direction in
+                switch direction {
+                case .increment: go(to: min(index + 1, pages.count - 1))
+                case .decrement: go(to: max(index - 1, 0))
+                @unknown default: break
+                }
+            }
 
             HStack(spacing: 8) {
                 Button("Não mostrar o botão de ajuda") {
@@ -165,12 +173,18 @@ struct TutorialView: View {
             }
         }
         .defaultFocus($focusedControl, .next)
-        // Com a folha ainda entrando, o foco padrão não pega e cai no primeiro controle (o link): pede de novo depois que ela
-        // assenta, como no campo de busca da barra lateral.
-        .task {
-            do { try await Task.sleep(for: .milliseconds(350)) } catch { return }
-            guard !Task.isCancelled else { return }
-            focusedControl = .next
+        // Vincula a transferência de foco ao ciclo de vida da página atual: navegar rapidamente antes dos 350 ms
+        // ou alternar entre páginas cancela a tarefa anterior, evitando focar um botão recém-desabilitado.
+        .task(id: index) {
+            if !hasSettledInitialFocus {
+                do { try await Task.sleep(for: .milliseconds(350)) } catch { return }
+                guard !Task.isCancelled else { return }
+                hasSettledInitialFocus = true
+            } else {
+                await Task.yield()
+                guard !Task.isCancelled else { return }
+            }
+            focusedControl = index == pages.count - 1 ? .close : .next
         }
         .onKeyPress(.leftArrow) {
             guard index > 0 else { return .ignored }
@@ -191,10 +205,6 @@ struct TutorialView: View {
     private func go(to newIndex: Int) {
         guard pages.indices.contains(newIndex) else { return }
         withAnimation(reduceMotion ? nil : .smooth(duration: 0.25)) { index = newIndex }
-        if newIndex == pages.count - 1 {
-            // Transfere o foco fora do mesmo ciclo de clique para o anel sair do botão recém-desabilitado.
-            Task { @MainActor in focusedControl = .close }
-        }
     }
 }
 

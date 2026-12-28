@@ -175,7 +175,7 @@ struct WelcomeModelTests {
     // MARK: Demonstrações em memória
 
     @Test("Demonstração de organização reúne pasta com filhos, seta, chegada e tinta sem gravar no disco")
-    func workspaceDemoContent() {
+    func workspaceDemoContent() throws {
         let content = WelcomeDemoContentFactory.workspaceContent()
         #expect(content.arrivalID != nil)
         #expect(content.folderID != nil)
@@ -186,9 +186,19 @@ struct WelcomeModelTests {
         #expect(content.model.board.connectors.count == 1)
         #expect(content.model.board.ink.count == content.initialStrokeCount)
         #expect(content.initialStrokeCount == 1)
+
+        // Mutações em memória (mover, guardar na pasta e desenhar) não criam o diretório do modelo em disco.
+        let arrivalID = try #require(content.arrivalID)
+        content.model.move(arrivalID, to: BoardPoint(x: 420, y: 120))
+        content.model.addStroke(
+            InkStroke(
+                points: [BoardPoint(x: 100, y: 100), BoardPoint(x: 180, y: 140)],
+                width: 3, color: InkColor(red: 180, green: 20, blue: 20), tool: .pen))
+        #expect(content.model.board.ink.count == 2)
+        #expect(FileManager.default.fileExists(atPath: content.storeDirectory.path) == false)
     }
 
-    @Test("Demonstração de dados alterna entre gráfico e tabela preservando todas as linhas e colunas")
+    @Test("Demonstração de dados alterna entre gráfico e tabela preservando linhas e sem gravar em disco")
     func dataDemoContentSwitchesBetweenChartAndTable() throws {
         let content = WelcomeDemoContentFactory.dataContent()
         #expect(content.model.board.connectors.count == 1)
@@ -214,6 +224,78 @@ struct WelcomeModelTests {
         #expect(asPie.showsChart)
         #expect(asPie.chart?.kind == .pie)
         #expect(asPie.rows.count == 5)
+
+        // ID inexistente recusa troca de gráfico e nada grava em disco.
+        let missingResult = content.model.setChart(pieChart, isShown: true, for: UUID())
+        #expect(missingResult == false)
+        #expect(FileManager.default.fileExists(atPath: content.storeDirectory.path) == false)
+    }
+
+    @Test("Limites de arrasto e tinta respeitam a reserva superior e a barra flutuante inferior")
+    func boardDemoClampsDragAndInkWithinSafeMargins() throws {
+        let area = CGSize(width: 760, height: 360)
+        let content = WelcomeDemoContentFactory.workspaceContent()
+        let note = try #require(content.model.rootItems.first { $0.kind == .text })
+        let noteSize = BoardLayout.size(of: note)
+
+        // Arrasto muito acima ou abaixo dos controles flutuantes permanece dentro da área segura.
+        let topClamped = WelcomeBoardDemo.clampedOrigin(CGPoint(x: -50, y: -20), for: note, in: area)
+        #expect(topClamped.x == WelcomeBoardDemo.horizontalMargin)
+        #expect(topClamped.y == WelcomeBoardDemo.topClearance)
+
+        let bottomClamped = WelcomeBoardDemo.clampedOrigin(CGPoint(x: 2_000, y: 2_000), for: note, in: area)
+        #expect(bottomClamped.y + noteSize.height <= Double(area.height) - WelcomeBoardDemo.bottomClearance + 0.001)
+
+        // Traços de tinta respeitam os mesmos limites superior e inferior.
+        let inkTop = WelcomeBoardDemo.clampedInkPoint(CGPoint(x: 0, y: 0), in: area)
+        let inkBottom = WelcomeBoardDemo.clampedInkPoint(CGPoint(x: 1_000, y: 1_000), in: area)
+        #expect(Double(inkTop.x) == WelcomeBoardDemo.horizontalMargin)
+        #expect(Double(inkTop.y) == WelcomeBoardDemo.topClearance)
+        #expect(Double(inkBottom.x) == Double(area.width) - WelcomeBoardDemo.horizontalMargin)
+        #expect(Double(inkBottom.y) == Double(area.height) - WelcomeBoardDemo.bottomClearance)
+    }
+
+    @Test("Tinta adaptativa mantém contraste mínimo em todas as paletas e aparências, inclusive Marinho claro + alto contraste")
+    func adaptivePenColorMeetsContrastAcrossAllPalettes() {
+        let schemes: [ColorScheme] = [.light, .dark]
+        let contrasts: [ColorSchemeContrast] = [.standard, .increased]
+        for palette in ThemePalette.allCases where palette != .custom {
+            for scheme in schemes {
+                for contrast in contrasts {
+                    let ink = WelcomeDemoContentFactory.adaptivePenColor(
+                        for: palette, colorScheme: scheme, contrast: contrast)
+                    let rgb = PaletteRGB(Double(ink.red) / 255, Double(ink.green) / 255, Double(ink.blue) / 255)
+                    let tones = palette.tones(PaletteAppearance(colorScheme: scheme, contrast: contrast))
+                    let minContrast = min(
+                        PaletteRGB.contrastRatio(rgb, tones.canvas),
+                        PaletteRGB.contrastRatio(rgb, tones.canvasDeep))
+                    let minimum = contrast == .increased ? 4.4 : 3.4
+                    #expect(
+                        minContrast >= minimum,
+                        "Contraste baixo (\(minContrast)) em \(palette.rawValue) (\(scheme), \(contrast))")
+                }
+            }
+        }
+    }
+
+    @Test("ThemeStore.defaultColors acompanha defaultPalette mesmo quando um mural ativo tem tema próprio")
+    func defaultColorsIgnoreActiveBoardThemeOverride() {
+        let store = ThemeStore.shared
+        let originalDefault = store.defaultPalette
+        defer {
+            store.defaultPalette = originalDefault
+            store.activate(boardTheme: nil)
+        }
+        store.defaultPalette = .neutral
+        store.activate(boardTheme: ThemePalette.navy.rawValue)
+        #expect(store.palette == .navy)
+
+        store.defaultPalette = .warm
+        #expect(store.palette == .navy, "tema próprio do mural permanece preservado")
+        #expect(store.defaultPalette == .warm)
+        let expectedTone = ThemePalette.warm.tones(.light).canvas
+        let activeBoardTone = ThemePalette.navy.tones(.light).canvas
+        #expect(expectedTone != activeBoardTone)
     }
 
     // MARK: Renderização e acessibilidade hospedadas

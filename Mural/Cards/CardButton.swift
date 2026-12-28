@@ -36,6 +36,8 @@ struct CardButton: View {
     var musicPhase: MusicCardPhase = .idle
     /// `nil` onde não há seletor (a prévia de pasta que aparece ao passar o ponteiro).
     var selection: CardSelection? = nil
+    /// Falso nas demonstrações em memória das boas-vindas, onde ações como Abrir e Apagar não se aplicam.
+    var allowsContextMenu = true
 
     @State private var isConfirmingDelete = false
     @State private var isHovering = false
@@ -159,8 +161,10 @@ struct CardButton: View {
         .overlay(alignment: .bottomLeading) { contactActions }
         .onHover { if item.kind == .music || item.isBookCard || isEnlarged { isHovering = $0 } }
         .contextMenu {
-            CardContextMenu(
-                item: item, model: model, actions: menuActions, offers: menuOffers, musicPhase: musicPhase)
+            if allowsContextMenu {
+                CardContextMenu(
+                    item: item, model: model, actions: menuActions, offers: menuOffers, musicPhase: musicPhase)
+            }
         }
         .modifier(CardPointerLift(isActive: isEnlarged, isHovering: isHovering))
         // Voltar a Normal esconde a elevação; sem zerar, ao voltar a Grande com o ponteiro já em outro lugar o cartão nasceria elevado.
@@ -416,7 +420,7 @@ private struct CardFoldToggle: View {
                 }),
             noteTitle: title
         )
-        .scaleEffect(max(1, 20 / (NoteFoldToggle.side * canvasZoom)), anchor: .topLeading)
+        .scaleEffect(NoteFoldToggle.scale(forZoom: canvasZoom), anchor: .topLeading)
         .padding(9)
         .accessibilityIdentifier("card-fold-toggle")
     }
