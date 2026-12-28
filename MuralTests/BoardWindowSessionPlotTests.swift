@@ -181,4 +181,21 @@ struct BoardWindowSessionPlotTests {
         }
         #expect(images[0] == images[1])
     }
+    @Test("Duas mil linhas com nomes no eixo não param a janela")
+    func manyNamesDrawFast() throws {
+        // Comparado com o mesmo desenho num eixo de datas, para a carga do Mac pesar igual nos dois. Com o eixo do sistema eram 35 vezes.
+        let clock = ContinuousClock()
+        let times = try [TableSnapshot.Column.Kind.text, .date].map { kind in
+            let rows: [[TableSnapshot.Value]] = (0..<2_000).map { row in
+                let day = Date(timeIntervalSinceReferenceDate: Double(row) * 86_400)
+                return [kind == .date ? .date(day) : .text("Cidade \(row)"), .number(Double(row % 17))]
+            }
+            let table = TableSnapshot(columns: [.init(name: "X", kind: kind), .init(name: "Y", kind: .number)], rows: rows)
+            let chart = TableSnapshot.Chart(kind: .line, category: 0, values: [1])
+            return try clock.measure {
+                _ = try #require(ImageRenderer(content: TableChart(table: table, chart: chart).frame(width: 420, height: 300)).cgImage)
+            }
+        }
+        #expect(times[0] < times[1] * 10)
+    }
 }

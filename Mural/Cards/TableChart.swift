@@ -82,14 +82,8 @@ struct TableChart: View {
                             .foregroundStyle(Self.color)
                     }
                 }
-                .chartXAxis {
-                    let labels = Dictionary(uniqueKeysWithValues: points.map { ($0.key, $0.label) })
-                    AxisMarks(values: Self.spread(points.map(\.key), over: 12)) { value in
-                        AxisValueLabel(collisionResolution: .greedy(minimumSpacing: 4)) {
-                            Text(value.as(String.self).flatMap { labels[$0] } ?? "").lineLimit(1)
-                        }
-                    }
-                })
+            )
+            .modifier(ChartNameAxis(names: points.map { .init(key: $0.key, label: $0.label) }))
         }
     }
 

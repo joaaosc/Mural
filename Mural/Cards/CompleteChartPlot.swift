@@ -28,14 +28,7 @@ struct CompleteChartPlot: View {
         } else {
             framed(Chart { categoryMarks })
                 .chartXScale(domain: data.categories.map(\.key))
-                .chartXAxis {
-                    let labels = Dictionary(uniqueKeysWithValues: data.categories.map { ($0.key, $0.label) })
-                    AxisMarks(values: TableChart.spread(data.categories.map(\.key), over: 12)) { value in
-                        AxisValueLabel(collisionResolution: .greedy(minimumSpacing: 4)) {
-                            Text(value.as(String.self).flatMap { labels[$0] } ?? "").lineLimit(1)
-                        }
-                    }
-                }
+                .modifier(ChartNameAxis(names: data.categories.map { .init(key: $0.key, label: $0.label) }))
         }
     }
 
