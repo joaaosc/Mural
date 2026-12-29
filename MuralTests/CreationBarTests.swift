@@ -41,5 +41,6 @@ struct CreationBarTests {
             #expect(NSImage(systemSymbolName: app.symbol, accessibilityDescription: nil) != nil, "\(app.symbol)")
         }
         #expect(NSImage(systemSymbolName: "square.grid.2x2", accessibilityDescription: nil) != nil)
+        #expect(NSImage(systemSymbolName: "link.badge.plus", accessibilityDescription: nil) != nil)
     }
 }

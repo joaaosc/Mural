@@ -51,6 +51,8 @@ private struct LoadedRootView: View {
     @State private var isNewFolderPresented = false
     /// A folha de Lembretes, com o destino de quando abriu.
     @State private var reminderRequest: ReminderPickerRequest?
+    /// A folha de múltiplos links, com o destino (pasta e âncora) capturado ao abrir.
+    @State private var addLinksRequest: AddLinksRequest?
     @State private var isPhotoPickerPresented = false
     /// App da Apple escolhido em "Apps…": a folha dele abre com o destino de agora.
     @State private var appSourceRequest: AppSourceRequest?
@@ -950,6 +952,7 @@ private struct LoadedRootView: View {
                         onNewFreeText: newFreeTextAction,
                         onNewFolder: newFolderAction,
                         onAddFiles: { session.beginFileImport(folderID: currentFolderID) },
+                        onAddLinks: { openAddLinks() },
                         onAddPhotos: {
                             // Com outra importação em curso o seletor não abre: a sessão já avisou.
                             if session.beginPhotoImport(folderID: currentFolderID) { isPhotoPickerPresented = true }
@@ -1058,6 +1061,11 @@ private struct LoadedRootView: View {
             }
             .sheet(item: $reminderRequest) { request in
                 ReminderPickerSheet(session: session, request: request)
+            }
+            .sheet(item: $addLinksRequest) { request in
+                AddLinksSheet(request: request) { drafts in
+                    session.addLinks(drafts, into: request.folderID, at: request.anchor, animation: importAnimation)
+                }
             }
             .sheet(
                 item: $appSourceRequest,
@@ -1229,6 +1237,8 @@ private struct LoadedRootView: View {
             tileBoard()
         case .addReminders:
             if session.acceptsNewContent { openReminderPicker() }
+        case .addLinks:
+            if session.acceptsNewContent { openAddLinks() }
         case .addFromApp(let app):
             if session.acceptsNewContent { openAppSource(app) }
         }
@@ -1236,6 +1246,10 @@ private struct LoadedRootView: View {
 
     private func openReminderPicker() {
         reminderRequest = ReminderPickerRequest(folderID: currentFolderID)
+    }
+
+    private func openAddLinks() {
+        addLinksRequest = AddLinksRequest(folderID: currentFolderID, anchor: session.visibleBoardAnchor)
     }
 
     private func openAppSource(_ app: AppleApp) {

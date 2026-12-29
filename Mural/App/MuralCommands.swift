@@ -108,6 +108,8 @@ struct MuralCommands: Commands {
             Button("Adicionar Arquivos…", action: { actions?.addFiles() })
                 .keyboardShortcut("i", modifiers: [.command, .shift])
                 .disabled(!(actions?.canAddFiles ?? false))
+            Button("Adicionar Links…", action: { actions?.addLinks() })
+                .disabled(!(actions?.canCreateContent ?? false))
             Button("Adicionar do app Lembretes…", action: { actions?.addReminders() })
                 .disabled(!(actions?.canCreateContent ?? false))
             // Sem checar se o app Calendário está instalado: a folha usa o EventKit e não depende dele.

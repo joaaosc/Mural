@@ -1,8 +1,8 @@
 import MuralKit
 import SwiftUI
 
-/// Barra de criação no centro inferior: card de texto, sticker, texto livre, pasta, lembretes, calendário, fotos e arquivos (nesta
-/// ordem) e o botão "Apps…" com a lista dos apps da Apple, as formas de pôr conteúdo no mural (ou na pasta aberta) sem colar.
+/// Barra de criação no centro inferior: card de texto, sticker, texto livre, pasta, lembretes, calendário, fotos, links e arquivos
+/// (nesta ordem) e o botão "Apps…" com a lista dos apps da Apple, as formas de pôr conteúdo no mural (ou na pasta aberta) sem colar.
 ///
 /// Mesmo desenho do grupo de filtros da barra superior: um vidro estático por
 /// trás de botões sem borda, com ícone e nome.
@@ -13,6 +13,7 @@ struct CreationBar: View {
     /// `nil` quando não dá para criar pasta ali (por exemplo, no último nível de pastas).
     var onNewFolder: (() -> Void)? = nil
     var onAddFiles: () -> Void
+    var onAddLinks: () -> Void = {}
     var onAddPhotos: () -> Void = {}
     var onAddReminders: () -> Void = {}
     var onAddCalendar: () -> Void = {}
@@ -90,6 +91,10 @@ struct CreationBar: View {
             .accessibilityLabel("Adicionar fotos e vídeos do app Fotos")
             .accessibilityIdentifier("photos-import-button")
             .help("Adicionar fotos e vídeos do app Fotos")
+        Button("Links…", systemImage: "link.badge.plus", action: onAddLinks)
+            .accessibilityLabel("Adicionar links")
+            .accessibilityIdentifier("create-links-button")
+            .help("Adicionar vários links de uma vez")
         Button("Arquivos…", systemImage: "paperclip", action: onAddFiles)
             .help("Adicionar arquivos (⇧⌘I) — ou cole com ⌘V")
     }

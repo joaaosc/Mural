@@ -10,6 +10,7 @@ enum FocusedBoardActionRequest: Equatable, Sendable {
     case newFolder
     case tileBoard
     case addReminders
+    case addLinks
     case addFromApp(AppleApp)
 }
 
@@ -147,6 +148,11 @@ final class FocusedBoardActions {
     /// A cena focada abre a folha de escolha de lembretes.
     func addReminders() {
         request = .addReminders
+    }
+
+    /// A cena focada abre a folha para colar vários links de uma vez.
+    func addLinks() {
+        request = .addLinks
     }
 
     /// A cena focada abre a folha de entrada do app da Apple escolhido.
