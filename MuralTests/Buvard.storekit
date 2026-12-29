@@ -40,6 +40,21 @@
       "type" : "NonConsumable"
     },
     {
+      "displayPrice" : "19.90",
+      "familyShareable" : true,
+      "internalID" : "6750000003",
+      "localizations" : [
+        {
+          "description" : "Gráficos, tendência, funções e figuras.",
+          "displayName" : "MathPackage",
+          "locale" : "pt_BR"
+        }
+      ],
+      "productID" : "com.joaocosta.Mural.mathpackage",
+      "referenceName" : "MathPackage",
+      "type" : "NonConsumable"
+    },
+    {
       "displayPrice" : "0.99",
       "familyShareable" : false,
       "internalID" : "6750000002",

@@ -3,7 +3,8 @@ import SwiftUI
 
 /// O apoio nos Ajustes: a compra única, ou o selo de quem já apoia. Não libera recurso nenhum.
 struct SupporterSection: View {
-    let status: SupporterStatus
+    let purchases: AppPurchases
+    private static let product = StoreProduct.supporter
     /// Falso quando o Tempo de Uso ou um perfil de gerenciamento proíbem compras: não se oferece o que não dá para pagar.
     /// Relido quando os Ajustes voltam à frente: a restrição pode ter mudado nos Ajustes do Sistema.
     private var canPay: Bool {
@@ -14,12 +15,12 @@ struct SupporterSection: View {
     @State private var isVisible = false
     @State private var isUnavailable = false
     @State private var isRestoring = false
-    @State private var notice: SupporterStatus.Notice?
+    @State private var notice: AppPurchases.Notice?
 
     var body: some View {
-        if status.isSupporter || canPay {
+        if purchases.owns(Self.product) || canPay {
             Section {
-                if status.isSupporter {
+                if purchases.owns(Self.product) {
                     Label {
                         Text("Você apoia o Buvard. Obrigado!")
                     } icon: {
@@ -35,16 +36,16 @@ struct SupporterSection: View {
                             }
                             .accessibilityIdentifier("settings-supporter-retry")
                         }
-                    } else {
+                    } else if purchases.ownership(of: Self.product) == .notOwned {
                         // Preço, carregamento e confirmação são da Apple.
-                        ProductView(id: SupporterStatus.productID)
+                        ProductView(id: Self.product.rawValue)
                             .productViewStyle(.compact)
                             // Sem produto, a view da Apple fica no esqueleto cinza para sempre.
-                            .storeProductTask(for: SupporterStatus.productID, action: productChanged)
+                            .storeProductTask(for: Self.product.rawValue, action: productChanged)
                             .onInAppPurchaseStart { _ in notice = nil }
                             // A documentação diz que sem isto a compra chega por `Transaction.updates`. No ambiente de testes do
                             // macOS 27.4 ela não chega, e o selo só apareceria ao reabrir o app.
-                            .onInAppPurchaseCompletion { _, result in await show(status.purchaseCompleted(result)) }
+                            .onInAppPurchaseCompletion { _, result in await show(purchases.purchaseCompleted(Self.product, result)) }
                     }
                     Button("Restaurar compras", action: restore)
                         .disabled(isRestoring)
@@ -58,8 +59,9 @@ struct SupporterSection: View {
                 Text("O apoio é opcional e não libera recursos.")
                     .accessibilityIdentifier("settings-supporter-footer")
                     // No rodapé porque ele existe com e sem o selo.
-                    .onChange(of: status.isSupporter) { notice = nil }
+                    .onChange(of: purchases.owns(Self.product)) { notice = nil }
                     .onAppear { isVisible = true }
+                    .task { await purchases.loadIfNeeded(Self.product) }
                     .onDisappear { isVisible = false }
             }
         }
@@ -77,13 +79,13 @@ struct SupporterSection: View {
         isRestoring = true
         notice = nil
         Task {
-            show(await status.restore())
+            show(await purchases.restore(Self.product))
             isRestoring = false
         }
     }
 
     /// Escreve a resposta sob os botões e a fala ao VoiceOver, que não vê uma linha nova aparecer longe do foco.
-    private func show(_ notice: SupporterStatus.Notice?) {
+    private func show(_ notice: AppPurchases.Notice?) {
         self.notice = notice
         if let notice, isVisible { AccessibilityNotification.Announcement(notice.message).post() }
     }

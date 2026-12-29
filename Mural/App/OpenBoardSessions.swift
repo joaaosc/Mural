@@ -329,7 +329,7 @@ final class MuralAppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidBecomeActive(_ notification: Notification) {
         LoginItemModel.shared.refresh()
         // A conta da App Store pode ter trocado lá fora: só uma pergunta nova mostra isso.
-        if LaunchConfiguration.shouldCheckPurchaseAtLaunch { Task { await SupporterStatus.shared.refresh() } }
+        if LaunchConfiguration.shouldCheckPurchaseAtLaunch { Task { await AppPurchases.shared.refresh() } }
         #if DEBUG
         guard let sync = cloudSync() else { return }
         Task { @MainActor in await sync.fetch() }

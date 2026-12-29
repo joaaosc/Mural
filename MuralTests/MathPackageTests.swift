@@ -168,7 +168,7 @@ struct MathPackageTests {
         check(
             { ChartEditorSheet(cardTitle: "Queda", table: snapshot, chart: chart, onCancel: {}, onSave: { _ in }) },
             paid: ["chart-trend", "chart-category"], free: ["chart-title", "chart-unit", "chart-preview"])
-        check({ ExtensionsSettingsView(supporter: SupporterStatus()) }, paid: ["extensions-mathpackage"], free: [])
+        check({ ExtensionsSettingsView(purchases: AppPurchases()) }, paid: ["extensions-mathpackage"], free: [])
     }
 
     @Test("Os textos da aba Extensões existem nos cinco idiomas", arguments: ["pt-BR", "en", "es", "de", "fr"])

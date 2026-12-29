@@ -4,7 +4,7 @@ import SwiftUI
 /// A aba Extensões dos Ajustes: o que se compra no app. Uma janela, e não um menu, porque a folha de compra da Apple precisa de uma que
 /// não feche no meio.
 struct ExtensionsSettingsView: View {
-    var supporter: SupporterStatus = .shared
+    var purchases: AppPurchases = .shared
     /// Relida quando os Ajustes voltam à frente, como em `SupporterSection`.
     @Environment(\.appearsActive) private var appearsActive
 
@@ -12,8 +12,8 @@ struct ExtensionsSettingsView: View {
         Form {
             // Enquanto não houver compra, quem não tem a extensão também não a vê: a App Store recusa oferta que não dá para comprar.
             if NumberKitAccess.isUnlocked { MathPackageSection() }
-            SupporterSection(status: supporter)
-            if !supporter.isSupporter, !canPay {
+            SupporterSection(purchases: purchases)
+            if !purchases.owns(.supporter), !canPay {
                 Section { Text("As compras no app estão desativadas neste Mac.").foregroundStyle(.secondary) }
             }
         }

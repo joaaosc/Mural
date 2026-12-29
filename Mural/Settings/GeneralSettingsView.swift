@@ -9,7 +9,7 @@ import SwiftUI
 /// os caminhos que sobram.
 struct GeneralSettingsView: View {
     let loginItem: LoginItemModel
-    var supporter: SupporterStatus = .shared
+    var purchases: AppPurchases = .shared
     @State private var isShowingLegalNotices = false
     #if DEBUG
     /// As cópias no iCloud Drive; `nil` sem iCloud Drive (nos testes, ou sem o entitlement): a opção não aparece.
@@ -135,7 +135,7 @@ struct GeneralSettingsView: View {
                 Text("O tutorial continua em Ajuda › Ajuda do Buvard.")
             }
 
-            SupporterSection(status: supporter)
+            SupporterSection(purchases: purchases)
 
             Section {
                 Button("Sair do Buvard", action: quit)

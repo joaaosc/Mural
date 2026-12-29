@@ -7,7 +7,7 @@ import Testing
 
 /// A seção do apoio dentro do formulário real dos Ajustes, numa janela fora da tela. Na mesma suíte da compra porque o ambiente de
 /// testes da StoreKit é um só.
-extension SupporterPurchaseTests {
+extension AppPurchasesTests {
     private enum ID {
         /// O botão com o preço, desenhado pela Apple no `ProductView`.
         static let buy = "Product View Offer Button"
@@ -21,8 +21,8 @@ extension SupporterPurchaseTests {
     /// Com o Mac ocupado por outras builds, a StoreKit de testes já levou 16 s para responder a uma compra.
     private static let formTimeout = Duration.seconds(4)
 
-    private func general(_ status: SupporterStatus) -> some View {
-        GeneralSettingsView(loginItem: LoginItemModel(), supporter: status)
+    private func general(_ status: AppPurchases) -> some View {
+        GeneralSettingsView(loginItem: LoginItemModel(), purchases: status)
     }
 
     @Test("Clicar no preço compra e troca a oferta pelo selo", arguments: ["claro", "escuro"])
@@ -47,7 +47,7 @@ extension SupporterPurchaseTests {
         try await session.setSimulatedError(.generic(.networkError(URLError(.notConnectedToInternet))), forAPI: .loadProducts)
         // A StoreKit guarda na memória o produto que outro teste já carregou; trocar de loja a obriga a buscar de novo.
         session.storefront = "USA"
-        let form = OffscreenForm(general(SupporterStatus()))
+        let form = OffscreenForm(general(AppPurchases()))
         defer { form.close() }
         await waitUntil("a mensagem aparecer", timeout: Self.formTimeout) { form.shows(ID.retry) }
         #expect(!form.shows(ID.buy) && form.shows(ID.restore))
@@ -60,7 +60,7 @@ extension SupporterPurchaseTests {
 
     @Test("Restaurar sem compra nenhuma responde na tela, em vez de não fazer nada")
     func restoringNothing() async throws {
-        let form = OffscreenForm(general(SupporterStatus()))
+        let form = OffscreenForm(general(AppPurchases()))
         defer { form.close() }
         await waitUntil("o botão aparecer", timeout: Self.formTimeout) { form.shows(ID.restore) }
         try form.press(ID.restore)
@@ -70,7 +70,7 @@ extension SupporterPurchaseTests {
 
     @Test("A aba Extensões mostra o pacote e a mesma oferta de apoio", arguments: ["claro", "escuro"])
     func extensionsTab(appearance: String) async throws {
-        let form = OffscreenForm(ExtensionsSettingsView(supporter: SupporterStatus()), dark: appearance == "escuro")
+        let form = OffscreenForm(ExtensionsSettingsView(purchases: AppPurchases()), dark: appearance == "escuro")
         defer { form.close() }
         await waitUntil("a oferta aparecer", timeout: Self.formTimeout) { form.isReady(ID.buy) }
         #expect(form.shows("extensions-mathpackage") && form.shows(ID.restore) && form.shows(ID.footer))
