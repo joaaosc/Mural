@@ -4,8 +4,7 @@ import Foundation
 public enum SampleBoard {
     public static let thingsINeed = ChecklistDocument(
         title: "Things I need",
-        intro:
-            "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
+        intro: "Room-by-room essentials to measure, source, and confirm before the move-in date.",
         sections: [
             ChecklistSection(
                 title: "Living Room",
