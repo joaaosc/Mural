@@ -82,6 +82,7 @@ struct NotePageContent: View {
                 FoldedTextView(itemID: item.id, result: result, session: session, note: reading?.note, rows: rows)
                     .id(folds)
                     .stretchMarkdownStyle(.notePage(scale: textScale, design: comfort.fontDesign))
+                    .mathFontMetrics(.notePage(scale: textScale))
                     .lineSpacing(comfort.lineSpacing.noteSpacing * textScale)
                     .modifier(NoteTaskToggle(itemID: item.id, source: result.segmentation.source, session: session))
                     .stretchMarkdownImage {

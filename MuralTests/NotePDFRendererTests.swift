@@ -137,4 +137,37 @@ struct NotePDFRendererTests {
         #expect(openText.contains("☐"))
         #expect(doneText != openText)
     }
+
+    @Test("fórmulas LaTeX viram anexos vetoriais no texto formatado e no PDF; moeda e fórmula inválida ficam literais")
+    func latexInRichTextAndPDF() async throws {
+        let latexText = """
+            Ângulo $\\varphi$ até $128^\\circ$:
+
+            $$GM = KB + \\frac{I_T}{\\nabla} - KG = 1.18\\,\\mathrm{m}$$
+            """
+        let item = BoardItem(kind: .text, title: "Estabilidade", text: latexText)
+        let blocks = NoteExport.blocks(for: item)
+        let rich = NotesRichText.attributedString(for: blocks, imageArea: .init(columnWidth: 480, maxHeight: 700)) { _ in nil }
+        var attachmentCount = 0
+        rich.enumerateAttribute(.attachment, in: NSRange(location: 0, length: rich.length)) { value, _, _ in
+            if (value as? NSTextAttachment)?.image != nil { attachmentCount += 1 }
+        }
+        #expect(attachmentCount == 3)
+
+        let pdf = try await document(item)
+        #expect(pdf.pageCount >= 1)
+        #expect((pdf.string ?? "").contains("Estabilidade"))
+
+        // Moeda e fórmula inválida não viram anexo: preservam o texto original.
+        let literal = NotesRichText.attributedString(
+            for: [.paragraph("Custou R$ 5 e R$ 10, com $\\comandoInexistente{1}$.")]
+        ) { _ in nil }
+        var literalAttachments = 0
+        literal.enumerateAttribute(.attachment, in: NSRange(location: 0, length: literal.length)) { value, _, _ in
+            if value != nil { literalAttachments += 1 }
+        }
+        #expect(literalAttachments == 0)
+        #expect(literal.string.contains("R$ 5 e R$ 10"))
+        #expect(literal.string.contains(#"$\comandoInexistente{1}$"#))
+    }
 }

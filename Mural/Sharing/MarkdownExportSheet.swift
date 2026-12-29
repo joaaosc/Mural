@@ -179,6 +179,7 @@ struct MarkdownExportSheet: View {
                 if mode == .formatted {
                     MarkdownPreview(text: output.text)
                         .stretchMarkdownStyle(.notePage)
+                        .mathFontMetrics(.notePage(scale: 1))
                         .environment(\.openURL, OpenURLAction { _ in .discarded })
                         .stretchMarkdownImage { image in
                             if let url = output.images.first(where: { output.imagesFolderName + "/" + $0.lastPathComponent == image.source }

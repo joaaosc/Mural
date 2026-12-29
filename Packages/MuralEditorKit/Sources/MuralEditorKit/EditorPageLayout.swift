@@ -65,6 +65,7 @@ struct EditorExportPreview: View {
             } else if let rendered {
                 MarkdownPreview(text: rendered)
                     .stretchMarkdownStyle(.editorPreview(fonts))
+                    .mathFontMetrics(MathFontMetrics(body: fonts.body.pointSize, headings: [fonts.heading.pointSize]))
                     .stretchMarkdownImage { image in
                         if let photo = document.previewImage(path: image.source) {
                             Image(nsImage: photo)

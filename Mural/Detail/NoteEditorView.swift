@@ -108,6 +108,7 @@ struct NoteEditorView: View {
         return ScrollView {
             MarkdownPreview(text: draft.text)
                 .stretchMarkdownStyle(.notePage(scale: textScale, design: comfort.fontDesign))
+                .mathFontMetrics(.notePage(scale: textScale))
                 .lineSpacing(comfort.lineSpacing.noteSpacing * textScale)
                 .stretchMarkdownImage {
                     NoteImageView(image: $0, item: item, model: session.model, maxPixelSize: 1600, session: nil)

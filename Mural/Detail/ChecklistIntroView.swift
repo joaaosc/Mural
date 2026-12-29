@@ -19,6 +19,7 @@ struct ChecklistIntroView: View {
                 // Como na página da nota: trocar a dobra remonta a view, sem apagar a memória dos parágrafos abertos.
                 .id(folds)
                 .stretchMarkdownStyle(.checklistIntro(scale: textScale))
+                .mathFontMetrics(.checklistIntro(scale: textScale))
         }
     }
 }

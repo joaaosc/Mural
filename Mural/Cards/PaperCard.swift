@@ -1,3 +1,4 @@
+import MuralEditorKit
 import MuralKit
 import StretchText
 import StretchTextUI
@@ -129,15 +130,22 @@ private struct NoteBody: View {
     let folded: NoteCardPreview.Folded
 
     var body: some View {
-        StretchMarkdownView(result: folded.fold, state: StretchState(document: folded.fold.document))
-            .stretchMarkdownStyle(.paperCard)
-            .foregroundStyle(.primary)
-            .fixedSize(horizontal: false, vertical: true)
-            // `minHeight: 0` deixa o quadro ser menor que o texto. Sem ele, o quadro cresce com o Markdown inteiro, o `clipped`
-            // não tem o que cortar e a nota vaza do cartão.
-            .frame(minHeight: 0, maxHeight: .infinity, alignment: .topLeading)
-            .clipped()
-            .modifier(BottomFade(isCut: folded.isCut))
+        Group {
+            if LaTeXMath.containsMath(in: folded.fold.segmentation.source) {
+                MarkdownMathView(result: folded.fold)
+                    .mathFontMetrics(.paperCard)
+            } else {
+                StretchMarkdownView(result: folded.fold, state: StretchState(document: folded.fold.document))
+            }
+        }
+        .stretchMarkdownStyle(.paperCard)
+        .foregroundStyle(.primary)
+        .fixedSize(horizontal: false, vertical: true)
+        // `minHeight: 0` deixa o quadro ser menor que o texto. Sem ele, o quadro cresce com o Markdown inteiro, o `clipped`
+        // não tem o que cortar e a nota vaza do cartão.
+        .frame(minHeight: 0, maxHeight: .infinity, alignment: .topLeading)
+        .clipped()
+        .modifier(BottomFade(isCut: folded.isCut))
     }
 }
 

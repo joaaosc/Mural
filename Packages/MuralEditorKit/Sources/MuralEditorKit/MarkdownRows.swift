@@ -27,7 +27,10 @@ public nonisolated struct MarkdownRows: Sendable {
 
     public init?(_ result: FoldResult) {
         isLong = result.segmentation.segments.count > 256 || result.segmentation.source.utf8.count > 65_536
-        guard isLong || result.decisions.contains(where: { if case .folded = $0 { true } else { false } }) else { return nil }
+        let hasMath = LaTeXMath.containsMath(in: result.segmentation.source)
+        guard isLong || hasMath || result.decisions.contains(where: { if case .folded = $0 { true } else { false } }) else {
+            return nil
+        }
         let index = NoteReadingIndex(result: result)
         self.index = index
         var rows: [Row] = []
@@ -67,8 +70,8 @@ public nonisolated struct MarkdownRows: Sendable {
         switch block.kind {
         case .codeBlock, .table: true
         case .paragraph, .blockQuote:
-            // Uma marcação pode atravessar a quebra. Manter o bloco original nesse caso.
-            !block.text.utf8.contains { "\\`*_~=[]<>&".utf8.contains($0) }
+            // Uma marcação (ou fórmula LaTeX) pode atravessar a quebra. Manter o bloco original nesse caso.
+            !block.text.utf8.contains { "\\`*_~=[]<>&$".utf8.contains($0) }
         default: false
         }
     }
@@ -174,16 +177,25 @@ public struct MarkdownRowView: View {
         } else {
             let local = row.fold(in: result)
             let marks = row.highlights(in: highlights)
+            let localState = row.state(for: local, isOpen: isOpen)
             Group {
-                if let toggleTask, case .listItem(.task, _) = row.kind {
+                if LaTeXMath.containsMath(in: local.segmentation.source) {
+                    MarkdownMathView(
+                        result: local,
+                        state: localState,
+                        highlights: marks,
+                        toggleTask: toggleTask,
+                        blockOffset: row.id.block)
+                } else if let toggleTask, case .listItem(.task, _) = row.kind {
                     StretchMarkdownView(result: local, state: .constant(StretchState(document: local.document)))
                         .stretchMarkdownTaskToggle { toggleTask(row.id.block + $0) }
                         .accessibilityIdentifier("stretch-task-\(row.id.block)")
+                        .stretchMarkdownHighlights(marks)
                 } else {
-                    StretchMarkdownView(result: local, state: row.state(for: local, isOpen: isOpen))
+                    StretchMarkdownView(result: local, state: localState)
+                        .stretchMarkdownHighlights(marks)
                 }
             }
-            .stretchMarkdownHighlights(marks)
             .padding(.leading, row.leadingIndent * style.indent)
         }
     }

@@ -1,4 +1,5 @@
 import AppKit
+import MuralEditorKit
 import StretchTextUI
 import SwiftUI
 
@@ -54,6 +55,33 @@ extension StretchMarkdownStyle {
         blockSpacing: 5,
         indent: 10,
         markColor: readingMark)
+}
+
+extension MathFontMetrics {
+    /// Medidas das fórmulas na página de leitura, acompanhando `StretchMarkdownStyle.notePage(scale:)`.
+    static func notePage(scale: Double) -> MathFontMetrics {
+        MathFontMetrics(
+            body: DetailTextSize.base(for: .title3) * scale,
+            headings: [
+                DetailTextSize.base(for: .title) * scale,
+                DetailTextSize.base(for: .title2) * scale,
+                DetailTextSize.base(for: .title3) * scale,
+                DetailTextSize.base(for: .headline) * scale,
+            ])
+    }
+
+    /// Medidas das fórmulas na abertura da lista, acompanhando `StretchMarkdownStyle.checklistIntro(scale:)`.
+    static func checklistIntro(scale: Double) -> MathFontMetrics {
+        MathFontMetrics(
+            body: DetailTextSize.base(for: .body) * scale,
+            headings: [DetailTextSize.base(for: .headline) * scale])
+    }
+
+    /// Medidas das fórmulas na miniatura da nota no mural (`PaperCard`).
+    static let paperCard = MathFontMetrics(body: CardType.bodySize, headings: [CardType.titleSize])
+}
+
+extension StretchMarkdownStyle {
 
     // MARK: Marca-texto e achados da busca
 

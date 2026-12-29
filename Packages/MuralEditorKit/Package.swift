@@ -22,6 +22,7 @@ let package = Package(
     dependencies: [
         .package(path: "../MuralKit"),
         .package(url: "https://github.com/joaaosc/StretchText.git", from: "1.1.0"),
+        .package(url: "https://github.com/mgriebling/SwiftMath.git", from: "1.8.1"),
     ],
     targets: [
         .target(
@@ -30,6 +31,7 @@ let package = Package(
                 .product(name: "MuralKit", package: "MuralKit"),
                 .product(name: "StretchText", package: "StretchText"),
                 .product(name: "StretchTextUI", package: "StretchText"),
+                .product(name: "SwiftMath", package: "SwiftMath"),
             ],
             resources: [.process("Localizable.xcstrings")],
             swiftSettings: editorSettings

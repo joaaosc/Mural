@@ -1,5 +1,6 @@
 import AppKit
 import Foundation
+import MuralEditorKit
 import MuralKit
 
 /// Monta o texto formatado (com as imagens coladas) para compartilhar ou exportar.
@@ -40,16 +41,19 @@ enum NotesRichText {
             return plain(text, font: .systemFont(ofSize: 22, weight: .bold))
         case .heading(let level, let text):
             let size: CGFloat = [1: 19, 2: 17, 3: 15][level] ?? baseSize
+            if LaTeXMath.containsMath(in: text) {
+                return inline(text, fontSize: size, bold: true, imageArea: imageArea)
+            }
             return plain(text, font: .systemFont(ofSize: size, weight: .bold))
         case .paragraph(let text):
-            return inline(text)
+            return inline(text, imageArea: imageArea)
         case .listItem(let marker, let depth, let text):
-            return listItem(marker: marker, depth: depth, text: text)
+            return listItem(marker: marker, depth: depth, text: text, imageArea: imageArea)
         case .quote(let text):
             let style = NSMutableParagraphStyle()
             style.firstLineHeadIndent = indentStep
             style.headIndent = indentStep
-            return inline(text, italic: true, style: style)
+            return inline(text, italic: true, style: style, imageArea: imageArea)
         case .code(let text):
             return plain(text, font: .monospacedSystemFont(ofSize: baseSize, weight: .regular))
         case .image(let fileName, let alt, let fraction):
@@ -100,7 +104,9 @@ enum NotesRichText {
         }
     }
 
-    private static func listItem(marker: NoteExport.Marker, depth: Int, text: String) -> NSAttributedString {
+    private static func listItem(
+        marker: NoteExport.Marker, depth: Int, text: String, imageArea: ImageArea?
+    ) -> NSAttributedString {
         let prefix: String =
             switch marker {
             case .bullet: "• "
@@ -112,7 +118,7 @@ enum NotesRichText {
         style.firstLineHeadIndent = indent
         style.headIndent = indent + indentStep
         let result = NSMutableAttributedString(string: prefix, attributes: [.font: NSFont.systemFont(ofSize: baseSize)])
-        result.append(inline(text))
+        result.append(inline(text, imageArea: imageArea))
         result.addAttribute(.paragraphStyle, value: style, range: NSRange(location: 0, length: result.length))
         return result
     }
@@ -121,13 +127,77 @@ enum NotesRichText {
         NSAttributedString(string: text, attributes: [.font: font])
     }
 
-    /// Interpreta a marcação em linha: negrito, itálico, código e link.
+    /// Interpreta a marcação em linha: negrito, itálico, código, link e fórmulas LaTeX (`$…$` / `$$…$$`).
     private static func inline(
         _ text: String,
+        fontSize: CGFloat = baseSize,
+        bold: Bool = false,
         italic: Bool = false,
-        style: NSParagraphStyle? = nil
+        style: NSParagraphStyle? = nil,
+        imageArea: ImageArea? = nil
     ) -> NSAttributedString {
-        let base = NSFont.systemFont(ofSize: baseSize)
+        guard LaTeXMath.containsMath(in: text) else {
+            return inlineMarkdown(text, fontSize: fontSize, bold: bold, italic: italic, style: style)
+        }
+        let result = NSMutableAttributedString()
+        for segment in LaTeXMath.parse(text) {
+            switch segment {
+            case .text(let chunk):
+                result.append(inlineMarkdown(chunk, fontSize: fontSize, bold: bold, italic: italic, style: style))
+            case .math(let formula):
+                result.append(mathAttachment(formula, fontSize: fontSize, style: style, imageArea: imageArea))
+            }
+        }
+        return result
+    }
+
+    private static func mathAttachment(
+        _ formula: LaTeXMath.Formula,
+        fontSize: CGFloat,
+        style: NSParagraphStyle?,
+        imageArea: ImageArea?
+    ) -> NSAttributedString {
+        let mathSize = formula.mode == .display ? fontSize * 1.15 : fontSize
+        guard let rendered = LaTeXMathRenderer.vectorImage(for: formula, fontSize: mathSize, textColor: .black) else {
+            return plain(formula.raw, font: .systemFont(ofSize: fontSize))
+        }
+        var size = rendered.image.size
+        var baseline = rendered.baselineFromBottom
+        if let imageArea {
+            if size.width > imageArea.columnWidth, size.width > 0 {
+                let ratio = imageArea.columnWidth / size.width
+                size = CGSize(width: imageArea.columnWidth, height: size.height * ratio)
+                baseline *= ratio
+            }
+            if size.height > imageArea.maxHeight, size.height > 0 {
+                let ratio = imageArea.maxHeight / size.height
+                size = CGSize(width: size.width * ratio, height: imageArea.maxHeight)
+                baseline *= ratio
+            }
+        }
+        let attachment = NSTextAttachment()
+        attachment.image = rendered.image
+        let offsetY = formula.mode == .display ? 0 : -baseline
+        attachment.bounds = CGRect(x: 0, y: offsetY, width: size.width, height: size.height)
+        let piece = NSMutableAttributedString(attachment: attachment)
+        if formula.mode == .display {
+            let centered = (style?.mutableCopy() as? NSMutableParagraphStyle) ?? NSMutableParagraphStyle()
+            centered.alignment = .center
+            piece.addAttribute(.paragraphStyle, value: centered, range: NSRange(location: 0, length: piece.length))
+        } else if let style {
+            piece.addAttribute(.paragraphStyle, value: style, range: NSRange(location: 0, length: piece.length))
+        }
+        return piece
+    }
+
+    private static func inlineMarkdown(
+        _ text: String,
+        fontSize: CGFloat,
+        bold: Bool,
+        italic: Bool,
+        style: NSParagraphStyle?
+    ) -> NSAttributedString {
+        let base = NSFont.systemFont(ofSize: fontSize, weight: bold ? .bold : .regular)
         let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)
         guard let parsed = try? AttributedString(markdown: text, options: options) else {
             return plain(text, font: base)
@@ -136,9 +206,9 @@ enum NotesRichText {
         for run in parsed.runs {
             let intent = run.inlinePresentationIntent ?? []
             var font = base
-            if intent.contains(.code) { font = .monospacedSystemFont(ofSize: baseSize, weight: .regular) }
+            if intent.contains(.code) { font = .monospacedSystemFont(ofSize: fontSize, weight: .regular) }
             var traits: NSFontTraitMask = []
-            if intent.contains(.stronglyEmphasized) { traits.insert(.boldFontMask) }
+            if intent.contains(.stronglyEmphasized) || bold { traits.insert(.boldFontMask) }
             if intent.contains(.emphasized) || italic { traits.insert(.italicFontMask) }
             if !traits.isEmpty { font = NSFontManager.shared.convert(font, toHaveTrait: traits) }
             var attributes: [NSAttributedString.Key: Any] = [.font: font]
