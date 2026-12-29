@@ -154,10 +154,17 @@ final class WelcomeUITests: XCTestCase {
         attachWindow(of: app, named: "boas-vindas-claro-2-pizza")
         next.click()
 
-        // Página 3: dobra um parágrafo individual e alterna o botão Parágrafos conferindo o efeito real.
+        // Página 3: dobra um parágrafo individual, testa zoom de texto e alterna o botão Parágrafos conferindo o efeito real.
         let foldToggle = app.buttons["welcome-reading-fold"].firstMatch
         XCTAssertTrue(foldToggle.waitForExistence(timeout: 5))
         XCTAssertTrue(foldToggle.isSelected, "Parágrafos começa ligado")
+        let zoomOut = app.buttons["welcome-reading-zoom-out"].firstMatch
+        let zoomIn = app.buttons["welcome-reading-zoom-in"].firstMatch
+        XCTAssertTrue(zoomIn.waitForExistence(timeout: 5))
+        XCTAssertFalse(zoomOut.isEnabled, "Em 100%, diminuir texto começa desabilitado")
+        zoomIn.click()
+        XCTAssertTrue(zoomOut.isEnabled, "Aumentar texto habilita diminuir texto")
+        zoomOut.click()
         let firstParagraph = app.buttons["stretch-0"].firstMatch
         XCTAssertTrue(firstParagraph.waitForExistence(timeout: 5), "Parágrafo dobrável aparece quando ligado")
         let initialParagraphValue = firstParagraph.value as? String

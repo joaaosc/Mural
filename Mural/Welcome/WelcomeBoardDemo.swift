@@ -22,6 +22,7 @@ struct WelcomeBoardDemo: View {
     @Namespace private var namespace
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var contrast
 
     /// O espaço de coordenadas em que o arrasto e o traço são medidos.
     private static let space = "welcome-board"
@@ -135,11 +136,13 @@ struct WelcomeBoardDemo: View {
         let size = BoardLayout.size(of: item)
         let origin = displayedOrigin(of: item)
         let isShown = hasArrived || item.id != content.arrivalID
+        let canFileIntoFolder =
+            mode == .arrange && item.kind != .folder && content.folderID.flatMap { content.model.item(id: $0) } != nil
         // A escala e a opacidade acontecem no centro do próprio cartão ANTES do `.offset`, para ele surgir exatamente no lugar
         // sobre o sublinhado sem deslizar por cima dos cartões vizinhos.
         return CardButton(
             item: item, model: content.model, hero: CardHero(namespace: namespace, isEnabled: false, isPresented: false),
-            onOpen: {}, onNudge: { id, delta in nudge(id, by: delta) }, allowsContextMenu: false
+            onOpen: {}, onNudge: mode == .arrange ? { id, delta in nudge(id, by: delta) } : nil, allowsContextMenu: false
         )
         .frame(width: size.width, height: size.height)
         .dropTargetHighlight(highlight(for: item))
@@ -149,6 +152,14 @@ struct WelcomeBoardDemo: View {
         .offset(x: origin.x, y: origin.y)
         .zIndex(drag?.id == item.id ? 100 : Double(index))
         .allowsHitTesting(mode == .arrange && isShown)
+        .accessibilityHidden(mode == .draw)
+        .accessibilityActions {
+            if canFileIntoFolder, let folderID = content.folderID {
+                Button("Mover para a Pasta") {
+                    fileIntoFolder(item.id, folderID: folderID)
+                }
+            }
+        }
         .highPriorityGesture(moveGesture(for: item), isEnabled: mode == .arrange && isShown)
     }
 
@@ -156,16 +167,36 @@ struct WelcomeBoardDemo: View {
     private func peek(in model: BoardModel) -> some View {
         if mode == .arrange, let hoveredFolder, drag == nil, let folder = model.item(id: hoveredFolder) {
             let children = model.children(of: hoveredFolder)
-            let size = BoardLayout.size(of: folder)
-            let width = WelcomeFolderPeek.width(of: children)
-            let folderRight = CGFloat(folder.position.x + size.width)
-            let x = min(folderRight + FolderCard.fanReach + 12, area.width - width - 12)
+            let origin = Self.peekOrigin(for: folder, children: children, in: area)
             WelcomeFolderPeek(children: children, model: model)
-                .offset(x: max(x, 12), y: max(folder.position.y, Self.topClearance + 4))
+                .offset(x: origin.x, y: origin.y)
                 .zIndex(200)
                 .transition(.opacity)
                 .allowsHitTesting(false)
         }
+    }
+
+    /// Calcula a posição da prévia da pasta mantendo-a fora da própria pasta (abre à esquerda quando não cabe à direita)
+    /// e sempre acima da barra flutuante inferior.
+    static func peekOrigin(for folder: BoardItem, children: [BoardItem], in area: CGSize) -> CGPoint {
+        let size = BoardLayout.size(of: folder)
+        let width = WelcomeFolderPeek.width(of: children)
+        let height = WelcomeFolderPeek.height(of: children)
+        let gap: CGFloat = 12
+        let rightX = CGFloat(folder.position.x + size.width) + FolderCard.fanReach + gap
+        let leftX = CGFloat(folder.position.x) - width - gap
+        let x: CGFloat
+        if rightX + width <= area.width - horizontalMargin {
+            x = rightX
+        } else if leftX >= horizontalMargin {
+            x = leftX
+        } else {
+            x = min(max(rightX, horizontalMargin), max(area.width - width - horizontalMargin, horizontalMargin))
+        }
+        let minY = CGFloat(topClearance) + 4
+        let maxY = max(area.height - CGFloat(bottomClearance) - height - 8, minY)
+        let y = min(max(CGFloat(folder.position.y), minY), maxY)
+        return CGPoint(x: x, y: y)
     }
 
     // MARK: Pílula flutuante em Liquid Glass
@@ -198,7 +229,7 @@ struct WelcomeBoardDemo: View {
                 } label: {
                     Image(systemName: "arrow.counterclockwise")
                         .font(.callout.weight(.medium))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(contrast == .increased ? .primary : .secondary)
                         .frame(width: 28, height: 28)
                         .contentShape(.circle)
                 }
@@ -208,10 +239,7 @@ struct WelcomeBoardDemo: View {
                 .help("Restaurar os cartões e apagar traços")
             }
         }
-        .padding(4)
-        .glassEffect(.regular, in: .capsule)
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("welcome-board-controls")
+        .welcomeGlassPill(accessibilityIdentifier: "welcome-board-controls")
     }
 
     private func resetDemo() {
@@ -339,10 +367,7 @@ struct WelcomeBoardDemo: View {
         if item.kind != .folder {
             final.tracker.update(folderUnderPointer: folderID(at: location, excluding: item.id))
             if let destination = final.tracker.target {
-                withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .smooth(duration: 0.3)) {
-                    content.model.moveIntoFolder(item.id, folderID: destination)
-                    drag = nil
-                }
+                fileIntoFolder(item.id, folderID: destination)
                 return
             }
         }
@@ -352,6 +377,14 @@ struct WelcomeBoardDemo: View {
         withTransaction(transaction) {
             content.model.move(item.id, to: target)
             drag = nil
+        }
+    }
+
+    private func fileIntoFolder(_ itemID: UUID, folderID: UUID) {
+        withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .smooth(duration: 0.3)) {
+            content.model.moveIntoFolder(itemID, folderID: folderID)
+            drag = nil
+            hoveredFolder = nil
         }
     }
 

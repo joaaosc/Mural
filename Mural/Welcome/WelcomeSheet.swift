@@ -7,9 +7,22 @@ struct WelcomeSheet: View {
     let onClose: () -> Void
 
     @State private var model: WelcomeModel
+    @State private var hasSettledInitialFocus = false
+    /// Foco capturado antes da troca de página, pois desabilitar "Voltar" na 1ª página pode limpar `@FocusState` antes da tarefa.
+    @State private var focusBeforePageTurn: Control?
     /// O foco do teclado nasce no botão principal ("Continuar"/"Começar"), não no botão de pular nem nos controles do palco.
-    @FocusState private var isContinueFocused: Bool
+    @FocusState private var focusedControl: Control?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    enum Control: Hashable {
+        case back, next
+    }
+
+    /// Transfere o foco para o botão principal só quando "Voltar" acabou de ser desabilitado na primeira página.
+    static func targetFocusAfterPageChange(current: Control?, isFirstPage: Bool) -> Control? {
+        if isFirstPage, current == .back { return .next }
+        return current
+    }
 
     private static let sheetWidth: CGFloat = 760
     private static let sheetHeight: CGFloat = 560
@@ -30,12 +43,27 @@ struct WelcomeSheet: View {
         }
         .background(Color(nsColor: .windowBackgroundColor))
         .frame(width: Self.sheetWidth, height: Self.sheetHeight)
-        .defaultFocus($isContinueFocused, true)
-        // Com a folha ainda entrando, o foco padrão não pega e cai no primeiro controle: pede de novo depois que ela assenta.
-        .task {
-            do { try await Task.sleep(for: .milliseconds(350)) } catch { return }
-            guard !Task.isCancelled else { return }
-            isContinueFocused = true
+        .defaultFocus($focusedControl, .next)
+        // Com a folha ainda entrando, o foco padrão pode cair no primeiro controle: pede só na abertura se nada recebeu foco,
+        // e ao voltar até a 1ª página transfere o foco caso estivesse no botão "Voltar" recém-desabilitado.
+        .task(id: model.index) {
+            if !hasSettledInitialFocus {
+                do { try await Task.sleep(for: .milliseconds(350)) } catch { return }
+                guard !Task.isCancelled else { return }
+                hasSettledInitialFocus = true
+                if focusedControl == nil {
+                    focusedControl = .next
+                }
+            } else {
+                let priorFocus = focusBeforePageTurn ?? focusedControl
+                focusBeforePageTurn = nil
+                await Task.yield()
+                guard !Task.isCancelled else { return }
+                let target = Self.targetFocusAfterPageChange(current: priorFocus, isFirstPage: model.isFirstPage)
+                if target != priorFocus, target != focusedControl {
+                    focusedControl = target
+                }
+            }
         }
         .onKeyPress(.leftArrow) { go { model.goToPreviousPage() } }
         .onKeyPress(.rightArrow) { go { model.goToNextPage() } }
@@ -79,6 +107,7 @@ struct WelcomeSheet: View {
             .buttonStyle(.glass)
             .buttonBorderShape(.circle)
             .disabled(model.isFirstPage)
+            .focused($focusedControl, equals: .back)
             .accessibilityLabel("Voltar")
             .accessibilityIdentifier("welcome-back")
             .help("Página anterior")
@@ -128,7 +157,7 @@ struct WelcomeSheet: View {
             .buttonStyle(.glassProminent)
             .controlSize(.large)
             .keyboardShortcut(.defaultAction)
-            .focused($isContinueFocused)
+            .focused($focusedControl, equals: .next)
             .accessibilityIdentifier("welcome-next")
         }
         .padding(.horizontal, 32)
@@ -152,8 +181,10 @@ struct WelcomeSheet: View {
     /// Troca de página com animação curta; devolve o resultado de `KeyPress` para as setas.
     @discardableResult
     private func go(_ change: () -> Bool) -> KeyPress.Result {
+        let priorFocus = focusedControl
         var changed = false
         withAnimation(.smooth(duration: reduceMotion ? 0.15 : 0.28)) { changed = change() }
+        if changed { focusBeforePageTurn = priorFocus }
         return changed ? .handled : .ignored
     }
 

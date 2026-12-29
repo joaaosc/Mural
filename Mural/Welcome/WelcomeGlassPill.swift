@@ -74,25 +74,78 @@ struct WelcomeGlassSegmentButton: View {
         Button(action: action) {
             Label(title, systemImage: systemImage)
                 .font(.callout.weight(isSelected ? .semibold : .regular))
-                .foregroundStyle(isSelected ? .primary : .secondary)
+                .foregroundStyle(isSelected || contrast == .increased ? .primary : .secondary)
                 .padding(.horizontal, 11)
                 .frame(minHeight: 28)
                 .background(highlightFill, in: .capsule)
+                .overlay {
+                    if isSelected, contrast == .increased {
+                        Capsule().strokeBorder(.primary.opacity(0.35), lineWidth: 1)
+                    }
+                }
                 .contentShape(.capsule)
         }
         .buttonStyle(.plain)
         .onHover { isHovered = $0 }
         .accessibilityAddTraits(isSelected ? .isSelected : [])
-        .accessibilityIdentifier(accessibilityIdentifier ?? "")
+        .modifier(OptionalAccessibilityIdentifier(identifier: accessibilityIdentifier))
     }
 
     private var highlightFill: Color {
         if isSelected {
-            return Color.primary.opacity(contrast == .increased ? 0.22 : 0.13)
+            return Color.primary.opacity(contrast == .increased ? 0.24 : 0.13)
         }
         if isHovered {
-            return Color.primary.opacity(0.06)
+            return Color.primary.opacity(contrast == .increased ? 0.12 : 0.06)
         }
         return .clear
+    }
+}
+
+/// Pílula flutuante em Liquid Glass para controles das demonstrações: aplica `.glassEffect`, borda de contraste quando
+/// Aumentar Contraste ou Reduzir Transparência está ativo, e mantém o container de acessibilidade **por fora** do vidro.
+struct WelcomeGlassPillModifier: ViewModifier {
+    let label: LocalizedStringKey?
+    let accessibilityIdentifier: String
+
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    func body(content: Content) -> some View {
+        let base =
+            content
+            .padding(4)
+            .glassEffect(.regular, in: .capsule)
+            .overlay {
+                if contrast == .increased || reduceTransparency {
+                    Capsule().strokeBorder(.separator, lineWidth: 1)
+                        .allowsHitTesting(false)
+                }
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier(accessibilityIdentifier)
+        if let label {
+            base.accessibilityLabel(label)
+        } else {
+            base
+        }
+    }
+}
+
+extension View {
+    func welcomeGlassPill(label: LocalizedStringKey? = nil, accessibilityIdentifier: String) -> some View {
+        modifier(WelcomeGlassPillModifier(label: label, accessibilityIdentifier: accessibilityIdentifier))
+    }
+}
+
+private struct OptionalAccessibilityIdentifier: ViewModifier {
+    let identifier: String?
+
+    func body(content: Content) -> some View {
+        if let identifier, !identifier.isEmpty {
+            content.accessibilityIdentifier(identifier)
+        } else {
+            content
+        }
     }
 }

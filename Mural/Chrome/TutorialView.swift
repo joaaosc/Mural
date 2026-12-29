@@ -69,17 +69,37 @@ struct TutorialView: View {
     let onClose: () -> Void
 
     @State private var index = 0
+    @State private var direction: Direction = .forward
     @State private var hasSettledInitialFocus = false
+    /// Foco capturado antes da troca de página, pois desabilitar o botão na borda pode limpar `@FocusState` antes da tarefa rodar.
+    @State private var focusBeforePageTurn: Control?
     @AppStorage(TutorialPreference.showsButtonKey) private var showsButton = true
     /// O sistema põe o foco do teclado no primeiro controle da folha ("Não mostrar o botão de ajuda"), e no macOS 27 o foco de um botão
-    /// de link é um retângulo azul-claro em volta dele (medido em 09/11). O foco nasce no botão de avançar e vai para Fechar na
-    /// última página; o link continua ao alcance do Tab.
+    /// de link é um retângulo azul-claro em volta dele (medido em 09/11). O foco nasce no botão de avançar e só se move quando o
+    /// botão focado fica desabilitado (Avançar na última página ou Anterior na primeira); o link continua ao alcance do Tab.
     @FocusState private var focusedControl: Control?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorSchemeContrast) private var contrast
 
-    private enum Control: Hashable {
-        case next, close
+    enum Direction: Equatable {
+        case forward, backward
+    }
+
+    enum Control: Hashable {
+        case previous, next, close
+    }
+
+    /// Decide se o foco precisa ser transferido após a mudança de página (evita foco preso em botão desabilitado sem roubar foco).
+    static func targetFocusAfterPageChange(
+        current: Control?, pageIndex: Int, pageCount: Int
+    ) -> Control? {
+        if pageIndex == pageCount - 1, current == .next {
+            return .close
+        }
+        if pageIndex == 0, current == .previous {
+            return .next
+        }
+        return current
     }
 
     private let pages = TutorialPage.all
@@ -102,7 +122,7 @@ struct TutorialView: View {
             }
             .accessibilityHidden(true)
             .id(index)
-            .transition(reduceMotion ? .opacity : .push(from: .trailing))
+            .transition(reduceMotion ? .opacity : .push(from: direction == .forward ? .trailing : .leading))
 
             VStack(spacing: 8) {
                 Text(page.title)
@@ -157,6 +177,7 @@ struct TutorialView: View {
                     .buttonStyle(.glass)
                     .buttonBorderShape(.circle)
                     .disabled(index == 0)
+                    .focused($focusedControl, equals: .previous)
                     .accessibilityIdentifier("tutorial-previous")
                 Button("Próxima página", systemImage: "chevron.right") { go(to: index + 1) }
                     .labelStyle(.iconOnly)
@@ -173,18 +194,35 @@ struct TutorialView: View {
             }
         }
         .defaultFocus($focusedControl, .next)
-        // Vincula a transferência de foco ao ciclo de vida da página atual: navegar rapidamente antes dos 350 ms
-        // ou alternar entre páginas cancela a tarefa anterior, evitando focar um botão recém-desabilitado.
+        // Vincula a transferência de foco ao ciclo de vida da página atual: não rouba o foco do botão "Anterior" em páginas
+        // intermediárias e transfere apenas quando o controle focado fica desabilitado (ou na abertura inicial).
         .task(id: index) {
             if !hasSettledInitialFocus {
                 do { try await Task.sleep(for: .milliseconds(350)) } catch { return }
                 guard !Task.isCancelled else { return }
                 hasSettledInitialFocus = true
+                if focusedControl == nil {
+                    focusedControl = index == pages.count - 1 ? .close : .next
+                }
             } else {
+                let priorFocus = focusBeforePageTurn ?? focusedControl
+                focusBeforePageTurn = nil
                 await Task.yield()
                 guard !Task.isCancelled else { return }
+                let target = Self.targetFocusAfterPageChange(
+                    current: priorFocus, pageIndex: index, pageCount: pages.count)
+                if target != priorFocus, target != focusedControl {
+                    focusedControl = target
+                }
             }
-            focusedControl = index == pages.count - 1 ? .close : .next
+        }
+        .onChange(of: index) { _, newIndex in
+            AccessibilityNotification.Announcement(
+                String(
+                    localized: "Página \(newIndex + 1) de \(pages.count): \(pages[newIndex].title)",
+                    comment: "Aviso falado ao trocar de página nas boas-vindas; inclui número, total e título da página."
+                )
+            ).post()
         }
         .onKeyPress(.leftArrow) {
             guard index > 0 else { return .ignored }
@@ -203,7 +241,9 @@ struct TutorialView: View {
     }
 
     private func go(to newIndex: Int) {
-        guard pages.indices.contains(newIndex) else { return }
+        guard pages.indices.contains(newIndex), newIndex != index else { return }
+        focusBeforePageTurn = focusedControl
+        direction = newIndex > index ? .forward : .backward
         withAnimation(reduceMotion ? nil : .smooth(duration: 0.25)) { index = newIndex }
     }
 }

@@ -33,8 +33,10 @@ struct MuralWindowView: View {
     @State private var boardNameDraft = ""
     @State private var isNewFolderPresented = false
     @State private var isPackageImporterPresented = false
-    @State private var isTutorialPresented = false
-    @State private var isWelcomePresented = false
+    /// Folha de ajuda ou boas-vindas ativa (unificadas num único `.sheet(item:)` para nunca empilhar nem travar estado).
+    @State private var helpSheet: HelpSheet?
+    /// Próxima folha de ajuda/boas-vindas aguardando o fechamento da folha atual.
+    @State private var pendingHelpSheet: HelpSheet?
     @State private var alert: WindowAlert?
     /// Quais murais importados de arquivo ainda não podem buscar na internet; `nil` fora do app.
     @Environment(RemoteContentConsent.self) private var remoteContent: RemoteContentConsent?
@@ -51,6 +53,38 @@ struct MuralWindowView: View {
 
     private enum WindowRole {
         case pending, primary, extra
+    }
+
+    enum HelpSheet: String, Identifiable, Equatable {
+        case tutorial, welcome
+        var id: String { rawValue }
+    }
+
+    /// Coordena a transição entre folhas de ajuda/boas-vindas e outros modais da janela, evitando duas `.sheet` simultâneas.
+    struct HelpSheetTransition: Equatable {
+        var active: HelpSheet?
+        var pending: HelpSheet?
+
+        static func request(
+            _ target: HelpSheet, active: HelpSheet?, hasOtherModal: Bool
+        ) -> HelpSheetTransition {
+            if active == target {
+                return HelpSheetTransition(active: active, pending: nil)
+            }
+            if active != nil {
+                return HelpSheetTransition(active: nil, pending: target)
+            }
+            if hasOtherModal {
+                return HelpSheetTransition(active: nil, pending: target)
+            }
+            return HelpSheetTransition(active: target, pending: nil)
+        }
+    }
+
+    private var hasOtherModalPresented: Bool {
+        isNewBoardPresented || isNewFolderPresented || isPackageImporterPresented
+            || tabs.renameRequest != nil || tabs.deletionRequest != nil || alert != nil
+            || tabs.isImportingPackages || tabs.nextPackageActionID != nil
     }
 
     var body: some View {
@@ -146,15 +180,17 @@ struct MuralWindowView: View {
                     }
                 })
         }
-        .sheet(isPresented: $isTutorialPresented) {
-            TutorialView { isTutorialPresented = false }
-        }
-        .sheet(isPresented: $isWelcomePresented) {
-            WelcomeSheet { isWelcomePresented = false }
+        .sheet(item: $helpSheet, onDismiss: presentPendingHelpSheet) { sheet in
+            switch sheet {
+            case .tutorial:
+                TutorialView { helpSheet = nil }
+            case .welcome:
+                WelcomeSheet { helpSheet = nil }
+            }
         }
         // Ajuda › Boas-vindas ao Buvard; `initial` pega o pedido feito antes de a janela existir.
         .onChange(of: WelcomeRequests.shared.isPending, initial: true) { _, isPending in
-            if isPending, WelcomeRequests.shared.take() { isWelcomePresented = true }
+            if isPending, WelcomeRequests.shared.take() { requestHelpSheet(.welcome) }
         }
         .task { await presentWelcomeOnFirstLaunch() }
         .fileImporter(
@@ -208,9 +244,15 @@ struct MuralWindowView: View {
         .onChange(of: tabs.isSidebarVisible) { _, visible in storedSidebar = visible }
         .onChange(of: tabs.nextPackageActionID) { _, id in if id != nil { importPendingPackages() } }
         .onChange(of: alert?.id) { _, id in if id == nil { importPendingPackages() } }
+        .onChange(of: hasOtherModalPresented) { _, isPresented in
+            if !isPresented { presentPendingHelpSheet() }
+        }
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didEndSheetNotification)) { notification in
             if let window = notification.object as? NSWindow, window === tabs.window {
-                Task { @MainActor in importPendingPackages() }
+                Task { @MainActor in
+                    importPendingPackages()
+                    presentPendingHelpSheet()
+                }
             }
         }
     }
@@ -289,17 +331,28 @@ struct MuralWindowView: View {
     /// do iCloud) e não aparece por cima de outra folha ou alerta; nesse caso fica para a próxima abertura.
     private func presentWelcomeOnFirstLaunch() async {
         do { try await Task.sleep(for: .milliseconds(800)) } catch { return }
-        guard !Task.isCancelled, !isWelcomePresented else { return }
-        let isAnotherSheetPresented =
-            isNewBoardPresented || isNewFolderPresented || isPackageImporterPresented || isTutorialPresented
-            || tabs.renameRequest != nil || tabs.deletionRequest != nil || alert != nil
-            || tabs.isImportingPackages || tabs.nextPackageActionID != nil
+        guard !Task.isCancelled, helpSheet == nil, pendingHelpSheet == nil else { return }
         if WelcomePolicy.shouldPresentOnLaunch(
             defaults: AppearancePreferences.appDefaults,
-            isTesting: WelcomePolicy.isRunningTests, isAnotherSheetPresented: isAnotherSheetPresented)
+            isTesting: WelcomePolicy.isRunningTests, isAnotherSheetPresented: hasOtherModalPresented)
         {
-            isWelcomePresented = true
+            helpSheet = .welcome
         }
+    }
+
+    private func requestHelpSheet(_ target: HelpSheet) {
+        let transition = HelpSheetTransition.request(
+            target, active: helpSheet, hasOtherModal: hasOtherModalPresented)
+        helpSheet = transition.active
+        pendingHelpSheet = transition.pending
+    }
+
+    private func presentPendingHelpSheet() {
+        guard helpSheet == nil, !hasOtherModalPresented, tabs.window?.attachedSheet == nil,
+            let next = pendingHelpSheet
+        else { return }
+        pendingHelpSheet = nil
+        helpSheet = next
     }
 
     // MARK: Novo mural e importação
@@ -316,7 +369,7 @@ struct MuralWindowView: View {
         case .openPackage:
             isPackageImporterPresented = true
         case .tutorial:
-            isTutorialPresented = true
+            requestHelpSheet(.tutorial)
         #if DEBUG
         case .share(let route):
             // O pedido vale para a aba que estava ativa ao pedir; quem trocou de aba nesse meio-tempo não vê o popover de outro mural.

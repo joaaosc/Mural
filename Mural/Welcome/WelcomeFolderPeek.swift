@@ -20,6 +20,16 @@ struct WelcomeFolderPeek: View {
         return max(tiles + gaps, 90) + 2 * padding
     }
 
+    /// Altura estimada da prévia (título + espaçamento + cartão mais alto em escala + preenchimento),
+    /// para posicioná-la sempre acima da barra flutuante inferior.
+    static func height(of children: [BoardItem]) -> CGFloat {
+        let shown = children.suffix(capacity)
+        let tallest = shown.map { CGFloat(BoardLayout.size(of: $0).height) * scale }.max() ?? 0
+        let headerHeight: CGFloat = 16
+        let contentSpacing: CGFloat = shown.isEmpty ? 0 : 6
+        return headerHeight + contentSpacing + tallest + 2 * padding
+    }
+
     private static let spacing: CGFloat = 8
     private static let padding: CGFloat = 10
 

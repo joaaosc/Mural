@@ -298,12 +298,84 @@ struct WelcomeModelTests {
         #expect(expectedTone != activeBoardTone)
     }
 
+    @Test("Prévia da pasta evita a barra flutuante inferior e abre à esquerda quando a pasta vai para a borda direita")
+    func folderPeekOriginStaysInsideSafeAreaAndAvoidsCoveringFolder() throws {
+        let area = CGSize(width: 760, height: 360)
+        let content = WelcomeDemoContentFactory.workspaceContent()
+        let folderID = try #require(content.folderID)
+        var folder = try #require(content.model.item(id: folderID))
+        let children = content.model.children(of: folderID)
+        let peekWidth = WelcomeFolderPeek.width(of: children)
+        let peekHeight = WelcomeFolderPeek.height(of: children)
+
+        // Pasta à esquerda: abre à direita sem invadir a pasta.
+        let leftOrigin = WelcomeBoardDemo.peekOrigin(for: folder, children: children, in: area)
+        let folderSize = BoardLayout.size(of: folder)
+        #expect(Double(leftOrigin.x) >= folder.position.x + folderSize.width)
+        #expect(Double(leftOrigin.y) >= WelcomeBoardDemo.topClearance)
+        #expect(Double(leftOrigin.y + peekHeight) <= Double(area.height) - WelcomeBoardDemo.bottomClearance)
+
+        // Pasta arrastada para o canto inferior direito: abre à esquerda da pasta e acima da barra inferior.
+        folder.position = BoardPoint(x: 610, y: 180)
+        let cornerOrigin = WelcomeBoardDemo.peekOrigin(for: folder, children: children, in: area)
+        #expect(Double(cornerOrigin.x + peekWidth) <= folder.position.x)
+        #expect(Double(cornerOrigin.x) >= WelcomeBoardDemo.horizontalMargin)
+        #expect(Double(cornerOrigin.y + peekHeight) <= Double(area.height) - WelcomeBoardDemo.bottomClearance)
+    }
+
+    @Test("Coordenação de folhas de ajuda evita empilhar Tutorial e Boas-vindas simultaneamente")
+    func helpSheetCoordinatorPreventsConflictingSheets() {
+        let fresh = MuralWindowView.HelpSheetTransition.request(.welcome, active: nil, hasOtherModal: false)
+        #expect(fresh == .init(active: .welcome, pending: nil))
+
+        let swapToWelcome = MuralWindowView.HelpSheetTransition.request(.welcome, active: .tutorial, hasOtherModal: false)
+        #expect(swapToWelcome == .init(active: nil, pending: .welcome))
+
+        let swapToTutorial = MuralWindowView.HelpSheetTransition.request(.tutorial, active: .welcome, hasOtherModal: false)
+        #expect(swapToTutorial == .init(active: nil, pending: .tutorial))
+
+        let deferred = MuralWindowView.HelpSheetTransition.request(.welcome, active: nil, hasOtherModal: true)
+        #expect(deferred == .init(active: nil, pending: .welcome))
+
+        let idempotent = MuralWindowView.HelpSheetTransition.request(.welcome, active: .welcome, hasOtherModal: false)
+        #expect(idempotent == .init(active: .welcome, pending: nil))
+    }
+
+    @Test("Transferência de foco do tutorial e boas-vindas só move foco quando o controle focado fica desabilitado")
+    func tutorialFocusPreservesPreviousButtonOnIntermediatePages() {
+        // Navegar para trás numa página intermediária mantém o foco no botão Anterior.
+        #expect(TutorialView.targetFocusAfterPageChange(current: .previous, pageIndex: 3, pageCount: 7) == .previous)
+        // Chegar à primeira página com foco em Anterior (recém-desabilitado) transfere para Próxima.
+        #expect(TutorialView.targetFocusAfterPageChange(current: .previous, pageIndex: 0, pageCount: 7) == .next)
+        // Chegar à última página com foco em Próxima (recém-desabilitado) transfere para Fechar.
+        #expect(TutorialView.targetFocusAfterPageChange(current: .next, pageIndex: 6, pageCount: 7) == .close)
+        // Foco já em Fechar ou fora dos controles permanece intocado.
+        #expect(TutorialView.targetFocusAfterPageChange(current: .close, pageIndex: 2, pageCount: 7) == .close)
+        #expect(TutorialView.targetFocusAfterPageChange(current: nil, pageIndex: 6, pageCount: 7) == nil)
+        // Nas boas-vindas, só transfere se Voltar acabou de ser desabilitado na primeira página.
+        #expect(WelcomeSheet.targetFocusAfterPageChange(current: .back, isFirstPage: true) == .next)
+        #expect(WelcomeSheet.targetFocusAfterPageChange(current: .back, isFirstPage: false) == .back)
+        #expect(WelcomeSheet.targetFocusAfterPageChange(current: nil, isFirstPage: true) == nil)
+    }
+
     // MARK: Renderização e acessibilidade hospedadas
 
-    @Test("As quatro páginas e o tutorial expõem controles acessíveis e renderizam em claro e escuro")
+    @Test("As quatro páginas e o tutorial expõem controles acessíveis sobre Liquid Glass e ações ajustáveis do VoiceOver")
     func hostedAccessibilityAndVisualCaptures() async throws {
         let (defaults, cleanup) = makeDefaults()
         defer { cleanup() }
+
+        let expectedStageIDs: [WelcomePage: [String]] = [
+            .workspace: ["welcome-board-controls", "welcome-mode-arrange", "welcome-mode-draw"],
+            .data: [
+                "welcome-data-modes", "welcome-data-table", "welcome-data-bar", "welcome-data-line", "welcome-data-pie",
+            ],
+            .read: [
+                "welcome-reading-controls", "welcome-reading-fold", "welcome-reading-zoom",
+                "welcome-reading-zoom-out", "welcome-reading-zoom-in", "stretch-0",
+            ],
+            .local: ["welcome-theme"] + ThemePalette.allCases.filter { $0 != .custom }.map { "welcome-theme-\($0.rawValue)" },
+        ]
 
         for page in WelcomePage.allCases {
             for dark in [false, true] {
@@ -324,8 +396,34 @@ struct WelcomeModelTests {
                 #expect(host.shows("welcome-next"))
                 #expect(host.shows("welcome-page-dots"))
                 #expect(host.shows("welcome-demo-\(page.number)"))
+                for id in expectedStageIDs[page] ?? [] {
+                    let node = host.node(id)
+                    #expect(node != nil, "controle \(id) ausente na árvore VoiceOver (página \(page.number), dark=\(dark))")
+                }
+                if page == .workspace {
+                    #expect(
+                        host.customActionNames().contains("Mover para a Pasta"),
+                        "ação acessível de guardar na pasta ausente na página 1 (dark=\(dark))")
+                }
                 try host.capture("welcome-p\(page.number)-\(dark ? "dark" : "light")")
             }
+        }
+
+        // Valida ação ajustável real de VoiceOver (VO+↑ / VO+↓) nos pontos de boas-vindas e do tutorial.
+        do {
+            let host = OffscreenHost(
+                WelcomeSheet(defaults: defaults, startingAt: .workspace, onClose: {})
+                    .defaultAppStorage(defaults),
+                size: CGSize(width: 760, height: 560), dark: false)
+            defer { host.close() }
+            try await Task.sleep(for: .milliseconds(100))
+            #expect(host.label("welcome-page-dots") == "Página 1 de 4")
+            #expect(host.performIncrement("welcome-page-dots"))
+            try await Task.sleep(for: .milliseconds(120))
+            #expect(host.label("welcome-page-dots") == "Página 2 de 4")
+            #expect(host.performDecrement("welcome-page-dots"))
+            try await Task.sleep(for: .milliseconds(120))
+            #expect(host.label("welcome-page-dots") == "Página 1 de 4")
         }
 
         for dark in [false, true] {
@@ -342,7 +440,51 @@ struct WelcomeModelTests {
             #expect(host.shows("tutorial-close"))
             #expect(host.shows("tutorial-hide-button"))
             #expect(host.shows("tutorial-page-dots"))
+            if !dark {
+                #expect(host.label("tutorial-page-dots") == "Página 1 de 7")
+                #expect(host.performIncrement("tutorial-page-dots"))
+                try await Task.sleep(for: .milliseconds(100))
+                #expect(host.label("tutorial-page-dots") == "Página 2 de 7")
+                #expect(host.performDecrement("tutorial-page-dots"))
+                try await Task.sleep(for: .milliseconds(100))
+                #expect(host.label("tutorial-page-dots") == "Página 1 de 7")
+            }
             try host.capture("tutorial-\(dark ? "dark" : "light")")
+        }
+    }
+
+    @Test("Boas-vindas renderizam em Aumentar Contraste nas paletas Marinho claro e Personalizado escuro")
+    func hostedAccessibilityModesAndPalettes() async throws {
+        let (defaults, cleanup) = makeDefaults()
+        defer { cleanup() }
+        let store = ThemeStore.shared
+        let originalDefault = store.defaultPalette
+        defer {
+            store.defaultPalette = originalDefault
+            store.activate(boardTheme: nil)
+        }
+
+        // Testa combinações críticas com API pública de aparência de alto contraste (Marinho claro e Personalizado escuro).
+        let scenarios: [(name: String, palette: ThemePalette, dark: Bool)] = [
+            ("navy-light-hc", .navy, false),
+            ("custom-dark-hc", .custom, true),
+        ]
+        for scenario in scenarios {
+            store.defaultPalette = scenario.palette
+            store.activate(boardTheme: nil)
+            for page in WelcomePage.allCases {
+                let host = OffscreenHost(
+                    WelcomeSheet(defaults: defaults, startingAt: page, onClose: {})
+                        .defaultAppStorage(defaults),
+                    size: CGSize(width: 760, height: 560),
+                    dark: scenario.dark,
+                    highContrast: true)
+                defer { host.close() }
+                try await Task.sleep(for: .milliseconds(page == .workspace ? 600 : 60))
+                #expect(host.shows("welcome-sheet"))
+                #expect(host.shows("welcome-demo-\(page.number)"))
+                try host.capture("welcome-p\(page.number)-\(scenario.name)")
+            }
         }
     }
 }
@@ -353,7 +495,12 @@ private final class OffscreenHost {
     let window: NSWindow
     let host: NSView
 
-    init<Content: View>(_ view: Content, size: CGSize, dark: Bool) {
+    init<Content: View>(
+        _ view: Content,
+        size: CGSize,
+        dark: Bool,
+        highContrast: Bool = false
+    ) {
         let styled =
             view
             .environment(\.locale, Locale(identifier: "pt-BR"))
@@ -364,7 +511,14 @@ private final class OffscreenHost {
             contentRect: CGRect(x: -10000, y: -10000, width: size.width, height: size.height),
             styleMask: .borderless, backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
-        window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+        let appearanceName: NSAppearance.Name =
+            switch (dark, highContrast) {
+            case (true, true): .accessibilityHighContrastDarkAqua
+            case (true, false): .darkAqua
+            case (false, true): .accessibilityHighContrastAqua
+            case (false, false): .aqua
+            }
+        window.appearance = NSAppearance(named: appearanceName)
         window.contentView = host
         window.orderBack(nil)
         var windows: CFTypeRef?
@@ -376,16 +530,57 @@ private final class OffscreenHost {
         window.contentView = nil
     }
 
-    func shows(_ id: String) -> Bool {
+    func node(_ id: String) -> NSObject? {
         host.layoutSubtreeIfNeeded()
         window.displayIfNeeded()
         var queue: [Any] = [host]
         while !queue.isEmpty {
             guard let node = queue.removeFirst() as? NSObject else { continue }
-            if Self.read(node, "accessibilityIdentifier") as? String == id { return true }
+            if Self.read(node, "accessibilityIdentifier") as? String == id { return node }
             queue += Self.read(node, "accessibilityChildren") as? [Any] ?? []
         }
-        return false
+        return nil
+    }
+
+    func shows(_ id: String) -> Bool {
+        node(id) != nil
+    }
+
+    func label(_ id: String) -> String? {
+        guard let element = node(id) else { return nil }
+        return Self.read(element, "accessibilityLabel") as? String
+            ?? Self.read(element, "accessibilityTitle") as? String
+    }
+
+    func performIncrement(_ id: String) -> Bool {
+        invokeBoolAction(id, selectorName: "accessibilityPerformIncrement")
+    }
+
+    func performDecrement(_ id: String) -> Bool {
+        invokeBoolAction(id, selectorName: "accessibilityPerformDecrement")
+    }
+
+    private func invokeBoolAction(_ id: String, selectorName: String) -> Bool {
+        let selector = NSSelectorFromString(selectorName)
+        guard let element = node(id), element.responds(to: selector), let method = element.method(for: selector) else {
+            return false
+        }
+        return unsafeBitCast(method, to: (@convention(c) (NSObject, Selector) -> Bool).self)(element, selector)
+    }
+
+    func customActionNames() -> Set<String> {
+        host.layoutSubtreeIfNeeded()
+        window.displayIfNeeded()
+        var names = Set<String>()
+        var queue: [Any] = [host]
+        while !queue.isEmpty {
+            guard let node = queue.removeFirst() as? NSObject else { continue }
+            if let actions = Self.read(node, "accessibilityCustomActions") as? [NSAccessibilityCustomAction] {
+                names.formUnion(actions.map(\.name))
+            }
+            queue += Self.read(node, "accessibilityChildren") as? [Any] ?? []
+        }
+        return names
     }
 
     func capture(_ name: String) throws {

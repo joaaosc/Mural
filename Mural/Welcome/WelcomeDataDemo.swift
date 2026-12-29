@@ -124,11 +124,7 @@ struct WelcomeDataDemo: View {
                 }
             }
         }
-        .padding(4)
-        .glassEffect(.regular, in: .capsule)
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("Modo de visualização da tabela")
-        .accessibilityIdentifier("welcome-data-modes")
+        .welcomeGlassPill(label: "Modo de visualização da tabela", accessibilityIdentifier: "welcome-data-modes")
     }
 
     private func apply(_ mode: DisplayMode) {

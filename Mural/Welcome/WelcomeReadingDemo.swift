@@ -13,6 +13,7 @@ struct WelcomeReadingDemo: View {
     @State private var size = CGSize(width: 760, height: 360)
     @State private var note = Self.makeNote()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorSchemeContrast) private var contrast
 
     private static let steps = [1.0, 1.25, 1.5, 1.75, 2.0]
     /// Quanto a página de exemplo é menor que uma página de verdade: o texto e a coluna se encolhem juntos.
@@ -80,7 +81,10 @@ struct WelcomeReadingDemo: View {
 
     /// Barra flutuante em Liquid Glass: alterna o dobramento de parágrafos e ajusta a escala do texto/coluna.
     private var readingBar: some View {
-        HStack(spacing: 4) {
+        let canZoomOut = zoom > Self.steps[0]
+        let canZoomIn = zoom < Self.steps[Self.steps.count - 1]
+        let disabledOpacity = contrast == .increased ? 0.5 : 0.35
+        return HStack(spacing: 4) {
             WelcomeGlassSegmentButton(
                 title: "Parágrafos",
                 systemImage: foldsParagraphs ? "rectangle.compress.vertical" : "rectangle.expand.vertical",
@@ -97,16 +101,22 @@ struct WelcomeReadingDemo: View {
 
             HStack(spacing: 2) {
                 Button("Diminuir o texto", systemImage: "textformat.size.smaller") { step(by: -1) }
-                    .disabled(zoom <= Self.steps[0])
+                    .disabled(!canZoomOut)
+                    .opacity(canZoomOut ? 1 : disabledOpacity)
                     .frame(width: 28, height: 28)
                     .contentShape(.circle)
+                    .help("Diminuir o texto")
+                    .accessibilityIdentifier("welcome-reading-zoom-out")
                 Text(zoom, format: .percent.precision(.fractionLength(0)))
                     .font(.callout.monospacedDigit())
                     .frame(minWidth: 44)
                 Button("Aumentar o texto", systemImage: "textformat.size.larger") { step(by: 1) }
-                    .disabled(zoom >= Self.steps[Self.steps.count - 1])
+                    .disabled(!canZoomIn)
+                    .opacity(canZoomIn ? 1 : disabledOpacity)
                     .frame(width: 28, height: 28)
                     .contentShape(.circle)
+                    .help("Aumentar o texto")
+                    .accessibilityIdentifier("welcome-reading-zoom-in")
             }
             .labelStyle(.iconOnly)
             .buttonStyle(.plain)
@@ -115,8 +125,7 @@ struct WelcomeReadingDemo: View {
             .accessibilityLabel("Tamanho do texto")
             .accessibilityIdentifier("welcome-reading-zoom")
         }
-        .padding(4)
-        .glassEffect(.regular, in: .capsule)
+        .welcomeGlassPill(accessibilityIdentifier: "welcome-reading-controls")
     }
 
     private func step(by offset: Int) {
