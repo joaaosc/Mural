@@ -1,6 +1,6 @@
 import CoreGraphics
 import Foundation
-import ImageIO
+import MuralKit
 
 /// Baixa e decodifica a capa de um livro: só endereços de `isStoreArtworkURL`, pelo mesmo buscador limitado das capas de música,
 /// com uma memória pequena para a lista não baixar de novo a cada linha que reaparece na rolagem.
@@ -10,10 +10,8 @@ nonisolated enum BookCoverLoader {
     /// O lado pedido à loja: o mesmo da prévia grande da busca (`BookSearchDecoder.coverURLs`), então a capa que a busca já baixou
     /// está na memória quando o cartão a pede.
     static let coverSide = 600
-    /// Teto de pixels da imagem DE ORIGEM (largura × altura declaradas): uma capa de EPUB ou da rede é entrada de fora, e um PNG
-    /// pequeno em bytes pode declarar dezenas de milhares de pixels de lado. 100 megapixels são ~400 MB decodificados; capa
-    /// de verdade tem menos de 12.
-    static let maximumSourcePixels = 100_000_000
+    /// Uma capa de EPUB ou da rede é entrada de fora: vale o teto das miniaturas (capa de verdade tem menos de 12 megapixels).
+    static let maximumSourcePixels = ThumbnailLoader.maximumSourcePixels
     /// Teto de memória das capas guardadas (só a contagem deixaria 60 capas de ~3 MB, 180 MB).
     private static let cacheByteLimit = 48 * 1024 * 1024
     /// `NSCache` é seguro entre threads; o SDK só não o marca como `Sendable`.
@@ -47,18 +45,6 @@ nonisolated enum BookCoverLoader {
     @concurrent static func decode(
         _ data: Data, maxPixelSize: Int = maximumPixelSize, maxSourcePixels: Int = maximumSourcePixels
     ) async -> CGImage? {
-        guard let source = CGImageSourceCreateWithData(data as CFData, [kCGImageSourceShouldCache: false] as CFDictionary),
-            let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
-            let width = (properties[kCGImagePropertyPixelWidth] as? NSNumber)?.doubleValue,
-            let height = (properties[kCGImagePropertyPixelHeight] as? NSNumber)?.doubleValue,
-            width > 0, height > 0, width * height <= Double(maxSourcePixels)
-        else { return nil }
-        let options: [CFString: Any] = [
-            kCGImageSourceCreateThumbnailFromImageAlways: true,
-            kCGImageSourceThumbnailMaxPixelSize: maxPixelSize,
-            kCGImageSourceCreateThumbnailWithTransform: true,
-            kCGImageSourceShouldCacheImmediately: true,
-        ]
-        return CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
+        ThumbnailLoader.image(from: data, maxPixelSize: maxPixelSize, maxSourcePixels: maxSourcePixels)
     }
 }

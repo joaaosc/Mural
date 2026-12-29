@@ -1,13 +1,16 @@
 import AVFoundation
 import CoreGraphics
 import ImageIO
-import MuralKit
 import os
 
-/// Gera imagens reduzidas de fotos, vídeos e PDFs fora da thread principal.
-enum ThumbnailLoader {
+/// Gera imagens reduzidas de fotos, vídeos, PDFs e capas de EPUB fora da thread principal. Serve ao app e às extensões do Finder.
+public enum ThumbnailLoader {
+    /// Teto de pixels da imagem DE ORIGEM (largura × altura declaradas): um PNG pequeno em bytes pode declarar dezenas de milhares de
+    /// pixels de lado. 100 megapixels são ~400 MB decodificados.
+    public static let maximumSourcePixels = 100_000_000
+
     @concurrent
-    nonisolated static func cgImage(for url: URL, kind: ItemKind, maxPixelSize: Int) async -> CGImage? {
+    public static func cgImage(for url: URL, kind: ItemKind, maxPixelSize: Int) async -> CGImage? {
         let signpost = MuralSignposts.media.beginInterval("Decodificar miniatura")
         defer { MuralSignposts.media.endInterval("Decodificar miniatura", signpost) }
         guard maxPixelSize > 0, !Task.isCancelled else { return nil }
@@ -31,7 +34,7 @@ enum ThumbnailLoader {
         case .book:
             // A capa declarada no próprio EPUB; livro sem capa não tem miniatura (o cartão mostra o tecido).
             guard let data = BookFileInfo.read(at: url)?.coverData else { return nil }
-            image = await BookCoverLoader.decode(data, maxPixelSize: maxPixelSize)
+            image = self.image(from: data, maxPixelSize: maxPixelSize)
         case .pdf:
             image = pdfThumbnail(at: url, maxPixelSize: maxPixelSize)
         case .text, .checklist, .sticky, .link, .reminder, .music, .contact, .folder, .audio, .fileReference, .appLink, .table, .plot:
@@ -40,7 +43,7 @@ enum ThumbnailLoader {
         return Task.isCancelled ? nil : image
     }
 
-    private nonisolated static func pdfThumbnail(at url: URL, maxPixelSize: Int) -> CGImage? {
+    private static func pdfThumbnail(at url: URL, maxPixelSize: Int) -> CGImage? {
         guard let document = CGPDFDocument(url as CFURL), let page = document.page(at: 1) else { return nil }
         let box = page.getBoxRect(.mediaBox)
         guard box.width.isFinite, box.height.isFinite, box.width > 0, box.height > 0 else { return nil }
@@ -65,23 +68,32 @@ enum ThumbnailLoader {
     /// O ImageIO espera, por dentro, por uma thread de prioridade padrão. Decodificar nessa mesma prioridade evita a
     /// inversão de prioridade que o Xcode aponta como "Hang Risk" quando a miniatura foi pedida pela interface. A espera
     /// é por continuação, sem parar uma thread do executor Swift; o `ThumbnailCache` já limita quantas rodam juntas.
-    private nonisolated static let imageDecodeQueue = DispatchQueue(
+    private static let imageDecodeQueue = DispatchQueue(
         label: "com.joaocosta.Mural.thumbnail-decode",
         qos: .default,
         attributes: .concurrent
     )
 
-    private nonisolated static func imageThumbnail(at url: URL, maxPixelSize: Int) -> CGImage? {
-        guard
-            let source = CGImageSourceCreateWithURL(
-                url as CFURL,
-                [kCGImageSourceShouldCache: false] as CFDictionary
-            ),
+    private static func imageThumbnail(at url: URL, maxPixelSize: Int) -> CGImage? {
+        reduced(
+            CGImageSourceCreateWithURL(url as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary),
+            maxPixelSize: maxPixelSize, maxSourcePixels: maximumSourcePixels)
+    }
+
+    /// Uma imagem que já está na memória, decodificada reduzida (o maior lado não passa de `maxPixelSize`); `nil` se os bytes não forem
+    /// uma imagem ou se ela declarar mais de `maxSourcePixels` (ou não declarar tamanho: na dúvida, recusa).
+    public static func image(from data: Data, maxPixelSize: Int, maxSourcePixels: Int = maximumSourcePixels) -> CGImage? {
+        reduced(
+            CGImageSourceCreateWithData(data as CFData, [kCGImageSourceShouldCache: false] as CFDictionary),
+            maxPixelSize: maxPixelSize, maxSourcePixels: maxSourcePixels)
+    }
+
+    private static func reduced(_ source: CGImageSource?, maxPixelSize: Int, maxSourcePixels: Int) -> CGImage? {
+        guard let source,
             let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
             let width = (properties[kCGImagePropertyPixelWidth] as? NSNumber)?.doubleValue,
             let height = (properties[kCGImagePropertyPixelHeight] as? NSNumber)?.doubleValue,
-            width.isFinite, height.isFinite, width > 0, height > 0,
-            width * height <= Double(BookCoverLoader.maximumSourcePixels)
+            width.isFinite, height.isFinite, width > 0, height > 0, width * height <= Double(maxSourcePixels)
         else { return nil }
         let options: [CFString: Any] = [
             kCGImageSourceCreateThumbnailFromImageAlways: true,
@@ -97,19 +109,19 @@ enum ThumbnailLoader {
 /// O SDK não declara `AVAssetImageGenerator` como `Sendable`; o acesso fica limitado ao ciclo de
 /// uma única geração, e a operação de cancelamento usa a API nativa para pedidos pendentes.
 private final class CancellableVideoThumbnailGenerator: @unchecked Sendable {
-    private nonisolated(unsafe) let generator: AVAssetImageGenerator
+    private let generator: AVAssetImageGenerator
 
-    nonisolated init(url: URL, maxPixelSize: Int) {
+    init(url: URL, maxPixelSize: Int) {
         generator = AVAssetImageGenerator(asset: AVURLAsset.local(url))
         generator.appliesPreferredTrackTransform = true
         generator.maximumSize = CGSize(width: maxPixelSize, height: maxPixelSize)
     }
 
-    nonisolated func image(at time: CMTime) async -> CGImage? {
+    func image(at time: CMTime) async -> CGImage? {
         try? await generator.image(at: time).image
     }
 
-    nonisolated func cancel() {
+    func cancel() {
         generator.cancelAllCGImageGeneration()
     }
 }

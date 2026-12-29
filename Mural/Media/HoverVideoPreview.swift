@@ -1,5 +1,6 @@
 import AVFoundation
 import AppKit
+import MuralKit
 import SwiftUI
 
 extension EnvironmentValues {
