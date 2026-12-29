@@ -641,8 +641,13 @@ struct BoardCanvasView: View {
     private func displayedSize(
         for freeText: BoardFreeText, cachedSizes: [UUID: BoardSize], override: CanvasRenderCulling.SizeOverride?
     ) -> BoardSize {
-        if override?.id == freeText.id, let size = override?.size { return size }
-        return cachedSizes[freeText.id] ?? displayedSize(of: freeText)
+        let base: BoardSize
+        if override?.id == freeText.id, let size = override?.size {
+            base = size
+        } else {
+            base = cachedSizes[freeText.id] ?? displayedSize(of: freeText)
+        }
+        return BoardFreeTextView.displayedSize(for: freeText.text, baseSize: base)
     }
 
     /// Posição do cartão: a gravada mais o arrasto em andamento, ou a do redimensionamento por um canto de cima ou da esquerda.

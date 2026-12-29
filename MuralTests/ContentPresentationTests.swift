@@ -73,19 +73,26 @@ struct ContentPresentationTests {
             window.orderOut(nil)
             window.contentView = nil
         }
+        // Uma leitura inicial ativa a árvore de acessibilidade do SwiftUI no processo sem depender de `kAXWindowsAttribute`
+        // devolver a janela quando outro app está em foco ou a máquina está sob carga.
+        var bootstrap: CFTypeRef?
+        _ = AXUIElementCopyAttributeValue(AXUIElementCreateApplication(getpid()), kAXWindowsAttribute as CFString, &bootstrap)
+
         let id = "weather-data-sources"
-        func source() -> AXUIElement? {
+        func source() -> NSObject? {
             host.layoutSubtreeIfNeeded()
-            return ToolbarMenuAccessibilityTests.actionNames(window: window.identifier!.rawValue, ids: [id]).elements[id]
+            window.displayIfNeeded()
+            return Self.accessibilityNode(withIdentifier: id, in: host)
         }
-        await waitUntil("link das fontes", timeout: .seconds(5)) { source() != nil }
+        await waitUntil("link das fontes (\(surface.rawValue), \(dark ? "escuro" : "claro"))", timeout: .seconds(10)) { source() != nil }
         try capture(host, name: surface.rawValue + (dark ? "-escuro" : "-claro"))
         let link = try #require(source())
-        #expect(AXUIElementPerformAction(link, kAXPressAction as CFString) == .success)
+        let pressed = Self.pressAccessibilityNode(link)
+        #expect(pressed)
         await waitUntil("abrir as fontes", timeout: .seconds(5)) { !links.opened.isEmpty }
         #expect(links.opened == [data.attribution.legalURL])
         host.rootView = card(allowed: false)
-        await waitUntil("revogar as fontes") { source() == nil && center.activeRenewalCount == 0 }
+        await waitUntil("revogar as fontes", timeout: .seconds(5)) { source() == nil && center.activeRenewalCount == 0 }
         #expect(center.cached(for: place) != nil)
         #expect(links.opened.count == 1 && !links.cardOpened)
     }
@@ -230,6 +237,28 @@ struct ContentPresentationTests {
         }
         try await Task.sleep(for: .milliseconds(120))
         try capture(host, name: "Selo-\(locale)")
+    }
+
+    private static func accessibilityNode(withIdentifier id: String, in root: NSView) -> NSObject? {
+        var queue: [Any] = [root]
+        while !queue.isEmpty {
+            guard let node = queue.removeFirst() as? NSObject else { continue }
+            if readAccessibility(node, "accessibilityIdentifier") as? String == id { return node }
+            queue += readAccessibility(node, "accessibilityChildren") as? [Any] ?? []
+        }
+        return nil
+    }
+
+    /// Aciona `accessibilityPerformPress` no nó do SwiftUI (que não adota `NSAccessibilityProtocol` em Swift, como em `OffscreenForm`).
+    private static func pressAccessibilityNode(_ node: NSObject) -> Bool {
+        let selector = NSSelectorFromString("accessibilityPerformPress")
+        guard node.responds(to: selector), let method = node.method(for: selector) else { return false }
+        return unsafeBitCast(method, to: (@convention(c) (NSObject, Selector) -> Bool).self)(node, selector)
+    }
+
+    private static func readAccessibility(_ node: NSObject, _ getter: String) -> Any? {
+        let selector = NSSelectorFromString(getter)
+        return node.responds(to: selector) ? node.perform(selector)?.takeUnretainedValue() : nil
     }
 
     private func window(for host: NSView, width: CGFloat, height: CGFloat, dark: Bool) -> NSWindow {

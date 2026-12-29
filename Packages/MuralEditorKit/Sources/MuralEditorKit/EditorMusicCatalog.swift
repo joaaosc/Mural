@@ -18,7 +18,7 @@ public nonisolated enum EditorMusicSearchError: Error, Equatable, Sendable {
     case accountPrivacyAcknowledgementRequired
 }
 
-/// A busca no catálogo do Apple Music que "Música…" usa. O Buvard a liga ao tocador dele; o Editor do Buvard, ao MusicKit direto.
+/// A busca no catálogo do Apple Music que "Música…" usa no app principal. O Editor do Buvard não inclui busca de música nem MusicKit.
 @MainActor
 public protocol EditorMusicCatalog: AnyObject {
     var access: EditorMusicAccess { get }

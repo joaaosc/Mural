@@ -46,6 +46,14 @@ struct BoardFreeTextView: View {
         return ((bounds.height + 2 * inset + 2) / 4).rounded(.up) * 4
     }
 
+    /// Tamanho efetivo na exibição: num mural antigo em que um texto longo foi gravado com altura menor do que o texto pede,
+    /// a caixa cresce visualmente até o teto sem alterar os dados salvos no mural.
+    static func displayedSize(for text: String, baseSize: BoardSize) -> BoardSize {
+        let needed = min(fittedHeight(of: text, width: baseSize.width), BoardLayout.maximumFreeTextSize.height)
+        guard needed > baseSize.height else { return baseSize }
+        return BoardSize(width: baseSize.width, height: needed)
+    }
+
     static func symbol(for alignment: BoardFreeText.Alignment) -> String {
         switch alignment {
         case .leading: "text.alignleft"
@@ -72,8 +80,9 @@ struct BoardFreeTextView: View {
     }
 
     private var content: some View {
-        FreeTextBody(
-            text: rendersContent ? (freeText.text.isEmpty ? Self.placeholder : freeText.text) : "", size: size,
+        let shownSize = Self.displayedSize(for: freeText.text, baseSize: size)
+        return FreeTextBody(
+            text: rendersContent ? (freeText.text.isEmpty ? Self.placeholder : freeText.text) : "", size: shownSize,
             alignment: freeText.alignment
         )
         .foregroundStyle(freeText.text.isEmpty ? .secondary : .primary)
@@ -124,13 +133,14 @@ struct FreeTextBody: View {
     let alignment: BoardFreeText.Alignment?
 
     var body: some View {
+        let shown = BoardFreeTextView.displayedSize(for: text, baseSize: size)
         Text(text)
             .font(.system(size: BoardFreeTextView.fontSize))
             .multilineTextAlignment(textAlignment)
-            // Altura inteira do texto: num mural de uma versão anterior, um texto longo pode passar da caixa, mas não some.
-            .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, BoardFreeTextView.inset)
-            .frame(width: size.width, height: size.height, alignment: Alignment(horizontal: horizontal, vertical: .center))
+            .padding(.vertical, BoardFreeTextView.inset)
+            .frame(width: shown.width, height: shown.height, alignment: Alignment(horizontal: horizontal, vertical: .center))
+            .clipped()
     }
 
     private var textAlignment: TextAlignment {
