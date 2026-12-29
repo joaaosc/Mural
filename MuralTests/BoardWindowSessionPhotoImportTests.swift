@@ -438,3 +438,94 @@ struct BoardWindowSessionPhotoImportTests {
 final class Spoken {
     var lines: [String] = []
 }
+
+extension BoardWindowSessionPhotoImportTests {
+    @Test("O recorte é uma cópia PNG independente e pode ser desfeito e refeito", arguments: [false, true])
+    func imageSubject(inFolder: Bool) async throws {
+        let fixture = try await makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        let model = fixture.model
+        let session = fixture.session
+        let parent = inFolder ? model.createFolder(named: "Fotos").id : nil
+        let data = try Data(contentsOf: fixture.image)
+        let source = try #require(model.importData(data, fileExtension: "png", kind: .image, title: "Original", into: parent))
+        let originalURL = try #require(model.fileURL(for: source))
+        let image = try #require(NSBitmapImageRep(data: data)?.cgImage)
+        session.path = [.item(source.id)]
+        let changes = NSPasteboard.general.changeCount
+        let created = try await session.createImageSubject(
+            image, source: source, presentation: session.readingPresentationToken(for: source.id), undoManager: fixture.undo)
+        #expect(created)
+        #expect(NSPasteboard.general.changeCount == changes)
+        #expect(session.path.last == .item(source.id))
+        #expect(model.item(id: source.id) == source)
+        #expect(try Data(contentsOf: originalURL) == data)
+        let copy = try #require(model.board.items.first { $0.kind == .image && $0.id != source.id })
+        let url = try #require(model.fileURL(for: copy))
+        #expect(url != originalURL && url.pathExtension == "png")
+        #expect(copy.parentID == parent && copy.caption == nil && copy.tags.isEmpty)
+        let bitmap = try #require(NSBitmapImageRep(data: Data(contentsOf: url)))
+        #expect(bitmap.hasAlpha)
+        #expect(bitmap.colorAt(x: 0, y: 0)?.alphaComponent == 0)
+        fixture.undo.undo()
+        #expect(model.item(id: copy.id) == nil)
+        #expect(FileManager.default.fileExists(atPath: url.path))
+        fixture.undo.redo()
+        #expect(model.item(id: copy.id) == copy)
+    }
+
+    @Test("Perder a origem ou a autorização descarta o PNG preparado", arguments: ["permissão", "pasta", "aba", "sessão", "cancelar"])
+    func staleSubject(reason: String) async throws {
+        let fixture = try await makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        let model = fixture.model
+        let session = fixture.session
+        let parent = model.createFolder(named: "Fotos")
+        let data = try Data(contentsOf: fixture.image)
+        let source = try #require(model.importData(data, fileExtension: "png", kind: .image, title: "Original", into: parent.id))
+        let directory = try #require(model.fileURL(for: source)).deletingLastPathComponent()
+        let image = try #require(NSBitmapImageRep(data: data)?.cgImage)
+        session.path = [.item(source.id)]
+        let token = session.readingPresentationToken(for: source.id)
+        session.beforePastedImportCommit = {
+            switch reason {
+            case "permissão": model.isReadOnly = true
+            case "pasta": model.delete(parent.id)
+            case "aba": session.suspendPresentation()
+            case "cancelar": session.cancelImport()
+            default: session.invalidatePresentation()
+            }
+        }
+        defer { session.beforePastedImportCommit = nil }
+        do {
+            let created = try await session.createImageSubject(image, source: source, presentation: token, undoManager: fixture.undo)
+            #expect(!created)
+        } catch is CancellationError {
+            #expect(reason == "cancelar")
+        }
+        #expect(!fixture.undo.canUndo)
+        let names = try FileManager.default.contentsOfDirectory(atPath: directory.path)
+        #expect(names.filter { $0 != source.fileName }.isEmpty)
+    }
+
+    @Test("Sem desfazer ou com outra importação em curso o recorte não inicia")
+    func busySubject() async throws {
+        let fixture = try await makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        let session = fixture.session
+        let data = try Data(contentsOf: fixture.image)
+        let source = try #require(fixture.model.importData(data, fileExtension: "png", kind: .image, title: "Original"))
+        let image = try #require(NSBitmapImageRep(data: data)?.cgImage)
+        session.path = [.item(source.id)]
+        let token = session.readingPresentationToken(for: source.id)
+        let missing = try await session.createImageSubject(image, source: source, presentation: token, undoManager: nil)
+        #expect(!missing)
+        let gate = PhotoImportGate()
+        session.beginPhotoImport()
+        session.startPhotoImport(fixture.photos(1, gate: gate))
+        let busy = try await session.createImageSubject(image, source: source, presentation: token, undoManager: fixture.undo)
+        #expect(!busy)
+        gate.isOpen = true
+        await waitUntil("a importação inicial terminou") { fixture.model.board.items.count == 2 }
+    }
+}

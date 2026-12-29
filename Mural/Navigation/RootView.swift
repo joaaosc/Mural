@@ -692,6 +692,7 @@ private struct LoadedRootView: View {
     }
 
     private func handleEscape() -> KeyPress.Result {
+        if detailZoom.imageAnalysis?.escape() == true { return .handled }
         // Busca do painel de leitura em curso: o Esc a desfaz antes de qualquer outra coisa (seleção do mural, volta ao mural),
         // esteja o teclado no campo ou na página.
         if hasReadingPanel, readingTools.isPanelOpen, !readingTools.query.isEmpty {
@@ -1003,7 +1004,9 @@ private struct LoadedRootView: View {
 
     /// ⌘C copia o cartão marcado, como o "Copiar" do menu dele. Vale com um só marcado: copiar vários não tem formato único.
     private var copySelectionAction: (() -> Void)? {
-        guard session.currentSelection.count == 1, let id = session.currentSelection.first, let item = model.item(id: id) else {
+        guard detailZoom.imageAnalysis?.isActive != true, session.currentSelection.count == 1,
+            let id = session.currentSelection.first, let item = model.item(id: id)
+        else {
             return nil
         }
         return { PasteboardExporter.copy(item, from: model) }

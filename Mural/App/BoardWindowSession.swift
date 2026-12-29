@@ -1382,13 +1382,9 @@ final class BoardWindowSession {
         if let beforePastedImportCommit {
             await beforePastedImportCommit()
         }
-        // Cancelada (pela pessoa ou pelo fechamento da janela): tudo ou nada, como nas Fotos. A troca de aba não descarta.
-        guard !Task.isCancelled, canEdit, self.model === model else {
-            model.discard(prepared)
+        // A troca de aba mantém a colagem em curso; o cancelamento descarta o lote inteiro.
+        guard let created = commitPreparedImport(prepared, on: model, into: folderID, at: anchor, animation: animation) else {
             return false
-        }
-        let created = withAnimation(animation) {
-            model.commit(prepared, into: folderID, at: anchor)
         }
         recordCreation(LocalizedStringResource("Importar Arquivos"), items: Set(created.map(\.id)))
         askForSheets(of: prepared.workbooks, folderID: folderID, anchor: anchor)
@@ -1397,6 +1393,83 @@ final class BoardWindowSession {
         }
         captureBoardIfNeeded()
         return !created.isEmpty
+    }
+
+    /// Cria um cartão a partir dos pixels extraídos da imagem que continua em leitura.
+    func createImageSubject(
+        _ image: CGImage, source: BoardItem, presentation: ReadingPresentationToken, undoManager: UndoManager?
+    ) async throws -> Bool {
+        try Task.checkCancellation()
+        guard let model, let undoManager else { return false }
+        let epoch = presentationEpoch
+
+        func currentSource() -> BoardItem? {
+            guard canEdit, self.model === model, self.undoManager === undoManager, undoManager.isUndoRegistrationEnabled,
+                !isPresentationSuspended, epoch == presentationEpoch, acceptsReadingPresentation(presentation),
+                presentation.itemID == source.id, path.last == .item(source.id),
+                let item = model.item(id: source.id), item.kind == .image,
+                let fileName = source.fileName, item.fileName == fileName, item.parentID == source.parentID,
+                item.parentID.map({ model.item(id: $0)?.kind == .folder }) ?? true
+            else { return nil }
+            return item
+        }
+
+        func create() async throws -> Bool {
+            try Task.checkCancellation()
+            guard currentSource() != nil else { return false }
+            let data = await PasteboardImporter.pngData(from: image)
+            try Task.checkCancellation()
+            guard currentSource() != nil else { return false }
+            guard let data else { throw CocoaError(.fileWriteUnknown) }
+
+            let name = LocalizedStringResource("Recorte de imagem")
+            let prepared = await model.prepareData(
+                data, fileExtension: "png", kind: .image, title: String(localized: name), parentID: source.parentID)
+            if let beforePastedImportCommit { await beforePastedImportCommit() }
+            let current = currentSource()
+            let anchor = current.map { item in
+                let size = BoardLayout.size(of: item)
+                return BoardPoint(x: item.position.x + size.width / 2, y: item.position.y + size.height / 2)
+            }
+            guard
+                let created = commitPreparedImport(
+                    prepared, on: model, into: source.parentID, at: anchor, animation: nil, destinationIsCurrent: current != nil)
+            else {
+                try Task.checkCancellation()
+                return false
+            }
+            guard let item = created.first else { throw CocoaError(.fileWriteUnknown) }
+            recordCreation(name, items: [item.id], reveals: false)
+            captureBoardIfNeeded()
+            announceImport(String(localized: "Importação concluída", comment: "Aviso falado quando uma importação termina"))
+            return true
+        }
+
+        guard currentSource() != nil, !refusesImportWhileBusy() else { return false }
+        final class ResultBox { var result: Result<Bool, any Error> = .success(false) }
+        let box = ResultBox()
+        startImport {
+            defer { self.importProgress = nil }
+            do { box.result = .success(try await create()) } catch { box.result = .failure(error) }
+        }
+        let task = photoImportTask
+        await withTaskCancellationHandler {
+            await task?.value
+        } onCancel: {
+            task?.cancel()
+        }
+        return try box.result.get()
+    }
+
+    private func commitPreparedImport(
+        _ prepared: BoardModel.PreparedImport, on model: BoardModel, into folderID: UUID?, at anchor: BoardPoint?,
+        animation: Animation?, destinationIsCurrent: Bool = true
+    ) -> [BoardItem]? {
+        guard !Task.isCancelled, canEdit, self.model === model, destinationIsCurrent else {
+            model.discard(prepared)
+            return nil
+        }
+        return withAnimation(animation) { model.commit(prepared, into: folderID, at: anchor) }
     }
 
     // MARK: Imagens coladas em notas

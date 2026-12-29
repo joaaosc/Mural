@@ -14,13 +14,15 @@ struct ImageZoomView: View {
     /// Largura e altura da foto em pixels; sem metadados, a do ajuste.
     let pixelSize: CGSize
     let zoom: DetailZoomController
+    let analysis: ImageDetailAnalysis
+    let canCreate: Bool
 
     @GestureState private var pinch: CGFloat = 1
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.displayScale) private var displayScale
 
     /// Lado maior da miniatura que fica sempre por baixo.
-    private static let baseMaxPixelSize = 2400
+    static let baseMaxPixelSize = 2400
     /// Teto da versão grande: 4.096 × 3.072 em RGBA são uns 50 MB, o bastante para uma foto por vez.
     private static let detailMaxPixelSize = 4096
 
@@ -47,6 +49,11 @@ struct ImageZoomView: View {
         ScrollView([.horizontal, .vertical]) {
             photo
                 .frame(width: shown.width, height: shown.height)
+                .overlay {
+                    if let result = analysis.result {
+                        ImageAnalysisOverlay(state: analysis, result: result, canCreate: canCreate)
+                    }
+                }
                 // O elemento de acessibilidade da foto é uma camada transparente do mesmo tamanho, não um grupo em volta dela:
                 // assim o VoiceOver lê um item só, com nome e valor, e aplica o ajuste (para cima e para baixo) nele mesmo.
                 // A prévia por baixo é decorativa e o "Tentar novamente" de uma falha segue alcançável por conta própria.
@@ -81,9 +88,11 @@ struct ImageZoomView: View {
                 .updating($pinch) { value, state, _ in state = value.magnification }
                 .onEnded { zoom.commitImageMagnification($0.magnification) }
         )
-        .onTapGesture(count: 2) {
-            withAnimation(reduceMotion ? nil : .smooth(duration: 0.25)) { zoom.toggleImageFitAndActualSize() }
-        }
+        .gesture(
+            TapGesture(count: 2).onEnded {
+                withAnimation(reduceMotion ? nil : .smooth(duration: 0.25)) { zoom.toggleImageFitAndActualSize() }
+            }, isEnabled: !analysis.isActive
+        )
         .onChange(of: fitScale, initial: true) { _, scale in zoom.updateImageFitScale(scale) }
     }
 

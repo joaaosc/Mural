@@ -110,6 +110,17 @@ enum PasteboardImporter {
                 ? CGImageSourceCreateImageAtIndex(source, 0, nil)
                 : CGImageSourceCreateThumbnailAtIndex(source, 0, turned as CFDictionary)
         else { return nil }
+        return encodePNG(image)
+    }
+
+    /// Grava só os pixels do recorte, preservando o alfa, sem importar metadados da foto de origem.
+    @concurrent
+    nonisolated static func pngData(from image: CGImage) async -> Data? {
+        guard !Task.isCancelled, allowsPixelDimensions(width: Double(image.width), height: Double(image.height)) else { return nil }
+        return encodePNG(image)
+    }
+
+    private nonisolated static func encodePNG(_ image: CGImage) -> Data? {
         let output = NSMutableData()
         guard
             let destination = CGImageDestinationCreateWithData(

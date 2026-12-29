@@ -1,5 +1,6 @@
 import MuralKit
 import SwiftUI
+import VisionKit
 
 /// Imagem centralizada com a paleta à esquerda, metadados à direita e legenda editável embaixo.
 struct ImageDetailView: View {
@@ -7,6 +8,7 @@ struct ImageDetailView: View {
     let model: BoardModel
     let session: BoardWindowSession?
 
+    @State private var analysis = ImageDetailAnalysis()
     @State private var caption = ""
     @State private var scrollPosition = ScrollPosition()
     @State private var metrics = DetailScrollMetrics()
@@ -43,7 +45,7 @@ struct ImageDetailView: View {
         if let zoom, fitted.width > 0, fitted.height > 0 {
             ImageZoomView(
                 url: model.fileURL(for: item), title: CardAccessibilityValue.name(for: item), fitSize: fitted,
-                pixelSize: pixelSize(fallback: fitted), zoom: zoom)
+                pixelSize: pixelSize(fallback: fitted), zoom: zoom, analysis: analysis, canCreate: canCreate)
         } else if fitted.width > 0, fitted.height > 0 {
             thumbnail.frame(width: fitted.width, height: fitted.height)
                 .accessibilityElement(children: .contain)
@@ -61,6 +63,57 @@ struct ImageDetailView: View {
     private func pixelSize(fallback: CGSize) -> CGSize {
         guard let meta = item.imageMetadata, meta.pixelWidth > 0, meta.pixelHeight > 0 else { return fallback }
         return CGSize(width: meta.pixelWidth, height: meta.pixelHeight)
+    }
+
+    private var canCreate: Bool { session?.canEdit == true && session?.undoManager != nil }
+
+    @ViewBuilder
+    private var analysisControls: some View {
+        if let session, let zoom, session.model === model,
+            !session.isPresentationSuspended, !session.isClosed, session.path.last == .item(item.id),
+            let url = model.fileURL(for: item), ImageDetailAnalysis.isSupported,
+            layout.imageSize(aspectRatio: ratio).width > 0, layout.imageSize(aspectRatio: ratio).height > 0
+        {
+            VStack(spacing: 10) {
+                if analysis.isActive {
+                    ViewThatFits(in: .horizontal) {
+                        HStack { activeActions }
+                        VStack { activeActions }
+                    }
+                    if !analysis.choices.isEmpty {
+                        Menu("Escolher recorte") {
+                            ForEach(Array(analysis.choices.enumerated()), id: \.element) { index, subject in
+                                Button("Recorte \(index + 1)") { analysis.createCard(subject: subject) }
+                            }
+                        }
+                    }
+                } else {
+                    Button("Selecionar texto e recortes", systemImage: "text.viewfinder") {
+                        zoom.imageAnalysis = analysis
+                        analysis.activate(url: url, session: session, item: item, token: session.readingPresentationToken(for: item.id))
+                    }
+                }
+                if let message = analysis.message {
+                    Text(message).font(.callout).multilineTextAlignment(.center)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var activeActions: some View {
+        if let result = analysis.result {
+            if !result.transcript.isEmpty {
+                Button("Copiar texto reconhecido", systemImage: "doc.on.doc", action: analysis.copyTranscript)
+            }
+            if canCreate {
+                Button("Colar recorte como novo cartão", systemImage: "plus.rectangle") { analysis.createCard() }
+                    .disabled(analysis.isCreating)
+            }
+        } else {
+            ProgressView("Analisando imagem…").controlSize(.small)
+        }
+        Button("Concluir", action: analysis.stop)
     }
 
     var body: some View {
@@ -85,6 +138,7 @@ struct ImageDetailView: View {
                             .frame(width: ReadingLayout.metadataWidth, alignment: .leading)
                     }
                 }
+                analysisControls
                 TextField("Adicionar legenda…", text: $caption, axis: .vertical)
                     .textFieldStyle(.plain)
                     .font(.reading)
@@ -121,8 +175,14 @@ struct ImageDetailView: View {
         .onChange(of: caption) { _, text in
             session?.setCaptionDraft(text, for: item.id)
         }
+        .onChange(of: session?.readingPresentationToken(for: item.id)) { analysis.stop() }
+        .onChange(of: session?.isPresentationSuspended) { analysis.stop() }
+        .onChange(of: session?.isClosed) { analysis.stop() }
+        .onChange(of: item.fileName) { analysis.stop() }
+        .onChange(of: item.parentID) { analysis.stop() }
         // Sair da tela cancela a espera acima: grava aqui o que ainda não foi gravado.
         .onDisappear {
+            analysis.stop()
             session?.setCaptionDraft(caption, for: item.id)
             session?.commitCaptionDrafts()
             saveCaptionIfChanged()

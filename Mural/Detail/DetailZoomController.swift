@@ -58,6 +58,7 @@ final class DetailZoomController {
 
     /// Muda com a página aberta (`RootView`).
     var target: DetailZoomTarget = .none
+    weak var imageAnalysis: ImageDetailAnalysis?
 
     /// Multiplicador das fontes da página (1,0 a 2,4); a coluna de leitura cresce junto (`ReadingLayout.noteWidth(scale:)`).
     private(set) var textScale: Double
