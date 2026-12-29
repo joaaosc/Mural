@@ -239,6 +239,8 @@ struct TableTextTests {
         #expect(years.columns.map(\.name) == ["Produto", "2024", "2025"] && years.rows.count == 2)
         let births = try #require(TableText.pasted("Ana\t1990\nBia\t1985\nCaio\t2001", locale: brazil)).table
         #expect(births.columns.map(\.name) == ["", ""] && births.rows.count == 3)
+        let tasks = try #require(TableText.pasted("Comprar pão\t29/12/2026\nLigar\t\nPagar\t", locale: brazil)).table
+        #expect(tasks.columns.map(\.name) == ["", ""] && tasks.rows.count == 3, "uma data sem nada embaixo não prova um título")
         let numbers = try #require(TableText.pasted("1\t2\n3\t4", locale: brazil)).table
         #expect(numbers.columns.map(\.name) == ["", ""] && numbers.rows == [[.number(1), .number(2)], [.number(3), .number(4)]])
     }
@@ -582,6 +584,28 @@ struct SpreadsheetFileTests {
         #expect(table.rows.count == 3 && table.rows[1] == [.empty, .empty, .empty])
         #expect(table.rows[0][1] == day(1900, 1, 1) && table.rows[2][1] == day(1900, 3, 1, hour: 12))
         #expect(table.rows[0][2] == .text("10:30") && table.rows[2][0] == .empty)
+    }
+
+    @Test("Fórmula com resultado de texto vazio é célula vazia, e a coluna segue de números; sem resultado gravado, a fórmula aparece")
+    func emptyFormulaResults() throws {
+        let rows = """
+            <row><c t="str"><v>Item</v></c><c t="str"><v>Total</v></c></row>
+            <row><c t="str"><v>Pão</v></c><c><f>3*2</f><v>6</v></c></row>
+            <row><c t="str"><v>Café</v></c><c t="str"><f>IF(A9="","",1)</f><v></v></c></row>
+            <row><c t="str"><v>Leite</v></c><c t="str"><f>IF(A9="","",1)</f><v/></c></row>
+            """
+        let table = try read(workbook(rows)).table
+        #expect(table.columns.map(\.kind) == [.text, .number])
+        #expect(table.rows.map { $0[1] } == [.number(6), .empty, .empty])
+        // Sem o tipo texto, o `<v>` vazio é o de uma planilha gerada por programa, que ninguém calculou ainda.
+        let pending = try read(workbook("<row><c t=\"str\"><v>Pão</v></c><c><f>3*2</f><v></v></c></row>")).table
+        #expect(pending.rows == [[.text("Pão"), .text("=3*2")]])
+        // O ano que ainda não começou, só com contas de resultado vazio, não esconde que a primeira linha é de títulos.
+        let years = """
+            <row><c t="str"><v>Despesa</v></c><c><v>2025</v></c><c><v>2026</v></c></row>
+            <row><c t="str"><v>Luz</v></c><c><v>150</v></c><c t="str"><f>IF(A9="","",1)</f><v></v></c></row>
+            """
+        #expect(try read(workbook(years)).table.columns.map(\.name) == ["Despesa", "2025", "2026"])
     }
 
     @Test("Base de datas de 1904, do Excel antigo para Mac")

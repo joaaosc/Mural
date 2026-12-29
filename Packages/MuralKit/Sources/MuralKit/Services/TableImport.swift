@@ -106,11 +106,13 @@ struct TableBuilder {
         else { return false }
         let labels = header.filter { if case .text = $0.cell.value { false } else { true } }
         if labels.isEmpty { return true }
-        guard labels.first?.column != rows.lazy.compactMap(\.first?.column).min() else { return false }
-        return labels.allSatisfy { label in
-            isLabelLike(label.cell)
-                && !rows.dropFirst().allSatisfy { row in row.first { $0.column == label.column }.map { isLabelLike($0.cell) } ?? true }
-        }
+        guard labels.first?.column != rows.lazy.compactMap(\.first?.column).min(), labels.allSatisfy({ isLabelLike($0.cell) })
+        else { return false }
+        let columns = Set(labels.map(\.column))
+        let below = rows.dropFirst().joined().filter { columns.contains($0.column) }
+        let differing = Set(below.filter { !isLabelLike($0.cell) }.map(\.column))
+        // Uma coluna vazia embaixo (o ano que ainda não começou) não prova nem desmente: as outras decidem.
+        return !differing.isEmpty && below.allSatisfy { differing.contains($0.column) }
     }
 
     private static func isLabelLike(_ cell: Cell) -> Bool {

@@ -157,8 +157,9 @@ public struct SpreadsheetFile: Sendable {
             switch name {
             case "rPh": isPhonetic = false
             case "c":
-                // Uma fórmula sem resultado gravado (o Numbers faz isso com as que dão erro) aparece como fórmula, não como vazio.
-                if value.isEmpty, let formula { (value, kind) = ("=" + (formula.isEmpty ? "…" : formula), "str") }
+                // Uma fórmula sem resultado gravado (o Numbers faz isso com as que dão erro) aparece como fórmula, não como vazio. A do
+                // tipo texto tem resultado, o texto vazio de `SE(A2="";"";…)`: a célula fica vazia, como na planilha.
+                if value.isEmpty, kind != "str", let formula { (value, kind) = ("=" + (formula.isEmpty ? "…" : formula), "str") }
                 if (1...16_384).contains(column), let cell = cell(value, kind: kind, style: style, locale: locale) {
                     if hiddenColumns.contains(column) {
                         omittedHidden = true
