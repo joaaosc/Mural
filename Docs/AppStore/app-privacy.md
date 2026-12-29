@@ -30,8 +30,14 @@ de navegação. O desenvolvedor não recebe esses dados. Consulte a orientação
 dado processado só no aparelho não é “coletado”, e o desenvolvedor não declara o que a própria Apple coleta. Se algum servidor
 ou serviço passar a receber as transações, declare “Purchase History”.
 
+**Busca de livros via Open Library, reavaliada em 29/12/2026: a resposta não muda.** O pedido HTTP com o termo digitado (até 120
+caracteres) e o idioma vai direto do Mac da pessoa para `openlibrary.org` (Internet Archive), sem cookies, sem conta e sem passar
+por servidor do desenvolvedor. A resposta “Dados não coletados” se mantém porque nem o desenvolvedor nem parceiros de análise
+recebem a consulta — trata-se de requisição direta iniciada explicitamente pela pessoa a um serviço web público aberto.
+
 **StretchText 1.1.0.** A inspeção estática das fontes dos produtos StretchText e StretchTextUI na revisão
 `e869bab65c434915944c82939f400fd337852c0b` não encontrou coleta, envio de dados nem telemetria próprios.
+**SwiftMath 1.8.1.** A inspeção estática das fontes na revisão `404bdc709e43d0940e27969db0d98adc6ff39c4b` (licença MIT) confirmou renderização 100% local via CoreText/CoreGraphics, sem rede, telemetria ou `UserDefaults`.
 **A CONFERIR** no relatório de privacidade da build final.
 
 ## English (U.S.)
@@ -64,8 +70,14 @@ this data. See Apple’s guidance on open-web traffic.
 never sends it. Per Apple’s page, data processed only on device is not “collected”, and developers do not disclose data collected by
 Apple. If a server or service ever receives the transactions, declare “Purchase History”.
 
+**Book search via Open Library, reassessed on December 29, 2026: the answer does not change.** The HTTP request with the typed query
+(up to 120 characters) and language goes directly from the user’s Mac to `openlibrary.org` (Internet Archive) without cookies,
+account data or any developer server. “Data Not Collected” still applies because neither the developer nor analytics partners receive
+the query — it is a direct, user-initiated request to an open public web service.
+
 **StretchText 1.1.0.** Static inspection of StretchText and StretchTextUI sources at revision
 `e869bab65c434915944c82939f400fd337852c0b` found no data collection, transmission or telemetry in those products.
+**SwiftMath 1.8.1.** Static inspection of sources at revision `404bdc709e43d0940e27969db0d98adc6ff39c4b` (MIT license) confirmed 100% local rendering via CoreText/CoreGraphics, with no networking, telemetry or `UserDefaults` access.
 **TO VERIFY** in the final build’s privacy report.
 
 ## Español (España)
@@ -95,8 +107,14 @@ La respuesta propuesta se basa en los datos que reciben el desarrollador y sus c
 Según la página de Apple, los datos procesados solo en el dispositivo no se «recopilan» y el desarrollador no declara los que recopila
 Apple. Si algún servidor o servicio llega a recibir las transacciones, declara «Purchase History».
 
+**Búsqueda de libros con Open Library, reevaluada el 29 de diciembre de 2026: la respuesta no cambia.** La solicitud HTTP con el término
+introducido (hasta 120 caracteres) y el idioma va directamente del Mac del usuario a `openlibrary.org` (Internet Archive), sin cookies,
+sin cuenta y sin pasar por ningún servidor del desarrollador. Se mantiene «No se recopilan datos» porque ni el desarrollador ni socios
+de análisis reciben la consulta: es una petición directa iniciada por el usuario a un servicio web público abierto.
+
 **StretchText 1.1.0.** La revisión estática del código fuente de StretchText y StretchTextUI en la revisión
 `e869bab65c434915944c82939f400fd337852c0b` no detectó recopilación ni transmisión de datos ni telemetría en estos productos.
+**SwiftMath 1.8.1.** La revisión estática del código en la revisión `404bdc709e43d0940e27969db0d98adc6ff39c4b` (licencia MIT) confirmó renderizado 100 % local mediante CoreText/CoreGraphics, sin red, telemetría ni `UserDefaults`.
 **PENDIENTE DE VERIFICAR** en el informe de privacidad de la compilación final.
 
 ## Deutsch (Deutschland)
@@ -129,8 +147,14 @@ Vorschau oder zum Aufrufen der Seite. Der Entwickler erhält diese Daten nicht. 
 sendet ihn nicht. Laut der Apple-Seite gelten nur auf dem Gerät verarbeitete Daten nicht als „erfasst“, und Entwickler geben nicht an,
 was Apple selbst erfasst. Sobald ein Server oder Dienst die Transaktionen erhält, ist „Purchase History“ anzugeben.
 
+**Büchersuche über Open Library, am 29. Dezember 2026 neu bewertet: Die Antwort bleibt gleich.** Die HTTP-Anfrage mit dem eingegebenen
+Suchbegriff (bis zu 120 Zeichen) und der Sprache geht direkt vom Mac an `openlibrary.org` (Internet Archive), ohne Cookies, ohne Konto
+und ohne Server des Entwicklers. „Keine Daten erfasst“ bleibt zutreffend, da weder der Entwickler noch Analysepartner die Anfrage
+erhalten – es handelt sich um eine direkt vom Nutzer ausgelöste Anfrage an einen offenen öffentlichen Webdienst.
+
 **StretchText 1.1.0.** Bei der statischen Prüfung des Quellcodes von StretchText und StretchTextUI in der Revision
 `e869bab65c434915944c82939f400fd337852c0b` wurden keine Datenerfassung, Datenübertragung oder Telemetrie in diesen Produkten festgestellt.
+**SwiftMath 1.8.1.** Die statische Prüfung des Quellcodes in Revision `404bdc709e43d0940e27969db0d98adc6ff39c4b` (MIT-Lizenz) bestätigte rein lokales Rendern über CoreText/CoreGraphics ohne Netzwerkzugriff, Telemetrie oder `UserDefaults`.
 **NOCH ZU PRÜFEN** im Datenschutzbericht des finalen Builds.
 
 ## Français (France)
@@ -160,6 +184,13 @@ La réponse proposée se fonde sur les données que reçoivent le développeur e
 Selon la page d’Apple, les données traitées uniquement sur l’appareil ne sont pas « collectées » et le développeur ne déclare pas
 celles que collecte Apple. Si un serveur ou un service reçoit un jour les transactions, déclarer « Purchase History ».
 
+**Recherche de livres via Open Library, réévaluée le 29 décembre 2026 : la réponse ne change pas.** La requête HTTP contenant le terme
+saisi (jusqu’à 120 caractères) et la langue est envoyée directement du Mac de l’utilisateur à `openlibrary.org` (Internet Archive), sans
+cookies, sans compte et sans passer par un serveur du développeur. La mention « Données non collectées » reste valable, car ni le
+développeur ni aucun partenaire d’analyse ne reçoit la requête : il s’agit d’une demande directe lancée par l’utilisateur vers un service
+web public ouvert.
+
 **StretchText 1.1.0.** L’inspection statique du code source de StretchText et StretchTextUI à la révision
 `e869bab65c434915944c82939f400fd337852c0b` n’a révélé aucune collecte ou transmission de données ni aucune télémétrie dans ces produits.
+**SwiftMath 1.8.1.** L’inspection statique du code source à la révision `404bdc709e43d0940e27969db0d98adc6ff39c4b` (licence MIT) a confirmé un rendu 100 % local via CoreText/CoreGraphics, sans accès réseau, télémétrie ni `UserDefaults`.
 **À VÉRIFIER** dans le rapport de confidentialité de la version finale.

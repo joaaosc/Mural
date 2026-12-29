@@ -41,7 +41,7 @@ Suas referências num só mural
 Cole, arraste ou importe imagens, vídeos, PDFs, notas e links e organize tudo em murais, com pastas, cores e filtros. Grátis, sem conta no Buvard e sem assinatura.
 ```
 
-### Descrição (limite 4 000) — 2657 caracteres
+### Descrição (limite 4 000) — 2886 caracteres
 
 ```text
 O Buvard reúne num mural o que você junta para um projeto, um estudo ou uma viagem: imagens, vídeos, PDFs, notas, notas adesivas, listas, links e músicas. Cole com ⌘V, arraste para a janela ou importe arquivos: cada coisa vira um cartão e fica salva no seu Mac.
@@ -51,8 +51,9 @@ TRÊS NÍVEIS, A PARTIR DO CARTÃO
 • Pasta: o conteúdo em colunas, com pastas dentro de pastas (até 8 níveis) e notas adesivas soltas por cima.
 • Item: o detalhe de cada tipo, como a imagem com a paleta de cores, o vídeo, o PDF, a nota ou a página do link.
 
-NOTAS E NOTAS ADESIVAS
-• Notas em Markdown, com títulos, listas, tarefas que se marcam com um clique e imagens coladas no texto.
+NOTAS, TABELAS E NOTAS ADESIVAS
+• Notas em Markdown, com títulos, listas, tarefas que se marcam com um clique, fórmulas LaTeX ($…$ e $$…$$) e imagens coladas no texto.
+• Tabelas e gráficos: cole células do Excel ou Numbers, abra arquivos .csv e .xlsx ou crie tabelas rápidas no mural, alterne para gráfico de barras, linha ou pizza e exporte em CSV ou PNG.
 • Notas adesivas em cinco cores, com tamanho ajustável.
 • Parágrafos longos podem ficar dobrados, mostrando só a primeira frase até você clicar.
 • Escreva no Editor do Buvard com uma prévia ao lado. Envie o texto como Nota para um mural ou exporte em Markdown, com as imagens numa pasta quando houver anexos de imagem.
@@ -117,7 +118,7 @@ Your references, effortlessly.
 Paste, drag or import images, videos, PDFs, notes and links. Organize them on boards with folders, colors and filters. Free, with no Buvard account or subscription.
 ```
 
-### Description (limit 4 000) — 2580 caracteres
+### Description (limit 4 000) — 2806 caracteres
 
 ```text
 Buvard gathers on a board what you collect for a project, a study or a trip: images, videos, PDFs, notes, sticky notes, lists, links and music. Paste with Command-V, drag onto the window or import files: each item becomes a card and is saved on your Mac.
@@ -127,8 +128,9 @@ THREE LEVELS, GROWING FROM THE CARD
 • Folder: the contents in columns, with folders inside folders (up to 8 levels) and sticky notes placed on top.
 • Item: a detail view for each type, such as an image with its color palette, a video, a PDF, a note or the link's page.
 
-NOTES AND STICKY NOTES
-• Markdown notes with headings, lists, tasks you check with one click and images pasted into the text.
+NOTES, TABLES AND STICKY NOTES
+• Markdown notes with headings, lists, tasks you check with one click, LaTeX math formulas ($…$ and $$…$$) and images pasted into the text.
+• Tables and charts: paste cells from Excel or Numbers, open .csv and .xlsx files or create quick tables on the board, switch to a bar, line or pie chart and export as CSV or PNG.
 • Sticky notes in five colors, with adjustable size.
 • Long paragraphs can stay folded, showing only the first sentence until you click.
 • Write in Buvard Editor with a side-by-side preview. Add the text to a board as a note or export it as Markdown, with images in a folder when included.
@@ -193,7 +195,7 @@ Tus referencias en un tablero
 Pega, arrastra o importa imágenes, vídeos, PDF, notas y enlaces. Ordénalos en tableros con carpetas, colores y filtros. Gratis, sin cuenta de Buvard ni suscripción.
 ```
 
-### Descripción (límite 4 000) — 3060 caracteres
+### Descripción (límite 4 000) — 3286 caracteres
 
 ```text
 Reúne en un tablero las imágenes, los vídeos, los PDF, las notas, las notas adhesivas, las listas de tareas, los enlaces y la música que guardas para un proyecto, tus estudios o un viaje. Pega con ⌘V, arrastra contenido a la ventana o importa archivos. Cada elemento se convierte en una tarjeta y se guarda en tu Mac.
@@ -203,8 +205,9 @@ TRES NIVELES PARA ORGANIZAR EL CONTENIDO
 • En una carpeta, organiza el contenido en columnas, anida carpetas hasta en ocho niveles y deja notas adhesivas sueltas encima.
 • Abre una tarjeta para ver el detalle de cada elemento, como una imagen con su paleta de colores, un vídeo, un PDF, una nota o la página de un enlace.
 
-NOTAS Y NOTAS ADHESIVAS
-• Escribe notas en Markdown con títulos, listas, tareas que puedes marcar con un clic e imágenes pegadas en el texto.
+NOTAS, TABLAS Y NOTAS ADHESIVAS
+• Escribe notas en Markdown con títulos, listas, tareas que puedes marcar con un clic, fórmulas LaTeX ($…$ y $$…$$) e imágenes pegadas en el texto.
+• Tablas y gráficos: pega celdas de Excel o Numbers, abre archivos .csv y .xlsx o crea tablas rápidas en el tablero, cambia a gráfico de barras, líneas o circular y exporta en CSV o PNG.
 • Elige entre cinco colores para tus notas adhesivas y ajusta su tamaño.
 • Pliega los párrafos largos para ver solo la primera frase hasta que hagas clic.
 • Escribe en el Editor de Buvard con una vista previa al lado. Añade el texto a un tablero como nota o expórtalo en Markdown, con las imágenes en una carpeta cuando las haya.
@@ -269,7 +272,7 @@ Deine Sammlung auf einem Board
 Füge Bilder, Videos, PDFs, Notizen und Links ein oder importiere sie. Ordne sie auf Boards mit Ordnern, Farben und Filtern. Kostenlos, ohne Buvard-Konto oder Abo.
 ```
 
-### Beschreibung (Limit 4 000) — 3165 Zeichen
+### Beschreibung (Limit 4 000) — 3418 Zeichen
 
 ```text
 Sammle Bilder, Videos, PDFs, Notizen, Haftnotizen, Checklisten, Links und Musik für dein Projekt, dein Studium oder deine Reise auf einem Board. Füge Inhalte mit ⌘V ein, ziehe sie ins Fenster oder importiere Dateien. Jeder Inhalt wird zu einer Karte und bleibt auf deinem Mac gespeichert.
@@ -279,8 +282,9 @@ DREI EBENEN FÜR DEINE INHALTE
 • Sortiere Ordnerinhalte in Spalten, verschachtele Ordner über bis zu acht Ebenen und lege Haftnotizen frei darüber.
 • Öffne die Detailansicht einer Karte, etwa ein Bild mit seiner Farbpalette, ein Video, ein PDF, eine Notiz oder die verlinkte Webseite.
 
-NOTIZEN UND HAFTNOTIZEN
-• Schreibe Markdown-Notizen mit Überschriften, Listen, Aufgaben zum Abhaken und eingefügten Bildern.
+NOTIZEN, TABELLEN UND HAFTNOTIZEN
+• Schreibe Markdown-Notizen mit Überschriften, Listen, Aufgaben zum Abhaken, LaTeX-Formeln ($…$ und $$…$$) und eingefügten Bildern.
+• Tabellen und Diagramme: Füge Zellen aus Excel oder Numbers ein, öffne .csv- und .xlsx-Dateien oder erstelle schnelle Tabellen, wechsle zu Balken-, Linien- oder Kreisdiagrammen und exportiere als CSV oder PNG.
 • Wähle aus fünf Farben für deine Haftnotizen und passe ihre Größe an.
 • Klappe lange Absätze ein. Bis zum nächsten Klick bleibt nur der erste Satz sichtbar.
 • Schreibe im Buvard-Editor mit einer Vorschau daneben. Füge den Text als Notiz auf einem Board ein oder exportiere ihn als Markdown, zusammen mit den Bildern in einem Ordner, falls vorhanden.
@@ -345,7 +349,7 @@ Vos références sur un tableau
 Collez ou importez des images, vidéos, PDF, notes et liens. Organisez vos tableaux avec dossiers, couleurs et filtres. Gratuit, sans compte Buvard ni abonnement.
 ```
 
-### Description (limite 4 000) — 3389 caractères
+### Description (limite 4 000) — 3643 caractères
 
 ```text
 Rassemblez vos images, vidéos, PDF, notes, notes adhésives, listes de tâches, liens et musique sur un tableau pour un projet, des études ou un voyage. Collez avec ⌘V, faites glisser du contenu dans la fenêtre ou importez des fichiers. Chaque élément devient une carte enregistrée sur votre Mac.
@@ -355,8 +359,9 @@ TROIS NIVEAUX POUR ORGANISER VOS CONTENUS
 • Dans un dossier, organisez le contenu en colonnes, imbriquez les dossiers sur huit niveaux au maximum et disposez librement des notes adhésives par-dessus.
 • Ouvrez une carte pour voir le détail de chaque élément, par exemple une image avec sa palette de couleurs, une vidéo, un PDF, une note ou la page d’un lien.
 
-NOTES ET NOTES ADHÉSIVES
-• Rédigez des notes en Markdown avec des titres, des listes, des tâches à cocher d’un clic et des images collées dans le texte.
+NOTES, TABLEAUX ET NOTES ADHÉSIVES
+• Rédigez des notes en Markdown avec des titres, des listes, des tâches à cocher d’un clic, des formules LaTeX ($…$ et $$…$$) et des images collées dans le texte.
+• Tableaux et graphiques : collez des cellules depuis Excel ou Numbers, ouvrez des fichiers .csv et .xlsx ou créez des tableaux rapides, affichez-les en barres, courbes ou secteurs et exportez en CSV ou PNG.
 • Choisissez parmi cinq couleurs pour vos notes adhésives et ajustez leur taille.
 • Repliez les longs paragraphes pour n’afficher que leur première phrase jusqu’à ce que vous cliquiez dessus.
 • Écrivez dans l’Éditeur Buvard avec un aperçu côte à côte. Ajoutez le texte à un tableau sous forme de note ou exportez-le en Markdown, avec les images dans un dossier s’il y en a.

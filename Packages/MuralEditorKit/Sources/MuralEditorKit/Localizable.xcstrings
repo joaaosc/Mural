@@ -2466,25 +2466,25 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Tabelle, Trennlinie, Fotos, Links und mehr einfügen"
           }
         },
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Insert a table, divider, photos, links, and more"
           }
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Insertar tabla, línea divisoria, fotos, enlaces y otros elementos"
           }
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Insérer un tableau, une ligne de séparation, des photos, des liens et d’autres éléments"
           }
         }

@@ -56,7 +56,7 @@ Controles flutuantes usam o material Liquid Glass padrão do sistema.
 ## Texto
 
 - **Nota**: título num campo próprio e corpo em Markdown (títulos, listas, tarefas,
-  citações, código, **negrito**). Editar e Concluir ficam na pílula da página (⌘E, ⌘↩);
+  citações, código, **negrito** e fórmulas LaTeX `$…$` / `$$…$$` renderizadas offline via SwiftMath, licença MIT). Editar e Concluir ficam na pílula da página (⌘E, ⌘↩);
   ⌘B e ⌘I, no menu Formatar. As tarefas (`- [ ]`) marcam e desmarcam com um clique na página
   da nota, sem mudar as frases curtas nem fechar os parágrafos abertos.
 - **Post-it**: texto curto sobre papel colorido, com as cinco cores na edição.
@@ -145,7 +145,8 @@ Controles flutuantes usam o material Liquid Glass padrão do sistema.
 - **Arrastar do app Música** um álbum, uma faixa, uma playlist (do catálogo ou sua) ou uma estação
   cria um cartão com capa, tipo, título e artista, no ponto onde foi solto. ⌘C de faixas no Música
   e ⌘V no mural, ou um link `music.apple.com` copiado (Compartilhar › Copiar Link), fazem o mesmo.
-  A capa vem no próprio arrasto ou é baixada e guardada em `LinkPreviews/`.
+  As capas e os nomes de artistas ficam só em memória enquanto o app está aberto (não são gravados em
+  disco nem vão nas cópias exportadas); offline ou em exportação estática, o cartão usa uma capa editorial.
 - **Tocar**: o botão sobre a capa (aparece com o ponteiro em cima), o menu do cartão ou a página
   tocam pelo Apple Music dentro do Buvard, um cartão por vez; o Tocando Agora do macOS mostra a faixa.
   Na primeira vez o macOS pede acesso ao Apple Music. Sem assinatura, aparece a oferta da Apple;
@@ -194,6 +195,15 @@ Controles flutuantes usam o material Liquid Glass padrão do sistema.
   janela, e **Sair do Buvard**; na aba Painel, o atalho e o lugar do painel. Se o macOS pedir,
   "Permitir nos Ajustes do Sistema…" leva aos Itens de Início de Sessão.
 
+## Tabelas e gráficos
+
+- **Colar do Excel ou do Numbers**, arrastar ou importar `.csv` e `.xlsx`, ou criar uma **tabela nativa**
+  pequena editável no mural (`Nova Tabela`, até 50 × 10 células). Arquivos `.xlsx` com várias planilhas
+  abrem uma folha para escolher qual importar (folhas de resumo do Numbers são ignoradas automaticamente).
+- **Gráfico no cartão**: alterne entre tabela e gráfico de barras, linha ou pizza, com título, unidade,
+  prévia ao vivo e exportação em CSV ou PNG. Planilhas importadas ficam somente leitura; os dados originais
+  continuam copiáveis e exportáveis (incluindo Markdown).
+
 ## Editor de texto
 
 - **Prévia ao lado** mostra o Markdown formatado durante a escrita. Ajustar a página muda a posição e a largura
@@ -217,9 +227,9 @@ Controles flutuantes usam o material Liquid Glass padrão do sistema.
   O Buvard lê o rascunho fora da thread principal e copia as imagens para a pasta temporária dele (`MuralEditorDraft-<id>`,
   apagada quando a galeria fecha); vão até 50 imagens, 64 MB cada e 128 MB somadas. Um endereço de rascunho que não existe
   mais não mostra nada. Rascunhos esquecidos saem depois de um dia.
-- No editor separado não há "Lembrete…" (pediria acesso ao app Lembretes), e "Música…" procura no Apple Music pelo próprio
-  editor (com rede; exige o serviço MusicKit ligado no portal para `com.joaocosta.Mural.Editor`). Os cartões embutidos
-  aparecem numa tira simples; no mural ficam como sempre.
+- No editor separado não há "Lembrete…" nem "Música…" (o Editor do Buvard não usa EventKit nem MusicKit;
+  essas integrações ficam apenas no app principal). Os cartões embutidos aparecem numa tira simples; no mural
+  ficam como sempre.
 - **Ajustes › Geral › Abrir o editor de texto como app separado** (ligado): desligado, o editor abre numa janela do próprio
   Buvard, como antes, com a tira dos cartões e os lembretes do Buvard, e o Dock mostra um ícone só.
 - **Texto guardado e encerramento**: o editor separado guarda o texto sozinho, com os cartões embutidos e as imagens, na pasta
@@ -234,7 +244,8 @@ Controles flutuantes usam o material Liquid Glass padrão do sistema.
 ## Murais locais e cópias
 
 - O Buvard salva os murais neste Mac. Para transferir um mural, use **Arquivo › Salvar uma Cópia…**
-  e **Arquivo › Abrir Mural…** no outro Mac. As alterações nas duas cópias são independentes.
+  (formato `.buvard`) e **Arquivo › Abrir Mural…** no outro Mac (também abre pacotes `.mural` de versões
+  anteriores). As alterações nas duas cópias são independentes.
 - **Enviar Cópia…** abre o compartilhamento do macOS. Revise o conteúdo antes de enviar.
   O arquivo pode incluir notas, anexos e endereços de sites.
 - Quem usou o TestFlight com sincronização deve conferir os murais e guardar cópias antes de atualizar.
