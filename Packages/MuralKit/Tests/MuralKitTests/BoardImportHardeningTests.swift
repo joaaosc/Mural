@@ -377,6 +377,23 @@ struct BoardImportHardeningTests {
         #expect(board.formatVersion == 1)
     }
 
+    @Test("Pacote que declara um formato menor que o do conteúdo entra com o certo; a declaração maior fica como veio (A10)")
+    func understatedFormatIsCorrected() async throws {
+        let root = try root()
+        defer { try? FileManager.default.removeItem(at: root) }
+        var native = Board(items: [BoardItem(kind: .table, title: "Tabela", table: .blank())])
+        let required = native.requiredFormatVersion
+        #expect(native.formatVersion == required && required > Board.tablesFormatVersion, "controle: a tabela do mural pede mais que o 24")
+        native.formatVersion = Board.tablesFormatVersion
+        let corrected = try await imported(library(root), from: package(at: root, board: native)).board
+        #expect(corrected.formatVersion == required && corrected.items.first?.table?.isNative == true)
+
+        var note = Board(items: [BoardItem(kind: .text, title: "Nota", text: "oi")])
+        note.formatVersion = Board.tablesFormatVersion
+        let kept = try await imported(library(root), from: package(at: root, board: note)).board
+        #expect(kept.formatVersion == Board.tablesFormatVersion)
+    }
+
     // MARK: Mural interno (R1/R2)
 
     @Test("Exportar um mural interno com valores fora dos limites da importação continua funcionando")

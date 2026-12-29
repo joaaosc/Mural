@@ -58,6 +58,9 @@ enum BoardImportNormalizer {
             }
             board.diagrams[index].position = BoardLayout.withinLimits(board.diagrams[index].position)
         }
+        // Um pacote que declara menos do que o conteúdo pede seria aceito por uma versão antiga do app, que perderia ao gravar o que
+        // não conhece. A declaração maior fica: ela só faz a versão antiga recusar o mural.
+        board.formatVersion = max(board.formatVersion, board.requiredFormatVersion)
         return board
     }
 
