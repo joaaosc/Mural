@@ -170,6 +170,11 @@ struct NativeTableTests {
             persistence: .deferred)
         #expect(model.addTable(TableImport(table: oversized), title: "Grande") == nil)
         #expect(model.lastError != nil && model.board.items.isEmpty)
+        // fitted() só reduz linhas por estouro de bytes JSON, nunca por outro campo inválido (ex.: nome de coluna longo).
+        let longHeader = TableSnapshot(
+            columns: [.init(name: String(repeating: "H", count: TableSnapshot.maximumTextCharacters + 1), kind: .text)],
+            rows: [[.text("ok")]])
+        #expect(longHeader.fitted().table.rows == [[.text("ok")]])
     }
 
     @Test("A tabela do mural vai e volta pelo arquivo, pede o formato 25, e a colada segue no 24")

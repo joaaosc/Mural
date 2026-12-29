@@ -236,8 +236,10 @@ extension TableSnapshot {
             kept += 1
         }
         table.rows = Array(table.rows.prefix(kept))
-        // Garante que o JSON final completo caiba no teto mesmo com escapes extremos.
-        while !table.rows.isEmpty, !table.isValid { table.rows.removeLast() }
+        // Garante que o JSON final completo caiba no teto de bytes mesmo com escapes extremos, sem descartar linhas por outros motivos.
+        while !table.rows.isEmpty, ((try? encoder.encode(table).count) ?? Int.max) > Self.maximumEncodedBytes {
+            table.rows.removeLast()
+        }
         return (table, rows.count - table.rows.count, columns.count - table.columns.count)
     }
 
