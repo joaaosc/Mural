@@ -354,6 +354,18 @@ struct BoardWindowSessionTableTests {
         }
     }
 
+    @Test(
+        "Um mural recebido com um número absurdo de casas decimais mostra os totais, com no máximo 15 (A9)",
+        arguments: [Int.max, .min, 14])
+    func totalsWithAbsurdDecimals(decimals: Int) throws {
+        let table = TableSnapshot(
+            columns: [.init(name: "V", kind: .number, format: .init(decimals: decimals))], rows: [[.number(1)], [.number(2)]])
+        let read = try JSONDecoder().decode(TableSnapshot.self, from: JSONEncoder().encode(table))
+        #expect(read.columns[0].format?.decimals == decimals && read.isValid, "controle: o valor chega até aqui")
+        let mean = try #require(TableTotals.lines(of: read, locale: Locale(identifier: "pt_BR")).first).values[2]
+        #expect(mean == (decimals < 0 ? "2" : "1,500000000000000"))
+    }
+
     @Test("Os totais contam só os números da coluna, e a média ganha as casas que a coluna não mostra")
     func totals() throws {
         let columns: [TableSnapshot.Column] = [

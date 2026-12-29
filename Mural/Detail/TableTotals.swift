@@ -38,7 +38,8 @@ struct TableTotals: View {
             let format = table.columns[column].format
             var finer = format
             // A média de 1 e 2 é 1,5 também numa coluna sem casas: arredondada para 2, seria uma conta errada na tela.
-            if let decimals = format?.decimals { finer?.decimals = decimals + 2 }
+            // A tela mostra no máximo 15 casas, e um mural recebido pode pedir tantas que a soma encerraria o app.
+            if let decimals = format?.decimals { finer?.decimals = min(decimals, 13) + 2 }
             func shown(_ number: Double?, _ format: TableSnapshot.NumberFormat?) -> String {
                 number.map { TableSnapshot.text(.number($0), format: format, locale: locale) } ?? "–"
             }
