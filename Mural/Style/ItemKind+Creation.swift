@@ -24,27 +24,4 @@ extension ItemKind {
         case .plot: String(localized: "Função", comment: "Tipo de cartão: gráfico de funções digitadas, como a*sin(x)")
         }
     }
-
-    /// Símbolo do tipo nos botões de criar.
-    var creationSymbol: String {
-        switch self {
-        case .text: "text.document"
-        case .sticky: "square.text.square"
-        case .checklist: "checklist"
-        case .image: "photo"
-        case .video: "film"
-        case .audio: "waveform"
-        case .pdf: "richtext.page"
-        case .book: "richtext.page"
-        case .folder: "folder"
-        case .link: "link"
-        case .reminder: "checklist.checked"
-        case .music: "music.note"
-        case .contact: "person.crop.circle"
-        case .fileReference: "document"
-        case .appLink: "app"
-        case .table: "tablecells"
-        case .plot: "function"
-        }
-    }
 }

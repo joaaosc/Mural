@@ -4,16 +4,6 @@ import StretchText
 import StretchTextUI
 import SwiftUI
 
-extension BoardItem {
-    /// Só uma primeira linha inteira pode substituir um título automático.
-    var bodyAfterMatchingTitle: Substring? {
-        guard !title.isEmpty, !titleSetByUser, let text, text.hasPrefix(title) else { return nil }
-        let rest = text.dropFirst(title.count)
-        guard rest.isEmpty || rest.first?.isNewline == true else { return nil }
-        return rest
-    }
-}
-
 /// Nota de texto em miniatura: uma folha com título e o começo do corpo.
 ///
 /// O quadro é o que o layout dá ao cartão (no mural, na prévia de pasta, na pasta aberta e na capa): uma nota longa não vaza

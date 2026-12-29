@@ -7,6 +7,18 @@ public enum AppLinkApp: String, Codable, Sendable, CaseIterable, Identifiable {
 
     public var id: String { rawValue }
 
+    /// Símbolo do app nos cartões, na barra e no desenho do mural para o Finder.
+    public var symbol: String {
+        switch self {
+        case .notes: "text.pad.header"
+        case .shortcuts: "square.2.layers.3d"
+        case .maps: "map"
+        case .calendar: "calendar"
+        case .weather: "cloud.sun"
+        case .books: "books.vertical"
+        }
+    }
+
     /// Nome no idioma do app, reserva para a busca e para quando não há o nome localizado do sistema.
     public var displayName: String {
         switch self {

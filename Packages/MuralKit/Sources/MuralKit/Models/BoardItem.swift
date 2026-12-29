@@ -325,6 +325,24 @@ extension BoardItem {
     /// Texto que representa o cartão: o corpo, se houver, senão o título.
     public var displayText: String { text ?? title }
 
+    /// O corpo sem a primeira linha, quando ela é o título automático, para o cartão não a mostrar duas vezes. Só uma primeira linha
+    /// inteira pode substituir o título.
+    public var bodyAfterMatchingTitle: Substring? {
+        guard !title.isEmpty, !titleSetByUser, let text, text.hasPrefix(title) else { return nil }
+        let rest = text.dropFirst(title.count)
+        guard rest.isEmpty || rest.first?.isNewline == true else { return nil }
+        return rest
+    }
+
+    /// O título que a faixa do cartão mostra: só o de foto e vídeo que a pessoa deu (o automático vem do nome do arquivo).
+    public var shownMediaTitle: String? {
+        guard titleSetByUser, kind == .image || kind == .video, !title.isEmpty else { return nil }
+        return title
+    }
+
+    /// A faixa do cartão (título dado pela pessoa e/ou legenda) está à mostra: o selo de vídeo sai de baixo dela.
+    public var hasCaptionStrip: Bool { shownMediaTitle != nil || caption?.isEmpty == false }
+
     /// Nota sem título nem corpo, ou post-it sem texto: um cartão novo que ficou vazio.
     public var isBlank: Bool {
         let body = (text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)

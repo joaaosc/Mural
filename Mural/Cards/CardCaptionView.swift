@@ -2,20 +2,11 @@ import MuralKit
 import SwiftUI
 
 extension BoardItem {
-    /// O título que a faixa do cartão mostra: só o de foto e vídeo que a pessoa deu (o automático vem do nome do arquivo).
-    var shownMediaTitle: String? {
-        guard titleSetByUser, kind == .image || kind == .video, !title.isEmpty else { return nil }
-        return title
-    }
-
     /// Título e legenda inteiros, para a dica do cartão: a faixa corta a legenda em duas linhas e não recebe o ponteiro.
     var captionHelp: String? {
         let parts = [shownMediaTitle, caption].compactMap { $0 }.filter { !$0.isEmpty }
         return parts.isEmpty ? nil : parts.joined(separator: "\n")
     }
-
-    /// A faixa do cartão (título dado pela pessoa e/ou legenda) está à mostra: o selo de vídeo sai de baixo dela.
-    var hasCaptionStrip: Bool { shownMediaTitle != nil || caption?.isEmpty == false }
 }
 
 /// Legenda independente do nome do cartão, usada em qualquer cartão que tenha

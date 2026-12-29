@@ -44,4 +44,27 @@ public enum ItemKind: String, Codable, Sendable, CaseIterable {
         case .text, .checklist, .sticky, .link, .reminder, .music, .contact, .fileReference, .appLink, .table, .plot, .folder: false
         }
     }
+
+    /// Símbolo do tipo nos botões de criar e no desenho do mural para o Finder.
+    public var creationSymbol: String {
+        switch self {
+        case .text: "text.document"
+        case .sticky: "square.text.square"
+        case .checklist: "checklist"
+        case .image: "photo"
+        case .video: "film"
+        case .audio: "waveform"
+        case .pdf: "richtext.page"
+        case .book: "richtext.page"
+        case .folder: "folder"
+        case .link: "link"
+        case .reminder: "checklist.checked"
+        case .music: "music.note"
+        case .contact: "person.crop.circle"
+        case .fileReference: "document"
+        case .appLink: "app"
+        case .table: "tablecells"
+        case .plot: "function"
+        }
+    }
 }

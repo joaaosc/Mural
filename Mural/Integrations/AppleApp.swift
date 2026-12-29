@@ -44,14 +44,10 @@ enum AppleApp: String, CaseIterable, Identifiable {
     /// SF Symbol do app: mesma linguagem monocromática do resto da barra e do app.
     var symbol: String {
         switch self {
-        case .notes: "text.pad.header"
-        case .shortcuts: "square.2.layers.3d"
         case .voiceMemos: "waveform"
-        case .maps: "map"
-        case .calendar: "calendar"
-        case .weather: "cloud.sun"
-        case .books: "books.vertical"
         case .contacts: "person.crop.circle"
+        // Os apps que têm cartão no mural (`AppLinkApp`), com o mesmo nome dos dois lados.
+        case .notes, .shortcuts, .maps, .calendar, .weather, .books: AppLinkApp(rawValue: rawValue)?.symbol ?? "app"
         }
     }
 
