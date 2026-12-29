@@ -64,6 +64,12 @@ extension BoardModel {
     @discardableResult
     public func addTable(_ read: TableImport, title: String, into parentID: UUID? = nil, at anchor: BoardPoint? = nil) -> BoardItem? {
         guard !isReadOnly else { return refuseEdit(nil) }
+        guard read.table.isValid else {
+            lastError = String(
+                localized: "Esta tabela é grande demais para um cartão.", bundle: #bundle,
+                comment: "Aviso quando uma tabela importada ou colada ultrapassa o tamanho máximo de um cartão")
+            return nil
+        }
         let item = BoardItem(kind: .table, title: read.title ?? title, parentID: parentID, table: read.table)
         let created = insertBatch([item], anchor: anchor).first
         if created != nil { persist() }

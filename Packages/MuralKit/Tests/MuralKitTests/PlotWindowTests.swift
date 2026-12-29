@@ -18,6 +18,9 @@ struct PlotWindowTests {
         #expect(both.maximum > 20 && both.minimum < -1)
         let flat = try #require(PlotSnapshot(expressions: ["7"]).suggestedVertical())
         #expect(flat.minimum < 7 && flat.maximum > 7)
+        // Janela horizontal extrema (`[0, 1e308]`): dividir antes de multiplicar evita overflow das amostras (A7).
+        let huge = try #require(PlotSnapshot(expressions: ["x/1e308"], horizontal: .init(minimum: 0, maximum: 1e308)).suggestedVertical())
+        #expect(huge.minimum <= 0 && huge.maximum >= 1)
     }
 
     @Test("Sem nenhum valor na janela não há altura; números enormes não travam", arguments: ["sqrt(-1-x^2)", "1/0", "(", "1e308*x"])

@@ -125,11 +125,19 @@ public enum BoardMerge {
                 var seen = Set<String>()
                 let union = ((theirs.attachments ?? []) + (mine.attachments ?? [])).filter { seen.insert($0.fileName).inserted }
                 merged.attachments = union.isEmpty ? nil : union
-            // Uma tabela ou uma função não se junta por dentro: células dos dois lados viram dois cartões. Só o desenho mudado nos dois
-            // segue a regra dos outros campos.
-            case .table where differsInCells(mine, original) || differsInCells(theirs, original): collided = true
-            case .plot where mine.plot?.expressions != original.plot?.expressions || theirs.plot?.expressions != original.plot?.expressions:
-                collided = true
+            // Uma tabela não se junta por dentro quando células ou escolhas científicas (tendência/função) colidem.
+            case .table:
+                if let mergedTable = mergeTable(base: original.table, local: mine.table, remote: theirs.table) {
+                    merged.table = mergedTable
+                } else {
+                    collided = true
+                }
+            case .plot:
+                if let mergedPlot = mergePlot(base: original.plot, local: mine.plot, remote: theirs.plot) {
+                    merged.plot = mergedPlot
+                } else {
+                    collided = true
+                }
             default:
                 assign(field, from: mine, to: &merged)
             }
@@ -324,13 +332,91 @@ public enum BoardMerge {
         return StackingOrder.sorted(items.map(\.id), layers: layers).compactMap { pending[$0]?.popFirst() }
     }
 
-    /// O texto, a lista, as células e as contas são o que as pessoas escrevem; é a diferença neles que não pode se perder em silêncio.
+    /// O texto, a lista, as células, as contas/parâmetros de função e a escolha científica de tendência/sobreposição não podem se perder em silêncio.
     private static func differsInContent(_ lhs: BoardItem, _ rhs: BoardItem) -> Bool {
-        lhs.text != rhs.text || lhs.checklist != rhs.checklist || differsInCells(lhs, rhs) || lhs.plot?.expressions != rhs.plot?.expressions
+        lhs.text != rhs.text || lhs.checklist != rhs.checklist || differsInCells(lhs, rhs)
+            || lhs.plot?.expressions != rhs.plot?.expressions || lhs.plot?.controls != rhs.plot?.controls
+            || lhs.table?.chart?.trend != rhs.table?.chart?.trend || lhs.table?.chart?.overlay != rhs.table?.chart?.overlay
     }
 
     private static func differsInCells(_ lhs: BoardItem, _ rhs: BoardItem) -> Bool {
         lhs.table?.rows != rhs.table?.rows || lhs.table?.columns != rhs.table?.columns
+    }
+
+    /// Junta duas versões de um `PlotSnapshot` quando ambos os lados mudaram: preserva mudanças em controles distintos (`a` num Mac, `b`
+    /// no outro) e na janela, mas cria cópia de conflito (`nil`) se expressões ou o mesmo controle mudaram de forma incompatível.
+    private static func mergePlot(base: PlotSnapshot?, local: PlotSnapshot?, remote: PlotSnapshot?) -> PlotSnapshot? {
+        guard let base, let local, let remote else { return nil }
+        guard local.expressions == base.expressions, remote.expressions == base.expressions else { return nil }
+        let baseByName = Dictionary(base.controls.map { ($0.name, $0) }, uniquingKeysWith: { first, _ in first })
+        let localByName = Dictionary(local.controls.map { ($0.name, $0) }, uniquingKeysWith: { first, _ in first })
+        let remoteByName = Dictionary(remote.controls.map { ($0.name, $0) }, uniquingKeysWith: { first, _ in first })
+        let names = base.controls.map(\.name)
+        guard local.controls.map(\.name) == names, remote.controls.map(\.name) == names else { return nil }
+
+        var controls: [PlotSnapshot.Control] = []
+        controls.reserveCapacity(names.count)
+        for name in names {
+            guard let original = baseByName[name], let mine = localByName[name], let theirs = remoteByName[name] else { return nil }
+            if mine == original {
+                controls.append(theirs)
+            } else if theirs == original || mine == theirs {
+                controls.append(mine)
+            } else {
+                // O mesmo parâmetro mudou para valores ou faixas diferentes nos dois Macs.
+                return nil
+            }
+        }
+        let horizontal = local.horizontal != base.horizontal ? local.horizontal : remote.horizontal
+        let vertical = local.vertical != base.vertical ? local.vertical : remote.vertical
+        return PlotSnapshot(expressions: base.expressions, controls: controls, horizontal: horizontal, vertical: vertical)
+    }
+
+    /// Junta mudanças concorrentes de tabela quando células e colunas não mudaram: mudanças conflitantes de tendência ou de função
+    /// sobreposta geram cópia de conflito (`nil`) em vez de descartar silenciosamente um modelo científico.
+    private static func mergeTable(base: TableSnapshot?, local: TableSnapshot?, remote: TableSnapshot?) -> TableSnapshot? {
+        guard let base, let local, let remote else { return nil }
+        guard local.rows == base.rows, local.columns == base.columns, remote.rows == base.rows, remote.columns == base.columns else {
+            return nil
+        }
+        let baseTrend = base.chart?.trend
+        let localTrend = local.chart?.trend
+        let remoteTrend = remote.chart?.trend
+        let localChangedTrend = localTrend != baseTrend
+        let remoteChangedTrend = remoteTrend != baseTrend
+        if localChangedTrend && remoteChangedTrend && localTrend != remoteTrend { return nil }
+
+        let baseOverlay = base.chart?.overlay
+        let localOverlay = local.chart?.overlay
+        let remoteOverlay = remote.chart?.overlay
+        let localChangedOverlay = localOverlay != baseOverlay
+        let remoteChangedOverlay = remoteOverlay != baseOverlay
+        let mergedOverlay: PlotSnapshot?
+        if localChangedOverlay && remoteChangedOverlay && localOverlay != remoteOverlay {
+            guard let combined = mergePlot(base: baseOverlay, local: localOverlay, remote: remoteOverlay) else { return nil }
+            mergedOverlay = combined
+        } else {
+            mergedOverlay = localChangedOverlay ? localOverlay : remoteOverlay
+        }
+
+        // Mantém a precedência do local para escolhas visuais puras, mas preserva a tendência ou sobreposição alterada só no remote.
+        var merged = local
+        if var chart = merged.chart {
+            if !localChangedTrend, remoteChangedTrend {
+                guard chart.allowsTrend else { return nil }
+                chart.trend = remoteTrend
+            }
+            if !localChangedOverlay, remoteChangedOverlay {
+                guard chart.allowsTrend else { return nil }
+                chart.overlay = mergedOverlay
+            } else if localChangedOverlay && remoteChangedOverlay && localOverlay != remoteOverlay {
+                chart.overlay = mergedOverlay
+            }
+            merged.chart = chart
+        } else if remoteChangedTrend || remoteChangedOverlay {
+            return nil
+        }
+        return merged.isValid ? merged : nil
     }
 
     /// O título de um post-it para o texto dado, como em `BoardModel.updateSticky`: a primeira linha, ou vazio sem texto.
@@ -349,13 +435,25 @@ public enum BoardMerge {
         copy.id = UUID()
         copy.createdAt = now
         if copy.kind != .sticky {
-            copy.title = String(
-                localized: "\(copy.title) (cópia de conflito)", bundle: #bundle,
-                comment: "Título de um cartão duplicado por conflito de sincronização no iCloud. O valor é o título original do cartão.")
+            copy.title = conflictTitle(for: copy.title)
         }
         if copy.parentID == nil { copy.position = BoardLayout.clamped(shifted(copy.position)) }
         if let place = copy.folderPosition { copy.folderPosition = shifted(place) }
         return copy
+    }
+
+    /// Mantém o título da cópia de conflito dentro do limite de 1.000 caracteres exigido pelo pacote, reservando espaço para o sufixo traduzido.
+    private static func conflictTitle(for title: String) -> String {
+        let format = { (base: String) in
+            String(
+                localized: "\(base) (cópia de conflito)", bundle: #bundle,
+                comment: "Título de um cartão duplicado por conflito de sincronização no iCloud. O valor é o título original do cartão.")
+        }
+        let full = format(title)
+        guard full.count > 1_000 else { return full }
+        let suffixLength = format("").count
+        let candidate = format(String(title.prefix(max(0, 1_000 - suffixLength))))
+        return candidate.count <= 1_000 ? candidate : String(candidate.prefix(1_000))
     }
 
     private static func shifted(_ point: BoardPoint) -> BoardPoint {

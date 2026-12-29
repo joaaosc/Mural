@@ -1088,6 +1088,41 @@
         }
       }
     },
+    "Esta tabela é grande demais para um cartão." : {
+      "comment" : "Aviso quando uma tabela importada ou colada ultrapassa o tamanho máximo de um cartão",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Tabelle ist zu groß für eine Karte."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This table is too large for a card."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta tabla es demasiado grande para una tarjeta."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce tableau est trop grand pour une carte."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta tabela é grande demais para um cartão."
+          }
+        }
+      }
+    },
     "Esta tabela é maior do que um cartão guarda. Ficaram de fora: %@." : {
       "comment" : "Aviso ao colar ou abrir uma tabela grande. O valor é o que não entrou, como «345 linhas e 3 colunas».",
       "localizations" : {

@@ -236,7 +236,9 @@ extension TableSnapshot {
             kept += 1
         }
         table.rows = Array(table.rows.prefix(kept))
-        return (table, rows.count - kept, columns.count - table.columns.count)
+        // Garante que o JSON final completo caiba no teto mesmo com escapes extremos.
+        while !table.rows.isEmpty, !table.isValid { table.rows.removeLast() }
+        return (table, rows.count - table.rows.count, columns.count - table.columns.count)
     }
 
     /// Se a tabela respeita os limites; quem recebe de fora (pacote, iCloud) recusa o cartão quando não.

@@ -124,11 +124,39 @@ struct NativeTableTests {
     }
 
     @Test("Grande demais para se editar continua nota")
-    func tooLargeStaysANote() {
+    func tooLargeStaysANote() async throws {
         #expect(TableText.markdownTable("| A |\n| --- |" + String(repeating: "\n| 1 |", count: 51)) == nil)
         #expect(TableText.markdownTable("| A |\n| --- |" + String(repeating: "\n| 1 |", count: 50)) != nil)
         let wide = String(repeating: "| 1 ", count: 11) + "|"
         #expect(TableText.markdownTable("\(wide)\n\(String(repeating: "| - ", count: 11))|\n\(wide)") == nil)
+
+        // Aspas, barras e Unicode que passam de 850 KB após escape JSON não podem criar tabela inválida (A5).
+        let itemsURL = FileManager.default.temporaryDirectory.appendingPathComponent("MuralA5-\(UUID().uuidString)/Items")
+        try FileManager.default.createDirectory(at: itemsURL, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: itemsURL.deletingLastPathComponent()) }
+        for payload in [
+            String(repeating: "\"", count: 30_000),
+            String(repeating: "\\", count: 30_000),
+            String(repeating: "é", count: 30_000),
+        ] {
+            let markdown = "|A|\n|---|\n" + String(repeating: "|\(payload)|\n", count: 15)
+            if let table = TableText.markdownTable(markdown) {
+                #expect(table.isValid)
+                try await BoardPortablePackageService().validateBoard(
+                    Board(items: [BoardItem(kind: .table, title: "T", table: table)]), itemsURL: itemsURL)
+            }
+        }
+        // Um TableSnapshot já acima do teto é recusado também no BoardModel.addTable.
+        let oversized = TableSnapshot(
+            columns: [.init(name: "A", kind: .text)],
+            rows: Array(repeating: [.text(String(repeating: "\"", count: 30_000))], count: 15),
+            isNative: true)
+        #expect(!oversized.isValid)
+        let model = BoardModel(
+            board: Board(), store: BoardStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)),
+            persistence: .deferred)
+        #expect(model.addTable(TableImport(table: oversized), title: "Grande") == nil)
+        #expect(model.lastError != nil && model.board.items.isEmpty)
     }
 
     @Test("A tabela do mural vai e volta pelo arquivo, pede o formato 25, e a colada segue no 24")

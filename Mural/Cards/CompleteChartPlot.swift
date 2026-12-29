@@ -163,7 +163,9 @@ struct CompleteChartPlot: View {
     }
 
     private var histogram: some View {
-        let edges = data.bins.map(\.lower) + data.bins.suffix(1).map(\.upper)
+        let edges = (data.bins.map(\.lower) + data.bins.suffix(1).map(\.upper)).filter(\.isFinite)
+        let domain: ClosedRange<Double> =
+            if let first = edges.first, let last = edges.last, first < last { first...last } else { 0...1 }
         return Chart {
             ForEach(data.bins) { bin in
                 RectangleMark(
@@ -173,7 +175,7 @@ struct CompleteChartPlot: View {
             }
             referenceMark
         }
-        .chartXScale(domain: (edges.first ?? 0)...(edges.last ?? 1), range: .plotDimension(padding: Self.edge))
+        .chartXScale(domain: domain, range: .plotDimension(padding: Self.edge))
         .chartXAxis {
             AxisMarks(preset: .aligned, values: edges) { value in
                 AxisTick()

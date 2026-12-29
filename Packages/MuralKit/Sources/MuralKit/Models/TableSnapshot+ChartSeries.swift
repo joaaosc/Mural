@@ -149,7 +149,23 @@ extension TableSnapshot {
                 continue
             }
             // O total é o da linha inteira, também com as colunas que passaram do máximo de séries.
-            let total = isPercent ? chart.values.reduce(0) { $0 + max(0, rows[row][$1].number ?? 0) } : 1
+            // Em magnitudes extremas (`1e308`), a soma direta transborda para infinito: reescalona pelo maior valor da linha.
+            let percentScale: Double
+            let total: Double
+            if isPercent {
+                let positives = chart.values.compactMap { rows[row][$0].number }.filter { $0 > 0 }
+                let rawTotal = positives.reduce(0, +)
+                if rawTotal.isNormal || positives.isEmpty {
+                    percentScale = 1
+                    total = rawTotal
+                } else {
+                    percentScale = positives.max() ?? 1
+                    total = positives.reduce(0) { $0 + $1 / percentScale }
+                }
+            } else {
+                percentScale = 1
+                total = 1
+            }
             let text = chart.category.map { self.text(row: row, column: $0, locale: locale) } ?? ""
             let label = text.isEmpty ? (row + 1).formatted(.number.locale(locale)) : text
             for (index, number) in numbers.enumerated() {
@@ -162,10 +178,17 @@ extension TableSnapshot {
                 let margin = abs(chart.errors?[shown[index]].flatMap { rows[row][$0].number } ?? 0)
                 // Numa escala logarítmica a ponta de baixo pode não existir: fica só a de cima.
                 let low = usesLogOfY && number - margin <= 0 ? number : number - margin
+                let scaledValue = (number / percentScale) / total
+                let scaledLow = (low / percentScale) / total
+                let scaledHigh = ((number + margin) / percentScale) / total
+                guard scaledValue.isFinite else {
+                    data.omittedValues += 1
+                    continue
+                }
                 points[index].append(
                     SeriesPoint(
-                        id: row, column: shown[index], label: label, date: date, x: x, value: number / total, low: low / total,
-                        high: (number + margin) / total))
+                        id: row, column: shown[index], label: label, date: date, x: x, value: scaledValue,
+                        low: scaledLow.isFinite ? scaledLow : scaledValue, high: scaledHigh.isFinite ? scaledHigh : scaledValue))
             }
         }
         if isTimeline { points = points.map { $0.sorted { ($0.date ?? .distantPast) < ($1.date ?? .distantPast) } } }
@@ -256,10 +279,27 @@ extension TableSnapshot {
         }
         let start = edge(low)
         let count = edge(high) - start + 1
-        // Valores iguais, ou tão grandes e próximos que a largura some no arredondamento: uma faixa com todos.
-        guard step.isNormal, (1...100).contains(count), sized((start + 1) * multiple) > sized(start * multiple) else {
+        let lowerEdge = sized(start * multiple)
+        let upperEdge = sized((start + count) * multiple)
+        // Valores iguais, ou tão grandes e próximos que a largura some no arredondamento ou estoura o maior Double: uma faixa finita com todos.
+        guard step.isNormal, (1...100).contains(count), lowerEdge.isFinite, upperEdge.isFinite,
+            sized((start + 1) * multiple) > lowerEdge
+        else {
             let half = max(0.5, abs(low) * 1e-9)
-            return [Bin(lower: low - half, upper: high + half, count: numbers.count)]
+            var lower = low - half
+            var upper = high + half
+            if !upper.isFinite {
+                upper = high
+                let span = max(1, abs(low) * 1e-9)
+                lower = min(lower, high - span)
+            }
+            if !lower.isFinite {
+                lower = low
+                let span = max(1, abs(high) * 1e-9)
+                upper = max(upper, low + span)
+            }
+            guard lower.isFinite, upper.isFinite, lower < upper else { return [] }
+            return [Bin(lower: lower, upper: upper, count: numbers.count)]
         }
         var bins = (0..<Int(count)).map { index in
             let place = start + Double(index)

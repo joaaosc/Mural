@@ -228,6 +228,62 @@ struct MergeItemTests {
         #expect(result.conflictCopy?.plot == local.plot)
     }
 
+    @Test("Controles distintos de uma função juntam sem perda; mesmo controle ou tendência concorrente criam cópia (A4)")
+    func scientificParametersMergeOrPreserveCopy() throws {
+        let basePlot = BoardItem(kind: .plot, title: "Onda", plot: .starter)
+        var (localPlot, remotePlot) = (basePlot, basePlot)
+        localPlot.plot?.setValue(4, of: "a")
+        remotePlot.plot?.setValue(3, of: "b")
+        let distinct = BoardMerge.mergeItem(base: basePlot, local: localPlot, remote: remotePlot, now: now)
+        #expect(distinct.merged.plot?.controls.map(\.value) == [4, 3] && distinct.conflictCopy == nil)
+
+        var conflictingRemotePlot = basePlot
+        conflictingRemotePlot.plot?.setValue(5, of: "a")
+        let sameControl = BoardMerge.mergeItem(base: basePlot, local: localPlot, remote: conflictingRemotePlot, now: now)
+        #expect(sameControl.merged.plot?.controls.first?.value == 5)
+        #expect(sameControl.conflictCopy?.plot?.controls.first?.value == 4)
+
+        var table = TableSnapshot(
+            columns: [.init(name: "X", kind: .number), .init(name: "Y", kind: .number)],
+            rows: [[.number(1), .number(2)], [.number(2), .number(5)], [.number(3), .number(10)]],
+            chart: .init(kind: .scatter, category: 0, values: [1]),
+            showsChart: true)
+        let baseTable = BoardItem(kind: .table, title: "Medidas", table: table)
+        var (localTable, remoteTable) = (baseTable, baseTable)
+        localTable.table?.chart?.trend = .linear
+        remoteTable.table?.chart?.trend = .quadratic
+        let trendConflict = BoardMerge.mergeItem(base: baseTable, local: localTable, remote: remoteTable, now: now)
+        #expect(trendConflict.merged.table?.chart?.trend == .quadratic)
+        #expect(trendConflict.conflictCopy?.table?.chart?.trend == .linear)
+        _ = table
+    }
+
+    @Test("Cópia de conflito com título no limite de 1.000 caracteres continua válida para exportar (A6)")
+    func longTitleConflictCopyRemainsExportable() async throws {
+        let longTitle = String(repeating: "A", count: 1_000)
+        let basePlot = BoardItem(kind: .plot, title: longTitle, plot: .starter)
+        var (localPlot, remotePlot) = (basePlot, basePlot)
+        localPlot.plot?.expressions = ["x^2"]
+        remotePlot.plot?.expressions = ["x^3"]
+        let plotMerge = BoardMerge.mergeItem(base: basePlot, local: localPlot, remote: remotePlot, now: now)
+        let plotCopy = try #require(plotMerge.conflictCopy)
+        #expect(plotCopy.title.count <= 1_000)
+
+        let baseTable = BoardItem(kind: .table, title: longTitle, table: .blank())
+        var (localTable, remoteTable) = (baseTable, baseTable)
+        localTable.table?.setText("1", row: 0, column: 0)
+        remoteTable.table?.setText("2", row: 0, column: 0)
+        let tableMerge = BoardMerge.mergeItem(base: baseTable, local: localTable, remote: remoteTable, now: now)
+        let tableCopy = try #require(tableMerge.conflictCopy)
+        #expect(tableCopy.title.count <= 1_000)
+
+        let itemsURL = FileManager.default.temporaryDirectory.appendingPathComponent("MuralA6-\(UUID().uuidString)/Items")
+        try FileManager.default.createDirectory(at: itemsURL, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: itemsURL.deletingLastPathComponent()) }
+        let board = Board(items: [plotMerge.merged, plotCopy, tableMerge.merged, tableCopy])
+        try await BoardPortablePackageService().validateBoard(board, itemsURL: itemsURL)
+    }
+
     @Test("A marca de título dado pela pessoa segue o título que ganha a junção")
     func titleMarkFollowsTheTitle() {
         let base = note(1, text: "texto")

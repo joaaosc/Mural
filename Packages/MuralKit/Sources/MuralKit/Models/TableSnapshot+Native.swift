@@ -143,7 +143,8 @@ extension TableText {
         for (row, cells) in typed(Array(fields.dropFirst(2)), locale: locale).enumerated() {
             for (column, cell) in cells { table.set(cell, row: row, column: column) }
         }
-        return table
+        // Caracteres escapados no JSON (`"`, `\`) podem dobrar o tamanho serializado além do teto do pacote.
+        return table.isValid ? table : nil
     }
 
     /// As células de uma linha "| a | b |"; "\|" é uma barra dentro da célula.

@@ -85,7 +85,8 @@ struct PlotCurvesDescriptor: AXChartDescriptorRepresentable {
 
     func makeChartDescriptor() -> AXChartDescriptor {
         let (low, high) = (plot.horizontal.minimum, plot.horizontal.maximum)
-        let positions = (0...60).map { low + (high - low) * Double($0) / 60 }
+        let step = (high - low) / 60
+        let positions = (0...60).map { $0 == 60 ? high : low + step * Double($0) }
         let series = plot.expressions.compactMap { expression -> AXDataSeriesDescriptor? in
             guard let function = plot.function(expression) else { return nil }
             let points = positions.map { ($0, function($0)) }.filter { $0.1.isFinite }.map { AXDataPoint(x: $0.0, y: $0.1) }

@@ -15,9 +15,13 @@ extension PlotSnapshot {
     public func suggestedVertical() -> Interval? {
         var low = Double.infinity
         var high = -Double.infinity
+        // Divide antes de multiplicar pelo índice: em `[0, 1e308]`, `(max - min) * i` estourava para infinito a partir da 2ª amostra.
+        let step = (horizontal.maximum - horizontal.minimum) / 400
         for function in expressions.compactMap(function) {
-            let values = (0...400).map { function(horizontal.minimum + (horizontal.maximum - horizontal.minimum) * Double($0) / 400) }
-                .filter(\.isFinite).sorted()
+            let values = (0...400).map { index in
+                function(index == 400 ? horizontal.maximum : horizontal.minimum + step * Double(index))
+            }
+            .filter(\.isFinite).sorted()
             guard let first = values.first, let last = values.last else { continue }
             let (inner, outer) = (values[values.count / 20], values[values.count - 1 - values.count / 20])
             let soars = last - first > 6 * (outer - inner) && outer > inner
