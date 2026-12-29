@@ -118,7 +118,10 @@ struct TableBuilder {
     private static func isLabelLike(_ cell: Cell) -> Bool {
         switch cell.value {
         case .date: true
-        case .number(let number): number.rounded() == number && (1_900...2_100).contains(number) && cell.format?.usesGrouping != true
+        case .number(let number):
+            // Um ano é um inteiro puro: em dinheiro, em porcentagem, com milhar ou com casas decimais, é um valor.
+            number.rounded() == number && (1_900...2_100).contains(number) && cell.format?.usesGrouping != true
+                && (cell.format?.style ?? .decimal) == .decimal && (cell.format?.decimals ?? 0) == 0
         case .text, .empty: false
         }
     }

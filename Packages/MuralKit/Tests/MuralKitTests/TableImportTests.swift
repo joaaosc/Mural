@@ -245,6 +245,17 @@ struct TableTextTests {
         #expect(numbers.columns.map(\.name) == ["", ""] && numbers.rows == [[.number(1), .number(2)], [.number(3), .number(4)]])
     }
 
+    @Test("Dinheiro e centavos entre 1900 e 2100 são valores, não anos: a primeira linha sem título fica, e o ano de cima nomeia a coluna")
+    func moneyIsNotAYear() throws {
+        for (first, second) in [("R$ 2000", "R$ 150"), ("2000,00", "150,00")] {
+            let bills = try #require(TableText.pasted("Aluguel\t\(first)\nLuz\t\(second)", locale: brazil)).table
+            #expect(bills.columns.map(\.name) == ["", ""], "\(first)")
+            #expect(bills.rows == [[.text("Aluguel"), .number(2000)], [.text("Luz"), .number(150)]], "\(first)")
+        }
+        let wages = try #require(TableText.pasted("Cargo\t2025\nAuxiliar\tR$ 1950\nTécnico\tR$ 2050", locale: brazil)).table
+        #expect(wages.columns.map(\.name) == ["Cargo", "2025"] && wages.rows.count == 2)
+    }
+
     @Test("O texto sozinho acima da tabela vira o título")
     func titleAboveTheTable() throws {
         let result = try TableText.table(fromCSV: Data("Vendas de 2026;;\n;;\nMês;Valor;\nJan;1,5;\n".utf8), locale: brazil)
