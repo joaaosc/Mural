@@ -129,7 +129,8 @@ final class PDFHighlightPainter {
 
     private static func pageLabel(_ index: Int, in document: PDFDocument) -> String {
         guard index >= 0, index < document.pageCount, let label = document.page(at: index)?.label, !label.isEmpty else {
-            return "\(index + 1)"
+            // O índice vem do arquivo do mural: no maior inteiro, somar 1 encerraria o app.
+            return "\(index == .max ? index : index + 1)"
         }
         return label
     }

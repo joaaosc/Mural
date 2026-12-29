@@ -19,12 +19,12 @@ struct PDFHighlightTests {
 
     // MARK: Normalização
 
-    @Test("Tira página, início ou tamanho inválidos, tamanho zero e intervalo que estoura o inteiro")
+    @Test("Tira página, início ou tamanho inválidos, tamanho zero e página ou intervalo que estoura o inteiro")
     func dropsInvalidRanges() {
         let valid = Self.highlight(1)
         let invalid = [
             Self.highlight(2, page: -1), Self.highlight(3, start: -4), Self.highlight(4, length: 0), Self.highlight(5, length: -2),
-            Self.highlight(6, start: Int.max, length: 1),
+            Self.highlight(6, start: Int.max, length: 1), Self.highlight(7, page: Int.max),
         ]
         #expect(PDFHighlight.normalize(invalid + [valid]) == [valid])
         #expect(PDFHighlight.normalize([]).isEmpty)

@@ -111,10 +111,12 @@ struct PDFHighlightPaintingTests {
         changed.text = "outro texto qualquer"
         let missingPage = PDFHighlight(page: 9, start: 0, length: 4, text: "Nada")
         let pastTheEnd = PDFHighlight(page: 0, start: 10_000, length: 4, text: "Nada")
+        // Um mural já guardado na biblioteca não passa pela conferência da importação: o rótulo não pode encerrar o app.
+        let largestPage = PDFHighlight(page: .max, start: 0, length: 4, text: "Nada")
         let painter = PDFHighlightPainter()
-        let entries = try #require(painter.apply([changed, missingPage, pastTheEnd], to: document))
-        #expect(entries.map(\.isLocated) == [false, false, false])
-        #expect(entries.map(\.pageLabel) == ["1", "10", "1"])
+        let entries = try #require(painter.apply([changed, missingPage, pastTheEnd, largestPage], to: document))
+        #expect(entries.map(\.isLocated) == [false, false, false, false])
+        #expect(entries.map(\.pageLabel) == ["1", "10", "1", "\(Int.max)"])
         #expect(document.page(at: 0)?.annotations.isEmpty == true)
         #expect(document.page(at: 1)?.annotations.isEmpty == true)
     }

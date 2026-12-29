@@ -37,15 +37,15 @@ public struct PDFHighlight: Codable, Hashable, Sendable, Identifiable {
 
     // MARK: Normalização
 
-    /// Os destaques como o cartão os guarda: sem página, início ou tamanho negativos, sem `length == 0` e sem intervalo que estoura
-    /// o inteiro; só o primeiro de cada `id`; o trecho cortado em `maximumTextLength`; em ordem de página e início (em empate, pela
-    /// criação e pelo `id`, para todo Mac chegar à mesma ordem) e no máximo `maximumCount`, os que ficam no começo do documento.
-    /// Aplicar de novo não muda nada.
+    /// Os destaques como o cartão os guarda: sem página, início ou tamanho negativos, sem `length == 0` e sem página (índice + 1) ou
+    /// intervalo que estoura o inteiro; só o primeiro de cada `id`; o trecho cortado em `maximumTextLength`; em ordem de página e
+    /// início (em empate, pela criação e pelo `id`, para todo Mac chegar à mesma ordem) e no máximo `maximumCount`, os que ficam no
+    /// começo do documento. Aplicar de novo não muda nada.
     public static func normalize(_ highlights: [PDFHighlight]) -> [PDFHighlight] {
         var seen = Set<UUID>()
         var valid: [PDFHighlight] = []
         for var highlight in highlights {
-            guard highlight.page >= 0, highlight.start >= 0, highlight.length > 0,
+            guard highlight.page >= 0, highlight.page < .max, highlight.start >= 0, highlight.length > 0,
                 !highlight.start.addingReportingOverflow(highlight.length).overflow,
                 seen.insert(highlight.id).inserted
             else { continue }
