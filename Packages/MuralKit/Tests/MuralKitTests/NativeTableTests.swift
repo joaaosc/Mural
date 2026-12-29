@@ -204,4 +204,18 @@ struct NativeTableTests {
         #expect(!model.setTable(pasted, for: native.id))
         #expect(model.item(id: imported.id)?.table == pasted)
     }
+
+    @Test("Uma edição que passa do tamanho de um cartão não entra, e a pessoa é avisada (M3)")
+    func oversizedEditWarns() throws {
+        let model = BoardModel(
+            board: Board(), store: BoardStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)),
+            persistence: .deferred)
+        let native = try #require(model.addTable(TableImport(table: .blank()), title: "T"))
+        #expect(!model.setTable(.blank(), for: native.id) && model.lastError == nil, "controle: sem mudança não há aviso")
+        let oversized = TableSnapshot(
+            columns: [.init(name: "A", kind: .text)], rows: Array(repeating: [.text(String(repeating: "\"", count: 30_000))], count: 15),
+            isNative: true)
+        #expect(!model.setTable(oversized, for: native.id))
+        #expect(model.lastError != nil && model.item(id: native.id)?.table == .blank())
+    }
 }

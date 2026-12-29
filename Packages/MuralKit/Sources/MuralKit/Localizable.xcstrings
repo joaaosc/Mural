@@ -1089,7 +1089,7 @@
       }
     },
     "Esta tabela é grande demais para um cartão." : {
-      "comment" : "Aviso quando uma tabela importada ou colada ultrapassa o tamanho máximo de um cartão",
+      "comment" : "Aviso quando uma tabela importada, colada ou editada ultrapassa o tamanho máximo de um cartão",
       "localizations" : {
         "de" : {
           "stringUnit" : {

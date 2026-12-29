@@ -65,9 +65,7 @@ extension BoardModel {
     public func addTable(_ read: TableImport, title: String, into parentID: UUID? = nil, at anchor: BoardPoint? = nil) -> BoardItem? {
         guard !isReadOnly else { return refuseEdit(nil) }
         guard read.table.isValid else {
-            lastError = String(
-                localized: "Esta tabela é grande demais para um cartão.", bundle: #bundle,
-                comment: "Aviso quando uma tabela importada ou colada ultrapassa o tamanho máximo de um cartão")
+            lastError = Self.tableTooLarge
             return nil
         }
         let item = BoardItem(kind: .table, title: read.title ?? title, parentID: parentID, table: read.table)
@@ -131,16 +129,24 @@ extension BoardModel {
     }
 
     /// Troca o conteúdo de uma tabela criada no mural. A que veio de uma planilha é só para ver.
-    /// - Returns: `false`, sem gravar, se o cartão não é uma tabela dessas, nada mudou ou o conteúdo passa dos limites.
+    /// - Returns: `false`, sem gravar, se o cartão não é uma tabela dessas, nada mudou ou, com um aviso, o conteúdo passa dos limites.
     @discardableResult
     public func setTable(_ table: TableSnapshot, for itemID: UUID) -> Bool {
         guard !isReadOnly else { return refuseEdit(false) }
-        guard var item = item(id: itemID), item.table?.isNative == true, table.isNative, item.table != table, table.isValid else {
+        guard var item = item(id: itemID), item.table?.isNative == true, table.isNative, item.table != table else { return false }
+        guard table.isValid else {
+            lastError = Self.tableTooLarge
             return false
         }
         item.table = table
         board.update(item)
         persist()
         return true
+    }
+
+    private static var tableTooLarge: String {
+        String(
+            localized: "Esta tabela é grande demais para um cartão.", bundle: #bundle,
+            comment: "Aviso quando uma tabela importada, colada ou editada ultrapassa o tamanho máximo de um cartão")
     }
 }
