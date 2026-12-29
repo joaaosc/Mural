@@ -619,6 +619,13 @@ struct SpreadsheetFileTests {
         #expect(try read(workbook(years)).table.columns.map(\.name) == ["Despesa", "2025", "2026"])
     }
 
+    @Test("Lógico por extenso vale o mesmo que 1 e 0, e a célula lógica vazia continua vazia")
+    func spelledOutBooleans() throws {
+        let cells = ["<v>1</v>", "<v>true</v>", "<v>0</v>", "<v>false</v>", ""].map { "<c t=\"b\">\($0)</c>" }.joined()
+        let values = try read(workbook("<row>\(cells)<c t=\"str\"><v>fim</v></c></row>")).table.rows[0]
+        #expect(values[0] == values[1] && values[2] == values[3] && values[0] != values[2] && values[4] == .empty)
+    }
+
     @Test("Base de datas de 1904, do Excel antigo para Mac")
     func macDates() throws {
         let data = try workbook(

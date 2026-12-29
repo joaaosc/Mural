@@ -194,10 +194,13 @@ public struct SpreadsheetFile: Sendable {
             return .init(value: .text(sharedStrings[index]), text: sharedStrings[index])
         case "str", "inlineStr", "e": return text(raw)
         case "b":
-            return text(
-                raw == "1"
-                    ? String(localized: "Verdadeiro", bundle: #bundle, comment: "Valor lógico numa célula de planilha")
-                    : String(localized: "Falso", bundle: #bundle, comment: "Valor lógico numa célula de planilha"))
+            switch raw {
+            case "1", "true":
+                return text(String(localized: "Verdadeiro", bundle: #bundle, comment: "Valor lógico numa célula de planilha"))
+            case "0", "false": return text(String(localized: "Falso", bundle: #bundle, comment: "Valor lógico numa célula de planilha"))
+            // Vazio ou desconhecido fica como veio, em vez de virar "Falso".
+            default: return text(raw)
+            }
         case "d":
             guard let date = TableText.date(String(raw.prefix(19)), dayFirst: true) else { return text(raw) }
             return .init(value: .date(date), text: TableSnapshot.text(.date(date), locale: locale))
