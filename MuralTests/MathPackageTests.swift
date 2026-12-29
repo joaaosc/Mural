@@ -95,6 +95,16 @@ struct MathPackageTests {
         }
     }
 
+    @Test("Em Release o pacote só abre à venda E comprado; “ainda não sei” não abre, e a venda segue desligada")
+    func releaseRule() {
+        #expect(NumberKitAccess.allows(isForSale: true, ownership: .owned))
+        #expect(!NumberKitAccess.allows(isForSale: true, ownership: .unknown))
+        #expect(!NumberKitAccess.allows(isForSale: true, ownership: .notOwned))
+        #expect(!NumberKitAccess.allows(isForSale: false, ownership: .owned))
+        // Muda junto com a autorização do titular para vender.
+        #expect(!StoreProduct.mathPackage.isForSale)
+    }
+
     @Test("“Nova Função” no Abrir Rápido só com o pacote; “Nova Tabela” sempre", arguments: [true, false])
     func quickOpen(isUnlocked: Bool) async throws {
         let (fixture, _, _) = try await board()
