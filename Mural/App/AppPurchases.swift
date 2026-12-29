@@ -35,7 +35,7 @@ final class AppPurchases {
     enum Notice {
         case nothingFound, unavailable, purchaseFailed, pending
 
-        var message: String {
+        func message(for product: StoreProduct) -> String {
             switch self {
             case .nothingFound:
                 String(
@@ -50,9 +50,16 @@ final class AppPurchases {
                     localized: "Não foi possível concluir a compra. Tente de novo mais tarde.",
                     comment: "Resposta à compra do apoio, nos Ajustes")
             case .pending:
-                String(
-                    localized: "A compra aguarda aprovação. O selo aparece aqui quando ela for aprovada.",
-                    comment: "Resposta à compra do apoio que depende de um responsável, nos Ajustes")
+                switch product {
+                case .supporter:
+                    String(
+                        localized: "A compra aguarda aprovação. O selo aparece aqui quando ela for aprovada.",
+                        comment: "Resposta à compra do apoio que depende de um responsável, nos Ajustes")
+                case .mathPackage:
+                    String(
+                        localized: "A compra aguarda aprovação. A extensão é liberada quando ela for aprovada.",
+                        comment: "Resposta à compra de uma extensão que depende de um responsável, nos Ajustes")
+                }
             }
         }
     }

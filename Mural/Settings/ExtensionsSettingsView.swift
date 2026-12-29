@@ -10,10 +10,12 @@ struct ExtensionsSettingsView: View {
 
     var body: some View {
         Form {
-            // Enquanto não houver compra, quem não tem a extensão também não a vê: a App Store recusa oferta que não dá para comprar.
-            if NumberKitAccess.isUnlocked { MathPackageSection() }
+            // Fora da venda, quem não tem a extensão também não a vê: a App Store recusa oferta que não dá para comprar.
+            if NumberKitAccess.isUnlocked || StoreProduct.mathPackage.isForSale {
+                MathPackageSection(purchases: purchases, isUnlocked: NumberKitAccess.isUnlocked, canPay: canPay)
+            }
             SupporterSection(purchases: purchases)
-            if !purchases.owns(.supporter), !canPay {
+            if !canPay, StoreProduct.allCases.contains(where: { $0.isForSale && !purchases.owns($0) }) {
                 Section { Text("As compras no app estão desativadas neste Mac.").foregroundStyle(.secondary) }
             }
         }

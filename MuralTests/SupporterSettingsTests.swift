@@ -77,6 +77,22 @@ extension AppPurchasesTests {
         try form.capture("extensoes-\(appearance)")
     }
 
+    @Test("Oferta do MathPackage: clicar no preço compra; restaurar sem compra responde ali mesmo")
+    func mathPackageOffer() async throws {
+        let status = AppPurchases()
+        let form = OffscreenForm(Form { MathPackageSection(purchases: status, isUnlocked: false, canPay: true) }.formStyle(.grouped))
+        defer { form.close() }
+        await waitUntil("a oferta aparecer", timeout: Self.formTimeout) { form.isReady(ID.buy) }
+        try form.press("extensions-mathpackage-restore")
+        await waitUntil("a resposta aparecer", timeout: Self.formTimeout) { form.shows("extensions-mathpackage-notice") }
+        try form.capture("mathpackage-oferta")
+
+        try form.press(ID.buy)
+        await waitUntil("a compra valer", timeout: Self.formTimeout) { status.owns(.mathPackage) }
+        #expect(!status.owns(.supporter))
+        await waitUntil("a oferta sair", timeout: Self.formTimeout) { !form.shows(ID.buy) }
+    }
+
     @Test("Os textos do apoio existem nos cinco idiomas", arguments: ["pt-BR", "en", "es", "de", "fr"])
     func localized(language: String) throws {
         let url = try #require(
@@ -88,6 +104,7 @@ extension AppPurchasesTests {
             "Não foi possível consultar a App Store. Tente de novo mais tarde.",
             "Não foi possível concluir a compra. Tente de novo mais tarde.",
             "A compra aguarda aprovação. O selo aparece aqui quando ela for aprovada.",
+            "A compra aguarda aprovação. A extensão é liberada quando ela for aprovada.", "A extensão não está disponível agora.",
         ] {
             #expect(table[text] != nil, "falta “\(text)” em \(language)")
         }

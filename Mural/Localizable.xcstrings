@@ -7758,6 +7758,35 @@
         }
       }
     },
+    "A compra aguarda aprovação. A extensão é liberada quando ela for aprovada." : {
+      "comment" : "Resposta à compra de uma extensão que depende de um responsável, nos Ajustes",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Der Kauf muss noch genehmigt werden. Die Erweiterung wird freigeschaltet, sobald das geschehen ist."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "The purchase is waiting for approval. The extension unlocks once it’s approved."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "La compra está pendiente de aprobación. La extensión se desbloqueará cuando se apruebe."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "L’achat est en attente d’approbation. L’extension sera débloquée une fois l’achat approuvé."
+          }
+        }
+      }
+    },
     "A compra aguarda aprovação. O selo aparece aqui quando ela for aprovada." : {
       "comment" : "Resposta à compra do apoio que depende de um responsável, nos Ajustes",
       "localizations" : {
@@ -7898,6 +7927,35 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "L’exportation a été annulée, car le tableau a été modifié."
+          }
+        }
+      }
+    },
+    "A extensão não está disponível agora." : {
+      "comment" : "No lugar do preço de uma extensão, quando a App Store não responde",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Die Erweiterung ist derzeit nicht verfügbar."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "The extension isn’t available right now."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "La extensión no está disponible en este momento."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "L’extension n’est pas disponible pour le moment."
           }
         }
       }
