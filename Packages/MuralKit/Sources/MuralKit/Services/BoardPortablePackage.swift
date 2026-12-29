@@ -188,6 +188,15 @@ public actor BoardPortablePackageService {
         _ = try read(package, allowFutureWorkspace: false, packageLimit: effectivePackageLimit(for: package))
     }
 
+    /// O mural e os nomes das imagens de link aceitas de um pacote, lidos no lugar e só para desenhar (a miniatura e a prévia do Finder).
+    /// As conferências e os consertos são os da importação: o que o app recusaria abrir também não ganha desenho.
+    func readForDrawing(_ package: URL) throws -> (board: Board, previewNames: [String]) {
+        let package = package.standardizedFileURL
+        let result = try read(package, allowFutureWorkspace: true, packageLimit: limits.maximumPackageBytes, forImport: true)
+        let itemsURL = package.appendingPathComponent("Items", isDirectory: true)
+        return (try BoardImportNormalizer.normalize(result.snapshot.board, itemsURL: itemsURL), result.previewNames)
+    }
+
     func cleanup(_ package: URL, inside root: URL) throws {
         let package = package.standardizedFileURL
         let root = root.standardizedFileURL
