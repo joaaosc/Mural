@@ -148,7 +148,6 @@ class VerifyAppStoreTests(unittest.TestCase):
             entitlements={
                 "com.apple.security.app-sandbox": True,
                 "com.apple.security.application-groups": [APP_GROUP],
-                "com.apple.security.network.client": True,
                 "com.apple.security.files.user-selected.read-write": True,
             },
             signature=distribution_signature("com.joaocosta.Mural.Editor"),
@@ -471,6 +470,7 @@ class VerifyAppStoreTests(unittest.TestCase):
         for bundle, key in (
             (self.app, "com.apple.security.get-task-allow"),
             (self.helper, "com.apple.security.cs.allow-jit"),
+            (self.helper, "com.apple.security.network.client"),
             (self.helper, "com.apple.security.network.server"),
             (self.helper, "com.apple.security.temporary-exception.files.home-relative-path.read-write"),
         ):

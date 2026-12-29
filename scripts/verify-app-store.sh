@@ -460,8 +460,8 @@ for helper in helpers:
     helper_groups = entitlement_strings(label, hent, 'com.apple.security.application-groups')
     if app_group not in helper_groups:
         errors.append(f'{label}: faltou o grupo {app_group}.')
-    if hent.get('com.apple.security.network.client') is not True:
-        errors.append(f'{label}: network.client ausente.')
+    if 'com.apple.security.network.client' in hent:
+        errors.append(f'{label}: entitlement proibido em distribuição: com.apple.security.network.client')
     if hent.get(user_selected_write) is not True:
         errors.append(f'{label}: permissão necessária ausente: {user_selected_write}.')
     if scripting_targets in hent:
