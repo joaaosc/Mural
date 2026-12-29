@@ -32,29 +32,20 @@ public struct NumberSummary: Hashable, Sendable {
             return
         }
         // Quando a média real cai entre dois `Double` vizinhos (`1e16` e `1e16 + 2`), medir a distância a partir de um pivô da própria
-        // amostra evita que o arredondamento da média distorça os desvios. Só desloca quando o intervalo até o pivô cabe num `Double`.
-        let pivot = (last - sorted[middle]).isFinite && (sorted[middle] - first).isFinite ? sorted[middle] : 0
-        let diffs: [Double]
-        if pivot == 0 {
-            diffs = sorted.map { $0 - average }
-        } else {
-            var highs: [Double] = []
-            var lows: [Double] = []
-            highs.reserveCapacity(count)
-            lows.reserveCapacity(count)
-            for number in sorted {
-                let (hi, lo) = ExactSum.twoSum(number, -pivot)
-                highs.append(hi)
-                lows.append(lo)
-            }
-            // `highs` segue ordenado, então intercalar extremos evita overflow mesmo em amplitudes grandes.
-            var shifted = ExactSum(sorted: highs)
-            for lo in lows { shifted.add(lo) }
-            let delta = shifted.divided(by: Double(count))
-            diffs = zip(highs, lows).map { hi, lo in
-                let (head, tail) = ExactSum.twoSum(hi, -delta)
-                return head + (tail + lo)
-            }
+        // amostra evita que o arredondamento da média distorça os desvios. Perto do maior `Double`, a soma dessas distâncias estouraria
+        // mesmo quando o desvio cabe: ali tudo encolhe por uma potência de 2, que não muda os algarismos, e volta ao tamanho no fim.
+        let shrink = max(abs(first), abs(last)) > 0x1p900 ? 0x1p-100 : 1
+        let pivot = sorted[middle] * shrink
+        let shifts = sorted.map { ExactSum.twoSum($0 * shrink, -pivot) }
+        var shifted = ExactSum()
+        for shift in shifts {
+            shifted.add(shift.hi)
+            shifted.add(shift.lo)
+        }
+        let delta = shifted.divided(by: Double(count))
+        let diffs = shifts.map { shift in
+            let (head, tail) = ExactSum.twoSum(shift.hi, -delta)
+            return head + (tail + shift.lo)
         }
         // Em relação à maior distância da média: ao quadrado, números minúsculos virariam 0 e enormes estourariam.
         let spread = diffs.reduce(0) { max($0, abs($1)) }
@@ -66,7 +57,7 @@ public struct NumberSummary: Hashable, Sendable {
                 let ratio = diff / spread
                 squares.add(ratio * ratio)
             }
-            let deviation = spread * (squares.value / Double(count - 1)).squareRoot()
+            let deviation = spread * (squares.value / Double(count - 1)).squareRoot() / shrink
             standardDeviation = deviation.isFinite ? deviation : nil
         }
     }

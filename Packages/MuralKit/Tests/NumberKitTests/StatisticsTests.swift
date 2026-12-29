@@ -76,6 +76,18 @@ struct StatisticsTests {
         #expect(balanced.sum == 0 && balanced.mean == 0)
     }
 
+    /// Os valores certos vêm da mesma conta feita com frações exatas.
+    @Test(
+        "Perto do maior Double, o desvio padrão não vira zero nem some",
+        arguments: [
+            ([-0.6e308, -0.6e308, 0.5e308, 0.5e308, 0.5e308], 6.024948132556827e307),
+            (Array(repeating: -1e307, count: 10) + Array(repeating: 1e307, count: 11), 1.0235326314383179e307),
+            ([-1.5e308, 1.5e308, 1.5e308], 1.7320508075688772e308),
+        ] as [([Double], Double)])
+    func deviationNearTheLargestDouble(numbers: [Double], certified: Double) throws {
+        #expect(error(try #require(NumberSummary(numbers)).standardDeviation, certified) < 1e-12)
+    }
+
     // MARK: Tendência
 
     @Test("NIST Norris: reta")
