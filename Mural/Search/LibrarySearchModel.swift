@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import MuralKit
 import MuralSearch
@@ -124,19 +125,39 @@ final class LibrarySearchModel {
     /// Os nomes dos arquivos de PDF e EPUB de cada mural indexado: a lista COMPLETA dos que existem, para o cache de texto em
     /// disco apagar o de quem saiu (`DocumentTextIndexer.prune`).
     @ObservationIgnored private var documentFileNames: [BoardID: Set<String>] = [:]
+    @ObservationIgnored private var imageJobs: [BoardID: [DocumentTextIndexer.Job]] = [:]
+    @ObservationIgnored private let imageCache: ImageTextCache?
+    @ObservationIgnored private let imageExtractor: ImageTextExtractor?
+    @ObservationIgnored private var pressure: (any DispatchSourceMemoryPressure)?
+    @ObservationIgnored private var lowMemory = false
+    @ObservationIgnored private var observers: [any NSObjectProtocol] = []
+    @ObservationIgnored private var progressTask: Task<Void, Never>?
     @ObservationIgnored private let documentCache: DocumentTextCache?
     /// Extrai, em segundo plano e um arquivo por vez, o texto dos PDFs e EPUBs e o põe no índice. Preguiçoso porque o aviso de
     /// "mais um documento indexado" precisa de `self`.
     @ObservationIgnored private lazy var documentIndexer = DocumentTextIndexer(
-        index: index, cache: documentCache, didIndex: { [weak self] in await self?.documentTextDidChange() })
+        index: index, cache: documentCache, imageCache: imageCache, extractor: imageExtractor,
+        preferredLanguage: Bundle.main.preferredLocalizations.first, didIndex: { [weak self] in await self?.documentTextDidChange() })
 
     isolated deinit {
+        pressure?.cancel()
+        for observer in observers { NotificationCenter.default.removeObserver(observer) }
+        progressTask?.cancel()
+        if hasStartedIndexing {
+            let indexer = documentIndexer
+            Task { await indexer.cancel() }
+        }
         searchTask?.cancel()
         refreshTask?.cancel()
         revealTask?.cancel()
     }
 
-    init(library: BoardLibrary, documentCache: DocumentTextCache? = .standard) {
+    init(
+        library: BoardLibrary, documentCache: DocumentTextCache? = .standard, imageCache: ImageTextCache? = .standard,
+        imageExtractor: ImageTextExtractor? = nil
+    ) {
+        self.imageCache = imageCache
+        self.imageExtractor = imageExtractor
         self.library = library
         self.documentCache = documentCache
     }
@@ -144,10 +165,17 @@ final class LibrarySearchModel {
     /// Mais um documento ganhou texto no índice: a consulta em andamento pode ter novos resultados. Refazê-la passa pela mesma
     /// pausa de 150 ms da digitação, então uma rajada de documentos (cache lido de uma vez) vira uma busca só.
     private func documentTextDidChange() {
-        if isActive { scheduleSearch() }
+        guard isActive, progressTask == nil else { return }
+        progressTask = Task { [weak self] in
+            do { try await Task.sleep(for: .milliseconds(150)) } catch { return }
+            self?.progressTask = nil
+            await self?.runSearch()
+        }
     }
 
     private func scheduleSearch() {
+        progressTask?.cancel()
+        progressTask = nil
         searchTask?.cancel()
         searchTask = Task { [weak self] in
             do { try await Task.sleep(for: .milliseconds(150)) } catch { return }
@@ -157,7 +185,8 @@ final class LibrarySearchModel {
     }
 
     private func runSearch() async {
-        let parsed = SearchQuery(parsing: composedQuery)
+        let input = composedQuery
+        let parsed = SearchQuery(parsing: input)
         if parsed.isEmpty {
             results = nil
             resultBoardIDs = nil
@@ -167,13 +196,47 @@ final class LibrarySearchModel {
         let found = await index.search(parsed, in: scope)
         let boards = await index.boardIDs(matching: parsed, in: scope)
         // A consulta pode ter mudado durante a espera pelo ator do índice: o resultado velho não vale.
-        guard !Task.isCancelled else { return }
+        guard !Task.isCancelled, input == composedQuery, scope == scopeBoardID else { return }
         results = found
         resultBoardIDs = boards
     }
 
+    private var pauseImages: Bool {
+        lowMemory || !NSApp.isActive || ProcessInfo.processInfo.thermalState.rawValue >= ProcessInfo.ThermalState.serious.rawValue
+    }
+
+    private func observeImageAvailability() {
+        let source = DispatchSource.makeMemoryPressureSource(eventMask: [.normal, .warning, .critical], queue: .main)
+        source.setEventHandler { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.lowMemory = self.pressure?.data.contains(.normal) != true
+                self.updateImageAvailability()
+            }
+        }
+        pressure = source
+        source.resume()
+        for name in [
+            NSApplication.didBecomeActiveNotification, NSApplication.didResignActiveNotification,
+            ProcessInfo.thermalStateDidChangeNotification,
+        ] {
+            observers.append(
+                NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                    MainActor.assumeIsolated { self?.updateImageAvailability() }
+                })
+        }
+    }
+
+    private func updateImageAvailability() {
+        Task { [weak self] in
+            guard let self else { return }
+            await documentIndexer.setImagesPaused(pauseImages)
+        }
+    }
+
     /// O campo ganhou o foco: marca o índice como pedido e o constrói. Chamar de novo só o põe em dia.
     func prepareIndex(entries: [BoardLibraryEntry], tabs: MuralTabs) async {
+        if !hasStartedIndexing, imageExtractor == nil { observeImageAvailability() }
         hasStartedIndexing = true
         await refresh(entries: entries, tabs: tabs)
     }
@@ -233,11 +296,12 @@ final class LibrarySearchModel {
 
     private func performRefresh(entries: [BoardLibraryEntry], tabs: MuralTabs) async {
         let alive = Set(entries.map(\.manifest.id))
-        for boardID in marks.keys where !alive.contains(boardID) {
+        for boardID in routes.keys where !alive.contains(boardID) {
             await index.remove(boardID: boardID)
             marks[boardID] = nil
             routes[boardID] = nil
             documentFileNames[boardID] = nil
+            imageJobs[boardID] = nil
         }
 
         let stale = entries.filter { entry in
@@ -268,8 +332,10 @@ final class LibrarySearchModel {
                 readEveryBoard = false
                 continue
             }
-            documentFileNames[boardID] = Set(documents.map(\.fileName))
-            await documentIndexer.enqueue(documents)
+            let books = documents.filter { $0.kind != .image }
+            imageJobs[boardID] = documents.filter { $0.kind == .image }
+            documentFileNames[boardID] = Set(books.map(\.fileName))
+            await documentIndexer.enqueue(books)
             marks[boardID] = Mark(contentRevision: entry.manifest.contentRevision, name: entry.manifest.name)
             // Leitura e gravação passam pelo mesmo ator do repositório: cede a vez entre um mural e outro.
             await Task.yield()
@@ -278,6 +344,13 @@ final class LibrarySearchModel {
 
         // Só com todos os murais lidos a lista de arquivos vivos está completa; senão apagaria cache de documento que existe.
         if readEveryBoard { await documentIndexer.prune(keeping: documentFileNames.values.reduce(into: []) { $0.formUnion($1) }) }
+        if hasStartedIndexing {
+            let focused = tabs.selected?.boardID
+            let jobs = entries.flatMap { imageJobs[$0.manifest.id] ?? [] }
+            let ordered = jobs.filter { $0.id.boardID == focused } + jobs.filter { $0.id.boardID != focused }
+            if imageExtractor == nil { await documentIndexer.setImagesPaused(pauseImages) }
+            await documentIndexer.updateImages(ordered, complete: readEveryBoard)
+        }
         tags = await index.tagSummary()
         phase = .ready
         if isActive { await runSearch() }

@@ -1,4 +1,6 @@
+import AppIntents
 import CoreGraphics
+import CoreSpotlight
 import CoreText
 import Foundation
 import MuralKit
@@ -294,5 +296,74 @@ struct LibrarySearchModelTests {
         search.toggle(.tag("urgente"))
         try await wait { search.resultBoardIDs?.count == 2 }
         #expect(search.resultBoardIDs == Set(entries.map(\.manifest.id)))
+    }
+}
+
+extension LibrarySearchModelTests {
+    @Test("O OCR só começa no foco, tenta a imagem ausente de novo e não altera o pacote ou o Spotlight")
+    func localImageText() async throws {
+        let (library, directory) = try makeLibrary()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let route = try await library.createNamedBoard("Recibos")
+        var snapshot = try #require(try await library.open(route))
+        let id = snapshot.manifest.id
+        let name = "\(UUID().uuidString).png"
+        let item = BoardItem(kind: .image, title: "Foto", fileName: name)
+        let package = try await library.repository(for: route).packageURL(for: id)
+        let items = package.appendingPathComponent("Items", isDirectory: true)
+        try FileManager.default.createDirectory(at: items, withIntermediateDirectories: true)
+        snapshot.board = Board(items: [item])
+        snapshot.manifest.contentRevision += 1
+        try await library.repository(for: route).save(snapshot)
+        let entries = try await library.listSaved()
+        let tabs = MuralTabs(registry: BoardSessionRegistry(library: library))
+        let cacheURL = directory.appendingPathComponent("ImageText")
+        let marker = "privadoexclusivoocr"
+        let extractor = ImageTextExtractor(supportedLanguages: ["pt-BR"]) { _ in [marker] }
+        let cache = ImageTextCache(directory: cacheURL)
+        let search = LibrarySearchModel(library: library, documentCache: nil, imageCache: cache, imageExtractor: extractor)
+        search.query = marker
+        await search.refreshIfStarted(entries: entries, tabs: tabs)
+        #expect(!search.hasStartedIndexing)
+        await search.prepareIndex(entries: entries, tabs: tabs)
+        #expect(search.results?.groups.isEmpty == true)
+
+        let context = try #require(
+            CGContext(
+                data: nil, width: 8, height: 8, bitsPerComponent: 8, bytesPerRow: 32,
+                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        let pixels = try #require(context.makeImage())
+        let data = try #require(await PasteboardImporter.pngData(from: pixels))
+        try data.write(to: items.appendingPathComponent(name))
+        func packageBytes() throws -> [String: Data] {
+            var bytes: [String: Data] = [:]
+            for path in try FileManager.default.subpathsOfDirectory(atPath: package.path) {
+                let url = package.appendingPathComponent(path)
+                if try url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true {
+                    bytes[path] = try Data(contentsOf: url)
+                }
+            }
+            return bytes
+        }
+        let original = try packageBytes()
+        #expect(original["board.json"] != nil && original["manifest.json"] != nil)
+        await search.refreshIfStarted(entries: entries, tabs: tabs)
+        try await wait { search.resultBoardIDs == [id] }
+        let hit = try #require(search.results?.groups.first?.hits.first)
+        #expect(hit.document.id == .item(id, item.id) && hit.field == .imageText && hit.location == nil)
+        #expect(search.matchingBoardIDs(in: entries) == [id])
+        let entity = try #require(try await BoardEntityQuery(library: library).entities(for: [id.rawValue]).first)
+        let attributes = await CSSearchableItem(appEntity: entity).attributeSet
+        #expect(attributes.title == "Recibos" && attributes.textContent == nil && attributes.contentDescription == nil)
+        #expect(attributes.keywords == nil && attributes.thumbnailData == nil)
+        await search.refreshIfStarted(entries: [], tabs: tabs)
+        #expect(search.results?.groups.isEmpty == true)
+        let v1 = cacheURL.appendingPathComponent("v1")
+        try await wait { (try? FileManager.default.contentsOfDirectory(atPath: v1.path)) == [] }
+        #expect(try FileManager.default.contentsOfDirectory(atPath: v1.path).isEmpty)
+        await search.refreshIfStarted(entries: entries, tabs: tabs)
+        try await wait { search.resultBoardIDs == [id] }
+        #expect(search.resultBoardIDs == [id])
+        #expect(try packageBytes() == original)
     }
 }
