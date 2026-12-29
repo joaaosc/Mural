@@ -108,8 +108,8 @@ struct PlotDetailView: View {
 
     /// O rascunho vai junto: quem muda e grava na mesma ação chega aqui antes de `onChange(of: plot)`.
     private func commit() {
-        guard canEdit else { return }
-        session?.setPlotDraft(plot == item.plot ? nil : plot, for: item.id)
+        // Sem a compra não há rascunho novo, mas o que já existia ainda é gravado.
+        if canEdit { session?.setPlotDraft(plot == item.plot ? nil : plot, for: item.id) }
         session?.commitPageDrafts()
     }
 }

@@ -181,6 +181,54 @@ struct MathPackageTests {
         check({ ExtensionsSettingsView(purchases: AppPurchases()) }, paid: ["extensions-mathpackage"], free: [])
     }
 
+    @MainActor @Observable
+    final class Purchase {
+        var isOwned = true
+    }
+
+    private struct ChartEditorHost: View {
+        let purchase: Purchase
+        let table: TableSnapshot
+        let chart: TableSnapshot.Chart
+
+        var body: some View {
+            Text(verbatim: "\(purchase.isOwned)").accessibilityIdentifier("owned-\(purchase.isOwned)")
+            ChartEditorSheet(
+                cardTitle: "Queda", table: table, chart: chart, isUnlocked: purchase.isOwned, onCancel: {}, onSave: { _ in })
+        }
+    }
+
+    @Test("Reembolso com o editor de gráfico aberto: as opções continuam ali, para salvar o que já foi feito")
+    func refundWhileEditingChart() async throws {
+        let (fixture, tableID, _) = try await board()
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        let table = try #require(fixture.model.item(id: tableID)?.table)
+        let purchase = Purchase()
+        let form = OffscreenForm(ChartEditorHost(purchase: purchase, table: table, chart: try #require(table.chart)))
+        defer { form.close() }
+        #expect(form.shows("chart-trend"))
+        purchase.isOwned = false
+        await waitUntil("a tela receber o reembolso") { form.shows("owned-false") }
+        #expect(form.shows("chart-trend"))
+    }
+
+    @Test("Reembolso com a função em edição: sair da página grava o rascunho que já existia")
+    func refundWhileEditingPlot() async throws {
+        let (fixture, _, plotID) = try await board()
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        let item = try #require(fixture.model.item(id: plotID))
+        let session = fixture.session
+        await fixture.grouped {
+            session.setPlotDraft(PlotSnapshot(expressions: ["x^2"]), for: plotID)
+            NumberKitAccess.$isUnlocked.withValue(false) {
+                let form = OffscreenForm(PlotDetailView(item: item, plot: item.plot ?? .starter, session: session))
+                _ = form.shows("plot-chart")
+                form.close()
+            }
+        }
+        await waitUntil("o rascunho ser gravado") { fixture.model.item(id: plotID)?.plot?.expressions == ["x^2"] }
+    }
+
     @Test("Os textos da aba Extensões existem nos cinco idiomas", arguments: ["pt-BR", "en", "es", "de", "fr"])
     func localized(language: String) throws {
         let url = try #require(

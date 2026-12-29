@@ -7,9 +7,10 @@ struct ChartEditorSheet: View {
     let table: TableSnapshot
     let onCancel: () -> Void
     let onSave: (TableSnapshot.Chart) -> Void
-    private let isComplete: Bool
+    /// Decidido ao abrir: perder a compra com a folha aberta não descarta o que já foi mudado.
+    @State private var isComplete: Bool
     /// Sem o pacote, um gráfico completo recebido só troca de título e de unidade: qualquer outra mudança apagaria o que só ele faz.
-    private let isLocked: Bool
+    @State private var isLocked: Bool
 
     @State private var chart: TableSnapshot.Chart
     @State private var title: String
@@ -24,8 +25,8 @@ struct ChartEditorSheet: View {
         self.table = table
         self.onCancel = onCancel
         self.onSave = onSave
-        isComplete = isUnlocked
-        isLocked = chart.isExtended && !isUnlocked
+        _isComplete = State(initialValue: isUnlocked)
+        _isLocked = State(initialValue: chart.isExtended && !isUnlocked)
         _chart = State(initialValue: chart)
         _title = State(initialValue: chart.title ?? "")
         _unit = State(initialValue: chart.unit ?? "")
