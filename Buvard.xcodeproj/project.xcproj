@@ -41,6 +41,8 @@
         { "path": "<PRODUCTS>/MuralTests.xctest", "id": "EFEBA4983086F23E0099FD8B", "type": "wrapper.cfbundle", "index": false },
         { "path": "<PRODUCTS>/MuralUITests.xctest", "id": "EFEBA4A23086F23E0099FD8B", "type": "wrapper.cfbundle", "index": false },
         { "path": "<PRODUCTS>/Editor do Buvard.app", "id": "EF4C8C0B3098F337006755CB", "type": "wrapper.application", "index": false, "target-membership": [ { "build-phase": "Mural/copy/Embed Helper Apps", "header-preservation": "remove-on-copy" } ] },
+        { "path": "<PRODUCTS>/MuralThumbnail.appex", "id": "EFFAAC1730E3BEDA00C2CEB4", "type": "wrapper.app-extension", "index": false, "target-membership": [ { "build-phase": "Mural/copy/Embed Foundation Extensions", "header-preservation": "remove-on-copy" } ] },
+        { "path": "<PRODUCTS>/MuralPreview.appex", "id": "EF3C446B30E3BEF000D9B376", "type": "wrapper.app-extension", "index": false, "target-membership": [ { "build-phase": "Mural/copy/Embed Foundation Extensions", "header-preservation": "remove-on-copy" } ] },
       ],
     }, {
       "kind": "group",
@@ -51,6 +53,14 @@
     },
     { "kind": "group", "name": "Frameworks" },
     { "kind": "folder", "path": "Editor", "target-membership": [ "MuralEditor" ] },
+    {
+      "kind": "group",
+      "path": "QuickLook",
+      "children": [
+        { "kind": "folder", "path": "Thumbnail", "target-membership": [ "MuralThumbnail" ] },
+        { "kind": "folder", "path": "Preview", "target-membership": [ "MuralPreview" ] },
+      ],
+    },
   ],
   "targets": [
     {
@@ -60,6 +70,8 @@
       "product-type": "application",
       "dependencies": [
         "MuralEditor",
+        "MuralThumbnail",
+        "MuralPreview",
       ],
       "build-phases": [
         "compile-sources",
@@ -70,6 +82,10 @@
           "name": "Embed Helper Apps",
           "bundle-base-path": "root",
           "relative-path": "Contents/Helpers",
+        }, {
+          "kind": "copy",
+          "name": "Embed Foundation Extensions",
+          "bundle-base-path": "plugins-directory",
         },
       ],
       "package-product-members": [
@@ -301,6 +317,88 @@
         "SKIP_INSTALL": "YES",
         "SWIFT_APPROACHABLE_CONCURRENCY": "YES",
         "SWIFT_DEFAULT_ACTOR_ISOLATION": "MainActor",
+        "SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY": "YES",
+      },
+    }, {
+      "name": "MuralThumbnail",
+      "id": "EFFAAC1630E3BEDA00C2CEB4",
+      "product": "Products/MuralThumbnail.appex",
+      "product-type": "app-extension",
+      "build-phases": [
+        "compile-sources",
+        "frameworks",
+        "resources",
+      ],
+      "package-product-members": [
+        {
+          "package": "MuralKit",
+          "product-name": "MuralKit",
+          "build-phase": { "build-phase": "frameworks" },
+        },
+      ],
+      "build-settings": {
+        "APPLICATION_EXTENSION_API_ONLY": "YES",
+        "CODE_SIGN_STYLE": "Automatic",
+        "CURRENT_PROJECT_VERSION": "$(CLOUD_BUILD_NUMBER)",
+        "DEVELOPMENT_TEAM": "33FPG9442W",
+        "ENABLE_APP_SANDBOX": "YES",
+        "ENABLE_HARDENED_RUNTIME": "YES",
+        "ENABLE_USER_SELECTED_FILES": "readonly",
+        "GENERATE_INFOPLIST_FILE": "YES",
+        "INFOPLIST_FILE": "Config/MuralThumbnail-Info.plist",
+        "INFOPLIST_KEY_CFBundleDisplayName": "Buvard",
+        "INFOPLIST_KEY_NSHumanReadableCopyright": "© 2026 João Pedro Costa",
+        "LD_RUNPATH_SEARCH_PATHS": [
+          "$(inherited)",
+          "@executable_path/../Frameworks",
+          "@executable_path/../../../../Frameworks",
+        ],
+        "MARKETING_VERSION": "$(CLOUD_MARKETING_VERSION)",
+        "PRODUCT_BUNDLE_IDENTIFIER": "com.joaocosta.Mural.Thumbnail",
+        "PRODUCT_NAME": "$(TARGET_NAME)",
+        "SKIP_INSTALL": "YES",
+        "SWIFT_APPROACHABLE_CONCURRENCY": "YES",
+        "SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY": "YES",
+      },
+    }, {
+      "name": "MuralPreview",
+      "id": "EF3C446A30E3BEF000D9B376",
+      "product": "Products/MuralPreview.appex",
+      "product-type": "app-extension",
+      "build-phases": [
+        "compile-sources",
+        "frameworks",
+        "resources",
+      ],
+      "package-product-members": [
+        {
+          "package": "MuralKit",
+          "product-name": "MuralKit",
+          "build-phase": { "build-phase": "frameworks" },
+        },
+      ],
+      "build-settings": {
+        "APPLICATION_EXTENSION_API_ONLY": "YES",
+        "CODE_SIGN_STYLE": "Automatic",
+        "CURRENT_PROJECT_VERSION": "$(CLOUD_BUILD_NUMBER)",
+        "DEVELOPMENT_TEAM": "33FPG9442W",
+        "ENABLE_APP_SANDBOX": "YES",
+        "ENABLE_HARDENED_RUNTIME": "YES",
+        "ENABLE_USER_SELECTED_FILES": "readonly",
+        "GENERATE_INFOPLIST_FILE": "YES",
+        "INFOPLIST_FILE": "Config/MuralPreview-Info.plist",
+        "INFOPLIST_KEY_CFBundleDisplayName": "Buvard",
+        "INFOPLIST_KEY_NSHumanReadableCopyright": "© 2026 João Pedro Costa",
+        "LD_RUNPATH_SEARCH_PATHS": [
+          "$(inherited)",
+          "@executable_path/../Frameworks",
+          "@executable_path/../../../../Frameworks",
+        ],
+        "MARKETING_VERSION": "$(CLOUD_MARKETING_VERSION)",
+        "PRODUCT_BUNDLE_IDENTIFIER": "com.joaocosta.Mural.Preview",
+        "PRODUCT_NAME": "$(TARGET_NAME)",
+        "SKIP_INSTALL": "YES",
+        "SWIFT_APPROACHABLE_CONCURRENCY": "YES",
         "SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY": "YES",
       },
     },

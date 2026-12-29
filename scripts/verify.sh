@@ -5,7 +5,7 @@
 set -eu
 cd "$(dirname "$0")/.."
 
-SOURCES="Mural Editor MuralTests MuralUITests Packages/MuralKit/Sources Packages/MuralKit/Tests Packages/MuralEditorKit/Sources Packages/MuralEditorKit/Tests"
+SOURCES="Mural Editor QuickLook MuralTests MuralUITests Packages/MuralKit/Sources Packages/MuralKit/Tests Packages/MuralEditorKit/Sources Packages/MuralEditorKit/Tests"
 XCODEBUILD="xcodebuild -project Buvard.xcodeproj -scheme Buvard -destination platform=macOS -quiet"
 # Pasta de build só dos testes (a mesma de scripts/ui-tests.sh). O teste grava o pacote como framework e a build do Xcode
 # como biblioteca estática; na mesma pasta, o teste lê o módulo estático antigo e falha com "has no member".

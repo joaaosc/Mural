@@ -16,6 +16,19 @@ Referências Apple: [PhotosPicker](https://sosumi.ai/documentation/photosui/phot
 
 `Arquivo › Importar…`, arrastar e soltar e a área de transferência usam os tipos suportados pelo `ContentClassifier`: imagens, vídeos, PDFs e texto. O acesso ao arquivo é concedido pela ação explícita do usuário e a cópia é feita dentro do container do Buvard.
 
+### Finder: miniatura e prévia
+
+Duas extensões do Quick Look, dentro do app (`MuralThumbnail` e `MuralPreview`, em `Contents/PlugIns`), mostram o mural no lugar do ícone do arquivo e na barra de espaço, para `.buvard` e para o `.mural` antigo. Elas só leem o arquivo que o sistema entrega: sandbox sem rede e sem gravação, nada é guardado dentro do mural e nenhum dado sai do Mac. O arquivo que o app recusaria abrir fica com o ícone comum.
+
+O desenho é próprio (`BoardSnapshot`, no MuralKit) e sempre claro: não traz o tema do mural, as ligações, os gráficos (aparece a tabela) nem as fórmulas desenhadas. As capas do Apple Music e o nome de lugar que veio do Mapas também não aparecem, porque só podem ser mostrados dentro do app.
+
+Para ver a mudança no Finder:
+
+- O macOS guarda qual extensão atende cada tipo de arquivo. Quem já via murais no Finder antes da atualização pode continuar com o ícone comum até encerrar a sessão ou reiniciar o Mac.
+- A cópia do app compilada para testes não serve: nela o MuralKit fica num framework à parte e o sistema não abre as extensões. Use a compilação comum (Executar no Xcode) ou a de Release.
+
+Referências Apple: [QLThumbnailProvider](https://sosumi.ai/documentation/quicklookthumbnailing/qlthumbnailprovider) e [QLPreviewProvider](https://sosumi.ai/documentation/quicklookui/qlpreviewprovider).
+
 ### Lembretes
 
 O Buvard usa EventKit para listar os lembretes escolhidos e guardar um snapshot no card. A primeira ação que precisa da biblioteca pede `NSRemindersFullAccessUsageDescription`; negar ou revogar o acesso não apaga o snapshot já salvo. O card não apaga o lembrete no app de origem.
