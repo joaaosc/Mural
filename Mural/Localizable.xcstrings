@@ -25711,6 +25711,35 @@
         }
       }
     },
+    "Este texto é grande demais para uma célula. A célula ficou como estava." : {
+      "comment" : "Aviso ao colar ou digitar numa célula de tabela mais texto do que ela guarda",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Text ist zu lang für eine Zelle. Die Zelle wurde nicht geändert."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This text is too long for a cell. The cell was left as it was."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este texto es demasiado largo para una celda. La celda no ha cambiado."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce texte est trop long pour une cellule. La cellule n’a pas été modifiée."
+          }
+        }
+      }
+    },
     "Estes murais estão no iCloud de outra instalação do app e não sincronizam nesta: %@ e mais %lld." : {
       "comment" : "Aviso de iCloud: o primeiro valor é a lista de nomes de murais entre aspas, o segundo a quantidade dos demais",
       "extractionState" : "manual",

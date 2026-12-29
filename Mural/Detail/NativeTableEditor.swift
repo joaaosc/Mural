@@ -6,8 +6,8 @@ import SwiftUI
 struct NativeTableEditor: View {
     let table: TableSnapshot
     let canEdit: Bool
-    /// O texto sob o cursor, a cada tecla: a sessão o guarda para o fechamento da janela não o perder.
-    let onDraft: (TableCellDraft?) -> Void
+    /// O texto sob o cursor, a cada tecla: a sessão o guarda para o fechamento da janela não o perder. `false` recusa o texto.
+    let onDraft: (TableCellDraft?) -> Bool
     /// A pessoa saiu da célula: o rascunho vira valor.
     let onCommit: () -> Void
     /// Muda a tabela como ela está no mural agora, já com o rascunho: a desta view pode ser a de um instante atrás.
@@ -150,6 +150,6 @@ struct NativeTableEditor: View {
     for (column, name) in ["Item", "Preço", "Data"].enumerated() { table.rename(column: column, to: name) }
     table.setText("Mesa", row: 0, column: 0)
     table.setText("1.250,50", row: 0, column: 1)
-    return NativeTableEditor(table: table, canEdit: true, onDraft: { _ in }, onCommit: {}, onEdit: { _ in }).padding(20)
+    return NativeTableEditor(table: table, canEdit: true, onDraft: { _ in true }, onCommit: {}, onEdit: { _ in }).padding(20)
 }
 #endif

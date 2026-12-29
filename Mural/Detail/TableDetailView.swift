@@ -56,7 +56,7 @@ struct TableDetailView: View {
             if table.isNative {
                 NativeTableEditor(
                     table: table, canEdit: session?.canEdit == true,
-                    onDraft: { session?.setCellDraft($0, for: item.id) },
+                    onDraft: { session?.setCellDraft($0, for: item.id) ?? true },
                     onCommit: { session?.commitCellDraft() },
                     onEdit: { session?.editTable(item.id, $0) })
             } else {

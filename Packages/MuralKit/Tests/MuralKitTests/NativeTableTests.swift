@@ -47,6 +47,19 @@ struct NativeTableTests {
         #expect(edited.rows[1] == [.empty] && edited.columns[0].kind == .number)
     }
 
+    @Test("O maior texto que cabe entra inteiro; com uma letra a mais, a célula e o nome da coluna ficam como estavam (A8)")
+    func oversizedTextIsNeverCut() {
+        let fits = String(repeating: "v", count: TableSnapshot.maximumTextCharacters)
+        var edited = TableSnapshot.blank(rows: 1, columns: 1)
+        edited.setText(fits, row: 0, column: 0, locale: brazil)
+        edited.rename(column: 0, to: fits)
+        #expect(edited.rows == [[.text(fits)]] && edited.columns[0].name == fits && edited.isValid)
+        let full = edited
+        edited.setText("w" + fits, row: 0, column: 0, locale: brazil)
+        edited.rename(column: 0, to: "w" + fits)
+        #expect(edited == full)
+    }
+
     @Test("Um número de outro tipo fica como a pessoa digitou, em vez de aparecer com a moeda da coluna")
     func mixedStyles() {
         let money = table([["R$ 5,00", "10%", "3"]])

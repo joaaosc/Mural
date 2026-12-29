@@ -2,6 +2,7 @@ import AppKit
 import Foundation
 import MuralBook
 import MuralKit
+import SwiftUI
 import Testing
 import UniformTypeIdentifiers
 
@@ -318,6 +319,68 @@ struct BoardWindowSessionTableTests {
         await fixture.grouped { await fixture.session.prepareToClose() }
         #expect(fixture.model.item(id: id)?.table?.rows[0][2] == .text("fim"))
         #expect(!fixture.session.hasUnsavedChanges)
+    }
+
+    @Test("Texto grande demais para a célula é recusado com aviso, e o que já estava digitado vale (A8)", arguments: [0, nil])
+    func oversizedDraftIsRefused(row: Int?) async throws {
+        let fixture = try await Self.makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        var created: UUID?
+        await fixture.grouped { created = fixture.session.createCard(.table) }
+        let id = try #require(created)
+        let place = TableCellDraft.Place(row: row, column: 0)
+        let fits = String(repeating: "z", count: TableSnapshot.maximumTextCharacters)
+        #expect(fixture.session.setCellDraft(TableCellDraft(place: place, text: fits), for: id) && fixture.model.lastError == nil)
+        #expect(!fixture.session.setCellDraft(TableCellDraft(place: place, text: fits + "!"), for: id))
+        #expect(fixture.model.lastError != nil)
+        await fixture.grouped { fixture.session.commitCellDraft() }
+        #expect(fixture.model.item(id: id)?.table.map(place.text(in:)) == fits)
+    }
+
+    @Test("Colar numa célula um texto que não cabe devolve o campo ao que estava digitado (A8)")
+    func oversizedPasteRestoresTheField() async throws {
+        let fits = TableSnapshot.maximumTextCharacters
+        var accepted: [String?] = []
+        var refusals = 0
+        let host = NSHostingView(
+            rootView: NativeTableEditor(
+                table: .blank(rows: 1, columns: 1), canEdit: true,
+                onDraft: { draft in
+                    guard (draft?.text.count ?? 0) <= fits else {
+                        refusals += 1
+                        return false
+                    }
+                    accepted.append(draft?.text)
+                    return true
+                }, onCommit: {}, onEdit: { _ in }
+            ).frame(width: 400, height: 200))
+        let window = NSWindow(
+            contentRect: CGRect(x: -10_000, y: -10_000, width: 400, height: 200), styleMask: .borderless, backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = host
+        window.orderBack(nil)
+        defer { window.orderOut(nil) }
+        var fields: [NSTextField] { Self.textFields(in: host) }
+        await waitUntil("os campos aparecerem") { fields.count == 2 }
+        let field = try #require(fields.last)
+        #expect(window.makeFirstResponder(field))
+        let editor = try #require(field.currentEditor() as? NSTextView)
+        let everything = { NSRange(location: 0, length: (editor.string as NSString).length) }
+        // O foco chega ao SwiftUI um instante depois do AppKit, e o que se digita antes disso não vira rascunho.
+        await waitUntil("o foco chegar") {
+            if accepted.isEmpty { editor.insertText("o", replacementRange: NSRange(location: 0, length: 0)) }
+            return !accepted.isEmpty
+        }
+        editor.insertText("oi", replacementRange: everything())
+        await waitUntil("o rascunho chegar") { accepted.last == "oi" }
+        editor.insertText(String(repeating: "z", count: fits + 1), replacementRange: everything())
+        await waitUntil("a recusa") { refusals == 1 }
+        await waitUntil("o campo voltar") { field.stringValue == "oi" }
+        #expect(accepted.last == "oi")
+    }
+
+    private static func textFields(in view: NSView) -> [NSTextField] {
+        view.subviews.flatMap { ($0 as? NSTextField).map { $0.isEditable ? [$0] : [] } ?? textFields(in: $0) }
     }
 
     @Test("Um lugar que não existe mais, ou uma tabela do Excel, não muda com o rascunho")

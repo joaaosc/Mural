@@ -18,8 +18,9 @@ extension TableSnapshot {
     public var canInsertColumn: Bool { isNative && columns.count < Self.maximumNativeColumns }
 
     /// Troca uma célula pelo que a pessoa digitou. Só ela é relida: as outras guardam o valor inteiro, e não o que a tela mostra dele.
+    /// Um texto maior que `maximumTextCharacters` não entra: cortar o fim perderia em silêncio o que a pessoa escreveu.
     public mutating func setText(_ text: String, row: Int, column: Int, locale: Locale = .autoupdatingCurrent) {
-        guard rows.indices.contains(row), columns.indices.contains(column) else { return }
+        guard text.count <= Self.maximumTextCharacters, rows.indices.contains(row), columns.indices.contains(column) else { return }
         set(TableText.typed([[text]], locale: locale)[0].first?.cell ?? .init(value: .empty, text: ""), row: row, column: column)
     }
 
@@ -36,14 +37,14 @@ extension TableSnapshot {
             }
             if !adopt(typed, in: column) { value = .text(cell.text) }
         }
-        if case .text(let text) = value { value = .text(String(text.prefix(Self.maximumTextCharacters))) }
         rows[row][column] = value
         settle(column)
     }
 
+    /// Como em `setText`, um nome grande demais não entra, em vez de entrar cortado.
     public mutating func rename(column: Int, to name: String) {
-        guard columns.indices.contains(column) else { return }
-        columns[column].name = String(name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(Self.maximumTextCharacters))
+        guard name.count <= Self.maximumTextCharacters, columns.indices.contains(column) else { return }
+        columns[column].name = name.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     public mutating func insertRow(at row: Int) {

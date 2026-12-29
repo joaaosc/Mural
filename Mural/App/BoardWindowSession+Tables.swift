@@ -52,8 +52,17 @@ extension BoardWindowSession {
         captureBoardIfNeeded()
     }
 
-    func setCellDraft(_ draft: TableCellDraft?, for itemID: UUID) {
+    /// `false`, com um aviso, quando o texto não cabe numa célula: o rascunho anterior fica, e nada é cortado.
+    @discardableResult
+    func setCellDraft(_ draft: TableCellDraft?, for itemID: UUID) -> Bool {
+        if let draft, draft.text.count > TableSnapshot.maximumTextCharacters {
+            model?.lastError = String(
+                localized: "Este texto é grande demais para uma célula. A célula ficou como estava.",
+                comment: "Aviso ao colar ou digitar numa célula de tabela mais texto do que ela guarda")
+            return false
+        }
         cellDraft = canEdit ? draft.map { (itemID, $0) } : nil
+        return true
     }
 
     /// O que está digitado na célula vira o valor dela. Também ao sair do app ou fechar a janela com o cursor ainda na célula.

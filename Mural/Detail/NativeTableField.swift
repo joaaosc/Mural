@@ -8,7 +8,8 @@ struct NativeTableField: View {
     let isTrailing: Bool
     let place: TableCellDraft.Place
     @FocusState.Binding var focus: TableCellDraft.Place?
-    let onDraft: (TableCellDraft?) -> Void
+    /// `false` quando o texto não cabe numa célula.
+    let onDraft: (TableCellDraft?) -> Bool
     let onCommit: () -> Void
     let onReturn: () -> Void
     /// Setas para cima e para baixo: a quantas linhas daqui.
@@ -37,9 +38,10 @@ struct NativeTableField: View {
                 return .handled
             }
             .onChange(of: text, initial: true) { draft = text }
-            .onChange(of: draft) {
+            .onChange(of: draft) { previous, _ in
                 guard focus == place else { return }
-                onDraft(draft == text ? nil : TableCellDraft(place: place, text: draft))
+                // O que não cabe é recusado inteiro: o campo volta ao que estava.
+                if !onDraft(draft == text ? nil : TableCellDraft(place: place, text: draft)) { draft = previous }
             }
             .onChange(of: focus == place) { _, isFocused in
                 guard !isFocused else { return }
