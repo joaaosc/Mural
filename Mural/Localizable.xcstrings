@@ -1,6 +1,34 @@
 {
   "sourceLanguage" : "pt-BR",
   "strings" : {
+    "no texto da imagem" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "im Bildtext"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "in image text"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "en el texto de la imagen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "dans le texte de l’image"
+          }
+        }
+      }
+    },
     "Selecionar texto e recortes" : {
       "localizations" : {
         "de" : {

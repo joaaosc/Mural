@@ -56,9 +56,12 @@ public actor SearchIndex {
     /// arquivo inteiro a cada atualização do mural só para ser recusado de novo.
     private var rejectedSources: [SearchDocument.ID: String] = [:]
 
+    private var images: [SearchDocument.ID: ImageRequest] = [:]
+    private let imageByteLimit: Int
     private let documentByteLimit: Int
 
-    public init(documentByteLimit: Int = SearchIndex.maximumDocumentBytes) {
+    public init(documentByteLimit: Int = SearchIndex.maximumDocumentBytes, imageByteLimit: Int = 8 * 1_024 * 1_024) {
+        self.imageByteLimit = imageByteLimit
         self.documentByteLimit = documentByteLimit
     }
 
@@ -69,6 +72,16 @@ public actor SearchIndex {
     }
 
     public func replace(boardID: BoardID, documents: [SearchDocument]) {
+        let names = Dictionary(documents.compactMap { doc in doc.imageFileName.map { (doc.id, $0) } }, uniquingKeysWith: { a, _ in a })
+        for (id, image) in images where id.boardID == boardID && names[id] != image.job.fileName {
+            images[id] = nil
+            contents[id] = nil
+            rejectedSources[id] = nil
+        }
+        for doc in documents where doc.kind == .card(.image) && images[doc.id] == nil {
+            contents[doc.id] = nil
+            rejectedSources[doc.id] = nil
+        }
         entries[boardID] = documents.map { Entry($0, content: contents[$0.id]) }
         // O cartão que saiu do mural leva o texto do documento junto.
         let alive = Set(documents.map(\.id))
@@ -81,8 +94,48 @@ public actor SearchIndex {
 
     public func remove(boardID: BoardID) {
         entries[boardID] = nil
+        images = images.filter { $0.key.boardID != boardID }
         for id in contents.keys where id.boardID == boardID { contents[id] = nil }
         rejectedSources.removeAll()
+    }
+
+    struct ImageRequest: Sendable, Equatable {
+        let job: DocumentTextIndexer.Job
+        let stamp: ImageTextExtractor.Stamp?
+        let generation = UUID()
+    }
+
+    /// A geração distingue até a volta ao mesmo arquivo depois de uma troca A → B → A.
+    func registerImages(_ requests: [ImageRequest]) -> [ImageRequest] {
+        var pending: [ImageRequest] = []
+        for request in requests {
+            let job = request.job
+            guard
+                entries[job.id.boardID]?.contains(where: {
+                    $0.document.id == job.id && $0.document.kind == .card(.image) && $0.document.imageFileName == job.fileName
+                }) == true
+            else { continue }
+            if let previous = images[job.id], previous.job == job, previous.stamp == request.stamp {
+                if request.stamp != nil && documentTextSource(for: job.id) == nil { pending.append(previous) }
+                continue
+            }
+            images[job.id] = request
+            if documentTextSource(for: job.id) != nil { setDocumentText(nil, for: job.id) }
+            if request.stamp != nil { pending.append(request) }
+        }
+        return pending
+    }
+
+    func needsImage(_ request: ImageRequest) -> Bool {
+        images[request.job.id] == request && documentTextSource(for: request.job.id) == nil
+    }
+
+    func publishImage(_ text: IndexedDocumentText, source: ImageTextExtractor.Source, request: ImageRequest) -> Bool {
+        guard !Task.isCancelled, images[request.job.id] == request, request.stamp == source.stamp, source.isCurrent(),
+            text.text.kind == .image, text.source == source.key.value
+        else { return false }
+        _ = store(text, for: request.job.id)
+        return true
     }
 
     /// Põe (ou, com `nil`, tira) o texto do PDF ou EPUB de um cartão que já está no índice. Devolve `false` quando o cartão
@@ -90,12 +143,31 @@ public actor SearchIndex {
     /// (`documentTextSource`) e o texto antigo do cartão sai, porque é de uma versão do arquivo que já não existe.
     @discardableResult
     public func setDocumentText(_ text: IndexedDocumentText?, for id: SearchDocument.ID) -> Bool {
+        guard text?.text.kind != .image, text == nil || images[id] == nil else { return false }
+        return store(text, for: id)
+    }
+
+    private func store(_ text: IndexedDocumentText?, for id: SearchDocument.ID) -> Bool {
         guard let position = entries[id.boardID]?.firstIndex(where: { $0.document.id == id }) else { return false }
+        if let text, (text.text.kind == .image) != (entries[id.boardID]?[position].document.kind == .card(.image)) { return false }
         var stored = text
         rejectedSources[id] = nil
         if let text {
-            let others = contents.reduce(0) { $1.key == id ? $0 : $0 + $1.value.byteCount }
-            if others + text.byteCount > documentByteLimit {
+            var total = text.byteCount
+            var ocr = text.text.kind == .image ? text.byteCount : 0
+            for (other, content) in contents where other != id {
+                total += content.byteCount
+                if content.text.kind == .image { ocr += content.byteCount }
+            }
+            // Um livro tem prioridade mesmo quando o OCR chegou primeiro.
+            if text.text.kind != .image, total > documentByteLimit, total - ocr <= documentByteLimit {
+                for (other, content) in contents where other != id && content.text.kind == .image {
+                    total -= content.byteCount
+                    _ = store(nil, for: other)
+                    if total <= documentByteLimit { break }
+                }
+            }
+            if total > documentByteLimit || (text.text.kind == .image && ocr > imageByteLimit) {
                 rejectedSources[id] = text.source
                 stored = nil
             }
@@ -300,6 +372,12 @@ public actor SearchIndex {
         let segment = content.text.segments[first]
         let found = plain.flatMap { ranges(of: $0.value, in: segment.text) }.sorted { $0.lowerBound < $1.lowerBound }
         guard !found.isEmpty else { return nil }
+        if content.text.kind == .image {
+            guard titleMatches.isEmpty else { return nil }
+            return SearchHit(
+                document: entry.document, score: score, field: .imageText, snippet: snippet(in: segment.text, matches: found),
+                titleMatches: titleMatches)
+        }
         return SearchHit(
             document: entry.document, score: score, field: .documentText, snippet: snippet(in: segment.text, matches: found),
             titleMatches: titleMatches,

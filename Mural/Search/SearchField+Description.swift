@@ -29,6 +29,7 @@ extension SearchField {
             String(
                 localized: "no cartão embutido", comment: "Resultado de busca: onde o termo foi achado: num cartão embutido dentro de outro"
             )
+        case .imageText: String(localized: "no texto da imagem")
         case .documentText:
             String(
                 localized: "no texto do documento",
@@ -44,6 +45,7 @@ extension SearchLocation {
         switch kind {
         case .pdf:
             String(localized: "página \(label)", comment: "Resultado de busca num PDF: o valor é o rótulo da página (geralmente o número)")
+        case .image: SearchField.imageText.foundDescription
         case .epub:
             label.isEmpty
                 ? String(

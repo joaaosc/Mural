@@ -17,7 +17,7 @@ public enum SearchField: String, CaseIterable, Sendable {
     /// As contas de um cartão de função.
     case plot
     /// O texto extraído do PDF ou EPUB do cartão (não entra em `SearchDocument.fields`: vive em pedaços no índice).
-    case documentText
+    case documentText, imageText
 }
 
 /// Uma unidade pesquisável: o próprio mural, um cartão (pasta inclusa) ou um texto livre. É um valor simples e `Sendable`
@@ -62,6 +62,7 @@ public struct SearchDocument: Identifiable, Sendable, Equatable {
     public var doneTaskCount: Int = 0
     /// Trechos destacados do PDF, para `tem:destaque`.
     public var highlightCount: Int = 0
+    var imageFileName: String?
 
     /// Quantos níveis de pasta o `path` sobe: o bastante para qualquer organização real, e corta dado corrompido.
     private static let maximumPathDepth = 8
@@ -128,7 +129,8 @@ public struct SearchDocument: Identifiable, Sendable, Equatable {
                     title: item.hasUnauthoredMapTitle ? AppLinkApp.maps.displayName : item.title, path: path(of: item, in: byID),
                     parentID: item.parentID, colorTag: item.colorTag,
                     tags: item.tags, fields: compact(fields), updatedAt: updatedAt, attachmentCount: item.attachments?.count ?? 0,
-                    openTaskCount: tasks.total - tasks.done, doneTaskCount: tasks.done, highlightCount: item.highlights.count))
+                    openTaskCount: tasks.total - tasks.done, doneTaskCount: tasks.done, highlightCount: item.highlights.count,
+                    imageFileName: item.kind == .image && item.fileReference == nil ? item.fileName : nil))
         }
 
         for freeText in board.freeTexts {

@@ -8,6 +8,10 @@ import PDFKit
 /// Documento protegido (PDF com senha ou sem permissão de cópia, EPUB com DRM), ilegível ou sem texto (PDF escaneado) volta
 /// com zero pedaços: não é erro, só não há o que buscar.
 public enum DocumentTextExtractor {
+    public enum ExtractionError: Error {
+        case imageRequiresAsyncExtraction
+    }
+
     /// Os tetos de UM arquivo. Os números são folgados para um livro de verdade e baratos para um arquivo patológico.
     public struct Limits: Equatable, Sendable {
         /// Páginas de PDF ou capítulos de EPUB lidos. Um livro grande tem de 500 a 1 500 páginas; 2 500 cobre os raros de
@@ -29,12 +33,14 @@ public enum DocumentTextExtractor {
 
     public static func extract(from url: URL, kind: DocumentText.Kind, limits: Limits = .standard) throws -> DocumentText {
         try Task.checkCancellation()
+        guard kind != .image else { throw ExtractionError.imageRequiresAsyncExtraction }
         var result = DocumentText(kind: kind)
         guard let size = DocumentTextCache.stamp(of: url)?.size, size <= limits.maxFileBytes else { return result }
         var budget = Budget(limits: limits)
         switch kind {
         case .pdf: try extractPDF(url, into: &result, budget: &budget)
         case .epub: try extractEPUB(url, into: &result, budget: &budget)
+        case .image: throw ExtractionError.imageRequiresAsyncExtraction
         }
         result.isTruncated = result.isTruncated || budget.isExhausted
         result.wasCutByTime = budget.timedOut

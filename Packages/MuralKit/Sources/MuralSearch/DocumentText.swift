@@ -1,13 +1,12 @@
 import Foundation
 
-/// O texto extraído de um documento (PDF ou EPUB), em pedaços: uma página de PDF ou um capítulo de EPUB por pedaço. Fica em
-/// pedaços para o resultado da busca poder dizer ONDE o termo apareceu ("página 12", "capítulo Três").
+/// Texto extraído para a busca: um segmento por página de PDF, capítulo de EPUB ou imagem.
 ///
 /// É o que o cache em disco guarda (`Codable`), então só ganha campos com cuidado: mudar a forma pede subir
 /// `DocumentTextCache.formatVersion`.
 public struct DocumentText: Codable, Equatable, Sendable {
     public enum Kind: String, Codable, Sendable {
-        case pdf, epub
+        case pdf, epub, image
     }
 
     public struct Segment: Codable, Equatable, Sendable {

@@ -19,6 +19,19 @@ public actor DocumentTextIndexer {
         }
     }
 
+    private let imageCache: ImageTextCache?
+    private var extractor: ImageTextExtractor?
+    private let preferredLanguage: String?
+    private let sleep: @Sendable (Duration) async throws -> Void
+    private var imageQueue: [SearchIndex.ImageRequest] = []
+    private var imageWorker: Task<Void, Never>?
+    private var imageKeys: [SearchDocument.ID: (stamp: ImageTextExtractor.Stamp, key: ImageTextCache.Key)] = [:]
+    private var inventory: Set<SearchDocument.ID>?
+    private var inventoryGeneration = 0
+    private var paused = false
+    private var recognitionCount = 0
+    private var delay: Duration?
+
     private let index: SearchIndex
     private let cache: DocumentTextCache?
     private let limits: DocumentTextExtractor.Limits
@@ -31,26 +44,133 @@ public actor DocumentTextIndexer {
     ///   - didIndex: chamado depois de cada documento posto no índice, para a tela refazer a consulta em andamento.
     public init(
         index: SearchIndex, cache: DocumentTextCache?, limits: DocumentTextExtractor.Limits = .standard,
+        imageCache: ImageTextCache? = nil, extractor: ImageTextExtractor? = nil, preferredLanguage: String? = nil,
+        sleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) },
         didIndex: @escaping @Sendable () async -> Void = {}
     ) {
+        self.imageCache = imageCache
+        self.extractor = extractor
+        self.preferredLanguage = preferredLanguage
+        self.sleep = sleep
         self.index = index
         self.cache = cache
         self.limits = limits
         self.didIndex = didIndex
     }
 
-    public func enqueue(_ jobs: [Job]) {
-        for job in jobs {
+    public func enqueue(_ jobs: [Job]) async {
+        for job in jobs where job.kind != .image {
             // O mesmo cartão duas vezes na fila: vale o pedido mais novo.
             queue.removeAll { $0.id == job.id }
             queue.append(job)
         }
-        guard worker == nil, !queue.isEmpty else { return }
-        worker = Task(priority: .utility) { [weak self] in await self?.drain() }
+        if worker == nil, !queue.isEmpty {
+            worker = Task(priority: .utility) { [weak self] in await self?.drain() }
+        }
+        let images = jobs.filter { $0.kind == .image }
+        if !images.isEmpty { await updateImages(images, complete: false) }
+    }
+
+    /// A lista completa permite podar órfãos só depois de conhecer a chave de cada cópia viva.
+    public func updateImages(_ jobs: [Job], complete: Bool) async {
+        inventoryGeneration &+= 1
+        let generation = inventoryGeneration
+        inventory = nil
+        var seen = Set<SearchDocument.ID>()
+        let requests = jobs.compactMap { job -> SearchIndex.ImageRequest? in
+            guard job.kind == .image, seen.insert(job.id).inserted else { return nil }
+            let stamp = ImageTextExtractor.stamp(fileURL: job.fileURL, fileName: job.fileName)
+            if imageKeys[job.id]?.stamp != stamp { imageKeys[job.id] = nil }
+            return SearchIndex.ImageRequest(job: job, stamp: stamp)
+        }
+        let pending = await index.registerImages(requests)
+        guard !Task.isCancelled, generation == inventoryGeneration else { return }
+        if complete {
+            imageKeys = imageKeys.filter { seen.contains($0.key) }
+            inventory = seen
+            imageQueue = pending
+        } else {
+            imageQueue.removeAll { seen.contains($0.job.id) }
+            imageQueue += pending
+        }
+        startImages()
+    }
+
+    public func setImagesPaused(_ paused: Bool) {
+        self.paused = paused
+        startImages()
+    }
+
+    private func startImages() {
+        guard !paused, imageWorker == nil, !imageQueue.isEmpty || inventory != nil else { return }
+        imageWorker = Task(priority: .utility) { [weak self] in await self?.drainImages() }
+    }
+
+    private func drainImages() async {
+        while !Task.isCancelled, !paused, !imageQueue.isEmpty {
+            if let worker {
+                await worker.value
+                continue
+            }
+            let request = imageQueue.removeFirst()
+            do {
+                try await processImage(request)
+            } catch {
+                // Falha de leitura ou do Vision não é resultado vazio. A próxima passada tenta de novo.
+            }
+        }
+        if !Task.isCancelled, imageQueue.isEmpty, let ids = inventory {
+            inventory = nil
+            let keys = ids.compactMap { imageKeys[$0]?.key }
+            if keys.count == ids.count { await imageCache?.prune(keeping: Set(keys)) }
+        }
+        imageWorker = nil
+        startImages()
+    }
+
+    private func processImage(_ request: SearchIndex.ImageRequest) async throws {
+        let job = request.job
+        guard await index.needsImage(request) else { return }
+        let extractor = self.extractor ?? ImageTextExtractor(preferredLanguage: preferredLanguage)
+        self.extractor = extractor
+        let source = try await extractor.prepare(fileURL: job.fileURL, fileName: job.fileName)
+        guard source.stamp == request.stamp, await index.needsImage(request) else { return }
+        let text: DocumentText
+        if let cached = await imageCache?.load(source.key) {
+            text = cached
+        } else {
+            if let delay {
+                try await sleep(delay)
+                self.delay = nil
+            }
+            while let worker { await worker.value }
+            try Task.checkCancellation()
+            guard await index.needsImage(request), source.isCurrent() else { return }
+            if paused {
+                imageQueue.insert(request, at: 0)
+                return
+            }
+            recognitionCount += 1
+            delay = recognitionCount.isMultiple(of: 10) ? .milliseconds(2_300) : .milliseconds(300)
+            text = try await extractor.recognize(source)
+            try Task.checkCancellation()
+            guard await index.needsImage(request), source.isCurrent() else { return }
+            await imageCache?.store(text, for: source.key)
+        }
+        try Task.checkCancellation()
+        let prepared = IndexedDocumentText(text, source: source.key.value)
+        if await index.publishImage(prepared, source: source, request: request) {
+            imageKeys[job.id] = (source.stamp, source.key)
+            await didIndex()
+        }
     }
 
     /// Esvazia a fila e cancela o arquivo em andamento (a extração confere o cancelamento a cada página).
     public func cancel() {
+        inventoryGeneration &+= 1
+        inventory = nil
+        imageQueue.removeAll()
+        imageWorker?.cancel()
         queue.removeAll()
         worker?.cancel()
     }
@@ -63,7 +183,7 @@ public actor DocumentTextIndexer {
 
     /// Espera a fila esvaziar. Só os testes precisam disto.
     public func waitUntilIdle() async {
-        while let current = worker { await current.value }
+        while let current = worker ?? imageWorker { await current.value }
     }
 
     private func drain() async {
