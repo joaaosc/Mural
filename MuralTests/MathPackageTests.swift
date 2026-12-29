@@ -105,6 +105,15 @@ struct MathPackageTests {
         #expect(!StoreProduct.mathPackage.isForSale)
     }
 
+    @Test("Campos numéricos e lista de funções recusam divisões impossíveis encobertas e literais minúsculos (A2)")
+    func invalidExpressionsRejectedInUI() {
+        for invalid in ["1/(1/0)", "min(1/0;2)", "atan(1/0)", "1/ln(0)", "(sqrt(-1))^0", "1^sqrt(-1)", "1e-400"] {
+            #expect(ChartNumberField.number(invalid) == nil, "\(invalid) deveria ser recusado")
+        }
+        #expect(PlotExpressionList.note("1e-400") != nil)
+        #expect(ChartNumberField.number("0e-400") == 0)
+    }
+
     @Test("“Nova Função” no Abrir Rápido só com o pacote; “Nova Tabela” sempre", arguments: [true, false])
     func quickOpen(isUnlocked: Bool) async throws {
         let (fixture, _, _) = try await board()

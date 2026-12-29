@@ -59,4 +59,23 @@ struct TrendEquationTests {
         #expect(try !Trend(.polynomial(degree: 2), points: [(1, 1), (2, 5), (3, 2), (4, 4)]).isExact)
         #expect(try Trend(.exponential, points: [(1, 1), (2, 5)]).isExact)
     }
+
+    @Test(
+        "Deslocamento com 16 algarismos: a equação escrita acompanha exatamente a curva (A3)",
+        arguments: [1_000_000_000_000_002.0, -1_000_000_000_000_002.0])
+    func largeOffsetEquationMatchesCurve(x0: Double) throws {
+        let points = (0...4).map { (x: x0 + Double($0), y: Double($0 * $0 + 1)) }
+        let trend = try Trend(.polynomial(degree: 2), points: points)
+        var text = trend.equation(locale: Self.portuguese).replacing("y = ", with: "").replacing("−", with: "-")
+        let digits = Array("⁰¹²³⁴⁵⁶⁷⁸⁹")
+        text = text.replacing(/[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+/) { match in
+            "^(" + match.output.map { $0 == "⁻" ? "-" : String(digits.firstIndex(of: $0) ?? 0) }.joined() + ")"
+        }
+        let expression = try MathExpression(text)
+        for point in points {
+            let evaluated = expression.evaluate([point.x])
+            #expect(abs(evaluated - trend.value(at: point.x)) < 1e-6, "\(text) deu \(evaluated) em \(point.x)")
+            #expect(abs(evaluated - point.y) < 1e-6, "\(text) deu \(evaluated) em vez de \(point.y)")
+        }
+    }
 }

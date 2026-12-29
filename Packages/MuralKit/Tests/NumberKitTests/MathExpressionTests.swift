@@ -73,6 +73,13 @@ struct MathExpressionTests {
         #expect(try value("ln(x)", [-1]).isNaN)
         #expect(try value("max(raiz(x);1)", [-1]).isNaN)
         #expect(try value("x", []).isNaN)
+        // Uma operação inválida interna não pode ser escondida pela operação seguinte (A2).
+        for invalid in ["1/(1/0)", "min(1/0;2)", "max(1/0;2)", "atan(1/0)", "1/ln(0)", "(sqrt(-1))^0", "1^sqrt(-1)"] {
+            let result = try value(invalid)
+            #expect(!result.isFinite, "\(invalid) virou \(result)")
+        }
+        #expect(try !value("1/(1/x)", [0]).isFinite)
+        #expect(try value("1/(1/x)", [2]) == 2)
     }
 
     @Test("Cada erro de digitação tem o seu motivo; nenhum vira conta errada")
@@ -87,6 +94,10 @@ struct MathExpressionTests {
         #expect(failure("1.000,5") == .unexpected(","))
         #expect(failure("x²") == .unexpected("²"))
         #expect(failure("1e999") == .unexpected("1e999"))
+        #expect(failure("1e-400") == .numberTooSmall("1e-400"))
+        #expect(failure("0.001e-325") == .numberTooSmall("0.001e-325"))
+        #expect(failure("0e-400") == nil)
+        #expect(failure("5e-324") == nil)
         #expect(failure("sen x") == .missingParentheses(function: "sen"))
         #expect(failure("snh(x)") == .unknownFunction("snh"))
         #expect(failure("max(1,5)") == .argumentCount(function: "max", expected: 2))

@@ -85,6 +85,10 @@ struct PlotExpressionList: View {
                 localized: "Falta um valor ou fechar um parêntese", comment: "Por que uma função digitada não aparece no gráfico")
         case .unexpected(let text):
             String(localized: "Não entendi “\(text)”", comment: "Por que uma função digitada não aparece no gráfico")
+        case .numberTooSmall(let text):
+            String(
+                localized: "“\(text)” é pequeno demais para calcular",
+                comment: "Por que uma função com um número minúsculo, como 1e-400, não aparece no gráfico")
         case .unknownFunction(let name):
             String(localized: "Não conheço a função “\(name)”", comment: "Por que uma função digitada não aparece no gráfico")
         case .missingParentheses(let function):

@@ -14,6 +14,8 @@ public struct MathExpression: Hashable, Sendable {
         /// Acabou antes da hora: falta um valor ou fechar um parêntese.
         case incomplete
         case unexpected(String)
+        /// Um literal positivo menor que o menor `Double` representável (`1e-400`), que viraria 0 em silêncio.
+        case numberTooSmall(String)
         /// Um nome desconhecido antes de `(`. Não vira multiplicação: um erro de digitação daria uma conta errada sem aviso.
         case unknownFunction(String)
         /// `sin x`, sem os parênteses.
@@ -61,11 +63,15 @@ public struct MathExpression: Hashable, Sendable {
                     top += 1
                     stack.initializeElement(at: top, to: values[index])
                 case .negate:
+                    guard stack[top].isFinite else { return .nan }
                     stack[top] = -stack[top]
                 case .function(let function):
+                    // Não continua depois de um infinito ou indefinido: `atan(1/0)` e `1/ln(0)` não podem virar número comum.
+                    guard stack[top].isFinite else { return .nan }
                     stack[top] = function.apply(stack[top])
                 case .binary(let operation):
                     top -= 1
+                    guard stack[top].isFinite && stack[top + 1].isFinite else { return .nan }
                     stack[top] = operation.apply(stack[top], stack[top + 1])
                 }
             }
@@ -238,7 +244,11 @@ private struct Parser {
                 digits += takeDigits()
             }
         }
-        guard let value = Double(digits.first == "." ? "0" + digits : digits), value.isFinite else { throw .unexpected(digits) }
+        let normalized = digits.first == "." ? "0" + digits : digits
+        guard let value = Double(normalized), value.isFinite else { throw .unexpected(digits) }
+        // Literal não nulo que zerou por ficar abaixo do menor número representável (`1e-400`).
+        let mantissa = normalized.prefix { $0 != "e" && $0 != "E" }
+        if value == 0, mantissa.contains(where: { ("1"..."9").contains($0) }) { throw .numberTooSmall(digits) }
         steps.append(.number(value))
     }
 

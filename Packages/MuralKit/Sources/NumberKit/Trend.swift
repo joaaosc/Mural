@@ -71,6 +71,8 @@ public struct Trend: Hashable, Sendable {
         self.coefficients = coefficients
         rSquared = line.rSquared
         pointCount = points.count
+        // Confere a equação depois de imprimir os números (incluindo o deslocamento), para nunca exibir uma fórmula que diverja da curva.
+        guard printableForm() != nil else { throw .notComputable }
     }
 
     /// O Y da curva, pela mesma forma que deu o R².
@@ -95,10 +97,8 @@ extension Trend {
 
     /// `y = 2,5·x² − 3·x + 1`, com quantas casas a conta pedir (no mínimo 6 algarismos) para quem a copiar chegar à curva desenhada.
     public func equation(locale: Locale = .autoupdatingCurrent) -> String {
-        let rounded = [withoutNoise, coefficients].lazy
-            .flatMap { exact in (6...15).lazy.map { digits in exact.map { $0.rounded(toDigits: digits) } } }
-            .first(where: matchesCurve)
-        return "y = " + text(rounded ?? coefficients, locale: locale)
+        let form = printableForm() ?? (coefficients: coefficients, coeffDigits: 17, offsetDigits: 17)
+        return "y = " + text(form.coefficients, coeffDigits: form.coeffDigits, offsetDigits: form.offsetDigits, locale: locale)
     }
 
     /// Sem os termos que não mudam a curva: a parábola ajustada a uma reta traria um `8×10⁻¹⁸·x²`, que é só sobra de arredondamento.
@@ -110,7 +110,35 @@ extension Trend {
         return zip(coefficients, sizes).map { $1 <= largest * 1e-12 ? 0 : $0 }
     }
 
-    private func matchesCurve(_ coefficients: [Double]) -> Bool {
+    /// Encontra a menor quantidade de algarismos (de 6 até 17, tanto nos coeficientes quanto no deslocamento) cuja forma **impressa**
+    /// reproduz a curva desenhada dentro da tolerância. `nil` se nem 17 algarismos conseguirem representar a curva com fidelidade.
+    private func printableForm() -> (coefficients: [Double], coeffDigits: Int, offsetDigits: Int)? {
+        let offsetCandidates: [Int]
+        if offset == 0 {
+            offsetCandidates = [6]
+        } else {
+            let minimum =
+                (6...17).first { digits in
+                    let printed = offset.printedValue(digits: digits)
+                    return abs(printed - offset) <= line.scale * 1e-6
+                } ?? 17
+            offsetCandidates = minimum == 17 ? [17] : [minimum, 17]
+        }
+        for offsetDigits in offsetCandidates {
+            let printedOffset = offset.printedValue(digits: offsetDigits)
+            for exact in [withoutNoise, coefficients] {
+                for coeffDigits in 6...17 {
+                    let printed = exact.map { $0.printedValue(digits: coeffDigits) }
+                    if matchesCurve(printed, offset: printedOffset) {
+                        return (printed, coeffDigits, offsetDigits)
+                    }
+                }
+            }
+        }
+        return nil
+    }
+
+    private func matchesCurve(_ coefficients: [Double], offset: Double) -> Bool {
         (-10...10).allSatisfy { step in
             let position = line.center + line.scale * Double(step) / 10
             let x = model == .power || model == .logarithmic ? exp(position) : position
@@ -122,15 +150,15 @@ extension Trend {
                 case .exponential: (coefficients[0] * exp(coefficients[1] * t), abs(expected) * 1e-3)
                 case .power: (coefficients[0] * pow(x, coefficients[1]), abs(expected) * 1e-3)
                 }
-            return abs(result - expected) <= max(tolerance, abs(expected) * 1e-6)
+            return result.isFinite && abs(result - expected) <= max(tolerance, abs(expected) * 1e-6)
         }
     }
 
-    private func text(_ coefficients: [Double], locale: Locale) -> String {
-        let shift = abs(offset).equationText(locale: locale)
+    private func text(_ coefficients: [Double], coeffDigits: Int, offsetDigits: Int, locale: Locale) -> String {
+        let shift = abs(offset).equationText(digits: offsetDigits, locale: locale)
         let x = offset == 0 ? "x" : "(x \(offset < 0 ? "+" : "−") \(shift))"
         let (a, b) = (coefficients[0], coefficients[1])
-        let factor = "\(b < 0 ? "−" : "")\(abs(b).equationText(locale: locale))"
+        let factor = "\(b < 0 ? "−" : "")\(abs(b).equationText(digits: coeffDigits, locale: locale))"
         switch model {
         case .polynomial, .logarithmic:
             var result = ""
@@ -140,29 +168,64 @@ extension Trend {
                 let variable = model == .logarithmic ? "ln(x)" : power == 1 ? x : x + power.superscript
                 let size = abs(coefficient)
                 result += result.isEmpty ? (coefficient < 0 ? "−" : "") : (coefficient < 0 ? " − " : " + ")
-                let number = size.equationText(locale: locale)
+                let number = size.equationText(digits: coeffDigits, locale: locale)
                 result += power == 0 ? number : size == 1 ? variable : number + "·" + variable
             }
             return result.isEmpty ? "0" : result
-        case .exponential: return "\(a.equationText(locale: locale))·e^(\(factor)·\(x))"
-        case .power: return "\(a.equationText(locale: locale))·x^(\(factor))"
+        case .exponential: return "\(a.equationText(digits: coeffDigits, locale: locale))·e^(\(factor)·\(x))"
+        case .power: return "\(a.equationText(digits: coeffDigits, locale: locale))·x^(\(factor))"
         }
     }
 }
 
 extension Double {
-    fileprivate func rounded(toDigits digits: Int) -> Double {
-        // `description` do sistema em notação científica: arredonda no número decimal que se lê, e não numa conta com sobras.
-        Double(String(format: "%.\(digits - 1)e", self)) ?? self
+    /// O valor exato que quem ler o número impresso com `digits` algarismos significativos vai obter de volta.
+    fileprivate func printedValue(digits: Int) -> Double {
+        guard self != 0, isFinite else { return self }
+        return Double(String(format: "%.\(digits - 1)e", self)) ?? self
     }
 
-    /// Só para números que já não são negativos. Os muito grandes e os muito pequenos saem como `1,5×10⁻⁷`.
-    fileprivate func equationText(locale: Locale) -> String {
-        let style = FloatingPointFormatStyle<Double>.number.precision(.significantDigits(1...15)).grouping(.never).locale(locale)
-        guard self != 0, self < 1e-4 || self >= 1e9 else { return formatted(style) }
-        let parts = String(format: "%.14e", self).split(separator: "e")
-        guard parts.count == 2, let mantissa = Double(parts[0]), let power = Int(parts[1]) else { return formatted(style) }
-        return "\(mantissa.formatted(style))×10\(power.superscript)"
+    /// Só para números que já não são negativos. Preserva até 17 algarismos sem truncar no formatador do sistema; os muito grandes e os
+    /// muito pequenos saem como `1,5×10⁻⁷`.
+    fileprivate func equationText(digits: Int, locale: Locale) -> String {
+        guard self != 0 else { return "0" }
+        let formatted = String(format: "%.\(digits - 1)e", self)
+        let parsed = Double(formatted) ?? self
+        let parts = formatted.split(separator: "e")
+        guard parts.count == 2, let power = Int(parts[1]) else {
+            let style = FloatingPointFormatStyle<Double>.number.precision(.significantDigits(1...digits)).grouping(.never).locale(locale)
+            return parsed.formatted(style)
+        }
+        let decimal = locale.decimalSeparator ?? "."
+        if parsed >= 1e-4 && parsed < 1e9 {
+            return Self.plainDecimal(mantissa: String(parts[0]), exponent: power, decimalSeparator: decimal)
+        }
+        let mantissa = Self.trimmedMantissa(String(parts[0]), decimalSeparator: decimal)
+        return "\(mantissa)×10\(power.superscript)"
+    }
+
+    private static func trimmedMantissa(_ raw: String, decimalSeparator: String) -> String {
+        var text = raw
+        if text.contains(".") {
+            while text.last == "0" { text.removeLast() }
+            if text.last == "." { text.removeLast() }
+        }
+        return decimalSeparator == "." ? text : text.replacing(".", with: decimalSeparator)
+    }
+
+    private static func plainDecimal(mantissa: String, exponent: Int, decimalSeparator: String) -> String {
+        let digits = mantissa.filter { $0 != "." }
+        let point = 1 + exponent
+        let raw: String
+        if point <= 0 {
+            raw = "0." + String(repeating: "0", count: -point) + digits
+        } else if point >= digits.count {
+            raw = digits + String(repeating: "0", count: point - digits.count)
+        } else {
+            let split = digits.index(digits.startIndex, offsetBy: point)
+            raw = String(digits[..<split]) + "." + String(digits[split...])
+        }
+        return trimmedMantissa(raw, decimalSeparator: decimalSeparator)
     }
 }
 

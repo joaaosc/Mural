@@ -1128,6 +1128,41 @@
       },
       "shouldTranslate" : false
     },
+    "“%@” é pequeno demais para calcular" : {
+      "comment" : "Por que uma função com um número minúsculo, como 1e-400, não aparece no gráfico",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ ist zu klein zum Berechnen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” is too small to compute"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” es demasiado pequeño para calcular"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %@ » est trop petit pour être calculé"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” é pequeno demais para calcular"
+          }
+        }
+      }
+    },
     "“%@” não entrou na sincronização do iCloud: não foi possível tirar a localização do arquivo (cópias no iCloud Drive podem mantê-la)." : {
       "comment" : "Aviso de sincronização quando a localização de uma foto ou vídeo não pôde ser removida antes do envio pelo CloudKit; valor: título do cartão",
       "extractionState" : "manual",

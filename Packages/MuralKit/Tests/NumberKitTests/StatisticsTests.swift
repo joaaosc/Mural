@@ -58,6 +58,24 @@ struct StatisticsTests {
         #expect(error(trend.rSquared, 27.0 / 28) < 1e-12)
     }
 
+    @Test("Cancelamento catastrófico: média e desvio padrão continuam exatos (A1)")
+    func catastrophicCancellation() throws {
+        for magnitude in [1e16, 1e200] {
+            let summary = try #require(NumberSummary([-magnitude, 1, magnitude]))
+            #expect(summary.sum == 1)
+            #expect(abs(summary.mean - 1.0 / 3) < 1e-14)
+            #expect(error(summary.standardDeviation, magnitude) < 1e-12)
+        }
+        // A média real cai entre dois Double vizinhos (1e16 e 1e16 + 2): o desvio padrão amostral é √2.
+        let pair = try #require(NumberSummary([1e16, 1e16 + 2]))
+        #expect(abs(try #require(pair.standardDeviation) - 2.0.squareRoot()) < 1e-14)
+        let triple = try #require(NumberSummary([1e16, 1e16, 1e16 + 2]))
+        #expect(abs(try #require(triple.standardDeviation) - (4.0 / 3).squareRoot()) < 1e-14)
+        // Extremos opostos que se cancelam não devem transbordar na soma intermediária.
+        let balanced = try #require(NumberSummary([-1e308, -1e308, 1e308, 1e308]))
+        #expect(balanced.sum == 0 && balanced.mean == 0)
+    }
+
     // MARK: Tendência
 
     @Test("NIST Norris: reta")
