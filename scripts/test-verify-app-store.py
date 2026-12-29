@@ -23,6 +23,10 @@ HELPER_REASONS = {
     "NSPrivacyAccessedAPICategoryFileTimestamp": ["C617.1", "3B52.1"],
     "NSPrivacyAccessedAPICategoryDiskSpace": ["E174.1"],
 }
+EXTENSION_REASONS = {
+    "NSPrivacyAccessedAPICategoryFileTimestamp": ["3B52.1"],
+    "NSPrivacyAccessedAPICategoryDiskSpace": ["E174.1"],
+}
 
 
 def write_plist(path, value):
@@ -153,6 +157,19 @@ class VerifyAppStoreTests(unittest.TestCase):
             signature=distribution_signature("com.joaocosta.Mural.Editor"),
             reasons=HELPER_REASONS,
         )
+        for name in ("Thumbnail", "Preview"):
+            self.write_bundle(
+                self.app / f"Contents/PlugIns/Mural{name}.appex",
+                bundle_id=f"com.joaocosta.Mural.{name}",
+                version="2.1.6",
+                build="31",
+                entitlements={
+                    "com.apple.security.app-sandbox": True,
+                    "com.apple.security.files.user-selected.read-only": True,
+                },
+                signature=distribution_signature(f"com.joaocosta.Mural.{name}"),
+                reasons=EXTENSION_REASONS,
+            )
 
     def tearDown(self):
         self.temporary.cleanup()
@@ -449,14 +466,14 @@ class VerifyAppStoreTests(unittest.TestCase):
                         self.assertRegex(result.stderr, rf"{bundle.name}:[^\n]*{key}")
 
     def test_accepts_matching_dotted_builds_and_rejects_version_mismatches(self):
-        app_path = self.app / "Contents/Info.plist"
+        paths = [bundle / "Contents/Info.plist" for bundle in (self.app, self.helper, *(self.app / "Contents/PlugIns").iterdir())]
+        infos = {path: plistlib.loads(path.read_bytes()) for path in paths}
         helper_path = self.helper / "Contents/Info.plist"
-        app_info = plistlib.loads(app_path.read_bytes())
-        helper_info = plistlib.loads(helper_path.read_bytes())
+        helper_info = infos[helper_path]
         for build in ("31.1", "31.1.2"):
             with self.subTest(build=build):
-                write_plist(app_path, {**app_info, "CFBundleVersion": build})
-                write_plist(helper_path, {**helper_info, "CFBundleVersion": build})
+                for path, info in infos.items():
+                    write_plist(path, {**info, "CFBundleVersion": build})
                 result = self.run_verifier()
                 self.assertEqual(result.returncode, 0, result.stderr)
 
@@ -684,6 +701,34 @@ class VerifyAppStoreTests(unittest.TestCase):
                 self.assertIn(expected, result.stderr)
         write_plist(manifest_path, plistlib.loads(original))
 
+    def test_requires_both_quick_look_extensions_read_only_and_without_network(self):
+        extension = self.app / "Contents/PlugIns/MuralPreview.appex"
+        entitlements_path = extension / "Contents/Resources/test-entitlements.plist"
+        original = plistlib.loads(entitlements_path.read_bytes())
+        for change, expected in (
+            ({"com.apple.security.network.client": True}, "não pode ter com.apple.security.network.client"),
+            ({"com.apple.security.files.user-selected.read-write": True}, "não pode ter com.apple.security.files.user-selected.read-write"),
+            ({"com.apple.security.app-sandbox": False}, "MuralPreview.appex: App Sandbox desligada"),
+        ):
+            with self.subTest(change=change):
+                write_plist(entitlements_path, {**original, **change})
+                result = self.run_verifier()
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(expected, result.stderr)
+        write_plist(entitlements_path, original)
+
+        info_path = extension / "Contents/Info.plist"
+        info = plistlib.loads(info_path.read_bytes())
+        write_plist(info_path, {**info, "CFBundleVersion": "30"})
+        result = self.run_verifier()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("MuralPreview.appex: CFBundleVersion 30 diferente do app (31)", result.stderr)
+
+        shutil.rmtree(extension)
+        result = self.run_verifier()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Falta a extensão do Quick Look: MuralPreview.appex", result.stderr)
+
     def test_allows_resource_bundle_and_rejects_unverified_executable_code(self):
         resource_bundle = self.app_resources / "Theme.bundle"
         write_plist(resource_bundle / "Info.plist", {"CFBundleIdentifier": "com.joaocosta.Mural.Theme"})
@@ -702,7 +747,7 @@ class VerifyAppStoreTests(unittest.TestCase):
         result = self.run_verifier()
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("Código embutido sem política de verificação", result.stderr)
-        shutil.rmtree(empty_app.parent)
+        shutil.rmtree(empty_app)
 
         write_plist(resource_bundle / "Info.plist", {"CFBundleExecutable": "Theme"})
         (resource_bundle / "Contents/MacOS").mkdir(parents=True)
@@ -719,7 +764,7 @@ class VerifyAppStoreTests(unittest.TestCase):
         result = self.run_verifier()
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("Código embutido sem política de verificação", result.stderr)
-        shutil.rmtree(extension.parent)
+        shutil.rmtree(extension)
 
         framework = self.app / "Contents/Frameworks/Fixture.framework/Versions/A"
         write_plist(framework / "Resources/Info.plist", {"CFBundleExecutable": "Fixture"})

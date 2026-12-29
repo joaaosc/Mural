@@ -107,7 +107,7 @@ def check_forbidden_entitlements(label, executable_entitlements):
         if cloud_or_push or (value and forbidden):
             errors.append(f'{label}: entitlement proibido em distribuição: {key}')
 
-def check_local_info(label, info, additional_usage_keys=()):
+def check_local_info(label, info, usage_keys=()):
     for key in ('CKSharingSupported', 'NSUbiquitousContainers'):
         if key in info:
             errors.append(f'{label}: chave proibida no Info.plist de distribuição: {key}')
@@ -118,7 +118,7 @@ def check_local_info(label, info, additional_usage_keys=()):
         value = info.get(key)
         if not isinstance(value, str) or not re.fullmatch(pattern, value):
             errors.append(f'{label}: {key} ausente ou inválida no Info.plist.')
-    for key in ('NSAppleMusicUsageDescription', *additional_usage_keys):
+    for key in usage_keys:
         value = info.get(key)
         if not isinstance(value, str) or not value.strip():
             errors.append(f'{label}: Descrição de uso ausente ou inválida: {key}')
@@ -416,7 +416,7 @@ if app_group not in app_groups:
     errors.append(f'Buvard.app: faltou o grupo {app_group}.')
 info = plist_dictionary(app / 'Contents/Info.plist', 'Buvard.app', 'Info.plist')
 check_local_info('Buvard.app', info, (
-    'NSRemindersFullAccessUsageDescription', 'NSAppleEventsUsageDescription',
+    'NSAppleMusicUsageDescription', 'NSRemindersFullAccessUsageDescription', 'NSAppleEventsUsageDescription',
     'NSCalendarsFullAccessUsageDescription',
 ))
 check_ats('Buvard.app', info)
@@ -435,28 +435,53 @@ helper_reasons = {
     'NSPrivacyAccessedAPICategoryFileTimestamp': {'C617.1', '3B52.1'},
     'NSPrivacyAccessedAPICategoryDiskSpace': {'E174.1'},
 }
+# O espaço em disco vem do leitor de pacotes do MuralKit: a extensão não o consulta, mas a chamada está no binário dela.
+extension_reasons = {
+    'NSPrivacyAccessedAPICategoryFileTimestamp': {'3B52.1'},
+    'NSPrivacyAccessedAPICategoryDiskSpace': {'E174.1'},
+}
 check_privacy_manifest('Buvard.app', app / 'Contents/Resources/PrivacyInfo.xcprivacy', app_reasons)
-# Auxiliar embutido (Editor do Buvard): sandbox, mesmo App Group, manifesto e mesma versão do app.
 import subprocess
+
+def check_embedded(bundle, identifier, required_reasons, usage_keys=()):
+    # O que vale para tudo que vai dentro do app: assinatura, sandbox, Info.plist, executável, versão e manifesto. Devolve as permissões.
+    label = bundle.name
+    validity = subprocess.run([
+        'codesign', '--verify', '--strict', '--all-architectures', '-R',
+        f'=anchor apple generic and certificate leaf[subject.OU] = "{team}"', str(bundle),
+    ], capture_output=True, text=True)
+    if validity.returncode:
+        errors.append(f'{label}: assinatura sem origem Apple/equipe esperada ou inválida: {validity.stderr.strip()}')
+    details = subprocess.run(['codesign', '-d', '--verbose=4', str(bundle)], capture_output=True, text=True)
+    check_signature(label, details.stderr + details.stdout, identifier)
+    out = subprocess.run(['codesign', '-d', '--entitlements', '-', '--xml', str(bundle)], capture_output=True)
+    if out.returncode:
+        errors.append(f'{label}: falha ao extrair entitlements da assinatura.')
+    entitlements = plist_dictionary(out.stdout, label, 'entitlements')
+    if entitlements.get('com.apple.security.app-sandbox') is not True:
+        errors.append(f'{label}: App Sandbox desligada.')
+    if scripting_targets in entitlements:
+        errors.append(f'{label}: entitlement proibido em distribuição: {scripting_targets}')
+    check_forbidden_entitlements(label, entitlements)
+    bundle_info = plist_dictionary(bundle / 'Contents/Info.plist', label, 'Info.plist')
+    check_local_info(label, bundle_info, usage_keys)
+    if bundle_info.get('CFBundleIdentifier') != identifier:
+        errors.append(f'{label}: Bundle ID deveria ser {identifier}.')
+    check_ats(label, bundle_info)
+    check_executable(label, bundle, bundle_info)
+    for key in ('CFBundleShortVersionString', 'CFBundleVersion'):
+        if bundle_info.get(key) != info.get(key):
+            errors.append(f'{label}: {key} {bundle_info.get(key)} diferente do app ({info.get(key)}).')
+    check_privacy_manifest(label, bundle / 'Contents/Resources/PrivacyInfo.xcprivacy', required_reasons)
+    return entitlements
+
+# Auxiliar embutido (Editor do Buvard): além do comum, o mesmo App Group e a gravação do app, sem rede.
 helpers = sorted((app / 'Contents/Helpers').glob('*.app'))
 if len(helpers) != 1:
     errors.append('Política do Buvard exige exatamente um auxiliar em Contents/Helpers.')
 for helper in helpers:
     label = helper.name
-    validity = subprocess.run([
-        'codesign', '--verify', '--strict', '--all-architectures', '-R',
-        f'=anchor apple generic and certificate leaf[subject.OU] = "{team}"', str(helper),
-    ], capture_output=True, text=True)
-    if validity.returncode:
-        errors.append(f'{label}: assinatura sem origem Apple/equipe esperada ou inválida: {validity.stderr.strip()}')
-    hsignature = subprocess.run(['codesign', '-d', '--verbose=4', str(helper)], capture_output=True, text=True)
-    check_signature(label, hsignature.stderr + hsignature.stdout, 'com.joaocosta.Mural.Editor')
-    out = subprocess.run(['codesign', '-d', '--entitlements', '-', '--xml', str(helper)], capture_output=True)
-    if out.returncode:
-        errors.append(f'{label}: falha ao extrair entitlements da assinatura.')
-    hent = plist_dictionary(out.stdout, label, 'entitlements')
-    if hent.get('com.apple.security.app-sandbox') is not True:
-        errors.append(f'{label}: App Sandbox desligada.')
+    hent = check_embedded(helper, 'com.joaocosta.Mural.Editor', helper_reasons, ('NSAppleMusicUsageDescription',))
     helper_groups = entitlement_strings(label, hent, 'com.apple.security.application-groups')
     if app_group not in helper_groups:
         errors.append(f'{label}: faltou o grupo {app_group}.')
@@ -464,20 +489,21 @@ for helper in helpers:
         errors.append(f'{label}: entitlement proibido em distribuição: com.apple.security.network.client')
     if hent.get(user_selected_write) is not True:
         errors.append(f'{label}: permissão necessária ausente: {user_selected_write}.')
-    if scripting_targets in hent:
-        errors.append(f'{label}: entitlement proibido em distribuição: {scripting_targets}')
-    check_forbidden_entitlements(label, hent)
-    hinfo = plist_dictionary(helper / 'Contents/Info.plist', label, 'Info.plist')
-    check_local_info(label, hinfo)
-    if hinfo.get('CFBundleIdentifier') != 'com.joaocosta.Mural.Editor':
-        errors.append(f'{label}: Bundle ID deveria ser com.joaocosta.Mural.Editor.')
-    check_ats(label, hinfo)
-    check_executable(label, helper, hinfo)
-    for key in ('CFBundleShortVersionString', 'CFBundleVersion'):
-        if hinfo.get(key) != info.get(key):
-            errors.append(f'{label}: {key} {hinfo.get(key)} diferente do app ({info.get(key)}).')
-    check_privacy_manifest(label, helper / 'Contents/Resources/PrivacyInfo.xcprivacy', helper_reasons)
-check_unverified_code(app, {app.resolve(), *(helper.resolve() for helper in helpers)})
+# A miniatura e a prévia do Finder: só leem o arquivo que o sistema entrega, sem rede e sem gravar.
+extensions = []
+for name, identifier in (
+    ('MuralThumbnail.appex', 'com.joaocosta.Mural.Thumbnail'), ('MuralPreview.appex', 'com.joaocosta.Mural.Preview'),
+):
+    extension = app / 'Contents/PlugIns' / name
+    if not extension.is_dir():
+        errors.append(f'Falta a extensão do Quick Look: {name}.')
+        continue
+    extensions.append(extension)
+    xent = check_embedded(extension, identifier, extension_reasons)
+    for key in ('com.apple.security.network.client', user_selected_write):
+        if xent.get(key):
+            errors.append(f'{name}: a extensão do Quick Look não pode ter {key}.')
+check_unverified_code(app, {app.resolve(), *(bundle.resolve() for bundle in (*helpers, *extensions))})
 for test_store in sorted(app.rglob('*.storekit')):
     errors.append(f'arquivo de loja de testes dentro do app: {test_store.relative_to(app)}.')
 if ent.get('com.apple.developer.weatherkit') is not True:
