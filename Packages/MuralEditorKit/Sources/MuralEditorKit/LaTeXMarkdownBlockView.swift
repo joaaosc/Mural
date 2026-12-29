@@ -143,7 +143,7 @@ struct LaTeXMarkdownBlockView: View {
                     Text(verbatim: "\(number).").monospacedDigit()
                 case .task(let isDone):
                     Image(systemName: isDone ? "checkmark.square" : "square")
-                        .accessibilityLabel(isDone ? "Feito" : "A fazer")
+                        .accessibilityLabel(isDone ? Text("Feito", bundle: #bundle) : Text("A fazer", bundle: #bundle))
                 case nil:
                     Text(verbatim: "")
                 }
@@ -157,10 +157,10 @@ struct LaTeXMarkdownBlockView: View {
                 Button(action: { toggleTask(blockOffset + block.id) }) { row.contentShape(.rect) }
                     .buttonStyle(.plain)
                     .accessibilityLabel(Self.spokenPlainText(for: block.text))
-                    .accessibilityValue(isDone ? "Feita" : "A fazer")
+                    .accessibilityValue(isDone ? Text("Feita", bundle: #bundle) : Text("A fazer", bundle: #bundle))
                     .accessibilityAddTraits(.isToggle)
                     .accessibilityIdentifier("stretch-task-\(blockOffset + block.id)")
-                    .help(isDone ? "Desmarcar a tarefa" : "Marcar a tarefa como feita")
+                    .help(isDone ? Text("Desmarcar a tarefa", bundle: #bundle) : Text("Marcar a tarefa como feita", bundle: #bundle))
             } else {
                 row.accessibilityElement(children: .combine)
             }
