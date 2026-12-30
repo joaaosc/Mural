@@ -12,7 +12,7 @@ enum TextEditorPasteReader {
         [ContactVCardReader.vCardType, .URL, .init("WebURLsWithTitlesPboardType"), .init("com.apple.Safari.bookmarkDictionaryList")]
         + [MusicPasteboardReader.genericItemType, MusicPasteboardReader.trackMetadataType, MusicPasteboardReader.playlistNameType]
 
-    static func read(from pasteboard: NSPasteboard) -> TextEditorPaste {
+    static func read(from pasteboard: NSPasteboard, inCodeBlock: Bool = false) -> TextEditorPaste {
         let contacts = ContactVCardReader.drafts(from: pasteboard)
         if !contacts.isEmpty { return .contacts(contacts) }
 
@@ -28,11 +28,23 @@ enum TextEditorPasteReader {
         }
 
         // Antes das imagens: o Excel copia as células também como imagem delas.
-        if let table = text.flatMap({ TableText.markdown(ofPasted: $0) }) { return .table(table) }
+        if let text, let table = TableText.markdown(ofPasted: text) { return inCodeBlock ? .text(text) : .table(table) }
 
         if let pieces = NoteImagePaste.read(from: pasteboard) { return .images(pieces) }
 
         if let text, !text.isEmpty { return .text(text) }
         return .nothing
+    }
+}
+
+extension NSTextView {
+    /// Se o que for colado agora cai dentro de um bloco de código, que mostraria uma tabela em Markdown por extenso: ali as células
+    /// entram como foram copiadas.
+    public var pastesIntoCodeBlock: Bool {
+        let source = MarkdownSource(string)
+        let position = selectedRange().location
+        return source.fences.contains { fence in
+            position > source.lines[fence.open].start && position <= fence.close.map { source.lines[$0].start } ?? .max
+        }
     }
 }

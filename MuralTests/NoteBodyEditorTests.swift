@@ -54,6 +54,24 @@ struct NoteBodyEditorTests {
         #expect(textView.string == "antes")
     }
 
+    @Test("Num bloco de código as células entram como foram copiadas; depois dele voltam a virar tabela")
+    func pastingCellsInsideCodeBlock() {
+        let (textView, _, window) = makeEditor(text: "```\n\n```")
+        defer { window.close() }
+        textView.onPasteImages = { _ in Issue.record("As células não são uma imagem") }
+        let pasteboard = privatePasteboard()
+        defer { pasteboard.releaseGlobally() }
+        pasteboard.clearContents()
+        pasteboard.setString("a\tb\nc\td", forType: .string)
+        pasteboard.setData(Data([0x89, 0x50, 0x4E, 0x47]), forType: .png)
+        textView.setSelectedRange(NSRange(location: 4, length: 0))
+        #expect(textView.readSelection(from: pasteboard))
+        #expect(textView.string == "```\na\tb\nc\td\n```")
+        textView.setSelectedRange(NSRange(location: textView.string.utf16.count, length: 0))
+        #expect(textView.readSelection(from: pasteboard))
+        #expect(textView.string.hasSuffix("```\n\n| a   | b   |\n| --- | --- |\n| c   | d   |"))
+    }
+
     @Test func pastingPNGInsertsPendingLineAndReportsSource() throws {
         let (textView, controller, _) = makeEditor(text: "antes")
         textView.setSelectedRange(NSRange(location: 5, length: 0))

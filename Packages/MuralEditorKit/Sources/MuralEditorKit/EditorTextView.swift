@@ -77,7 +77,7 @@ final class EditorTextView: NSTextView {
 
     private func handlePaste(from pasteboard: NSPasteboard) -> Bool {
         guard let onPaste else { return false }
-        switch TextEditorPasteReader.read(from: pasteboard) {
+        switch TextEditorPasteReader.read(from: pasteboard, inCodeBlock: pastesIntoCodeBlock) {
         case .nothing:
             return false
         case let paste:

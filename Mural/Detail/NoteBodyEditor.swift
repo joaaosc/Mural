@@ -270,6 +270,7 @@ class MarkdownSourceTextView: NSTextView {
         guard isEditable, let text = pasteboard.string(forType: .string), let table = TableText.markdown(ofPasted: text) else {
             return false
         }
+        if pastesIntoCodeBlock { return super.readSelection(from: pasteboard, type: .string) }
         let range = selectedRange()
         let whole = string as NSString
         let block = NoteImageMarkup.insertion(

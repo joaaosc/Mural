@@ -111,6 +111,31 @@ struct TextEditorPasteReaderTests {
         #expect(text == "só texto")
     }
 
+    @Test("Células viram tabela, mas num bloco de código entram como texto, e não como a imagem que o Excel copia junto")
+    func cellsInsideCodeBlock() throws {
+        let cells = makePasteboard()
+        cells.setString("a\tb\nc\td", forType: .string)
+        cells.setData(try pngData(), forType: .png)
+        guard case .table = TextEditorPasteReader.read(from: cells),
+            case .text(let text) = TextEditorPasteReader.read(from: cells, inCodeBlock: true)
+        else {
+            Issue.record("esperava .table fora do bloco e .text dentro dele")
+            return
+        }
+        #expect(text == "a\tb\nc\td")
+        let view = NSTextView()
+        view.string = "x\n```\ny\n```\nz"
+        // Antes da cerca, no fim dela, no código, no começo da cerca que fecha e depois dela.
+        let inside = [2, 5, 7, 8, 11, 13].map { place in
+            view.setSelectedRange(NSRange(location: place, length: 0))
+            return view.pastesIntoCodeBlock
+        }
+        #expect(inside == [false, true, true, true, false, false])
+        view.string = "```\nsem fim"
+        view.setSelectedRange(NSRange(location: 11, length: 0))
+        #expect(view.pastesIntoCodeBlock)
+    }
+
     @Test("Cada tipo vira o cartão embutido certo, sem foto de contato nem capa de música")
     func mapsToEmbeddedCards() {
         let contact = ContactDraft(
