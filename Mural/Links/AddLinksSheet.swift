@@ -48,7 +48,9 @@ struct AddLinksSheet: View {
         let rich = LinkPasteboardReader.drafts(from: pasteboard)
         if !rich.isEmpty { return rich }
         guard let text = pasteboard.string(forType: .string) else { return [] }
-        return WebLinkBatch.parse(text).drafts
+        // Sem teto de links: todos vão para o campo, e é lá que o excesso é cortado com aviso.
+        // shortcut: só os primeiros 4 MB do texto colado são lidos, para a folha não travar; rever se alguém colar mais que isso.
+        return WebLinkBatch.parse(text, limit: .max, maximumBytes: 4 << 20).drafts
     }
 
     /// Caminho legível exibido abaixo do título na prévia (host + caminho curto sem esquema).
@@ -195,13 +197,13 @@ struct AddLinksSheet: View {
             return pasteFeedback
         }
         let count = parsed.drafts.count
-        if count == 0 {
-            return String(
-                localized: "Nenhum endereço da web reconhecido (use https:// ou www.).",
-                comment: "Aviso na folha Adicionar links quando o texto digitado não contém endereços válidos")
-        }
         var parts: [String] = []
-        if count == 1 {
+        if count == 0 {
+            parts.append(
+                String(
+                    localized: "Nenhum endereço da web reconhecido (use https:// ou www.).",
+                    comment: "Aviso na folha Adicionar links quando o texto digitado não contém endereços válidos"))
+        } else if count == 1 {
             parts.append(String(localized: "1 link pronto", comment: "Contagem de links prontos na folha Adicionar links (singular)"))
         } else {
             parts.append(
@@ -217,11 +219,17 @@ struct AddLinksSheet: View {
                     localized: "\(parsed.duplicateCount) repetidos ignorados",
                     comment: "Aviso de links duplicados ignorados na folha Adicionar links; o valor é a quantidade"))
         }
-        if parsed.exceededLimit || parsed.inputTruncated {
+        if parsed.exceededLimit {
             parts.append(
                 String(
                     localized: "limite de \(WebLinkBatch.maximumLinks) por vez",
                     comment: "Aviso quando a colagem excede o teto de links por lote; o valor é o teto"))
+        }
+        if parsed.inputTruncated {
+            parts.append(
+                String(
+                    localized: "o fim do texto ficou de fora",
+                    comment: "Aviso na folha Adicionar links quando o texto colado é maior do que ela lê de uma vez"))
         }
         if let pasteFeedback {
             parts.append(pasteFeedback)

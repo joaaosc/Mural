@@ -116,6 +116,20 @@ struct AddLinksSheetTests {
         #expect(mixed.map(\.title) == ["Swift", nil])
     }
 
+    @Test("Colar mais links que o teto leva todos ao campo, que corta com aviso em vez de perder o resto calado")
+    func pastingMoreThanTheLimitKeepsEveryLink() {
+        let pasteboard = NSPasteboard.withUniqueName()
+        defer { pasteboard.releaseGlobally() }
+        pasteboard.clearContents()
+        // Um registro com muito texto entre os endereços: passa do teto de bytes do campo, mas os links não.
+        let filler = String(repeating: "x", count: 2_000)
+        pasteboard.setString((1...201).map { "\(filler) https://example.org/\($0)" }.joined(separator: "\n"), forType: .string)
+        let drafts = AddLinksSheet.draftsFromPasteboard(pasteboard)
+        #expect(drafts.count == 201)
+        let field = WebLinkBatch.parse(WebLinkBatch.appending(drafts, to: "").text)
+        #expect(field.drafts.count == 200 && field.exceededLimit && !field.inputTruncated)
+    }
+
     @Test("Formatação do endereço exibido na prévia oculta www. e preserva o caminho")
     func displayAddressFormatsHostAndPath() throws {
         let root = try #require(URL(string: "https://www.apple.com/"))

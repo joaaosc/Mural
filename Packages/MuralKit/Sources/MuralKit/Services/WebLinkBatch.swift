@@ -46,10 +46,11 @@ public enum WebLinkBatch {
     public static func parse(
         _ text: String,
         enrichments: [String: LinkDraft] = [:],
-        limit: Int = maximumLinks
+        limit: Int = maximumLinks,
+        maximumBytes: Int = maximumInputBytes
     ) -> ParseResult {
         let clampedLimit = max(1, limit)
-        let (boundedText, inputTruncated) = clampInput(text)
+        let (boundedText, inputTruncated) = clampInput(text, to: maximumBytes)
         var drafts: [LinkDraft] = []
         var indexByKey: [String: Int] = [:]
         var duplicateCount = 0
@@ -100,13 +101,14 @@ public enum WebLinkBatch {
     /// Junta rascunhos novos (colados ou arrastados) ao texto já digitado, acrescentando só os endereços
     /// ainda ausentes (mesma `WebLink.dedupeKey`). Devolve o texto atualizado, os metadados enriquecidos e
     /// quantos links novos entraram ou já estavam presentes.
+    ///
+    /// Os que passam de `maximumLinks` entram no texto assim mesmo: quem o lê (`parse`) corta e avisa, como no texto digitado.
     public static func appending(
         _ incoming: [LinkDraft],
         to existingText: String,
-        enrichments: [String: LinkDraft] = [:],
-        limit: Int = maximumLinks
+        enrichments: [String: LinkDraft] = [:]
     ) -> (text: String, enrichments: [String: LinkDraft], addedCount: Int, alreadyPresentCount: Int) {
-        let current = parse(existingText, enrichments: enrichments, limit: limit)
+        let current = parse(existingText, enrichments: enrichments, limit: .max)
         var existingKeys = Set(current.drafts.map { WebLink.dedupeKey(for: $0.url) })
         var updatedEnrichments = enrichments
         var linesToAppend: [String] = []
@@ -126,7 +128,6 @@ public enum WebLinkBatch {
                 alreadyPresentCount += 1
                 continue
             }
-            guard existingKeys.count < max(1, limit) else { continue }
             existingKeys.insert(key)
             linesToAppend.append(draft.url.absoluteString)
         }
@@ -180,33 +181,36 @@ public enum WebLinkBatch {
 
     // MARK: Extração linear por linha
 
-    private static func clampInput(_ text: String) -> (String, Bool) {
-        guard text.utf8.count > maximumInputBytes else { return (text, false) }
-        var utf8End = text.utf8.index(text.startIndex, offsetBy: maximumInputBytes)
+    private static func clampInput(_ text: String, to maximumBytes: Int) -> (String, Bool) {
+        guard text.utf8.count > maximumBytes else { return (text, false) }
+        var utf8End = text.utf8.index(text.startIndex, offsetBy: maximumBytes)
         var characterEnd = utf8End.samePosition(in: text)
         while characterEnd == nil, utf8End > text.utf8.startIndex {
             utf8End = text.utf8.index(before: utf8End)
             characterEnd = utf8End.samePosition(in: text)
         }
-        let end = characterEnd ?? text.startIndex
-        let slice = text[..<end]
-        if let lastNewline = slice.lastIndex(where: \.isNewline) {
-            return (String(slice[..<lastNewline]), true)
-        }
-        return (String(slice), true)
+        // O corte recua até um espaço: um endereço pela metade abriria outra página.
+        let slice = text[..<(characterEnd ?? text.startIndex)]
+        return (String(slice[..<(slice.lastIndex(where: \.isWhitespace) ?? slice.startIndex)]), true)
     }
 
     /// Extrai links Markdown `[Título](url)` e URLs soltos (`https://`, `http://`, `www.`) de uma linha.
     private static func extractFromLine(_ line: String) -> [LinkDraft] {
         var drafts: [LinkDraft] = []
         var index = line.startIndex
+        // O trecho em que um link Markdown já não fechou não é relido a cada `[`: numa linha de colchetes, a conta seria quadrática.
+        var markdownStart = line.startIndex
 
         while index < line.endIndex {
             // 1. Link Markdown: [Título](https://...)
-            if line[index] == "[", let (markdownDraft, nextIndex) = parseMarkdownLink(in: line, from: index) {
-                drafts.append(markdownDraft)
-                index = nextIndex
-                continue
+            if line[index] == "[", index >= markdownStart {
+                let (markdownDraft, nextIndex) = parseMarkdownLink(in: line, from: index)
+                if let markdownDraft {
+                    drafts.append(markdownDraft)
+                    index = nextIndex
+                    continue
+                }
+                markdownStart = nextIndex
             }
 
             // 2. Endereço web solto começando em fronteira válida (início da linha ou após separador/invólucro).
@@ -226,14 +230,22 @@ public enum WebLinkBatch {
     }
 
     /// Lê `[Título](destino)` respeitando parênteses balanceados na URL (ex.: artigos da Wikipedia).
-    private static func parseMarkdownLink(in line: String, from start: String.Index) -> (LinkDraft, String.Index)? {
+    /// - Returns: o link e onde ele termina; sem link, até onde não adianta procurar outro.
+    private static func parseMarkdownLink(in line: String, from start: String.Index) -> (LinkDraft?, String.Index) {
         let titleStart = line.index(after: start)
-        guard let closeBracket = line[titleStart...].firstIndex(of: "]") else { return nil }
+        // Um `[` antes do `]` começa outro link.
+        guard let closeBracket = line[titleStart...].firstIndex(where: { $0 == "]" || $0 == "[" }) else { return (nil, line.endIndex) }
+        guard line[closeBracket] == "]" else { return (nil, closeBracket) }
         let afterBracket = line.index(after: closeBracket)
-        guard afterBracket < line.endIndex, line[afterBracket] == "(" else { return nil }
+        guard afterBracket < line.endIndex, line[afterBracket] == "(" else { return (nil, afterBracket) }
 
-        let urlStart = line.index(after: afterBracket)
-        var cursor = urlStart
+        func draft(endingAt end: String.Index) -> LinkDraft? {
+            let rawDestination = String(line[line.index(after: afterBracket)..<end]).trimmingCharacters(in: .whitespaces)
+            guard let url = WebLink.url(from: unwrapAngleBrackets(rawDestination)) else { return nil }
+            return LinkDraft(url: url, title: nonBlank(String(line[titleStart..<closeBracket])))
+        }
+
+        var cursor = line.index(after: afterBracket)
         var depth = 1
         while cursor < line.endIndex {
             let ch = line[cursor]
@@ -242,28 +254,18 @@ public enum WebLinkBatch {
             } else if ch == ")" {
                 depth -= 1
                 if depth == 0 {
-                    let rawDestination = String(line[urlStart..<cursor]).trimmingCharacters(in: .whitespaces)
-                    let cleaned = unwrapAngleBrackets(rawDestination)
-                    guard let url = WebLink.url(from: cleaned) else { return nil }
-                    let rawTitle = String(line[titleStart..<closeBracket]).trimmingCharacters(in: .whitespacesAndNewlines)
-                    let title = rawTitle.isEmpty ? nil : rawTitle
-                    return (LinkDraft(url: url, title: title), line.index(after: cursor))
+                    let link = draft(endingAt: cursor)
+                    return (link, link == nil ? cursor : line.index(after: cursor))
                 }
             } else if ch.isWhitespace {
                 // Markdown permite título opcional após espaço: [texto](url "título").
-                let rawDestination = String(line[urlStart..<cursor]).trimmingCharacters(in: .whitespaces)
-                let cleaned = unwrapAngleBrackets(rawDestination)
-                if let url = WebLink.url(from: cleaned),
-                    let closingParen = line[cursor...].firstIndex(of: ")")
-                {
-                    let rawTitle = String(line[titleStart..<closeBracket]).trimmingCharacters(in: .whitespacesAndNewlines)
-                    return (LinkDraft(url: url, title: rawTitle.isEmpty ? nil : rawTitle), line.index(after: closingParen))
-                }
-                return nil
+                guard let link = draft(endingAt: cursor) else { return (nil, cursor) }
+                guard let closingParen = line[cursor...].firstIndex(of: ")") else { return (nil, line.endIndex) }
+                return (link, line.index(after: closingParen))
             }
             cursor = line.index(after: cursor)
         }
-        return nil
+        return (nil, line.endIndex)
     }
 
     private static func isURLStartBoundary(in line: String, at index: String.Index) -> Bool {
@@ -273,17 +275,18 @@ public enum WebLinkBatch {
     }
 
     private static func scanBareURL(in line: String, from start: String.Index) -> (URL?, String.Index) {
+        // O apóstrofo pode ser do endereço (`/O'Brien`): só fecha o que começou depois de outro, e não no meio de uma palavra.
+        let isQuoted = start > line.startIndex && line[line.index(before: start)] == "'"
         var end = start
-        while end < line.endIndex {
-            let ch = line[end]
-            if ch.isWhitespace || ch == "<" || ch == ">" || ch == "\"" || ch == "'" {
-                break
-            }
-            end = line.index(after: end)
+        while end < line.endIndex, !line[end].isWhitespace, !"<>\"".contains(line[end]) {
+            let next = line.index(after: end)
+            if isQuoted, line[end] == "'", next == line.endIndex || !(line[next].isLetter || line[next].isNumber) { break }
+            end = next
         }
 
-        let rawToken = String(line[start..<end])
-        let cleaned = trimTrailingPunctuation(rawToken)
+        // Sozinho na linha, o "!" do fim é do endereço (`?chave=1!`); no meio de uma frase, é da frase.
+        let isAlone = start == line.startIndex && end == line.endIndex
+        let cleaned = trimTrailingPunctuation(String(line[start..<end]), punctuation: isAlone ? ".,;:?" : ".,;:?!'")
         return (WebLink.url(from: cleaned), end)
     }
 
@@ -301,29 +304,21 @@ public enum WebLinkBatch {
 
     /// Remove pontuação final que normalmente pertence à frase em volta do link, preservando parênteses
     /// e colchetes balanceados que fazem parte da própria URL.
-    private static func trimTrailingPunctuation(_ token: String) -> String {
+    private static func trimTrailingPunctuation(_ token: String, punctuation: String) -> String {
         var result = token
+        // Quantos fechamentos sobram de cada tipo, contados uma vez só.
+        var unmatched: [Character: Int] = [:]
+        for (open, close) in [("(", ")"), ("[", "]"), ("{", "}")] as [(Character, Character)] {
+            unmatched[close] = token.count { $0 == close } - token.count { $0 == open }
+        }
         while let last = result.last {
-            if ".,;:!?".contains(last) {
-                result.removeLast()
-            } else if last == ")" {
-                let opens = result.count { $0 == "(" }
-                let closes = result.count { $0 == ")" }
-                guard closes > opens else { break }
-                result.removeLast()
-            } else if last == "]" {
-                let opens = result.count { $0 == "[" }
-                let closes = result.count { $0 == "]" }
-                guard closes > opens else { break }
-                result.removeLast()
-            } else if last == "}" {
-                let opens = result.count { $0 == "{" }
-                let closes = result.count { $0 == "}" }
-                guard closes > opens else { break }
-                result.removeLast()
-            } else {
+            if let count = unmatched[last] {
+                guard count > 0 else { break }
+                unmatched[last] = count - 1
+            } else if !punctuation.contains(last) {
                 break
             }
+            result.removeLast()
         }
         return result
     }

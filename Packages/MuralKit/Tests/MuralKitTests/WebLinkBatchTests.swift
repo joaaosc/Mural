@@ -100,6 +100,62 @@ struct WebLinkBatchTests {
         #expect(truncated.inputTruncated)
     }
 
+    @Test("O corte no teto de bytes nunca deixa um endereço pela metade, e o que coube antes dele continua valendo")
+    func truncationKeepsWholeAddresses() {
+        let end = "https://example.org/pedido"
+        let padding = String(repeating: " ", count: WebLinkBatch.maximumInputBytes - 21)
+        #expect(WebLinkBatch.parse(padding + end) == .init(inputTruncated: true))
+        let kept = WebLinkBatch.parse("https://example.org/inteiro" + padding + end)
+        #expect(kept.drafts.map(\.url.absoluteString) == ["https://example.org/inteiro"] && kept.inputTruncated)
+        let endless = WebLinkBatch.parse("https://example.org/" + String(repeating: "a", count: WebLinkBatch.maximumInputBytes))
+        #expect(endless == .init(inputTruncated: true))
+    }
+
+    @Test(
+        "Texto hostil no teto de bytes é lido na hora: o trabalho cresce com o tamanho do texto, não com o quadrado dele",
+        .timeLimit(.minutes(1)),
+        arguments: ["[", "[a](", "[a](www.x.y ", "[a](b", "(", "[]", ",", ")"])
+    func hostileTextIsLinear(_ piece: String) {
+        let address = "https://x.y/"
+        let count = (WebLinkBatch.maximumInputBytes - address.utf8.count) / piece.utf8.count
+        #expect(WebLinkBatch.parse(address + String(repeating: piece, count: count)).drafts.count <= 2)
+        #expect(WebLinkBatch.parse(String(repeating: piece, count: count)).drafts.count <= 1)
+    }
+
+    @Test(
+        "Apóstrofo e pontuação que são do endereço ficam; os que são da frase em volta saem",
+        arguments: [
+            ("https://example.org/O'Brien", "https://example.org/O'Brien"),
+            ("'https://example.org/O'Brien'", "https://example.org/O'Brien"),
+            ("Veja 'https://example.org/O'Brien', de ontem", "https://example.org/O'Brien"),
+            ("'veja https://example.org/a'", "https://example.org/a"),
+            ("https://example.org/a?chave=1!", "https://example.org/a?chave=1!"),
+            ("Veja https://example.org/a!", "https://example.org/a"),
+            ("https://example.org/a),", "https://example.org/a"),
+            ("[guia [site](https://example.org/a)", "https://example.org/a"),
+            ("[nota](ver [site](https://example.org/a))", "https://example.org/a"),
+        ])
+    func punctuationBelongsToTheAddress(_ line: String, _ address: String) {
+        #expect(WebLinkBatch.parse(line).drafts.map(\.url.absoluteString) == [address])
+    }
+
+    @Test("Uma lista entre apóstrofos, sem espaços, dá um link por item")
+    func apostropheList() {
+        let list = WebLinkBatch.parse("'https://example.org/a','https://example.org/b'")
+        #expect(list.drafts.map(\.url.absoluteString) == ["https://example.org/a", "https://example.org/b"])
+    }
+
+    @Test("Colar ou arrastar mais links que o teto avisa, como no texto digitado, e tirar um deixa entrar o seguinte")
+    func appendingBeyondTheLimitWarns() throws {
+        let incoming = try (1...201).map { LinkDraft(url: try #require(URL(string: "https://example.org/\($0)"))) }
+        let merged = WebLinkBatch.appending(incoming, to: "")
+        let parsed = WebLinkBatch.parse(merged.text)
+        #expect(parsed.drafts.count == 200 && parsed.exceededLimit)
+        #expect(WebLinkBatch.appending(incoming, to: merged.text).addedCount == 0, "o que passou do teto também já está no texto")
+        let removed = WebLinkBatch.parse(WebLinkBatch.removing(dedupeKey: "example.org/1", from: merged.text))
+        #expect(removed.drafts.last?.url.absoluteString == "https://example.org/201" && !removed.exceededLimit)
+    }
+
     @Test("Acrescentar links ao texto existente evita repetidos e preserva metadados ricos")
     func appendsWithoutDuplicating() throws {
         let first = try #require(URL(string: "https://apple.com"))

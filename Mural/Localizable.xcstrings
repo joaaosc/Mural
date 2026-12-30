@@ -42324,6 +42324,35 @@
         }
       }
     },
+    "o fim do texto ficou de fora" : {
+      "comment" : "Aviso na folha Adicionar links quando o texto colado é maior do que ela lê de uma vez",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "das Ende des Textes wurde weggelassen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "the end of the text was left out"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "el final del texto quedó fuera"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "la fin du texte a été laissée de côté"
+          }
+        }
+      }
+    },
     "O iCloud não confirmou o convite deste mural." : {
       "comment" : "Erro ao criar o convite de um mural do iCloud",
       "extractionState" : "manual",
