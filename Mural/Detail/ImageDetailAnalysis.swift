@@ -7,6 +7,13 @@ import VisionKit
 @Observable
 final class ImageDetailAnalysis {
     typealias Subject = ImageAnalysisOverlayView.Subject
+    enum CreationOutcome: Equatable {
+        case created
+        /// Outra importação já está ativa; a sessão exibiu o aviso próprio.
+        case busy
+        case failed
+    }
+
     private static let analyzer = ImageAnalyzer()
     private(set) var result: ImageAnalysis?
     private(set) var imageSize: CGSize = .zero
@@ -17,7 +24,7 @@ final class ImageDetailAnalysis {
     @ObservationIgnored weak var overlay: ImageAnalysisOverlayView?
     @ObservationIgnored private var operation: Task<Void, Never>?
     @ObservationIgnored private var isCurrent: () -> Bool = { false }
-    @ObservationIgnored private var create: ((CGImage) async throws -> Bool)?
+    @ObservationIgnored var create: ((CGImage) async throws -> CreationOutcome)?
 
     isolated deinit { operation?.cancel() }
 
@@ -35,9 +42,10 @@ final class ImageDetailAnalysis {
                 return current.fileName == item.fileName && current.parentID == item.parentID
             })
         create = { [weak session] image in
-            guard let session else { return false }
+            guard let session else { return .failed }
+            if session.refusesImportWhileBusy() { return .busy }
             return try await session.createImageSubject(
-                image, source: item, presentation: token, undoManager: session.undoManager)
+                image, source: item, presentation: token, undoManager: session.undoManager) ? .created : .failed
         }
     }
 
@@ -104,8 +112,9 @@ final class ImageDetailAnalysis {
         NSPasteboard.general.setString(text, forType: .string)
     }
 
-    func createCard(at point: CGPoint? = nil, subject: Subject? = nil) {
-        guard let overlay, let create, !isCreating, isCurrent() else { return }
+    @discardableResult
+    func createCard(at point: CGPoint? = nil, subject: Subject? = nil) -> Task<Void, Never>? {
+        guard let overlay, let create, !isCreating, isCurrent() else { return nil }
         isCreating = true
         choices = []
         message = nil
@@ -133,15 +142,34 @@ final class ImageDetailAnalysis {
             do {
                 let image = try await overlay.image(for: selected)
                 guard !Task.isCancelled, isCurrent() else { return }
-                guard let pixels = image.cgImage(forProposedRect: nil, context: nil, hints: nil),
-                    try await create(pixels)
-                else { throw CocoaError(.fileWriteUnknown) }
-                guard !Task.isCancelled, isCurrent() else { return }
-                message = String(localized: "Recorte adicionado ao mural.")
+                guard let pixels = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else {
+                    throw CocoaError(.fileWriteUnknown)
+                }
+                await commitSubjectPixels(pixels, using: create)
             } catch {
                 guard !Task.isCancelled, isCurrent() else { return }
                 message = String(localized: "Não foi possível adicionar o recorte.")
             }
+        }
+        return operation
+    }
+
+    func commitSubjectPixels(_ pixels: CGImage, using create: (CGImage) async throws -> CreationOutcome) async {
+        do {
+            let outcome = try await create(pixels)
+            guard !Task.isCancelled, isCurrent() else { return }
+            switch outcome {
+            case .created:
+                message = String(localized: "Recorte adicionado ao mural.")
+            case .busy:
+                // A sessão já comunicou o motivo de recusa enquanto outra importação termina.
+                break
+            case .failed:
+                message = String(localized: "Não foi possível adicionar o recorte.")
+            }
+        } catch {
+            guard !Task.isCancelled, isCurrent() else { return }
+            message = String(localized: "Não foi possível adicionar o recorte.")
         }
     }
 }

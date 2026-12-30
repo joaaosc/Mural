@@ -63,4 +63,55 @@ struct ImageDetailAnalysisTests {
         for task in tasks { await task.value }
         #expect(state.message == nil && state.result == nil && !state.isActive)
     }
+
+    @Test func createCardClearsIsCreatingWhenContextBecomesStale() async {
+        let state = ImageDetailAnalysis()
+        let overlay = ImageAnalysisOverlayView()
+        var checks = 0
+        _ = state.start(
+            url: URL(filePath: "/A.png"), supported: true,
+            isCurrent: {
+                checks += 1
+                // Primeira chamada no `start` e segunda no guard síncrono de `createCard`; ao rodar a Task, o contexto já mudou.
+                return checks <= 2
+            },
+            cache: ThumbnailCache(loader: { _ in nil }))
+        state.overlay = overlay
+        state.create = { _ in .created }
+        let task = state.createCard()
+        #expect(task != nil)
+        await task?.value
+        #expect(!state.isCreating)
+    }
+
+    @Test func busyImportDoesNotOverwriteWithGenericErrorMessage() async throws {
+        let state = ImageDetailAnalysis()
+        let image = try #require(
+            CGContext(
+                data: nil, width: 4, height: 4, bitsPerComponent: 8, bytesPerRow: 16,
+                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)?.makeImage())
+        let gate = StubbornGate()
+        let started = state.start(
+            url: URL(filePath: "/A.png"), supported: true, isCurrent: { true },
+            cache: ThumbnailCache(loader: { _ in image }),
+            analyze: { _ in
+                await withCheckedContinuation { gate.waiters.append($0) }
+                throw CancellationError()
+            })
+        let task = try #require(started)
+        for _ in 0..<200 where gate.waiters.isEmpty { try await Task.sleep(for: .milliseconds(5)) }
+        task.cancel()
+        gate.open()
+        await task.value
+        #expect(state.isActive && state.message == nil)
+
+        await state.commitSubjectPixels(image) { _ in .busy }
+        #expect(state.message == nil)
+
+        await state.commitSubjectPixels(image) { _ in .failed }
+        #expect(state.message == String(localized: "Não foi possível adicionar o recorte."))
+
+        await state.commitSubjectPixels(image) { _ in .created }
+        #expect(state.message == String(localized: "Recorte adicionado ao mural."))
+    }
 }
