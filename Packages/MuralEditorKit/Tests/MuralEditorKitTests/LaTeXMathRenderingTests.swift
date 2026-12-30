@@ -72,6 +72,14 @@ struct LaTeXMathRenderingTests {
         #expect(LaTeXMarkdownBlockView.spokenPlainText(for: "[guia](https://example.org/$x$/a) e $y$") == "guia e y")
     }
 
+    @Test("Fórmula dentro de um link fica escrita, na cor do link; fora dele é desenhada na cor do texto")
+    func formulaInsideLinkStaysText() throws {
+        let link = try #require(Self.snapshot(text: "[$x$](https://example.org)", scheme: .light))
+        let plain = try #require(Self.snapshot(text: "$x$", scheme: .light))
+        #expect(Self.hasColoredPixels(link))
+        #expect(!Self.hasColoredPixels(plain))
+    }
+
     @Test("Fórmula com centenas de níveis é recusada antes de chegar ao motor", .timeLimit(.minutes(1)))
     func deeplyNestedFormulaIsRefused() {
         for (open, close) in [(#"\sqrt{"#, "}"), (#"\sqrt"#, ""), (#"\frac1"#, ""), ("{", "}"), ("x^{", "}"), (#"\hat"#, "")] {
@@ -89,14 +97,14 @@ struct LaTeXMathRenderingTests {
         var style = StretchMarkdownStyle()
         style.highlightColor = .yellow
         style.currentHighlightColor = .orange
-        let text = "**um** $a == b$ dois ==três $x$== quatro"
+        let text = #"**um** $a==b$ dois ==área $a==\pi r$ certa== quatro"#
         // O texto da busca: sem os asteriscos e sem o par de `==` do marca-texto; o da fórmula é dela.
-        let plain = Array("um $a == b$ dois três $x$ quatro")
-        for (color, word) in [(Color.yellow, "dois"), (.orange, "quatro")] {
+        let plain = Array(#"um $a==b$ dois área $a==\pi r$ certa quatro"#)
+        for (color, word) in [(Color.yellow, "dois"), (.orange, "certa"), (.yellow, "quatro")] {
             let start = String(plain).distance(from: String(plain).startIndex, to: String(plain).range(of: word)!.lowerBound)
             let mark = ReadingHighlight(block: 0, range: start..<(start + word.count), isCurrent: color == .orange)
             let (content, formulas) = MarkdownMathInline.attributed(text, style: style, highlights: [mark])
-            #expect(formulas.map(\.latex) == ["a == b", "x"])
+            #expect(formulas.map(\.latex) == ["a==b", #"a==\pi r"#])
             let painted = content.runs.filter { $0.swiftUI.backgroundColor == color }.map { String(content[$0.range].characters) }
             #expect(painted.joined() == word)
         }
@@ -137,6 +145,15 @@ struct LaTeXMathRenderingTests {
         guard let data = rgbaBytes(of: image) else { return false }
         for index in stride(from: 3, to: data.count, by: 4) where data[index] > 16 {
             return true
+        }
+        return false
+    }
+
+    private static func hasColoredPixels(_ image: CGImage) -> Bool {
+        guard let data = rgbaBytes(of: image) else { return false }
+        for start in stride(from: 0, to: data.count, by: 4) {
+            let pixel = data[start..<start + 3]
+            if let highest = pixel.max(), let lowest = pixel.min(), highest - lowest > 60 { return true }
         }
         return false
     }

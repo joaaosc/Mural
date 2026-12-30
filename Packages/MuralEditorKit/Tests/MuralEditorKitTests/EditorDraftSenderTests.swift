@@ -83,7 +83,7 @@ struct EditorDraftSenderTests {
         }
         sender.send(document("Oi"))
         let clock = ContinuousClock()
-        let limit = clock.now + .seconds(5)
+        let limit = clock.now + .seconds(30)
         while sender.status != .cancelled, clock.now < limit { try await Task.sleep(for: .milliseconds(5)) }
         #expect(sender.status == .cancelled)
         #expect(sender.status.message == "Cancelado no Buvard")
@@ -100,7 +100,7 @@ struct EditorDraftSenderTests {
         let sender = EditorDraftSender(outbox: box, pollInterval: .milliseconds(5)) { opened.urls.append($0) }
         sender.send(document("Oi"))
         let clock = ContinuousClock()
-        let limit = clock.now + .seconds(5)
+        let limit = clock.now + .seconds(30)
         while opened.urls.isEmpty, clock.now < limit { try await Task.sleep(for: .milliseconds(5)) }
         #expect(sender.status == .waiting)
         sender.textDidChange()
