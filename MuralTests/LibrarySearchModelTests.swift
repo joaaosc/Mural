@@ -356,9 +356,24 @@ extension LibrarySearchModelTests {
         let attributes = await CSSearchableItem(appEntity: entity).attributeSet
         #expect(attributes.title == "Recibos" && attributes.textContent == nil && attributes.contentDescription == nil)
         #expect(attributes.keywords == nil && attributes.thumbnailData == nil)
+        let sidebar = tabs.sidebarLibrary
+        let manifest = package.appendingPathComponent("manifest.json")
+        let saved = try Data(contentsOf: manifest)
+        try Data("invalid".utf8).write(to: manifest)
+        await sidebar.refresh(revision: 1, tabs: tabs)
+        #expect(sidebar.unreadable.contains { $0.packageName == package.lastPathComponent })
+        let v1 = cacheURL.appendingPathComponent("v1")
+        let files = try FileManager.default.contentsOfDirectory(atPath: v1.path)
+        #expect(!files.isEmpty)
+        await search.refreshIfStarted(entries: sidebar.entries, tabs: tabs)
+        await search.documentIndexer.waitUntilIdle()
+        #expect(try Set(files).isSubset(of: FileManager.default.contentsOfDirectory(atPath: v1.path)))
+
+        try saved.write(to: manifest)
+        await sidebar.refresh(revision: 2, tabs: tabs)
+        #expect(sidebar.unreadable.isEmpty)
         await search.refreshIfStarted(entries: [], tabs: tabs)
         #expect(search.results?.groups.isEmpty == true)
-        let v1 = cacheURL.appendingPathComponent("v1")
         try await wait { (try? FileManager.default.contentsOfDirectory(atPath: v1.path)) == [] }
         #expect(try FileManager.default.contentsOfDirectory(atPath: v1.path).isEmpty)
         await search.refreshIfStarted(entries: entries, tabs: tabs)

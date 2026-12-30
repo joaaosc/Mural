@@ -135,7 +135,7 @@ final class LibrarySearchModel {
     @ObservationIgnored private let documentCache: DocumentTextCache?
     /// Extrai, em segundo plano e um arquivo por vez, o texto dos PDFs e EPUBs e o põe no índice. Preguiçoso porque o aviso de
     /// "mais um documento indexado" precisa de `self`.
-    @ObservationIgnored private lazy var documentIndexer = DocumentTextIndexer(
+    @ObservationIgnored private(set) lazy var documentIndexer = DocumentTextIndexer(
         index: index, cache: documentCache, imageCache: imageCache, extractor: imageExtractor,
         preferredLanguage: Bundle.main.preferredLocalizations.first, didIndex: { [weak self] in await self?.documentTextDidChange() })
 
@@ -283,18 +283,20 @@ final class LibrarySearchModel {
     /// Põe o índice em dia com a lista de murais. Uma só atualização fica viva: a nova cancela a anterior e espera por ela
     /// terminar, para duas passadas nunca mexerem nas marcas ao mesmo tempo.
     func refresh(entries: [BoardLibraryEntry], tabs: MuralTabs) async {
+        let sidebar = tabs.sidebarLibrary
+        let complete = sidebar.isLoaded && sidebar.error == nil && sidebar.unreadable.isEmpty
         let previous = refreshTask
         previous?.cancel()
         let task = Task { [weak self] in
             await previous?.value
             guard !Task.isCancelled else { return }
-            await self?.performRefresh(entries: entries, tabs: tabs)
+            await self?.performRefresh(entries: entries, tabs: tabs, complete: complete)
         }
         refreshTask = task
         await task.value
     }
 
-    private func performRefresh(entries: [BoardLibraryEntry], tabs: MuralTabs) async {
+    private func performRefresh(entries: [BoardLibraryEntry], tabs: MuralTabs, complete: Bool) async {
         let alive = Set(entries.map(\.manifest.id))
         for boardID in routes.keys where !alive.contains(boardID) {
             await index.remove(boardID: boardID)
@@ -307,7 +309,7 @@ final class LibrarySearchModel {
         let stale = entries.filter { entry in
             marks[entry.manifest.id] != Mark(contentRevision: entry.manifest.contentRevision, name: entry.manifest.name)
         }
-        var readEveryBoard = true
+        var readEveryBoard = complete
         for (position, entry) in stale.enumerated() {
             if Task.isCancelled { return }
             phase = .indexing(done: position, total: stale.count)
