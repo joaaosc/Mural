@@ -36,7 +36,11 @@ struct NativeTableEditor: View {
         .task {
             // Só a recém-criada: quem abre uma tabela pronta quer ler. O foco pedido durante a animação da página não pega.
             guard canEdit, table == .blank() else { return }
-            try? await Task.sleep(for: .milliseconds(350))
+            do {
+                try await Task.sleep(for: .milliseconds(350))
+            } catch {
+                return
+            }
             if focus == nil { focus = .init(row: nil, column: 0) }
         }
         .onDisappear(perform: onCommit)

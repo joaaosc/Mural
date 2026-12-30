@@ -162,7 +162,7 @@ final class AppPurchases {
                 } catch {
                     return
                 }
-                guard let self else { return }
+                guard let self, !Task.isCancelled else { return }
                 self.listingChecks[product] = nil
                 await self.refresh(product)
             }
