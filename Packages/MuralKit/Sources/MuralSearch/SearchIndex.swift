@@ -72,6 +72,7 @@ public actor SearchIndex {
     }
 
     public func replace(boardID: BoardID, documents: [SearchDocument]) {
+        let previousCount = contents.count
         let names = Dictionary(documents.compactMap { doc in doc.imageFileName.map { (doc.id, $0) } }, uniquingKeysWith: { a, _ in a })
         for (id, image) in images where id.boardID == boardID && names[id] != image.job.fileName {
             images[id] = nil
@@ -89,7 +90,7 @@ public actor SearchIndex {
         for id in gone { contents[id] = nil }
         rejectedSources = rejectedSources.filter { $0.key.boardID != boardID || alive.contains($0.key) }
         // Memória liberada: o que foi recusado por falta de espaço ganha outra chance na próxima passada.
-        if !gone.isEmpty { rejectedSources.removeAll() }
+        if contents.count < previousCount { rejectedSources.removeAll() }
     }
 
     public func remove(boardID: BoardID) {
@@ -107,7 +108,7 @@ public actor SearchIndex {
 
     /// A geração distingue até a volta ao mesmo arquivo depois de uma troca A → B → A.
     func registerImages(_ requests: [ImageRequest]) -> [ImageRequest] {
-        var pending: [ImageRequest] = []
+        var available: [ImageRequest] = []
         for request in requests {
             let job = request.job
             guard
@@ -116,14 +117,15 @@ public actor SearchIndex {
                 }) == true
             else { continue }
             if let previous = images[job.id], previous.job == job, previous.stamp == request.stamp {
-                if request.stamp != nil && documentTextSource(for: job.id) == nil { pending.append(previous) }
+                if request.stamp != nil { available.append(previous) }
                 continue
             }
             images[job.id] = request
             if documentTextSource(for: job.id) != nil { setDocumentText(nil, for: job.id) }
-            if request.stamp != nil { pending.append(request) }
+            if request.stamp != nil { available.append(request) }
         }
-        return pending
+        // Um arquivo no fim da lista pode liberar espaço para uma imagem anterior.
+        return available.filter { needsImage($0) }
     }
 
     func needsImage(_ request: ImageRequest) -> Bool {
@@ -151,7 +153,6 @@ public actor SearchIndex {
         guard let position = entries[id.boardID]?.firstIndex(where: { $0.document.id == id }) else { return false }
         if let text, (text.text.kind == .image) != (entries[id.boardID]?[position].document.kind == .card(.image)) { return false }
         var stored = text
-        rejectedSources[id] = nil
         if let text {
             var total = text.byteCount
             var ocr = text.text.kind == .image ? text.byteCount : 0
@@ -168,10 +169,11 @@ public actor SearchIndex {
                 }
             }
             if total > documentByteLimit || (text.text.kind == .image && ocr > imageByteLimit) {
-                rejectedSources[id] = text.source
                 stored = nil
             }
         }
+        if (contents[id]?.byteCount ?? 0) > (stored?.byteCount ?? 0) { rejectedSources.removeAll() }
+        rejectedSources[id] = stored == nil ? text?.source : nil
         contents[id] = stored
         // Montado antes de gravar: ler e gravar `entries` na mesma expressão é conflito de acesso.
         let rebuilt = Entry(entries[id.boardID]![position].document, content: stored)

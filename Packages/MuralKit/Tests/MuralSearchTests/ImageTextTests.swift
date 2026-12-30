@@ -127,6 +127,41 @@ private actor RecognitionProbe {
 }
 
 extension DocumentTextIndexerTests {
+    @Test(arguments: [false, true])
+    func retryAfterImageRemoval(fileMissing: Bool) async throws {
+        let folder = try DocumentFixtures.makeDirectory()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let id = BoardID()
+        let first = BoardItem(kind: .image, title: "A", fileName: "A.jpg")
+        let second = BoardItem(kind: .image, title: "B", fileName: "B.jpg")
+        let jobs = try [first, second].enumerated().map { offset, item in
+            let name = try #require(item.fileName)
+            let file = try imageFile(in: folder, name: name, width: 16 + offset)
+            return DocumentTextIndexer.Job(id: .item(id, item.id), fileURL: file, fileName: name, kind: .image)
+        }
+        let extractor = ImageTextExtractor(supportedLanguages: ["pt-BR"]) { _ in ["orçamento"] }
+        let source = try await extractor.prepare(fileURL: jobs[0].fileURL, fileName: jobs[0].fileName)
+        let text = try await IndexedDocumentText(extractor.recognize(source), source: source.key.value)
+        let index = SearchIndex(imageByteLimit: text.byteCount)
+        let indexer = DocumentTextIndexer(
+            index: index, cache: nil, imageCache: ImageTextCache(directory: folder),
+            extractor: extractor, sleep: { _ in })
+        let query = SearchQuery(parsing: "orçamento")
+        await index.replace(boardID: id, board: Board(items: [first, second]), name: "Teste", updatedAt: .now)
+        await indexer.updateImages(jobs, complete: true)
+        await indexer.waitUntilIdle()
+        #expect(await index.search(query).groups.flatMap(\.hits).map(\.document.id) == [jobs[0].id])
+        #expect(await index.documentTextSource(for: jobs[1].id) != nil)
+        if fileMissing {
+            try FileManager.default.removeItem(at: jobs[0].fileURL)
+        } else {
+            await index.replace(boardID: id, board: Board(items: [second]), name: "Teste", updatedAt: .now)
+        }
+        await indexer.updateImages(fileMissing ? [jobs[1], jobs[0]] : [jobs[1]], complete: true)
+        await indexer.waitUntilIdle()
+        #expect(await index.search(query).groups.flatMap(\.hits).map(\.document.id) == [jobs[1].id])
+    }
+
     @Test func serialThrottledImagesAndWarmCache() async throws {
         let folder = try DocumentFixtures.makeDirectory()
         defer { try? FileManager.default.removeItem(at: folder) }
