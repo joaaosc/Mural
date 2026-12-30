@@ -300,8 +300,12 @@ public enum TableText {
     private static func delimiter(of bytes: [UInt8]) -> UInt8 {
         let candidates = [UInt8(ascii: "\t"), UInt8(ascii: ";"), UInt8(ascii: ",")]
         let scores = candidates.map { candidate -> Double in
-            // Campos demais numa linha também mostram o separador: com outro, a linha inteira viraria uma célula, sem aviso.
-            guard let sample = split(bytes, by: candidate, limit: 50, stopsAtLimit: true) else { return 1 }
+            guard let sample = split(bytes, by: candidate, limit: 50, stopsAtLimit: true) else {
+                // Campos demais em quase todas as linhas também mostram o separador: com outro, cada linha viraria uma célula, sem aviso.
+                // Numa linha só, é uma célula com código ou HTML cheio de ";".
+                let lines = bytes.split(separator: lineFeed, maxSplits: 50).prefix(50)
+                return Double(lines.count { $0.count { $0 == candidate } >= maximumFields }) / Double(max(1, lines.count))
+            }
             let counts = sample.fields.map(\.count)
             let common = Dictionary(grouping: counts, by: \.self).max { ($0.value.count, $0.key) < ($1.value.count, $1.key) }
             guard let common, common.key > 1 else { return 0 }

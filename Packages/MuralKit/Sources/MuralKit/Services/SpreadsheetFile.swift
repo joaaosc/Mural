@@ -68,7 +68,12 @@ public struct SpreadsheetFile: Sendable {
             }
         }
         // O Numbers põe na frente uma folha dele, que só diz que o documento foi exportado e aponta para as outras: não é dado da pessoa.
-        if sheets.count > 1, let first = sheets[0], Self.isExportSummary(first.path, in: archive) { sheets[0] = nil }
+        // Sem outra folha à vista, ela é tudo o que há para mostrar.
+        if sheets.dropFirst().contains(where: { $0?.isHidden == false }), let first = sheets[0],
+            Self.isExportSummary(first.path, in: archive)
+        {
+            sheets[0] = nil
+        }
         let readable = sheets.compactMap(\.self)
         let opened = sheets.indices.contains(active) ? sheets[active] : nil
         guard let suggested = opened.flatMap({ $0.isHidden ? nil : $0 }) ?? readable.first(where: { !$0.isHidden }) else {

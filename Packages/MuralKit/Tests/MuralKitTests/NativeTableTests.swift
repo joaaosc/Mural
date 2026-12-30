@@ -127,10 +127,22 @@ struct NativeTableTests {
     }
 
     @Test(
+        "Barras numa célula, com invertidas antes ou no fim, voltam iguais do Markdown",
+        arguments: [#"a\|b"#, #"\\|"#, #"|\"#, #"C:\"#, #"a|b\|\\|c\"#, "$|x|$", "||"])
+    func markdownKeepsSlashes(_ text: String) throws {
+        var table = TableSnapshot.blank(rows: 1, columns: 2)
+        table.rename(column: 0, to: text)
+        table.setText(text, row: 0, column: 0)
+        table.setText("fim", row: 0, column: 1)
+        let read = try #require(TableText.markdownTable(table.markdown(locale: brazil), locale: brazil))
+        #expect(read.columns.map(\.name) == [text, ""] && read.rows == [[.text(text), .text("fim")]])
+    }
+
+    @Test(
         "O que não é só uma tabela continua nota",
         arguments: [
             "| A |\n| --- |", "| A | B |\n| --- |\n| 1 | 2 |", "Texto\n| A |\n| --- |\n| 1 |", "| A |\n| 1 |\n| 2 |", "", "|\n|\n|",
-            "| A |\n| --- |\n| 1 | 2 |",
+            "| A |\n| --- |\n| 1 | 2 |", "| A |\n| --- |\n| 1 |\n\n| B |\n| --- |\n| 2 |",
         ])
     func notOnlyATable(_ text: String) {
         #expect(TableText.markdownTable(text, locale: brazil) == nil)

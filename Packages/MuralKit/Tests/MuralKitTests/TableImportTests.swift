@@ -127,6 +127,9 @@ struct TableTextTests {
         #expect(try rows("Item, Date\nA, 01/31/2026\nB, 02/05/2026")[1] == [.text("B"), .date(february)])
         #expect(try rows("SEP=10,OUT=20\n1,2") == [[.number(1), .number(2)]])
         #expect(try rows("sep=;\nA;B\n1;2") == [[.number(1), .number(2)]])
+        // Uma célula com HTML, cheia de ";", não faz dele o separador do arquivo.
+        let html = String(repeating: "&nbsp;", count: 1_200)
+        #expect(try rows("Nome,Descrição\nA,\"\(html)\"\nB,curta") == [[.text("A"), .text(html)], [.text("B"), .text("curta")]])
         let quoted = try TableText.table(
             fromCSV: Data(("w,x,y,z\n" + String(repeating: "\"A;B\",1,2,3\n", count: 5_462)).utf8), locale: brazil)
         #expect(quoted.table.columns.count == 4 && quoted.table.rows.count == 2_000 && quoted.omittedRows == 3_462)
@@ -493,13 +496,16 @@ struct SpreadsheetFileTests {
     }
 
     /// Um `.xlsx` com uma folha de índice na frente, cheia de ligações para as outras.
-    private func workbookWithIndex(named name: String, sheets count: Int, location: (Int) -> String) throws -> Data {
+    private func workbookWithIndex(
+        named name: String, sheets count: Int, hidesOthers: Bool = false, location: (Int) -> String
+    ) throws -> Data {
         let office = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
         let all = [name] + (1...count).map { "Folha \($0)" }
         let row = { (text: String) in "<row><c t=\"inlineStr\"><is><t>\(text)</t></is></c><c t=\"inlineStr\"><is><t>x</t></is></c></row>" }
         var extra = [
             "xl/workbook.xml": "<workbook xmlns:r=\"\(office)\"><sheets>"
-                + all.enumerated().map { "<sheet name=\"\($1)\" r:id=\"r\($0)\"/>" }.joined() + "</sheets></workbook>",
+                + all.enumerated().map { "<sheet name=\"\($1)\" r:id=\"r\($0)\"\(hidesOthers && $0 > 0 ? " state=\"hidden\"" : "")/>" }
+                .joined() + "</sheets></workbook>",
             "xl/_rels/workbook.xml.rels": "<Relationships>"
                 + all.indices.map { "<Relationship Id=\"r\($0)\" Type=\"\(office)/worksheet\" Target=\"w\($0).xml\"/>" }.joined()
                 + "</Relationships>",
@@ -521,6 +527,10 @@ struct SpreadsheetFileTests {
         #expect(numbers.sheets.count == count && numbers.suggestedSheet.name == "Folha 1")
         let excel = try SpreadsheetFile(data: workbookWithIndex(named: "Índice", sheets: count) { "'Folha \($0)'!A1" })
         #expect(excel.sheets.count == count + 1 && excel.suggestedSheet.name == "Índice")
+        // Com as outras todas ocultas, o resumo é o que há para abrir.
+        let alone = try SpreadsheetFile(
+            data: workbookWithIndex(named: "Resumo", sheets: count, hidesOthers: true) { "'Folha \($0)'!R1C1" })
+        #expect(alone.suggestedSheet.name == "Resumo")
     }
 
     @Test("Um índice da pessoa com ligações no jeito antigo fica, se a folha tem números ou contas", arguments: ["<v>7</v>", "<f>1+1</f>"])

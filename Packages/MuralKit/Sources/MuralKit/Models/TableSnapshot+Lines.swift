@@ -93,10 +93,22 @@ extension TableSnapshot {
     /// rascunho passaria do tamanho que o Editor grava.
     private static let maximumAlignedWidth = 80
 
+    /// A barra do texto vira "\|". As invertidas logo antes dela dobram: sem isso, "a\|b" sairia como o fim de uma célula.
+    private static func markdownCell(_ text: String) -> String {
+        var cell = ""
+        var slashes = 0
+        for character in text {
+            if character == "|" { cell += String(repeating: "\\", count: slashes + 1) }
+            slashes = character == "\\" ? slashes + 1 : 0
+            cell.append(character)
+        }
+        return cell
+    }
+
     /// A tabela em Markdown, com as colunas alinhadas por espaços: a nota a mostra em letra de largura fixa, como está escrita.
     public func markdown(locale: Locale = .autoupdatingCurrent) -> String {
         let lines = ([columns.map(\.name)] + rows.indices.map { row in columns.indices.map { text(row: row, column: $0, locale: locale) } })
-            .map { $0.map { $0.replacing("|", with: "\\|").split(whereSeparator: \.isNewline).joined(separator: " ") } }
+            .map { $0.map { Self.markdownCell($0).split(whereSeparator: \.isNewline).joined(separator: " ") } }
         let widths = columns.indices.map { column in min(max(3, lines.map { $0[column].count }.max() ?? 0), Self.maximumAlignedWidth) }
         func line(_ cells: [String]) -> String { "| \(cells.joined(separator: " | ")) |" }
         var output = lines.map { cells in

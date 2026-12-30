@@ -129,8 +129,9 @@ extension TableText {
     /// qualquer outro texto e para a que passa do tamanho de uma tabela do mural: ela continua uma nota.
     public static func markdownTable(_ text: String, locale: Locale = .autoupdatingCurrent) -> TableSnapshot? {
         guard text.utf8.count <= TableSnapshot.maximumEncodedBytes else { return nil }
-        let lines = text.trimmingCharacters(in: .whitespacesAndNewlines).split(whereSeparator: \.isNewline)
-            .map { $0.trimmingCharacters(in: .whitespaces) }
+        // Uma linha vazia no meio termina a tabela: duas tabelas seguidas continuam uma nota, em vez de virarem uma só.
+        let lines = text.trimmingCharacters(in: .whitespacesAndNewlines)
+            .split(omittingEmptySubsequences: false, whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }
         guard (3...TableSnapshot.maximumNativeRows + 2).contains(lines.count), lines.allSatisfy({ $0.hasPrefix("|") }) else { return nil }
         let fields = lines.map(markdownCells)
         let width = fields[0].count
@@ -148,14 +149,16 @@ extension TableText {
         return table.isValid ? table : nil
     }
 
-    /// As células de uma linha "| a | b |"; "\|" é uma barra dentro da célula.
+    /// As células de uma linha "| a | b |"; "\|" é uma barra dentro da célula, e as barras invertidas antes dela vêm dobradas.
     private static func markdownCells(_ line: String) -> [String] {
         var cells = [""]
         var isEscaped = false
         for character in line.dropFirst() {
             switch character {
             case "|" where !isEscaped: cells.append("")
-            case "|": cells[cells.count - 1] = cells[cells.count - 1].dropLast() + "|"
+            case "|":
+                let text = cells[cells.count - 1].dropLast()
+                cells[cells.count - 1] = text.dropLast(text.reversed().prefix { $0 == "\\" }.count / 2) + "|"
             default: cells[cells.count - 1].append(character)
             }
             isEscaped = character == "\\" && !isEscaped
