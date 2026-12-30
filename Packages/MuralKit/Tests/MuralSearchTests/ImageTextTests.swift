@@ -269,6 +269,60 @@ extension DocumentTextIndexerTests {
         #expect(await probe.calls == 2)
         #expect(await index.documentTextSource(for: job.id) != nil)
     }
+
+    @Test func memoryLimitStopsVisionAndIgnoresPDFRemovalForImageLimit() async throws {
+        let folder = try DocumentFixtures.makeDirectory()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let id = BoardID()
+        let first = BoardItem(kind: .image, title: "A", fileName: "A.jpg")
+        let second = BoardItem(kind: .image, title: "B", fileName: "B.jpg")
+        let third = BoardItem(kind: .image, title: "C", fileName: "C.jpg")
+        let pdfItem = BoardItem(kind: .pdf, title: "Manual", fileName: "M.pdf")
+        let jobs = try [first, second, third].enumerated().map { offset, item in
+            let name = try #require(item.fileName)
+            let file = try imageFile(in: folder, name: name, width: 16 + offset)
+            return DocumentTextIndexer.Job(id: .item(id, item.id), fileURL: file, fileName: name, kind: .image)
+        }
+        let probe = RecognitionProbe()
+        let refreshes = RecognitionProbe()
+        let extractor = ImageTextExtractor(supportedLanguages: ["pt-BR"]) { _ in try await probe.recognize() }
+        let sampleSource = try await extractor.prepare(fileURL: jobs[0].fileURL, fileName: jobs[0].fileName)
+        let sampleText = IndexedDocumentText(
+            DocumentText(kind: .image, segments: [.init(index: 0, label: "", text: "Crédito de verão")]),
+            source: sampleSource.key.value)
+        let index = SearchIndex(documentByteLimit: sampleText.byteCount * 4, imageByteLimit: sampleText.byteCount)
+        let indexer = DocumentTextIndexer(
+            index: index, cache: nil, imageCache: ImageTextCache(directory: folder),
+            extractor: extractor, sleep: { _ in }, didIndex: { await refreshes.count() })
+
+        await index.replace(boardID: id, board: Board(items: [first, second, third, pdfItem]), name: "Teste", updatedAt: .now)
+        let pdfText = IndexedDocumentText(
+            DocumentText(kind: .pdf, segments: [.init(index: 0, label: "1", text: "manual tecnico")]), source: "M")
+        #expect(await index.setDocumentText(pdfText, for: .item(id, pdfItem.id)))
+        await indexer.updateImages(jobs, complete: true)
+        await indexer.waitUntilIdle()
+
+        // Só a primeira imagem usa o Vision e dispara didIndex; as demais são recusadas antes do OCR pelo teto cheio.
+        #expect(await probe.calls == 1)
+        #expect(await refreshes.calls == 1)
+        #expect(await index.documentTextSource(for: jobs[1].id) != nil)
+        #expect(await index.documentTextSource(for: jobs[2].id) != nil)
+
+        // Remover um PDF não libera o teto próprio de imagens (imageByteLimit): as imagens recusadas continuam quietas.
+        await index.replace(boardID: id, board: Board(items: [first, second, third]), name: "Teste", updatedAt: .now)
+        await indexer.updateImages(jobs, complete: true)
+        await indexer.waitUntilIdle()
+        #expect(await probe.calls == 1)
+        #expect(await refreshes.calls == 1)
+
+        // Remover a primeira imagem libera imageByteLimit e a segunda passa a ser indexada.
+        await index.replace(boardID: id, board: Board(items: [second, third]), name: "Teste", updatedAt: .now)
+        await indexer.updateImages([jobs[1], jobs[2]], complete: true)
+        await indexer.waitUntilIdle()
+        #expect(await probe.calls == 2)
+        #expect(await refreshes.calls == 2)
+        #expect(await index.search(SearchQuery(parsing: "credito")).groups.flatMap(\.hits).map(\.document.id) == [jobs[1].id])
+    }
 }
 
 extension SearchDocumentTextTests {
@@ -309,19 +363,26 @@ extension SearchDocumentTextTests {
         let small = SearchIndex(imageByteLimit: 5)
         await small.replace(boardID: id, board: Board(items: [photo]), name: "Teste", updatedAt: .now)
         _ = await small.registerImages([request])
-        _ = await small.publishImage(text, source: source, request: request)
+        #expect(await small.publishImage(text, source: source, request: request) == false)
         #expect(await small.search(SearchQuery(parsing: "verao")).groups.isEmpty)
 
         let shared = SearchIndex(documentByteLimit: text.byteCount)
         let book = BoardItem(kind: .pdf, title: "PDF", fileName: "C.pdf")
         await shared.replace(boardID: id, board: Board(items: [photo, book]), name: "Teste", updatedAt: .now)
         _ = await shared.registerImages([request])
-        _ = await shared.publishImage(text, source: source, request: request)
+        #expect(await shared.publishImage(text, source: source, request: request))
         #expect(await shared.documentTextSource(for: job.id) != nil)
         let pdf = IndexedDocumentText(DocumentText(kind: .pdf, segments: [.init(index: 0, label: "1", text: "livro")]), source: "C")
         #expect(await shared.setDocumentText(pdf, for: .item(id, book.id)))
-        #expect(await shared.documentTextSource(for: job.id) == nil)
+        // O texto da imagem sai da busca, mas a fonte despejada fica lembrada para não entrar em laço enquanto o PDF ocupar o teto.
+        #expect(await shared.search(SearchQuery(parsing: "verao")).groups.isEmpty)
+        #expect(await shared.documentTextSource(for: job.id) == source.key.value)
+        #expect(await shared.registerImages([request]).isEmpty)
         #expect(await shared.search(SearchQuery(parsing: "livro")).groups.count == 1)
+        // Quando o PDF sai do mural, a imagem despejada volta a ficar elegível.
+        await shared.replace(boardID: id, board: Board(items: [photo]), name: "Teste", updatedAt: .now)
+        #expect(await shared.documentTextSource(for: job.id) == nil)
+        #expect(await shared.registerImages([request]).count == 1)
         try Data("modificada".utf8).write(to: file, options: .atomic)
         #expect(await shared.publishImage(text, source: source, request: request) == false)
     }

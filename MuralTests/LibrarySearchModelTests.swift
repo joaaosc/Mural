@@ -381,4 +381,14 @@ extension LibrarySearchModelTests {
         #expect(search.resultBoardIDs == [id])
         #expect(try packageBytes() == original)
     }
+
+    @Test("Pressão de memória coalescida com normal ainda pausa o OCR de imagens")
+    func memoryPressureTreatsCoalescedWarningOrCriticalAsLowMemory() {
+        #expect(!LibrarySearchModel.isLowMemory([]))
+        #expect(!LibrarySearchModel.isLowMemory(.normal))
+        #expect(LibrarySearchModel.isLowMemory(.warning))
+        #expect(LibrarySearchModel.isLowMemory(.critical))
+        #expect(LibrarySearchModel.isLowMemory([.normal, .warning]))
+        #expect(LibrarySearchModel.isLowMemory([.normal, .critical]))
+    }
 }

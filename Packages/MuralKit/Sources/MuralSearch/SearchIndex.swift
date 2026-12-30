@@ -52,9 +52,19 @@ public actor SearchIndex {
     private var entries: [BoardID: [Entry]] = [:]
     /// O texto dos documentos fora de `entries`, para sobreviver a `replace` (o mural é relido a cada mudança, o PDF não).
     private var contents: [SearchDocument.ID: IndexedDocumentText] = [:]
-    /// A fonte (`IndexedDocumentText.source`) do texto que não coube no teto, por documento: sem isso o indexador releria o
-    /// arquivo inteiro a cada atualização do mural só para ser recusado de novo.
-    private var rejectedSources: [SearchDocument.ID: String] = [:]
+    private enum RejectionReason {
+        case imageLimit
+        case documentLimit
+    }
+
+    private struct Rejection {
+        let source: String
+        let reason: RejectionReason
+    }
+
+    /// A fonte (`IndexedDocumentText.source`) do texto que não coube no teto e qual limite o recusou: sem isso o indexador
+    /// releria o arquivo inteiro a cada atualização do mural só para ser recusado de novo.
+    private var rejectedSources: [SearchDocument.ID: Rejection] = [:]
 
     private var images: [SearchDocument.ID: ImageRequest] = [:]
     private let imageByteLimit: Int
@@ -72,7 +82,7 @@ public actor SearchIndex {
     }
 
     public func replace(boardID: BoardID, documents: [SearchDocument]) {
-        let previousCount = contents.count
+        let previous = memoryUsage()
         let names = Dictionary(documents.compactMap { doc in doc.imageFileName.map { (doc.id, $0) } }, uniquingKeysWith: { a, _ in a })
         for (id, image) in images where id.boardID == boardID && names[id] != image.job.fileName {
             images[id] = nil
@@ -89,15 +99,19 @@ public actor SearchIndex {
         let gone = contents.keys.filter { $0.boardID == boardID && !alive.contains($0) }
         for id in gone { contents[id] = nil }
         rejectedSources = rejectedSources.filter { $0.key.boardID != boardID || alive.contains($0.key) }
-        // Memória liberada: o que foi recusado por falta de espaço ganha outra chance na próxima passada.
-        if contents.count < previousCount { rejectedSources.removeAll() }
+        // Memória liberada: o que foi recusado pelo teto que realmente abriu espaço ganha outra chance.
+        let current = memoryUsage()
+        clearRejections(freedDocuments: current.total < previous.total, freedImages: current.ocr < previous.ocr)
     }
 
     public func remove(boardID: BoardID) {
+        let previous = memoryUsage()
         entries[boardID] = nil
         images = images.filter { $0.key.boardID != boardID }
         for id in contents.keys where id.boardID == boardID { contents[id] = nil }
-        rejectedSources.removeAll()
+        rejectedSources = rejectedSources.filter { $0.key.boardID != boardID }
+        let current = memoryUsage()
+        clearRejections(freedDocuments: current.total < previous.total, freedImages: current.ocr < previous.ocr)
     }
 
     struct ImageRequest: Sendable, Equatable {
@@ -139,6 +153,19 @@ public actor SearchIndex {
         return store(text, for: request.job.id)
     }
 
+    /// Quando o teto de memória já está cheio, recusa antes do Vision para não queimar CPU em textos que serão descartados.
+    func rejectImageIfFull(source: ImageTextExtractor.Source, request: ImageRequest) -> Bool {
+        guard !Task.isCancelled, images[request.job.id] == request, request.stamp == source.stamp, source.isCurrent() else {
+            return false
+        }
+        let usage = memoryUsage(excluding: request.job.id)
+        let imageFull = usage.ocr >= imageByteLimit
+        let documentFull = usage.total >= documentByteLimit
+        guard imageFull || documentFull else { return false }
+        rejectedSources[request.job.id] = Rejection(source: source.key.value, reason: imageFull ? .imageLimit : .documentLimit)
+        return true
+    }
+
     /// Põe (ou, com `nil`, tira) o texto do PDF ou EPUB de um cartão que já está no índice. Devolve `false` quando o cartão
     /// não está no índice (nada muda) ou o texto não cabe no teto de memória: aí a fonte recusada é lembrada
     /// (`documentTextSource`) e o texto antigo do cartão sai, porque é de uma versão do arquivo que já não existe.
@@ -151,39 +178,82 @@ public actor SearchIndex {
     private func store(_ text: IndexedDocumentText?, for id: SearchDocument.ID) -> Bool {
         guard let position = entries[id.boardID]?.firstIndex(where: { $0.document.id == id }) else { return false }
         if let text, (text.text.kind == .image) != (entries[id.boardID]?[position].document.kind == .card(.image)) { return false }
+        let previous = memoryUsage()
         var stored = text
+        var rejectionReason: RejectionReason?
+        var evicted = Set<SearchDocument.ID>()
         if let text {
-            var total = text.byteCount
-            var ocr = text.text.kind == .image ? text.byteCount : 0
-            for (other, content) in contents where other != id {
-                total += content.byteCount
-                if content.text.kind == .image { ocr += content.byteCount }
-            }
+            let others = memoryUsage(excluding: id)
+            var total = text.byteCount + others.total
+            let ocr = (text.text.kind == .image ? text.byteCount : 0) + others.ocr
             // Um livro tem prioridade mesmo quando o OCR chegou primeiro.
             if text.text.kind != .image, total > documentByteLimit, total - ocr <= documentByteLimit {
-                for (other, content) in contents where other != id && content.text.kind == .image {
+                let candidates = contents.compactMap { other, content -> (SearchDocument.ID, IndexedDocumentText)? in
+                    other != id && content.text.kind == .image ? (other, content) : nil
+                }
+                for (other, content) in candidates {
                     total -= content.byteCount
-                    _ = store(nil, for: other)
+                    evictImage(other, source: content.source)
+                    evicted.insert(other)
                     if total <= documentByteLimit { break }
                 }
             }
-            if total > documentByteLimit || (text.text.kind == .image && ocr > imageByteLimit) {
+            let exceedsImage = text.text.kind == .image && ocr > imageByteLimit
+            let exceedsDocument = total > documentByteLimit
+            if exceedsImage || exceedsDocument {
                 stored = nil
+                rejectionReason = exceedsImage ? .imageLimit : .documentLimit
             }
         }
-        if (contents[id]?.byteCount ?? 0) > (stored?.byteCount ?? 0) { rejectedSources.removeAll() }
-        rejectedSources[id] = stored == nil ? text?.source : nil
         contents[id] = stored
         // Montado antes de gravar: ler e gravar `entries` na mesma expressão é conflito de acesso.
         let rebuilt = Entry(entries[id.boardID]![position].document, content: stored)
         entries[id.boardID]![position] = rebuilt
+        let current = memoryUsage()
+        clearRejections(freedDocuments: current.total < previous.total, freedImages: current.ocr < previous.ocr, keeping: evicted)
+        rejectedSources[id] =
+            if stored == nil, let text, let rejectionReason {
+                Rejection(source: text.source, reason: rejectionReason)
+            } else {
+                nil
+            }
         return text == nil || stored != nil
+    }
+
+    /// Tira o OCR de uma imagem para abrir espaço a um documento e já marca a fonte como recusada, evitando reprocessamento em laço.
+    private func evictImage(_ id: SearchDocument.ID, source: String) {
+        contents[id] = nil
+        rejectedSources[id] = Rejection(source: source, reason: .documentLimit)
+        guard let position = entries[id.boardID]?.firstIndex(where: { $0.document.id == id }) else { return }
+        let rebuilt = Entry(entries[id.boardID]![position].document, content: nil)
+        entries[id.boardID]![position] = rebuilt
+    }
+
+    private func memoryUsage(excluding excluded: SearchDocument.ID? = nil) -> (total: Int, ocr: Int) {
+        var total = 0
+        var ocr = 0
+        for (other, content) in contents where other != excluded {
+            total += content.byteCount
+            if content.text.kind == .image { ocr += content.byteCount }
+        }
+        return (total, ocr)
+    }
+
+    private func clearRejections(freedDocuments: Bool, freedImages: Bool, keeping preserved: Set<SearchDocument.ID> = []) {
+        guard freedDocuments || freedImages else { return }
+        rejectedSources = rejectedSources.filter { id, rejection in
+            if preserved.contains(id) { return true }
+            return switch rejection.reason {
+            case .documentLimit: !(freedDocuments || freedImages)
+            case .imageLimit: !freedImages
+            }
+        }
     }
 
     /// De onde veio o texto do cartão que o índice já tratou (`IndexedDocumentText.source`): o guardado ou, se não coube no teto,
     /// o recusado. `nil` quando nunca foi tratado. O indexador pula o arquivo quando a fonte atual é igual a esta.
     public func documentTextSource(for id: SearchDocument.ID) -> String? {
-        contents[id]?.source ?? rejectedSources[id]
+        contents[id]?.source ?? rejectedSources[id]?.source
     }
 
     public func tagSummary() -> [TagSummary] {

@@ -205,12 +205,16 @@ final class LibrarySearchModel {
         lowMemory || !NSApp.isActive || ProcessInfo.processInfo.thermalState.rawValue >= ProcessInfo.ThermalState.serious.rawValue
     }
 
+    static func isLowMemory(_ events: DispatchSource.MemoryPressureEvent) -> Bool {
+        events.contains(.warning) || events.contains(.critical)
+    }
+
     private func observeImageAvailability() {
         let source = DispatchSource.makeMemoryPressureSource(eventMask: [.normal, .warning, .critical], queue: .main)
         source.setEventHandler { [weak self] in
             MainActor.assumeIsolated {
                 guard let self else { return }
-                self.lowMemory = self.pressure?.data.contains(.normal) != true
+                self.lowMemory = Self.isLowMemory(self.pressure?.data ?? [])
                 self.updateImageAvailability()
             }
         }

@@ -120,7 +120,7 @@ public actor DocumentTextIndexer {
                 // Falha de leitura ou do Vision não é resultado vazio. A próxima passada tenta de novo.
             }
         }
-        if !Task.isCancelled, imageQueue.isEmpty, let ids = inventory {
+        if !Task.isCancelled, !paused, imageQueue.isEmpty, let ids = inventory {
             inventory = nil
             let keys = ids.compactMap { imageKeys[$0]?.key }
             if keys.count == ids.count { await imageCache?.prune(keeping: Set(keys)) }
@@ -138,6 +138,7 @@ public actor DocumentTextIndexer {
         guard source.stamp == request.stamp, await index.needsImage(request) else { return }
         // Já aqui, e não só depois de publicar: a imagem que o Vision não lê ou que não cabe na memória também não segura a limpeza.
         imageKeys[job.id] = (source.stamp, source.key)
+        if await index.rejectImageIfFull(source: source, request: request) { return }
         let text: DocumentText
         if let cached = await imageCache?.load(source.key) {
             text = cached
