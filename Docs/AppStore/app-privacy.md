@@ -19,6 +19,7 @@ Editor declaram zero tipos de dados coletados e rastreamento desativado nos mani
 | Editor | O auxiliar guarda o rascunho localmente. O App Group contém preferências de aparência, o sinal de abertura e transferências de rascunhos. A pessoa escolhe onde salvar o Markdown e as cópias das imagens. As imagens podem incluir localização e outros metadados. |
 | Suporte | O site usa Cloudflare Pages, que recebe o IP e o endereço solicitado para entregar as páginas. As mensagens de suporte são encaminhadas ao desenvolvedor pelo serviço de e-mail da ACM e recebidas no Proton Mail. O desenvolvedor conserva a conversa e os anexos enquanto forem necessários para atender ao pedido ou cumprir obrigações legais. |
 | Spotlight | O índice recebe nomes de murais e identificadores internos. O conteúdo dos cartões fica fora do índice. |
+| Texto em imagens e Quick Look | O reconhecimento de texto em imagens na busca (Vision) e o Texto ao Vivo com recorte de assunto (VisionKit) rodam localmente no Mac, sem acesso à rede. O texto extraído para a busca fica apenas no cache local em `Caches/Mural/ImageText/v1` e não vai para o Spotlight nem para cópias exportadas. As extensões Quick Look geram miniaturas e prévias de arquivos `.buvard` no Finder localmente, sem rede. |
 | Prévias de links e navegação | Sites de destino podem receber o IP e o endereço solicitado. Na busca do Buvard, podem receber também até cinco idiomas preferidos e a identificação padrão do sistema. A sessão de prévia não usa cookies, credenciais armazenadas ou cache do sistema e bloqueia a rede local. A navegação usa dados de site não persistentes. Conteúdo remoto em murais importados exige consentimento. |
 
 A resposta proposta se baseia no que o desenvolvedor e seus parceiros recebem. Serviços da Apple processam
@@ -34,6 +35,10 @@ ou serviço passar a receber as transações, declare “Purchase History”.
 caracteres) e o idioma vai direto do Mac da pessoa para `openlibrary.org` (Internet Archive), sem cookies, sem conta e sem passar
 por servidor do desenvolvedor. A resposta “Dados não coletados” se mantém porque nem o desenvolvedor nem parceiros de análise
 recebem a consulta — trata-se de requisição direta iniciada explicitamente pela pessoa a um serviço web público aberto.
+
+**OCR local em imagens, Texto ao Vivo e Quick Look, avaliados em 30/12/2026: a resposta não muda.** Todo o processamento via
+`Vision`, `VisionKit` e extensões Quick Look ocorre exclusivamente no dispositivo, sem conexão de rede, gravando apenas o cache
+local em `Caches/Mural/ImageText/v1`.
 
 **StretchText 1.1.0.** A inspeção estática das fontes dos produtos StretchText e StretchTextUI na revisão
 `e869bab65c434915944c82939f400fd337852c0b` não encontrou coleta, envio de dados nem telemetria próprios.
@@ -59,6 +64,7 @@ editor declare zero collected data types and no tracking in their privacy manife
 | Editor | The helper saves its draft locally. The App Group stores appearance preferences, the launch signal and draft transfers. The user chooses where to export Markdown and image copies. Images may contain location and other metadata. |
 | Support | Cloudflare Pages hosts this website and receives your IP address and the requested URL to deliver pages. ACM forwards support emails to the developer’s Proton Mail inbox. The developer keeps messages and attachments for as long as needed to handle the request or meet legal obligations. |
 | Spotlight | The index receives board names and internal identifiers. It excludes card content. |
+| Image text and Quick Look | On-device text recognition in board images for search (Vision) and Live Text with subject lifting (VisionKit) run strictly locally on the Mac with no network access. Extracted search text is stored only in a local cache at `Caches/Mural/ImageText/v1` and is excluded from Spotlight and exported copies. Quick Look extensions render `.buvard` thumbnails and previews in Finder locally with no network access. |
 | Link previews and browsing | Destination websites can receive the IP and requested address. Buvard’s requests can also include up to five preferred languages and the system’s default identification. The preview session uses no cookies, stored credentials or system cache and blocks the local network. Browsing uses non-persistent website data. Remote content on imported boards requires consent. |
 
 The proposed answer is based on what the developer and its partners receive. Apple services process their own
@@ -74,6 +80,9 @@ Apple. If a server or service ever receives the transactions, declare “Purchas
 (up to 120 characters) and language goes directly from the user’s Mac to `openlibrary.org` (Internet Archive) without cookies,
 account data or any developer server. “Data Not Collected” still applies because neither the developer nor analytics partners receive
 the query — it is a direct, user-initiated request to an open public web service.
+
+**On-device image OCR, Live Text and Quick Look, assessed on December 30, 2026: the answer does not change.** All `Vision`, `VisionKit`
+and Quick Look processing runs exclusively on device without network access, storing only a local cache at `Caches/Mural/ImageText/v1`.
 
 **StretchText 1.1.0.** Static inspection of StretchText and StretchTextUI sources at revision
 `e869bab65c434915944c82939f400fd337852c0b` found no data collection, transmission or telemetry in those products.
@@ -98,6 +107,7 @@ Buvard no utiliza una cuenta propia, un servidor del desarrollador, publicidad, 
 | Editor | La app auxiliar guarda el borrador localmente. El grupo de apps almacena las preferencias de aspecto, la señal de inicio y las transferencias de borradores. Puedes elegir dónde exportar las copias en Markdown y las copias de las imágenes. Las imágenes pueden contener la ubicación y otros metadatos. |
 | Asistencia | El sitio se aloja en Cloudflare Pages, que recibe tu dirección IP y la URL solicitada para servir las páginas. ACM reenvía los correos de asistencia al buzón del desarrollador en Proton Mail. El desarrollador conserva los mensajes y archivos adjuntos mientras sean necesarios para atender la solicitud o cumplir obligaciones legales. |
 | Spotlight | El índice recibe los nombres de los tableros y sus identificadores internos. Excluye el contenido de las tarjetas. |
+| Texto en imágenes y Vista Rápida | El reconocimiento de texto en imágenes para la búsqueda (Vision) y Texto en Vivo con recorte de sujetos (VisionKit) se ejecutan localmente en el Mac, sin acceso a la red. El texto extraído para buscar se guarda solo en la caché local `Caches/Mural/ImageText/v1` y queda fuera de Spotlight y de las copias exportadas. Las extensiones de Vista Rápida generan miniaturas y vistas previas de `.buvard` en el Finder de forma local, sin red. |
 | Vistas previas de enlaces y navegación | Los sitios web de destino pueden recibir la dirección IP y la URL solicitada. Las solicitudes de Buvard también pueden incluir hasta cinco idiomas preferidos y la identificación predeterminada del sistema. La sesión de vista previa no utiliza cookies, credenciales guardadas ni la caché del sistema y bloquea el acceso a la red local. La navegación utiliza datos de sitios web no persistentes. El contenido remoto de los tableros importados requiere consentimiento. |
 
 La respuesta propuesta se basa en los datos que reciben el desarrollador y sus colaboradores. Los servicios de Apple procesan sus propias solicitudes. Los sitios a los que apuntan los enlaces que añaden los usuarios reciben solicitudes de vista previa o navegación. El desarrollador no recibe esos datos. Consulta la documentación de Apple sobre el tráfico de la web abierta.
@@ -111,6 +121,10 @@ Apple. Si algún servidor o servicio llega a recibir las transacciones, declara 
 introducido (hasta 120 caracteres) y el idioma va directamente del Mac del usuario a `openlibrary.org` (Internet Archive), sin cookies,
 sin cuenta y sin pasar por ningún servidor del desarrollador. Se mantiene «No se recopilan datos» porque ni el desarrollador ni socios
 de análisis reciben la consulta: es una petición directa iniciada por el usuario a un servicio web público abierto.
+
+**OCR local en imágenes, Texto en Vivo y Vista Rápida, evaluados el 30 de diciembre de 2026: la respuesta no cambia.** Todo el
+procesamiento con `Vision`, `VisionKit` y las extensiones de Vista Rápida ocurre únicamente en el dispositivo, sin acceso a la red,
+guardando solo la caché local en `Caches/Mural/ImageText/v1`.
 
 **StretchText 1.1.0.** La revisión estática del código fuente de StretchText y StretchTextUI en la revisión
 `e869bab65c434915944c82939f400fd337852c0b` no detectó recopilación ni transmisión de datos ni telemetría en estos productos.
@@ -136,6 +150,7 @@ und keine Telemetrie. Buvard und der Editor geben in ihren Datenschutzmanifesten
 | Editor | Die Hilfs-App speichert den Entwurf lokal. In der App-Gruppe (App Group) liegen die Darstellungseinstellungen, das Startsignal und die zur Übergabe bereitgestellten Entwürfe. Du wählst aus, wohin du Markdown-Dateien und Bildkopien exportierst. Bilder können Standortdaten und weitere Metadaten enthalten. |
 | Support | Cloudflare Pages hostet diese Website und erhält deine IP-Adresse und die angeforderte URL zur Auslieferung der Seiten. ACM leitet Supportanfragen an das Proton-Mail-Postfach des Entwicklers weiter. Der Entwickler bewahrt Nachrichten und Anhänge so lange auf, wie es für die Bearbeitung der Anfrage oder zur Erfüllung gesetzlicher Pflichten erforderlich ist. |
 | Spotlight | Der Index enthält Boardnamen und interne Kennungen. Karteninhalte werden nicht indiziert. |
+| Bildtext und Quick Look | Die Texterkennung in Bildern für die Suche (Vision) und Live Text mit Motivfreistellung (VisionKit) laufen vollständig lokal auf dem Mac ohne Netzwerkzugriff. Erkannter Suchtext liegt ausschließlich im lokalen Cache unter `Caches/Mural/ImageText/v1` und gelangt weder in Spotlight noch in exportierte Kopien. Die Quick-Look-Erweiterungen erzeugen Miniaturansichten und Vorschauen für `.buvard`-Dateien im Finder lokal ohne Netzwerkzugriff. |
 | Linkvorschauen und Surfen | Zielwebsites können die IP-Adresse und die angeforderte Adresse erhalten. Anfragen von Buvard können außerdem bis zu fünf bevorzugte Sprachen und die Standardkennung des Systems enthalten. Die Sitzung für Linkvorschauen verwendet weder Cookies noch gespeicherte Anmeldedaten oder den Systemcache und blockiert Zugriffe auf das lokale Netzwerk. Beim Surfen werden Websitedaten nicht dauerhaft gespeichert. Externe Inhalte in importierten Boards werden erst nach deiner Zustimmung geladen. |
 
 Die vorgeschlagene Antwort richtet sich danach, welche Daten der Entwickler und seine Partner erhalten. Apple-Dienste
@@ -151,6 +166,10 @@ was Apple selbst erfasst. Sobald ein Server oder Dienst die Transaktionen erhäl
 Suchbegriff (bis zu 120 Zeichen) und der Sprache geht direkt vom Mac an `openlibrary.org` (Internet Archive), ohne Cookies, ohne Konto
 und ohne Server des Entwicklers. „Keine Daten erfasst“ bleibt zutreffend, da weder der Entwickler noch Analysepartner die Anfrage
 erhalten – es handelt sich um eine direkt vom Nutzer ausgelöste Anfrage an einen offenen öffentlichen Webdienst.
+
+**Lokale Bild-Texterkennung, Live Text und Quick Look, am 30. Dezember 2026 bewertet: Die Antwort bleibt gleich.** Die gesamte
+Verarbeitung über `Vision`, `VisionKit` und Quick Look erfolgt ausschließlich auf dem Gerät ohne Netzwerkzugriff und legt nur einen
+lokalen Cache unter `Caches/Mural/ImageText/v1` an.
 
 **StretchText 1.1.0.** Bei der statischen Prüfung des Quellcodes von StretchText und StretchTextUI in der Revision
 `e869bab65c434915944c82939f400fd337852c0b` wurden keine Datenerfassung, Datenübertragung oder Telemetrie in diesen Produkten festgestellt.
@@ -176,6 +195,7 @@ Buvard n’utilise ni compte propre, ni serveur du développeur, ni publicité, 
 | Éditeur | L’app auxiliaire enregistre son brouillon localement. L’App Group contient les préférences d’apparence, le signal d’ouverture et les données de transfert des brouillons. Vous choisissez l’emplacement d’exportation du fichier Markdown et des copies des images. Les images peuvent contenir des données de localisation et d’autres métadonnées. |
 | Site et assistance | Cloudflare Pages héberge ce site et reçoit votre adresse IP et l’URL demandée pour servir les pages. ACM transfère les e-mails d’assistance vers la boîte Proton Mail du développeur. Le développeur conserve les messages et les pièces jointes aussi longtemps que nécessaire pour traiter la demande ou respecter ses obligations légales. |
 | Spotlight | L’index reçoit les noms des tableaux et les identifiants internes. Le contenu des cartes n’est pas indexé. |
+| Texte des images et Coup d’œil | La reconnaissance de texte dans les images pour la recherche (Vision) et Texte en direct avec détourage de sujet (VisionKit) s’exécutent entièrement en local sur le Mac, sans accès réseau. Le texte extrait pour la recherche reste uniquement dans un cache local sous `Caches/Mural/ImageText/v1`, hors de Spotlight et des copies exportées. Les extensions Coup d’œil génèrent les vignettes et aperçus des fichiers `.buvard` dans le Finder en local, sans réseau. |
 | Aperçus de liens et navigation | Les sites de destination peuvent recevoir l’adresse IP et l’adresse demandée. Les requêtes de Buvard peuvent également inclure jusqu’à cinq langues préférées et l’identifiant par défaut du système. La session d’aperçu n’utilise ni cookies, ni identifiants enregistrés, ni cache système et bloque l’accès au réseau local. La navigation utilise des données de sites web non persistantes. Le chargement du contenu distant des tableaux importés nécessite votre accord. |
 
 La réponse proposée se fonde sur les données que reçoivent le développeur et ses partenaires. Les services d’Apple traitent leurs propres requêtes. Les sites ouverts à partir des liens ajoutés par les utilisateurs reçoivent des requêtes d’aperçu ou de navigation. Le développeur ne reçoit pas ces données. Consultez les indications d’Apple sur le trafic du web ouvert. [Informations sur la confidentialité des apps dans l’App Store](https://developer.apple.com/app-store/app-privacy-details/).
@@ -189,6 +209,10 @@ saisi (jusqu’à 120 caractères) et la langue est envoyée directement du Mac 
 cookies, sans compte et sans passer par un serveur du développeur. La mention « Données non collectées » reste valable, car ni le
 développeur ni aucun partenaire d’analyse ne reçoit la requête : il s’agit d’une demande directe lancée par l’utilisateur vers un service
 web public ouvert.
+
+**Reconnaissance de texte locale, Texte en direct et Coup d’œil, évalués le 30 décembre 2026 : la réponse ne change pas.** Tous les
+traitements `Vision`, `VisionKit` et Coup d’œil ont lieu exclusivement sur l’appareil sans accès réseau, avec un cache purement local
+dans `Caches/Mural/ImageText/v1`.
 
 **StretchText 1.1.0.** L’inspection statique du code source de StretchText et StretchTextUI à la révision
 `e869bab65c434915944c82939f400fd337852c0b` n’a révélé aucune collecte ou transmission de données ni aucune télémétrie dans ces produits.

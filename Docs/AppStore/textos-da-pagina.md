@@ -41,7 +41,7 @@ Suas referências num só mural
 Cole, arraste ou importe imagens, vídeos, PDFs, notas e links e organize tudo em murais, com pastas, cores e filtros. Grátis, sem conta no Buvard e sem assinatura.
 ```
 
-### Descrição (limite 4 000) — 2886 caracteres
+### Descrição (limite 4 000) — 3053 caracteres
 
 ```text
 O Buvard reúne num mural o que você junta para um projeto, um estudo ou uma viagem: imagens, vídeos, PDFs, notas, notas adesivas, listas, links e músicas. Cole com ⌘V, arraste para a janela ou importe arquivos: cada coisa vira um cartão e fica salva no seu Mac.
@@ -49,7 +49,7 @@ O Buvard reúne num mural o que você junta para um projeto, um estudo ou uma vi
 TRÊS NÍVEIS, A PARTIR DO CARTÃO
 • Mural: cartões livres, com zoom e filtros por tipo e por cor.
 • Pasta: o conteúdo em colunas, com pastas dentro de pastas (até 8 níveis) e notas adesivas soltas por cima.
-• Item: o detalhe de cada tipo, como a imagem com a paleta de cores, o vídeo, o PDF, a nota ou a página do link.
+• Item: o detalhe de cada tipo, como a imagem com paleta de cores, Texto ao Vivo e recorte de assunto, o vídeo, o PDF, a nota ou a página do link.
 
 NOTAS, TABELAS E NOTAS ADESIVAS
 • Notas em Markdown, com títulos, listas, tarefas que se marcam com um clique, fórmulas LaTeX ($…$ e $$…$$) e imagens coladas no texto.
@@ -76,7 +76,8 @@ BARRA DE MENUS
 • O ícone da barra de menus abre o Editor por padrão. Você pode mudar o clique para abrir o painel de murais, que também tem um atalho configurável.
 
 CÓPIAS DE MURAIS
-• Salve uma cópia do mural em formato .buvard ou envie uma cópia pelo menu de compartilhamento do macOS.
+• Salve uma cópia do mural em formato .buvard (com miniatura e prévia Quick Look no Finder) ou envie uma cópia pelo menu de compartilhamento do macOS.
+• Busque também dentro do texto de PDFs, livros e imagens, tudo localmente no seu Mac.
 
 PRIVACIDADE
 Gratuito. A única compra no app é um apoio opcional, de pagamento único, que não libera recursos. O Buvard dispensa conta própria e assinatura do app. O desenvolvedor não coleta dados, e o app não exibe anúncios. Seus murais ficam no seu Mac.
@@ -118,7 +119,7 @@ Your references, effortlessly.
 Paste, drag or import images, videos, PDFs, notes and links. Organize them on boards with folders, colors and filters. Free, with no Buvard account or subscription.
 ```
 
-### Description (limit 4 000) — 2806 caracteres
+### Description (limit 4 000) — 2966 caracteres
 
 ```text
 Buvard gathers on a board what you collect for a project, a study or a trip: images, videos, PDFs, notes, sticky notes, lists, links and music. Paste with Command-V, drag onto the window or import files: each item becomes a card and is saved on your Mac.
@@ -126,7 +127,7 @@ Buvard gathers on a board what you collect for a project, a study or a trip: ima
 THREE LEVELS, GROWING FROM THE CARD
 • Board: free-form cards, with zoom and filters by type and color.
 • Folder: the contents in columns, with folders inside folders (up to 8 levels) and sticky notes placed on top.
-• Item: a detail view for each type, such as an image with its color palette, a video, a PDF, a note or the link's page.
+• Item: a detail view for each type, such as an image with its color palette, Live Text and subject lifting, a video, a PDF, a note or the link's page.
 
 NOTES, TABLES AND STICKY NOTES
 • Markdown notes with headings, lists, tasks you check with one click, LaTeX math formulas ($…$ and $$…$$) and images pasted into the text.
@@ -153,7 +154,8 @@ MENU BAR
 • The menu bar icon opens the editor by default. You can set it to open the boards panel, which also has a configurable keyboard shortcut.
 
 BOARD COPIES
-• Save a copy of a board as a .buvard file or send one through the macOS share menu.
+• Save a copy of a board as a .buvard file (with Quick Look thumbnails and previews in Finder) or send one through the macOS share menu.
+• Search inside the text of PDFs, books and images, all locally on your Mac.
 
 PRIVACY
 Free. The only in-app purchase is an optional one-time contribution that unlocks no features. Buvard requires no separate account or app subscription. The developer collects no data, and the app shows no ads. Your boards stay on your Mac.
@@ -195,7 +197,7 @@ Tus referencias en un tablero
 Pega, arrastra o importa imágenes, vídeos, PDF, notas y enlaces. Ordénalos en tableros con carpetas, colores y filtros. Gratis, sin cuenta de Buvard ni suscripción.
 ```
 
-### Descripción (límite 4 000) — 3286 caracteres
+### Descripción (límite 4 000) — 3456 caracteres
 
 ```text
 Reúne en un tablero las imágenes, los vídeos, los PDF, las notas, las notas adhesivas, las listas de tareas, los enlaces y la música que guardas para un proyecto, tus estudios o un viaje. Pega con ⌘V, arrastra contenido a la ventana o importa archivos. Cada elemento se convierte en una tarjeta y se guarda en tu Mac.
@@ -203,7 +205,7 @@ Reúne en un tablero las imágenes, los vídeos, los PDF, las notas, las notas a
 TRES NIVELES PARA ORGANIZAR EL CONTENIDO
 • En el tablero, coloca las tarjetas donde quieras, usa el zoom y filtra por tipo o color.
 • En una carpeta, organiza el contenido en columnas, anida carpetas hasta en ocho niveles y deja notas adhesivas sueltas encima.
-• Abre una tarjeta para ver el detalle de cada elemento, como una imagen con su paleta de colores, un vídeo, un PDF, una nota o la página de un enlace.
+• Abre una tarjeta para ver el detalle de cada elemento, como una imagen con su paleta de colores, Texto en Vivo y recorte de sujeto, un vídeo, un PDF, una nota o la página de un enlace.
 
 NOTAS, TABLAS Y NOTAS ADHESIVAS
 • Escribe notas en Markdown con títulos, listas, tareas que puedes marcar con un clic, fórmulas LaTeX ($…$ y $$…$$) e imágenes pegadas en el texto.
@@ -230,7 +232,8 @@ BARRA DE MENÚS
 • El icono de la barra de menús abre el editor por omisión. Puedes configurarlo para abrir el panel de tableros, que también tiene un atajo de teclado configurable.
 
 COPIAS DE TABLEROS
-• Guarda una copia del tablero como archivo .buvard o envíala desde el menú Compartir de macOS.
+• Guarda una copia del tablero como archivo .buvard (con miniatura y Vista Rápida en el Finder) o envíala desde el menú Compartir de macOS.
+• Busca también dentro del texto de PDF, libros e imágenes, todo de forma local en tu Mac.
 
 PRIVACIDAD
 Gratis. La única compra dentro de la app es un apoyo opcional de pago único que no desbloquea funciones. Buvard no requiere una cuenta propia ni una suscripción a la app. El desarrollador no recopila datos y la app no muestra anuncios. Tus tableros se guardan en tu Mac.
@@ -272,7 +275,7 @@ Deine Sammlung auf einem Board
 Füge Bilder, Videos, PDFs, Notizen und Links ein oder importiere sie. Ordne sie auf Boards mit Ordnern, Farben und Filtern. Kostenlos, ohne Buvard-Konto oder Abo.
 ```
 
-### Beschreibung (Limit 4 000) — 3418 Zeichen
+### Beschreibung (Limit 4 000) — 3571 Zeichen
 
 ```text
 Sammle Bilder, Videos, PDFs, Notizen, Haftnotizen, Checklisten, Links und Musik für dein Projekt, dein Studium oder deine Reise auf einem Board. Füge Inhalte mit ⌘V ein, ziehe sie ins Fenster oder importiere Dateien. Jeder Inhalt wird zu einer Karte und bleibt auf deinem Mac gespeichert.
@@ -280,7 +283,7 @@ Sammle Bilder, Videos, PDFs, Notizen, Haftnotizen, Checklisten, Links und Musik 
 DREI EBENEN FÜR DEINE INHALTE
 • Ordne Karten auf dem Board frei an, zoome und filtere nach Typ oder Farbe.
 • Sortiere Ordnerinhalte in Spalten, verschachtele Ordner über bis zu acht Ebenen und lege Haftnotizen frei darüber.
-• Öffne die Detailansicht einer Karte, etwa ein Bild mit seiner Farbpalette, ein Video, ein PDF, eine Notiz oder die verlinkte Webseite.
+• Öffne die Detailansicht einer Karte, etwa ein Bild mit Farbpalette, Live Text und Motivfreistellung, ein Video, ein PDF, eine Notiz oder die verlinkte Webseite.
 
 NOTIZEN, TABELLEN UND HAFTNOTIZEN
 • Schreibe Markdown-Notizen mit Überschriften, Listen, Aufgaben zum Abhaken, LaTeX-Formeln ($…$ und $$…$$) und eingefügten Bildern.
@@ -307,7 +310,8 @@ MENÜLEISTE
 • Das Menüleistensymbol öffnet standardmäßig den Editor. Du kannst das Symbol so einstellen, dass es die Board-Übersicht öffnet. Dafür gibt es auch eine anpassbare Tastenkombination.
 
 BOARD-KOPIEN
-• Speichere eine Kopie des Boards als .buvard-Datei oder sende sie über das Teilen-Menü von macOS.
+• Speichere eine Kopie des Boards als .buvard-Datei (mit Quick-Look-Vorschau im Finder) oder sende sie über das Teilen-Menü von macOS.
+• Durchsuche auch den Text von PDFs, Büchern und Bildern vollständig lokal auf deinem Mac.
 
 DATENSCHUTZ
 Kostenlos. Der einzige In-App-Kauf ist eine freiwillige, einmalige Unterstützung, die keine Funktionen freischaltet. Für Buvard brauchst du weder ein eigenes Buvard-Konto noch ein App-Abonnement. Der Entwickler erhebt keine Daten und die App zeigt keine Werbung. Deine Boards bleiben auf deinem Mac.
@@ -349,7 +353,7 @@ Vos références sur un tableau
 Collez ou importez des images, vidéos, PDF, notes et liens. Organisez vos tableaux avec dossiers, couleurs et filtres. Gratuit, sans compte Buvard ni abonnement.
 ```
 
-### Description (limite 4 000) — 3643 caractères
+### Description (limite 4 000) — 3809 caractères
 
 ```text
 Rassemblez vos images, vidéos, PDF, notes, notes adhésives, listes de tâches, liens et musique sur un tableau pour un projet, des études ou un voyage. Collez avec ⌘V, faites glisser du contenu dans la fenêtre ou importez des fichiers. Chaque élément devient une carte enregistrée sur votre Mac.
@@ -357,7 +361,7 @@ Rassemblez vos images, vidéos, PDF, notes, notes adhésives, listes de tâches,
 TROIS NIVEAUX POUR ORGANISER VOS CONTENUS
 • Sur le tableau, disposez librement les cartes, zoomez et filtrez par type ou par couleur.
 • Dans un dossier, organisez le contenu en colonnes, imbriquez les dossiers sur huit niveaux au maximum et disposez librement des notes adhésives par-dessus.
-• Ouvrez une carte pour voir le détail de chaque élément, par exemple une image avec sa palette de couleurs, une vidéo, un PDF, une note ou la page d’un lien.
+• Ouvrez une carte pour voir le détail de chaque élément, par exemple une image avec sa palette de couleurs, Texte en direct et détourage, une vidéo, un PDF, une note ou la page d’un lien.
 
 NOTES, TABLEAUX ET NOTES ADHÉSIVES
 • Rédigez des notes en Markdown avec des titres, des listes, des tâches à cocher d’un clic, des formules LaTeX ($…$ et $$…$$) et des images collées dans le texte.
@@ -384,7 +388,8 @@ BARRE DES MENUS
 • L’icône de la barre des menus ouvre l’éditeur par défaut. Vous pouvez lui attribuer l’ouverture du panneau des tableaux, qui dispose aussi d’un raccourci clavier modifiable.
 
 COPIES DE TABLEAUX
-• Enregistrez une copie du tableau au format .buvard ou envoyez-la avec le menu de partage de macOS.
+• Enregistrez une copie du tableau au format .buvard (avec aperçu Coup d’œil dans le Finder) ou envoyez-la avec le menu de partage de macOS.
+• Recherchez aussi dans le texte des PDF, livres et images, entièrement en local sur votre Mac.
 
 CONFIDENTIALITÉ
 Gratuit. Le seul achat intégré est un soutien facultatif, payé une seule fois, qui ne débloque aucune fonctionnalité. Buvard ne nécessite ni compte propre ni abonnement à l’app. Le développeur ne collecte aucune donnée et l’app n’affiche pas de publicité. Vos tableaux restent sur votre Mac.
