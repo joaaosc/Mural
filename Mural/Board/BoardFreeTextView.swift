@@ -24,34 +24,23 @@ struct BoardFreeTextView: View {
     /// Sem fundo, a caixa só aparece com o ponteiro em cima: mostra onde o texto quebra e onde pegar o canto.
     @State private var isHovering = false
 
-    /// Letra única do texto livre, em pontos do mural (o zoom do mural amplia como o resto). Um pouco acima do corpo dos cartões
-    /// (13 a 14): é texto solto, sem papel por trás.
-    static let fontSize: CGFloat = 15
-    /// Distância entre o texto e as bordas da caixa.
-    static let inset: CGFloat = 8
+    /// As medidas moram no pacote (`BoardLayout`), para a capa, a imagem exportada e o Finder usarem as mesmas.
+    static let fontSize: CGFloat = BoardLayout.freeTextFontSize
+    static let inset: CGFloat = BoardLayout.freeTextInset
 
     /// O rótulo falado do texto livre: o próprio texto, ou "Texto livre vazio" quando não há nada escrito.
     static func accessibilityLabel(for freeText: BoardFreeText) -> String {
         freeText.text.isEmpty ? String(localized: "Texto livre vazio", comment: "Rótulo falado de um texto livre sem texto") : freeText.text
     }
 
-    /// Altura que o texto pede numa caixa desta largura, com as margens, arredondada para cima em passos de 4 pontos (a folga
-    /// cobre a diferença entre esta medida e o desenho do SwiftUI). Vazio mede o texto de exemplo.
+    /// Altura que o texto pede numa caixa desta largura (`BoardLayout.fittedFreeTextHeight`). Vazio mede o texto de exemplo.
     static func fittedHeight(of text: String, width: Double) -> Double {
-        let shown = text.isEmpty ? placeholder : text
-        let bounds = (shown as NSString).boundingRect(
-            with: CGSize(width: max(1, width - 2 * inset), height: .greatestFiniteMagnitude),
-            options: [.usesLineFragmentOrigin, .usesFontLeading],
-            attributes: [.font: NSFont.systemFont(ofSize: fontSize)])
-        return ((bounds.height + 2 * inset + 2) / 4).rounded(.up) * 4
+        BoardLayout.fittedFreeTextHeight(of: text.isEmpty ? placeholder : text, width: width)
     }
 
-    /// Tamanho efetivo na exibição: num mural antigo em que um texto longo foi gravado com altura menor do que o texto pede,
-    /// a caixa cresce visualmente até o teto sem alterar os dados salvos no mural.
+    /// Tamanho efetivo na exibição (`BoardLayout.displayedFreeTextSize`). Vazio mede o texto de exemplo.
     static func displayedSize(for text: String, baseSize: BoardSize) -> BoardSize {
-        let needed = min(fittedHeight(of: text, width: baseSize.width), BoardLayout.maximumFreeTextSize.height)
-        guard needed > baseSize.height else { return baseSize }
-        return BoardSize(width: baseSize.width, height: needed)
+        BoardLayout.displayedFreeTextSize(of: text.isEmpty ? placeholder : text, in: baseSize)
     }
 
     static func symbol(for alignment: BoardFreeText.Alignment) -> String {

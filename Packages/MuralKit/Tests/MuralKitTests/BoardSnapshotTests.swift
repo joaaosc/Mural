@@ -144,6 +144,40 @@ struct BoardSnapshotTests {
         #expect(different < 150, "\(different) pontos diferentes")
     }
 
+    @Test("O texto livre antigo, gravado numa caixa menor que ele, aparece até o fim dentro da página", arguments: [20, 28])
+    func freeTextGrowsInsideThePage(lines: Int) async throws {
+        let text = BoardFreeText(
+            text: String(repeating: "Linha 1\n", count: lines) + "Fim", position: .zero, size: BoardSize(width: 240, height: 120))
+        let package = try package(Board(freeTexts: [text]))
+        defer { try? FileManager.default.removeItem(at: package) }
+        let snapshot = try await BoardSnapshot(package: package, fitting: CGSize(width: 800, height: 600), scale: 2)
+        let page = try #require(try preview(of: snapshot).page(at: 0))
+        #expect(page.selection(for: CGRect(origin: .zero, size: snapshot.size))?.string?.contains("Fim") == true)
+    }
+
+    @Test("Imagens empilhadas dividem um teto de memória, e um mural comum continua com todos os pixels")
+    func stackedImagesShareTheMemoryBudget() {
+        func sides(_ items: [BoardItem]) -> (drawn: [Int], wanted: Int) {
+            let layout = BoardCoverLayout.make(
+                for: Board(items: items), coverWidth: 1_600, coverHeight: 1_200, padding: 48, maximumScale: 1.5)
+            let requests = BoardSnapshot.imageRequests(for: layout, in: URL(filePath: "/tmp"), previewNames: [], scale: 2)
+            return (requests.map(\.side), Int((layout.itemSizes[0].height * layout.scale * 2).rounded(.up)))
+        }
+        let size = BoardSize(width: 480, height: 640)
+        let stacked = (0..<12).map { BoardItem(kind: .pdf, title: "\($0)", position: .zero, fileName: "\($0).pdf", size: size) }
+        let reduced = sides(stacked).drawn
+        #expect(reduced.count == 12)
+        #expect(reduced.reduce(0) { $0 + 4 * $1 * $1 } <= BoardSnapshot.maximumImageBytes)
+        #expect(reduced.allSatisfy { $0 > 1_000 })
+        // Lado a lado, cada foto sai com os pixels do lugar que ocupa.
+        let grid = (0..<12).map {
+            BoardItem(
+                kind: .image, title: "\($0)", position: BoardPoint(x: Double($0 % 4) * 260, y: Double($0 / 4) * 260), fileName: "\($0).png",
+                size: BoardSize(width: 240, height: 240))
+        }
+        #expect(sides(grid).drawn == Array(repeating: sides(grid).wanted, count: 12))
+    }
+
     @Test("O que o app recusa abrir também não é desenhado")
     func refusesWhatTheAppRefuses() async throws {
         var newer = Board()

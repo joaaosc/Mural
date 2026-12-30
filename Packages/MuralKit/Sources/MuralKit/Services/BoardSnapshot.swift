@@ -48,11 +48,14 @@ public struct BoardSnapshot: Sendable {
 
     // MARK: Imagens
 
-    /// As fotos, as capas e as imagens de link que aparecem, já no tamanho desenhado.
-    private static func images(
+    /// Quanto as imagens de um desenho ocupam na memória, no máximo: o Finder encerra uma extensão que passa do limite dele.
+    static let maximumImageBytes = 64 << 20
+
+    /// As imagens que o desenho pede, com o maior lado de cada uma em pixels.
+    static func imageRequests(
         for layout: BoardCoverLayout, in package: URL, previewNames: Set<String>, scale: CGFloat
-    ) async -> [UUID: CGImage] {
-        var pending = zip(layout.items, layout.itemSizes).compactMap { item, size -> (id: UUID, url: URL, kind: ItemKind, side: Int)? in
+    ) -> [(id: UUID, url: URL, kind: ItemKind, side: Int)] {
+        let requests = zip(layout.items, layout.itemSizes).compactMap { item, size -> (id: UUID, url: URL, kind: ItemKind, side: Int)? in
             // A foto tem a proporção do cartão; as outras o preenchem com sobra e precisam de mais pixels.
             let side = max(size.width, size.height) * layout.scale * scale * (item.kind == .image ? 1 : 2)
             let pixels = Int(min(side.rounded(.up), 4_096))
@@ -65,7 +68,18 @@ public struct BoardSnapshot: Sendable {
                 return (item.id, package.appending(components: "Previews", name), .image, pixels)
             default: return nil
             }
-        }[...]
+        }
+        // Cartões empilhados pediriam a página inteira várias vezes: passando do teto, todas as imagens encolhem juntas.
+        let bytes = requests.reduce(0.0) { $0 + 4 * Double($1.side) * Double($1.side) }
+        let shrink = min(1, (Double(maximumImageBytes) / max(bytes, 1)).squareRoot())
+        return requests.map { ($0.id, $0.url, $0.kind, max(1, Int(Double($0.side) * shrink))) }
+    }
+
+    /// As fotos, as capas e as imagens de link que aparecem, já no tamanho desenhado.
+    private static func images(
+        for layout: BoardCoverLayout, in package: URL, previewNames: Set<String>, scale: CGFloat
+    ) async -> [UUID: CGImage] {
+        var pending = imageRequests(for: layout, in: package, previewNames: previewNames, scale: scale)[...]
         // Uma mídia lenta não segura o Finder: passado o prazo, os cartões que faltam ficam só com o símbolo e o título.
         let deadline = ContinuousClock.now + .seconds(4)
         return await withTaskGroup(of: (id: UUID, image: CGImage?).self) { group in
@@ -291,10 +305,7 @@ public struct BoardSnapshot: Sendable {
             case .trailing: .right
             case .center, nil: .center
             }
-        let content = Self.styled(text.text, .freeText, alignment: alignment)
-        // Como no mural, a caixa cresce para baixo quando o texto não cabe nela.
-        let height = min(Self.height(of: content, width: frame.width - 16) + 16, BoardLayout.maximumFreeTextSize.height)
-        writeCentered(content, in: CGRect(x: frame.minX, y: frame.minY, width: frame.width, height: max(frame.height, height)))
+        writeCentered(Self.styled(text.text, .freeText, alignment: alignment), in: frame)
     }
 
     private func draw(_ board: BoardDiagram) {
@@ -432,7 +443,7 @@ public struct BoardSnapshot: Sendable {
             case .caption, .cell: .systemFont(ofSize: 11)
             case .sticky(let size): Self.system(size, .medium, .rounded)
             case .monogram(let size): Self.system(size, .semibold, .rounded)
-            case .freeText: .systemFont(ofSize: 15)
+            case .freeText: .systemFont(ofSize: BoardLayout.freeTextFontSize)
             }
         }
 
@@ -468,8 +479,11 @@ public struct BoardSnapshot: Sendable {
     private func write(_ text: NSAttributedString, in room: CGRect, height: CGFloat? = nil) -> CGRect {
         let limit = CGSize(width: room.width, height: height ?? room.height)
         guard text.length > 0, limit.width > 0, limit.height > 8 else { return room }
-        text.draw(with: CGRect(origin: room.origin, size: limit), options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine])
-        let used = min(Self.height(of: text, width: limit.width), limit.height) + 4
+        let height = Self.height(of: text, width: limit.width)
+        // O corte com reticências só entra quando falta espaço: ligado, ele conta linhas mais altas e some com a última mesmo se ela cabe.
+        let options: NSString.DrawingOptions = height > limit.height ? .truncatesLastVisibleLine : []
+        text.draw(with: CGRect(origin: room.origin, size: limit), options: options.union(Self.measuring))
+        let used = min(height, limit.height) + 4
         return CGRect(x: room.minX, y: room.minY + used, width: room.width, height: max(0, room.height - used))
     }
 
@@ -480,9 +494,11 @@ public struct BoardSnapshot: Sendable {
         write(text, in: CGRect(x: room.minX, y: room.minY + spare / 2, width: room.width, height: room.height - spare / 2))
     }
 
+    /// A entrelinha da letra, como no app: sem ela cada linha do texto livre sai 1 ponto mais alta, e um texto longo passa da caixa.
+    private static let measuring: NSString.DrawingOptions = [.usesLineFragmentOrigin, .usesFontLeading]
+
     private static func height(of text: NSAttributedString, width: CGFloat) -> CGFloat {
-        text.boundingRect(with: CGSize(width: max(1, width), height: .greatestFiniteMagnitude), options: .usesLineFragmentOrigin)
-            .height.rounded(.up)
+        text.boundingRect(with: CGSize(width: max(1, width), height: .greatestFiniteMagnitude), options: measuring).height.rounded(.up)
     }
 
     // MARK: Cores
