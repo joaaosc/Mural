@@ -6,7 +6,7 @@ import SwiftUI
 struct BookSearchSheet: View {
     /// Recebe o livro escolhido. Devolve uma mensagem de erro, ou `nil` quando deu certo (a folha então fecha).
     let onAdd: (BookSearchResult) -> String?
-    var provider: any BookSearchProviding = OpenLibraryBookSearch()
+    var provider: any BookSearchProviding = ITunesBookSearch()
     var artwork: any MusicArtworkFetching = SystemMusicArtworkFetcher()
 
     /// Criado uma vez: o modelo guarda a busca em andamento, e uma reavaliação do pai não pode recriá-lo.

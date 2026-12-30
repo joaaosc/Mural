@@ -22,6 +22,11 @@ struct BookSearchModelTests {
         #expect(BookSearchModel.defaultDebounce == .milliseconds(350))
     }
 
+    @Test("o modelo usa Apple Books quando nenhum catálogo é injetado")
+    func defaultProvider() {
+        #expect(BookSearchModel().source == .appleBooks)
+    }
+
     @Test("a busca só sai depois da espera: antes dela, nada foi pedido")
     func waitsBeforeSearching() async {
         let fake = FakeBookSearch()

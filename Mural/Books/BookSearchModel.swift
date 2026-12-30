@@ -27,14 +27,14 @@ final class BookSearchModel {
     @ObservationIgnored private let debounce: Duration
     @ObservationIgnored private var searchTask: Task<Void, Never>?
 
-    init(provider: any BookSearchProviding = OpenLibraryBookSearch(), debounce: Duration = BookSearchModel.defaultDebounce) {
+    init(provider: any BookSearchProviding = ITunesBookSearch(), debounce: Duration = BookSearchModel.defaultDebounce) {
         self.provider = provider
         self.debounce = debounce
     }
 
     isolated deinit { searchTask?.cancel() }
 
-    /// Catálogo ativo nesta folha (Open Library na Rota B; Apple Books na Rota A).
+    /// Catálogo ativo nesta folha (Apple Books ou Open Library).
     var source: BookSearchSource { provider.source }
 
     var selected: BookSearchResult? { results.first { $0.id == selectedID } }
