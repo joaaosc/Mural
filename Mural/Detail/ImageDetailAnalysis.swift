@@ -110,8 +110,9 @@ final class ImageDetailAnalysis {
         choices = []
         message = nil
         operation = Task { [weak self] in
-            guard let self, !Task.isCancelled, isCurrent() else { return }
+            guard let self else { return }
             defer { if !Task.isCancelled { isCreating = false } }
+            guard !Task.isCancelled, isCurrent() else { return }
             var selected = overlay.highlightedSubjects
             if let subject {
                 selected = [subject]
