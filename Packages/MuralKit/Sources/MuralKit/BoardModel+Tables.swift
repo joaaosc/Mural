@@ -145,8 +145,6 @@ extension BoardModel {
     }
 
     private static var tableTooLarge: String {
-        String(
-            localized: "Esta tabela é grande demais para um cartão.", bundle: #bundle,
-            comment: "Aviso quando uma tabela importada, colada ou editada ultrapassa o tamanho máximo de um cartão")
+        TableSnapshot.tooLargeMessage
     }
 }

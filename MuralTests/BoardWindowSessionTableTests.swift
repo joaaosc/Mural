@@ -450,4 +450,27 @@ struct BoardWindowSessionTableTests {
         #expect(TableTotals.measures.count == lines[0].values.count)
         #expect(!TableTotals.hasNumbers(TableSnapshot.blank(rows: 2, columns: 2)))
     }
+
+    @Test("Editor de gráfico detecta antes de salvar quando a tabela já está no limite de 850 KB")
+    func chartEditorRejectsChartOverEncodedByteLimit() {
+        let longText = String(repeating: "a", count: 1_000)
+        var table = TableSnapshot(
+            columns: [.init(name: "Texto", kind: .text), .init(name: "Valor", kind: .number)],
+            rows: Array(repeating: [.text(longText), .number(1)], count: 900)
+        ).fitted().table
+        #expect(table.isValid)
+        // Completa até ficar a poucos bytes do teto, onde um título longo ultrapassa `maximumEncodedBytes`.
+        let encoder = JSONEncoder()
+        while let bytes = try? encoder.encode(table).count, bytes + 120 < TableSnapshot.maximumEncodedBytes {
+            let gap = TableSnapshot.maximumEncodedBytes - bytes - 60
+            table = TableSnapshot(
+                columns: table.columns,
+                rows: table.rows + [[.text(String(repeating: "b", count: min(gap, 1_000))), .number(2)]])
+        }
+        #expect(table.isValid)
+        let smallChart = TableSnapshot.Chart(kind: .bar, category: 0, values: [1], title: "A")
+        let hugeChart = TableSnapshot.Chart(kind: .bar, category: 0, values: [1], title: String(repeating: "x", count: 900))
+        #expect(!ChartEditorSheet.tableFits(table, chart: hugeChart))
+        #expect(ChartEditorSheet.tableFits(.preview, chart: smallChart))
+    }
 }

@@ -99,6 +99,29 @@ struct TableSnapshotTests {
         #expect(whole.table == Self.sample() && whole.omittedRows == 0 && whole.omittedColumns == 0)
     }
 
+    @Test("Célula não finita ou acima do limite, linha desalinhada e gráfico fora das colunas tornam a tabela inválida")
+    func invalidCellsRaggedRowsAndOutOfRangeChartAreRejected() {
+        #expect(!TableSnapshot(columns: [Column()], rows: [[.number(.nan)]]).isValid)
+        #expect(!TableSnapshot(columns: [Column()], rows: [[.number(.infinity)]]).isValid)
+        #expect(!TableSnapshot(columns: [Column()], rows: [[.number(-.infinity)]]).isValid)
+        #expect(!TableSnapshot(columns: [Column()], rows: [[.date(Date(timeIntervalSinceReferenceDate: .infinity))]]).isValid)
+        let tooLong = String(repeating: "a", count: TableSnapshot.maximumTextCharacters + 1)
+        #expect(!TableSnapshot(columns: [Column()], rows: [[.text(tooLong)]], isNative: true).isValid)
+        #expect(TableSnapshot(columns: [Column()], rows: [[.text(tooLong)]], isNative: false).isValid)
+
+        var ragged = TableSnapshot(columns: [Column(name: "A")], rows: [[.number(1)]])
+        ragged.columns.append(Column(name: "B"))
+        #expect(!ragged.isValid)
+
+        var badChart = TableSnapshot(columns: [Column(name: "A")], rows: [[.number(1)]])
+        badChart.chart = .init(kind: .bar, category: nil, values: [2])
+        #expect(!badChart.isValid)
+
+        var orphanShowsChart = TableSnapshot(columns: [Column(name: "A")], rows: [[.number(1)]])
+        orphanShowsChart.showsChart = true
+        #expect(!orphanShowsChart.isValid)
+    }
+
     @Test("Tabela gravada acima dos limites é recusada na leitura, antes de completar as linhas curtas; a linha curta dentro deles passa")
     func oversizedTablesAreRefusedWhileReading() throws {
         func decode(columns: Int, rows: [[Int]]) throws -> TableSnapshot {

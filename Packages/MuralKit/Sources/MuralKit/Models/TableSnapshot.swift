@@ -247,10 +247,26 @@ extension TableSnapshot {
     public var isValid: Bool {
         (1...Self.maximumColumns).contains(columns.count) && rows.count <= Self.maximumRows
             && columns.allSatisfy { $0.name.count <= Self.maximumTextCharacters }
+            && rows.allSatisfy { $0.count == columns.count && $0.allSatisfy { Self.isValidCell($0, isNative: isNative) } }
             && (!isNative || rows.count <= Self.maximumNativeRows && columns.count <= Self.maximumNativeColumns)
-            && chart?.isValid != false
+            && (chart.map { $0.isValid && $0.fits(columnCount: columns.count) } ?? !showsChart)
             && (source.map { $0.file.displayName.count <= 255 && ($0.sheet?.count ?? 0) <= 255 } ?? true)
             && ((try? JSONEncoder().encode(self).count) ?? Int.max) <= Self.maximumEncodedBytes
+    }
+
+    private static func isValidCell(_ value: Value, isNative: Bool) -> Bool {
+        switch value {
+        case .empty: true
+        case .text(let text): !isNative || text.count <= Self.maximumTextCharacters
+        case .number(let number): number.isFinite
+        case .date(let date): date.timeIntervalSinceReferenceDate.isFinite
+        }
+    }
+
+    public static var tooLargeMessage: String {
+        String(
+            localized: "Esta tabela é grande demais para um cartão.", bundle: #bundle,
+            comment: "Aviso quando uma tabela importada, colada ou editada ultrapassa o tamanho máximo de um cartão")
     }
 }
 

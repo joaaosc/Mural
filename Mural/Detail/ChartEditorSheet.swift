@@ -1,3 +1,4 @@
+import Foundation
 import MuralKit
 import SwiftUI
 
@@ -7,6 +8,7 @@ struct ChartEditorSheet: View {
     let table: TableSnapshot
     let onCancel: () -> Void
     let onSave: (TableSnapshot.Chart) -> Void
+    private let baseEncodedBytes: Int
     /// Decidido ao abrir: perder a compra com a folha aberta não descarta o que já foi mudado.
     @State private var isComplete: Bool
     /// Sem o pacote, um gráfico completo recebido só troca de título e de unidade: qualquer outra mudança apagaria o que só ele faz.
@@ -25,6 +27,10 @@ struct ChartEditorSheet: View {
         self.table = table
         self.onCancel = onCancel
         self.onSave = onSave
+        var withoutChart = table
+        withoutChart.chart = nil
+        withoutChart.showsChart = false
+        self.baseEncodedBytes = (try? JSONEncoder().encode(withoutChart).count) ?? TableSnapshot.maximumEncodedBytes
         _isComplete = State(initialValue: isUnlocked)
         _isLocked = State(initialValue: chart.isExtended && !isUnlocked)
         _chart = State(initialValue: chart)
@@ -33,6 +39,9 @@ struct ChartEditorSheet: View {
     }
 
     var body: some View {
+        let current = edited
+        let chartFits = current.isValid
+        let sizeFits = chartFits && Self.tableFits(table, chart: current, baseEncodedBytes: baseEncodedBytes)
         VStack(spacing: 0) {
             IntegrationSheetHeader(
                 symbol: "chart.bar.xaxis", title: String(localized: "Editar Gráfico", comment: "Título do editor de gráfico"),
@@ -42,27 +51,29 @@ struct ChartEditorSheet: View {
                 form.frame(width: isComplete ? 320 : 280)
                 Divider()
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(edited.title ?? cardTitle).font(.headline).lineLimit(2)
-                    TableChart(table: table, chart: edited, readsPointer: true)
+                    Text(current.title ?? cardTitle).font(.headline).lineLimit(2)
+                    TableChart(table: table, chart: current, readsPointer: true)
                 }
                 .padding(16)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel(TableChart.spokenParts(of: table, edited).joined(separator: ", "))
+                .accessibilityLabel(TableChart.spokenParts(of: table, current).joined(separator: ", "))
                 .accessibilityIdentifier("chart-preview")
             }
             Divider()
             IntegrationSheetFooter(
-                addTitle: String(localized: "Salvar"), addID: "chart-save", canAdd: fits && invalidNumbers.isEmpty,
+                addTitle: String(localized: "Salvar"), addID: "chart-save", canAdd: chartFits && sizeFits && invalidNumbers.isEmpty,
                 onCancel: onCancel,
-                onAdd: { onSave(edited) }
+                onAdd: { onSave(current) }
             ) {
                 if !invalidNumbers.isEmpty {
                     Text("Há um campo que não é número").font(.callout).foregroundStyle(.secondary)
-                } else if (edited.title?.count ?? 0) > 1_000 || (edited.unit?.count ?? 0) > 100 {
+                } else if (current.title?.count ?? 0) > 1_000 || (current.unit?.count ?? 0) > 100 {
                     Text("Título ou unidade longos demais").font(.callout).foregroundStyle(.secondary)
-                } else if !fits {
+                } else if !chartFits {
                     Text("Confira os limites do eixo e o nome da linha de referência").font(.callout).foregroundStyle(.secondary)
+                } else if !sizeFits {
+                    Text(TableSnapshot.tooLargeMessage).font(.callout).foregroundStyle(.secondary)
                 }
             }
         }
@@ -141,7 +152,23 @@ struct ChartEditorSheet: View {
         }
     }
 
-    private var fits: Bool { edited.isValid }
+    /// Confere antes de fechar a folha se o gráfico editado ainda cabe no teto serializado do cartão (`BoardModel.setChart`).
+    static func tableFits(_ table: TableSnapshot, chart: TableSnapshot.Chart, baseEncodedBytes: Int? = nil) -> Bool {
+        let base =
+            baseEncodedBytes
+            ?? {
+                var withoutChart = table
+                withoutChart.chart = nil
+                withoutChart.showsChart = false
+                return (try? JSONEncoder().encode(withoutChart).count) ?? TableSnapshot.maximumEncodedBytes
+            }()
+        let chartBytes = (try? JSONEncoder().encode(chart).count) ?? TableSnapshot.maximumEncodedBytes
+        if base + chartBytes + 64 < TableSnapshot.maximumEncodedBytes { return true }
+        var copy = table
+        copy.chart = chart
+        copy.showsChart = true
+        return copy.isValid
+    }
 
     private var edited: TableSnapshot.Chart {
         var edited = isLocked ? chart : chart.cleaned()
