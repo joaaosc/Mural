@@ -4,8 +4,8 @@ MACOSX_DEPLOYMENT_TARGET = 27.0
 SWIFT_VERSION = 6.0
 ALWAYS_SEARCH_USER_PATHS = NO
 SWIFT_STRICT_CONCURRENCY = complete
-CLOUD_MARKETING_VERSION = 0.6.0
-CLOUD_BUILD_NUMBER = 46
+CLOUD_MARKETING_VERSION = 1.0.0
+CLOUD_BUILD_NUMBER = 47
 
 // Os textos nascem em português (origem pt-BR dos catálogos), mas a região de desenvolvimento é o inglês: vira o
 // CFBundleDevelopmentRegion dos dois apps, o idioma que o sistema usa para quem tem um idioma sem tradução (italiano, japonês).
