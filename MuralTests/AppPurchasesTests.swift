@@ -79,6 +79,18 @@ final class AppPurchasesTests {
         #expect(!status.owns(.supporter))
     }
 
+    @Test("Conta trocada logo depois da compra: passada a folga da lista de direitos, o apoio sai sozinho")
+    func accountChangeRightAfterBuying() async throws {
+        let status = AppPurchases(listingDelay: .seconds(2))
+        let bought = try await buyAndWaitForEntitlement()
+        session.clearTransactions()
+        await waitUntil("a compra sair da loja") { await Transaction.latest(for: StoreProduct.supporter.rawValue) == nil }
+        await status.apply(.verified(bought))
+        await status.refresh()
+        #expect(status.owns(.supporter))
+        await waitUntil("o apoio sair") { !status.owns(.supporter) }
+    }
+
     @Test("Antes de a loja responder o estado é “ainda não sei”; depois da resposta, cada produto tem o seu")
     func unknownUntilAnswered() async {
         let status = AppPurchases()

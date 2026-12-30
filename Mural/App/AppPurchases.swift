@@ -70,7 +70,9 @@ final class AppPurchases {
     @ObservationIgnored private var revoked: [UInt64: Date] = [:]
     /// A compra que acabou de chegar também demora perto de 1 s para entrar na lista: até lá, uma leitura vazia não a desfaz.
     @ObservationIgnored private var justBought: [StoreProduct: (id: UInt64, at: ContinuousClock.Instant)] = [:]
-    private static let listingDelay = Duration.seconds(10)
+    private let listingDelay: Duration
+
+    init(listingDelay: Duration = .seconds(10)) { self.listingDelay = listingDelay }
 
     func ownership(of product: StoreProduct) -> Ownership { ownership[product] ?? .unknown }
 
@@ -138,8 +140,15 @@ final class AppPurchases {
         if found.isEmpty, case .verified(let transaction) = await Transaction.latest(for: product.rawValue) { found.append(transaction) }
         // Decide só depois de ler tudo: um estorno ou uma compra pode ter chegado durante a leitura.
         let owned = found.filter(isOwned)
-        let hasJustBought = justBought[product].map { $0.at.duration(to: .now) < Self.listingDelay } ?? false
+        let hasJustBought = justBought[product].map { $0.at.duration(to: .now) < listingDelay } ?? false
         ownership[product] = !owned.isEmpty || hasJustBought ? .owned : .notOwned
+        if owned.isEmpty, hasJustBought {
+            // A lista vazia também pode ser outra conta da App Store: passada a folga, só a lista decide.
+            Task {
+                try? await Task.sleep(for: listingDelay)
+                await refresh(product)
+            }
+        }
         for transaction in owned { await transaction.finish() }
     }
 
