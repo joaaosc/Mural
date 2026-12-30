@@ -73,7 +73,7 @@ struct ChartEditorSheet: View {
                 } else if !chartFits {
                     Text("Confira os limites do eixo e o nome da linha de referência").font(.callout).foregroundStyle(.secondary)
                 } else if !sizeFits {
-                    Text(TableSnapshot.tooLargeMessage).font(.callout).foregroundStyle(.secondary)
+                    Text(TableSnapshot.chartTooLargeMessage).font(.callout).foregroundStyle(.secondary)
                 }
             }
         }

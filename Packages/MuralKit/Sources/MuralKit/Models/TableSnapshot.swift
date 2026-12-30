@@ -263,10 +263,11 @@ extension TableSnapshot {
         }
     }
 
-    public static var tooLargeMessage: String {
+    /// O aviso de que o gráfico não cabe numa tabela que já está no tamanho máximo.
+    public static var chartTooLargeMessage: String {
         String(
-            localized: "Esta tabela é grande demais para um cartão.", bundle: #bundle,
-            comment: "Aviso quando uma tabela importada, colada ou editada ultrapassa o tamanho máximo de um cartão")
+            localized: "O gráfico não mudou: esta tabela já está no tamanho máximo de um cartão. Use um título menor.", bundle: #bundle,
+            comment: "Aviso ao salvar um gráfico numa tabela que não tem mais espaço para ele")
     }
 }
 

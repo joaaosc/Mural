@@ -117,9 +117,7 @@ extension BoardModel {
         table.showsChart = isShown
         guard table != item.table, chart?.fits(columnCount: table.columns.count) ?? !isShown else { return false }
         guard table.isValid else {
-            lastError = String(
-                localized: "O gráfico não mudou: esta tabela já está no tamanho máximo de um cartão. Use um título menor.", bundle: #bundle,
-                comment: "Aviso ao salvar um gráfico numa tabela que não tem mais espaço para ele")
+            lastError = TableSnapshot.chartTooLargeMessage
             return false
         }
         item.table = table
@@ -145,6 +143,8 @@ extension BoardModel {
     }
 
     private static var tableTooLarge: String {
-        TableSnapshot.tooLargeMessage
+        String(
+            localized: "Esta tabela é grande demais para um cartão.", bundle: #bundle,
+            comment: "Aviso quando uma tabela importada, colada ou editada ultrapassa o tamanho máximo de um cartão")
     }
 }
