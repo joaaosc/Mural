@@ -303,7 +303,7 @@ final class FileExportController {
             guard let self, self.panel === panel else { return }
             self.panel = nil
             guard response == .OK, let destination = panel.url else { return finish() }
-            save(to: destination, failure: failure)
+            save(to: destination, tags: panel.tagNames ?? [], hidesExtension: panel.isExtensionHidden, failure: failure)
         }
         return true
     }
@@ -311,12 +311,12 @@ final class FileExportController {
     /// Grava o arquivo pronto no lugar escolhido. A pasta temporária passa a ser desta gravação: fechar a janela logo depois do clique em
     /// Exportar chama `finish()`, que a apagaria no meio da cópia.
     @discardableResult
-    func save(to destination: URL, failure: SessionNotice) -> Task<Void, Never>? {
+    func save(to destination: URL, tags: [String] = [], hidesExtension: Bool = false, failure: SessionNotice) -> Task<Void, Never>? {
         guard let source = document else { return nil }
         let folder = temporaryDirectory
         temporaryDirectory = nil
         return Task {
-            do { try await Self.save(source, to: destination) } catch { onFailure(failure) }
+            do { try await Self.save(source, to: destination, tags: tags, hidesExtension: hidesExtension) } catch { onFailure(failure) }
             if let folder { try? FileManager.default.removeItem(at: folder) }
             if document == source { finish() }
         }
@@ -340,8 +340,15 @@ final class FileExportController {
 
     /// Grava por inteiro ou não grava: o que já existia no lugar, e a pessoa aceitou substituir, só sai com o novo pronto.
     @concurrent
-    nonisolated static func save(_ source: URL, to destination: URL) async throws {
+    nonisolated static func save(_ source: URL, to destination: URL, tags: [String] = [], hidesExtension: Bool = false) async throws {
         try FileWrapper(url: source, options: .immediate).write(to: destination, options: .atomic, originalContentsURL: nil)
+        // O painel só pergunta: gravar as etiquetas e esconder a extensão é do app. O arquivo já está salvo; um disco que não as guarda
+        // não é uma falha.
+        var destination = destination
+        var values = URLResourceValues()
+        values.tagNames = tags
+        values.hasHiddenExtension = hidesExtension
+        try? destination.setResourceValues(values)
     }
 
     /// O painel de salvar fechou (salvou ou cancelou), ou a janela vai sair: o arquivo temporário não serve mais.

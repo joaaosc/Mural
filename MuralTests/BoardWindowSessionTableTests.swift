@@ -167,7 +167,7 @@ struct BoardWindowSessionTableTests {
         #expect(notes.allowedContentTypes.isEmpty && notes.nameFieldStringValue == "Notas")
     }
 
-    @Test("Exportar grava os bytes do arquivo, substitui o que havia e não estraga nada quando a pasta não deixa gravar")
+    @Test("Exportar grava os bytes e as etiquetas, substitui o que havia e não estraga nada quando a pasta não deixa gravar")
     func savingTheFile() async throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("MuralSalvar-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -179,7 +179,9 @@ struct BoardWindowSessionTableTests {
         defer { try? FileManager.default.removeItem(at: source.deletingLastPathComponent()) }
         let destination = folder.appendingPathComponent("Outro nome.csv")
         try Data("velho".utf8).write(to: destination)
-        try await FileExportController.save(source, to: destination)
+        try await FileExportController.save(source, to: destination, tags: ["Vendas"], hidesExtension: true)
+        let marks = try destination.resourceValues(forKeys: [.tagNamesKey, .hasHiddenExtensionKey])
+        #expect(marks.tagNames == ["Vendas"] && marks.hasHiddenExtension == true)
         let saved = try Data(contentsOf: destination)
         #expect(try saved == Data(contentsOf: source) && saved.starts(with: [0xEF, 0xBB, 0xBF]))
         // A pasta das notas com imagens passa pelo mesmo caminho.
