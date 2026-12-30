@@ -70,9 +70,17 @@ final class AppPurchases {
     @ObservationIgnored private var revoked: [UInt64: Date] = [:]
     /// A compra que acabou de chegar também demora perto de 1 s para entrar na lista: até lá, uma leitura vazia não a desfaz.
     @ObservationIgnored private var justBought: [StoreProduct: (id: UInt64, at: ContinuousClock.Instant)] = [:]
+    /// Rechecagem agendada quando a janela de tolerância termina, para o estado não ficar preso em `.owned`.
+    @ObservationIgnored private var listingChecks: [StoreProduct: Task<Void, Never>] = [:]
     private let listingDelay: Duration
 
-    init(listingDelay: Duration = .seconds(10)) { self.listingDelay = listingDelay }
+    init(listingDelay: Duration = .seconds(10)) {
+        self.listingDelay = listingDelay
+    }
+
+    isolated deinit {
+        for task in listingChecks.values { task.cancel() }
+    }
 
     func ownership(of product: StoreProduct) -> Ownership { ownership[product] ?? .unknown }
 
@@ -117,6 +125,7 @@ final class AppPurchases {
             return .unavailable
         }
         justBought[product] = nil
+        listingChecks.removeValue(forKey: product)?.cancel()
         await refresh()
         return owns(product) ? nil : .nothingFound
     }
@@ -140,13 +149,22 @@ final class AppPurchases {
         if found.isEmpty, case .verified(let transaction) = await Transaction.latest(for: product.rawValue) { found.append(transaction) }
         // Decide só depois de ler tudo: um estorno ou uma compra pode ter chegado durante a leitura.
         let owned = found.filter(isOwned)
-        let hasJustBought = justBought[product].map { $0.at.duration(to: .now) < listingDelay } ?? false
+        let remaining = justBought[product].map { listingDelay - $0.at.duration(to: .now) }
+        let hasJustBought = remaining.map { $0 > .zero } ?? false
         ownership[product] = !owned.isEmpty || hasJustBought ? .owned : .notOwned
-        if owned.isEmpty, hasJustBought {
-            // A lista vazia também pode ser outra conta da App Store: passada a folga, só a lista decide.
-            Task {
-                try? await Task.sleep(for: listingDelay)
-                await refresh(product)
+        if !owned.isEmpty || !hasJustBought {
+            listingChecks.removeValue(forKey: product)?.cancel()
+            if !hasJustBought { justBought[product] = nil }
+        } else if let remaining, listingChecks[product] == nil {
+            listingChecks[product] = Task { [weak self] in
+                do {
+                    try await Task.sleep(for: remaining)
+                } catch {
+                    return
+                }
+                guard let self else { return }
+                self.listingChecks[product] = nil
+                await self.refresh(product)
             }
         }
         for transaction in owned { await transaction.finish() }
@@ -162,9 +180,13 @@ final class AppPurchases {
         if transaction.revocationDate != nil {
             revoked[transaction.id] = max(transaction.signedDate, revoked[transaction.id] ?? .distantPast)
             // O estorno de outra transação (uma compra antiga, a cópia da família) não derruba a que acabou de chegar.
-            if justBought[product]?.id == transaction.id { justBought[product] = nil }
+            if justBought[product]?.id == transaction.id {
+                justBought[product] = nil
+                listingChecks.removeValue(forKey: product)?.cancel()
+            }
             await refresh(product)
         } else if isOwned(transaction) {
+            listingChecks.removeValue(forKey: product)?.cancel()
             justBought[product] = (transaction.id, .now)
             ownership[product] = .owned
         }

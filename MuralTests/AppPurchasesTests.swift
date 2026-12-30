@@ -149,6 +149,23 @@ final class AppPurchasesTests {
         #expect(status.owns(.supporter))
     }
 
+    @Test("Fim da janela de tolerância reconsulta a StoreKit e retira o direito se a compra não entrou na lista")
+    func listingDelayRevalidatesAutomatically() async throws {
+        let status = AppPurchases(listingDelay: .milliseconds(120))
+        let bought = try await session.buyProduct(identifier: StoreProduct.supporter.rawValue)
+        try session.refundTransaction(identifier: UInt(bought.id))
+        await waitUntil("a lista esvaziar") {
+            guard case .verified(let last)? = await Transaction.latest(for: bought.productID), last.id == bought.id else { return false }
+            for await _ in Transaction.currentEntitlements(for: bought.productID) { return false }
+            return last.revocationDate != nil
+        }
+        await status.apply(.verified(bought))
+        await status.refresh()
+        #expect(status.owns(.supporter))
+        await waitUntil("o direito sair após a janela de tolerância") { !status.owns(.supporter) }
+        #expect(status.ownership(of: .supporter) == .notOwned)
+    }
+
     @Test("Só vale a compra deste app, da App Store, do TestFlight ou, em Debug, da loja simulada")
     func acceptedOrigins() {
         let app = "com.joaocosta.Mural"
