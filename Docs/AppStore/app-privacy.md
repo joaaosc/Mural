@@ -107,7 +107,7 @@ Buvard no utiliza una cuenta propia, un servidor del desarrollador, publicidad, 
 | Editor | La app auxiliar guarda el borrador localmente. El grupo de apps almacena las preferencias de aspecto, la señal de inicio y las transferencias de borradores. Puedes elegir dónde exportar las copias en Markdown y las copias de las imágenes. Las imágenes pueden contener la ubicación y otros metadatos. |
 | Asistencia | El sitio se aloja en Cloudflare Pages, que recibe tu dirección IP y la URL solicitada para servir las páginas. ACM reenvía los correos de asistencia al buzón del desarrollador en Proton Mail. El desarrollador conserva los mensajes y archivos adjuntos mientras sean necesarios para atender la solicitud o cumplir obligaciones legales. |
 | Spotlight | El índice recibe los nombres de los tableros y sus identificadores internos. Excluye el contenido de las tarjetas. |
-| Texto en imágenes y Vista Rápida | El reconocimiento de texto en imágenes para la búsqueda (Vision) y Texto en Vivo con recorte de sujetos (VisionKit) se ejecutan localmente en el Mac, sin acceso a la red. El texto extraído para buscar se guarda solo en la caché local `Caches/Mural/ImageText/v1` y queda fuera de Spotlight y de las copias exportadas. Las extensiones de Vista Rápida generan miniaturas y vistas previas de `.buvard` en el Finder de forma local, sin red. |
+| Texto en imágenes y Vista Rápida | El reconocimiento de texto en imágenes para la búsqueda (Vision) y Texto en vivo con recorte de sujetos (VisionKit) se ejecutan localmente en el Mac, sin acceso a la red. El texto extraído para buscar se guarda solo en la caché local `Caches/Mural/ImageText/v1` y queda fuera de Spotlight y de las copias exportadas. Las extensiones de Vista Rápida generan miniaturas y vistas previas de `.buvard` en el Finder de forma local, sin red. |
 | Vistas previas de enlaces y navegación | Los sitios web de destino pueden recibir la dirección IP y la URL solicitada. Las solicitudes de Buvard también pueden incluir hasta cinco idiomas preferidos y la identificación predeterminada del sistema. La sesión de vista previa no utiliza cookies, credenciales guardadas ni la caché del sistema y bloquea el acceso a la red local. La navegación utiliza datos de sitios web no persistentes. El contenido remoto de los tableros importados requiere consentimiento. |
 
 La respuesta propuesta se basa en los datos que reciben el desarrollador y sus colaboradores. Los servicios de Apple procesan sus propias solicitudes. Los sitios a los que apuntan los enlaces que añaden los usuarios reciben solicitudes de vista previa o navegación. El desarrollador no recibe esos datos. Consulta la documentación de Apple sobre el tráfico de la web abierta.
@@ -122,7 +122,7 @@ introducido (hasta 120 caracteres) y el idioma va directamente del Mac del usuar
 sin cuenta y sin pasar por ningún servidor del desarrollador. Se mantiene «No se recopilan datos» porque ni el desarrollador ni socios
 de análisis reciben la consulta: es una petición directa iniciada por el usuario a un servicio web público abierto.
 
-**OCR local en imágenes, Texto en Vivo y Vista Rápida, evaluados el 30 de diciembre de 2026: la respuesta no cambia.** Todo el
+**OCR local en imágenes, Texto en vivo y Vista Rápida, evaluados el 30 de diciembre de 2026: la respuesta no cambia.** Todo el
 procesamiento con `Vision`, `VisionKit` y las extensiones de Vista Rápida ocurre únicamente en el dispositivo, sin acceso a la red,
 guardando solo la caché local en `Caches/Mural/ImageText/v1`.
 

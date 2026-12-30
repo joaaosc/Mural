@@ -205,7 +205,7 @@ Reúne en un tablero las imágenes, los vídeos, los PDF, las notas, las notas a
 TRES NIVELES PARA ORGANIZAR EL CONTENIDO
 • En el tablero, coloca las tarjetas donde quieras, usa el zoom y filtra por tipo o color.
 • En una carpeta, organiza el contenido en columnas, anida carpetas hasta en ocho niveles y deja notas adhesivas sueltas encima.
-• Abre una tarjeta para ver el detalle de cada elemento, como una imagen con su paleta de colores, Texto en Vivo y recorte de sujeto, un vídeo, un PDF, una nota o la página de un enlace.
+• Abre una tarjeta para ver el detalle de cada elemento, como una imagen con su paleta de colores, Texto en vivo y recorte de sujeto, un vídeo, un PDF, una nota o la página de un enlace.
 
 NOTAS, TABLAS Y NOTAS ADHESIVAS
 • Escribe notas en Markdown con títulos, listas, tareas que puedes marcar con un clic, fórmulas LaTeX ($…$ y $$…$$) e imágenes pegadas en el texto.
