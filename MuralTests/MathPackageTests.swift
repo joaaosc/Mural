@@ -79,7 +79,7 @@ struct MathPackageTests {
         let (fixture, tableID, plotID) = try await board()
         defer { try? FileManager.default.removeItem(at: fixture.directory) }
         let session = fixture.session
-        try await NumberKitAccess.$isUnlocked.withValue(isUnlocked) {
+        await NumberKitAccess.$isUnlocked.withValue(isUnlocked) {
             session.setPlotDraft(PlotSnapshot(expressions: ["x^2"]), for: plotID)
             await fixture.grouped { session.commitPageDrafts() }
             #expect((fixture.model.item(id: plotID)?.plot?.expressions == ["x^2"]) == isUnlocked)
