@@ -64,6 +64,7 @@ enum NotePDFRenderer {
             guard visible != address else { return }
             var attributes = result.attributes(at: range.location, effectiveRange: nil)
             attributes[.link] = nil
+            attributes[.attachment] = nil
             insertions.append((NSMaxRange(range), " (\(address))", attributes))
         }
         for insertion in insertions.reversed() {

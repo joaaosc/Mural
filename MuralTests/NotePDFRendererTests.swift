@@ -168,6 +168,13 @@ struct NotePDFRendererTests {
         }
         #expect(literalAttachments == 0)
         #expect(literal.string.contains("R$ 5 e R$ 10"))
+
+        // O endereço escrito depois de um link que começa por uma fórmula é texto, não outra cópia dela.
+        let link = NotesRichText.attributedString(for: [.paragraph("[$x$](https://example.com)")]) { _ in nil }
+        let printed = NotePDFRenderer.showingLinkAddresses(in: link)
+        #expect(printed.string == "\u{FFFC} (https://example.com)")
+        #expect(printed.attribute(.attachment, at: 0, effectiveRange: nil) != nil)
+        #expect(printed.attribute(.attachment, at: 3, effectiveRange: nil) == nil)
         #expect(literal.string.contains(#"$\comandoInexistente{1}$"#))
     }
 }

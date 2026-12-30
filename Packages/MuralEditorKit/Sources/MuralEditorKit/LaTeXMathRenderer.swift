@@ -143,7 +143,8 @@ public enum LaTeXMathRenderer {
     ) -> (image: NSImage, baselineFromBottom: CGFloat)? {
         guard !formula.latex.isEmpty,
             formula.latex.count <= maximumFormulaLength,
-            fontSize.isFinite, fontSize > 0
+            fontSize.isFinite, fontSize > 0,
+            !LaTeXMath.isTooNested(formula.latex)
         else { return nil }
 
         let clampedFontSize = min(max(fontSize, 6), 96)

@@ -35,6 +35,46 @@ struct NotesSharingTests {
         #expect(!isBold(text, at: 0))
     }
 
+    private func attachments(in text: NSAttributedString) -> [Int] {
+        text.string.enumerated().filter { $0.element == "\u{FFFC}" }.map(\.offset)
+    }
+
+    @Test("Negrito em volta de uma fórmula vale nos dois lados dela, sem os asteriscos à vista")
+    func boldAroundFormula() throws {
+        let text = render([.paragraph("**valor $x$ aqui**")])
+        #expect(text.string == "valor \u{FFFC} aqui")
+        #expect(isBold(text, at: 0) && isBold(text, at: text.length - 1))
+        #expect(text.attribute(.attachment, at: try #require(attachments(in: text).first), effectiveRange: nil) is NSTextAttachment)
+    }
+
+    @Test("Fórmula no texto de um link não o desfaz, e o cifrão no endereço é do endereço")
+    func formulaInsideLink() {
+        let link = render([.paragraph("[veja $x$](https://example.org)")])
+        #expect(link.string == "veja \u{FFFC}")
+        for index in 0..<link.length {
+            #expect((link.attribute(.link, at: index, effectiveRange: nil) as? URL)?.absoluteString == "https://example.org")
+        }
+        let address = render([.paragraph("[guia](https://example.org/$x$/a)")])
+        #expect(address.string == "guia")
+        #expect((address.attribute(.link, at: 0, effectiveRange: nil) as? URL)?.absoluteString == "https://example.org/$x$/a")
+    }
+
+    @Test("Fórmula que não dá para desenhar fica escrita, com o negrito e o link em volta dela")
+    func invalidFormulaKeepsStyle() {
+        let text = render([.paragraph("**[veja $\\naoExiste{1}$](https://example.org)**")])
+        #expect(text.string == "veja $\\naoExiste{1}$")
+        #expect(isBold(text, at: text.length - 1))
+        #expect(text.attribute(.link, at: text.length - 1, effectiveRange: nil) != nil)
+    }
+
+    @Test("Cem fórmulas com centenas de níveis saem escritas na hora, sem travar a exportação", .timeLimit(.minutes(1)))
+    func hostileFormulasDoNotHang() {
+        let formula = "$" + String(repeating: "\\sqrt{", count: 585) + "1" + String(repeating: "}", count: 585) + "$"
+        let text = render((0..<100).map { .paragraph("\($0) \(formula)") })
+        #expect(attachments(in: text).isEmpty)
+        #expect(text.string.hasSuffix("99 \(formula)"))
+    }
+
     @Test("tarefa feita começa com ☑ e a aberta com ☐")
     func tasks() {
         let text = render([

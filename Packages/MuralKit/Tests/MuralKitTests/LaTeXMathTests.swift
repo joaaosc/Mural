@@ -17,12 +17,107 @@ struct LaTeXMathTests {
             "Apenas $50 na conta",
             "Custa \\$5 e \\$10",
             "Preço: $50\nOutro: $20",
+            "export PATH=$HOME/bin:$PATH",
+            "PATH=${HOME}/bin:${PATH}",
+            "cp $dir/$file $1/$2",
+            "$_A/$_B",
         ]
         for sample in samples {
             let hasMath = LaTeXMath.containsMath(in: sample)
             #expect(hasMath == false, "Não deveria reconhecer fórmula em: \(sample)")
             #expect(LaTeXMath.parse(sample) == [.text(sample)])
         }
+    }
+
+    @Test(
+        "O sufixo colado na fórmula é da frase, e não impede que ela feche",
+        arguments: ["o $n$th termo", "das $n$te Glied", "o $n$-ésimo termo", "o $n$ésimo termo", "os $n$s"])
+    func suffixAfterFormula(_ text: String) {
+        #expect(LaTeXMath.parse(text).contains(.math(.init(latex: "n", mode: .inline, raw: "$n$"))))
+    }
+
+    @Test(
+        "O cifrão no endereço de um link é do endereço",
+        arguments: [
+            "[guia](https://example.org/$x$/a)",
+            "[guia](https://example.org/$x$/a \"Guia\")",
+            "[guia](https://example.org/f($x$)/a)",
+            "<https://example.org/$x$/a>",
+        ])
+    func dollarInsideAddress(_ text: String) {
+        #expect(LaTeXMath.parse(text) == [.text(text)])
+        #expect(!LaTeXMath.containsMath(in: text))
+        // Fora do endereço, a fórmula da mesma linha continua valendo.
+        #expect(
+            LaTeXMath.parse(text + " e $y$") == [
+                .text(text + " e "), .math(.init(latex: "y", mode: .inline, raw: "$y$")),
+            ])
+    }
+
+    @Test("O que só parece um link não esconde a fórmula", arguments: ["[a](ver $x$ abaixo)", "a<b $x$ c>d", "[a] ($x$)", "(a](($x$"])
+    func notAnAddress(_ text: String) {
+        #expect(LaTeXMath.parse(text).contains(.math(.init(latex: "x", mode: .inline, raw: "$x$"))))
+    }
+
+    @Test(
+        "Texto hostil é lido na hora", .timeLimit(.minutes(1)),
+        arguments: ["](", "](a ", "](a \"", "<", "<a:", "$", "$$", "$a", "`", "\\", "$ab$cdef"])
+    func hostileText(_ piece: String) {
+        let text = String(repeating: piece, count: 400_000 / piece.count) + " $x$"
+        #expect(LaTeXMath.parse(text).last == .math(.init(latex: "x", mode: .inline, raw: "$x$")))
+    }
+
+    @Test("Negrito e link que atravessam uma fórmula continuam valendo, e a fórmula volta inteira")
+    func markdownAroundFormulas() throws {
+        let text = "**valor $a*b*c$ aqui** e [veja $x_1$ e $x_2$](https://example.org) por `$5`"
+        let (result, formulas) = LaTeXMath.markdown(text)
+        #expect(String(result.characters) == "valor $a*b*c$ aqui e veja $x_1$ e $x_2$ por $5")
+        #expect(formulas.map(\.latex) == ["a*b*c", "x_1", "x_2"])
+        let runs = result.runs.compactMap { run in run[LaTeXMath.FormulaIndex.self].map { ($0, run) } }
+        #expect(runs.map(\.0) == [0, 1, 2])
+        #expect(runs.first?.1.inlinePresentationIntent == .stronglyEmphasized && runs.first?.1.link == nil)
+        #expect(runs.dropFirst().allSatisfy { $0.1.link?.absoluteString == "https://example.org" })
+        #expect(runs.map { String(result[$0.1.range].characters) } == formulas.map(\.raw))
+    }
+
+    @Test("Fórmulas iguais e vizinhas, ícones de uso privado e fórmula na descrição de uma imagem não trocam uma pela outra")
+    func markdownKeepsEachFormula() {
+        let icon = "\u{F0000}\u{F0001}\u{100000}"
+        let links = "[$x$](https://a.example)[$x$](https://b.example)"
+        let (result, formulas) = LaTeXMath.markdown("\(icon)\(links)$y$ ![$z$](https://c.example/i.png)$w$")
+        #expect(formulas.map(\.latex) == ["x", "x", "y", "z", "w"])
+        #expect(result.runs[LaTeXMath.FormulaIndex.self].compactMap(\.0).filter { $0 != 3 } == [0, 1, 2, 4])
+        #expect(String(result.characters).hasPrefix(icon + "$x$$x$$y$"))
+        #expect(LaTeXMath.markdown("sem **fórmula**").formulas.isEmpty)
+        #expect(String(LaTeXMath.markdown("sem **fórmula**").text.characters) == "sem fórmula")
+    }
+
+    @Test(
+        "Fórmula de verdade, mesmo longa, não passa do limite de níveis",
+        arguments: [
+            #"GM = KB + \frac{I_T}{\nabla} - KG = 0.54 + 1.68 - 1.04 = 1.18\,\mathrm{m}"#,
+            String(repeating: #"1+\frac{1}{"#, count: 15) + "x" + String(repeating: "}", count: 15),
+            String(repeating: #"\frac{1}{2} + \sqrt[3]{x^2_1} \cdot "#, count: 90) + "1",
+            #"\begin{pmatrix}"# + String(repeating: #"\mathrm{a}_{1} & \hat{b} & \sin\theta \\ "#, count: 80) + #"\end{pmatrix}"#,
+            String(repeating: #"\left[0, 1\right[ \cup [2, 3[ \,"#, count: 90),
+            String(repeating: #"\mathbf{A}\mathbf{B}\sin\theta\cos\phi "#, count: 12) + "= 0",
+        ])
+    func realFormulasAreNotTooNested(_ latex: String) {
+        #expect(!LaTeXMath.isTooNested(latex))
+    }
+
+    @Test(
+        "Fórmula com centenas de níveis é recusada, com chaves ou sem",
+        arguments: [
+            (#"\sqrt{"#, "1", "}"), (#"\sqrt"#, "1", ""), (#"\sqrt[3]"#, "1", ""), (#"\sqrt["#, "3", "]1"), (#"\frac1"#, "1", ""),
+            (#"\frac{1}"#, "1", ""), (#"\cfrac[l]1"#, "1", ""), (#"\hat"#, "1", ""), ("x^{", "x", "}"), (#"^\frac1{"#, "1", "}"),
+            ("{", "x", "}"), (#"\left("#, "x", #"\right)"#), (#"1\over"#, "1", ""), (#"1\over1^1"#, "1", ""), (#"\mathbf"#, "1", ""),
+            (#"\begin{matrix}"#, "x", #"\end{matrix}"#), (#"\frac\begin{matrix}1\end{matrix}"#, "1", ""), (#"\binom 1 "#, "1", ""),
+            (#"\enclose{circle}[a]"#, "1", ""),
+        ])
+    func hostileFormulasAreTooNested(_ open: String, _ middle: String, _ close: String) {
+        #expect(LaTeXMath.isTooNested(String(repeating: open, count: 120) + middle + String(repeating: close, count: 120)))
+        #expect(!LaTeXMath.isTooNested(String(repeating: open, count: 8) + middle + String(repeating: close, count: 8)))
     }
 
     @Test("Dinheiro antes de fórmula válida na mesma linha não estraga a fórmula")

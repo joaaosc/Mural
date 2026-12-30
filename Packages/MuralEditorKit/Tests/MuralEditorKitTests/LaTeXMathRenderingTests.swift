@@ -65,6 +65,43 @@ struct LaTeXMathRenderingTests {
         #expect(spoken.contains("\\") == false)
     }
 
+    @Test("Negrito e link em volta de uma fórmula não deixam os sinais do Markdown à vista nem na fala")
+    func markdownAroundFormulaIsSpokenClean() {
+        #expect(LaTeXMarkdownBlockView.spokenPlainText(for: "**valor $x$ aqui**") == "valor x aqui")
+        #expect(LaTeXMarkdownBlockView.spokenPlainText(for: "[veja $x$](https://example.org)") == "veja x")
+        #expect(LaTeXMarkdownBlockView.spokenPlainText(for: "[guia](https://example.org/$x$/a) e $y$") == "guia e y")
+    }
+
+    @Test("Fórmula com centenas de níveis é recusada antes de chegar ao motor", .timeLimit(.minutes(1)))
+    func deeplyNestedFormulaIsRefused() {
+        for (open, close) in [(#"\sqrt{"#, "}"), (#"\sqrt"#, ""), (#"\frac1"#, ""), ("{", "}"), ("x^{", "}"), (#"\hat"#, "")] {
+            let count = 4_095 / (open.count + close.count)
+            let latex = String(repeating: open, count: count) + "1" + String(repeating: close, count: count)
+            #expect(LaTeXMathRenderer.render(.init(latex: latex, mode: .inline, raw: latex), fontSize: 15) == nil, "\(open)")
+            #expect(LaTeXMathRenderer.vectorImage(for: .init(latex: latex, mode: .inline, raw: latex), fontSize: 15) == nil, "\(open)")
+        }
+        let deepest = String(repeating: #"\sqrt{"#, count: 32) + "1" + String(repeating: "}", count: 32)
+        #expect(LaTeXMathRenderer.render(.init(latex: deepest, mode: .inline, raw: deepest), fontSize: 15) != nil)
+    }
+
+    @Test("O realce da busca e o marca-texto atravessam a fórmula nas posições do texto original")
+    func highlightsKeepPositions() {
+        var style = StretchMarkdownStyle()
+        style.highlightColor = .yellow
+        style.currentHighlightColor = .orange
+        let text = "**um** $a == b$ dois ==três $x$== quatro"
+        // O texto da busca: sem os asteriscos e sem o par de `==` do marca-texto; o da fórmula é dela.
+        let plain = Array("um $a == b$ dois três $x$ quatro")
+        for (color, word) in [(Color.yellow, "dois"), (.orange, "quatro")] {
+            let start = String(plain).distance(from: String(plain).startIndex, to: String(plain).range(of: word)!.lowerBound)
+            let mark = ReadingHighlight(block: 0, range: start..<(start + word.count), isCurrent: color == .orange)
+            let (content, formulas) = MarkdownMathInline.attributed(text, style: style, highlights: [mark])
+            #expect(formulas.map(\.latex) == ["a == b", "x"])
+            let painted = content.runs.filter { $0.swiftUI.backgroundColor == color }.map { String(content[$0.range].characters) }
+            #expect(painted.joined() == word)
+        }
+    }
+
     @Test("Modo claro e modo escuro adaptam a cor da fórmula via template")
     func rendersVisibleContentInLightAndDarkAppearances() {
         let formulaText = #"$$GM = KB + \frac{I_T}{\nabla} - KG = 1.18\,\mathrm{m}$$"#

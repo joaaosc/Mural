@@ -168,35 +168,24 @@ struct LaTeXMarkdownBlockView: View {
         .padding(.leading, Double(depth) * style.indent)
     }
 
-    private enum FlowChunk: Identifiable {
-        case inline(id: Int, segments: [InlinePiece])
-        case display(id: Int, formula: LaTeXMath.Formula, highlight: Color?)
-
-        var id: Int {
-            switch self {
-            case .inline(let id, _): id
-            case .display(let id, _, _): id
-            }
-        }
-    }
-
-    private struct InlinePiece {
-        let segment: LaTeXMath.Segment
-        let plainOffset: Int
+    private enum FlowChunk {
+        case inline(AttributedString)
+        case display(LaTeXMath.Formula, highlight: Color?)
     }
 
     @ViewBuilder
     private func flow(for text: String, fontSize: CGFloat) -> some View {
-        let chunks = buildChunks(from: text)
-        if chunks.count == 1, case .inline(_, let pieces) = chunks[0] {
-            inlineRunView(pieces, fontSize: fontSize)
+        let (content, formulas) = MarkdownMathInline.attributed(text, style: style, highlights: highlights)
+        let chunks = chunks(of: content, formulas: formulas)
+        if chunks.count == 1, case .inline(let content) = chunks[0] {
+            inlineRunView(content, formulas: formulas, fontSize: fontSize)
         } else {
             VStack(alignment: .leading, spacing: max(4, style.blockSpacing * 0.5)) {
-                ForEach(chunks) { chunk in
+                ForEach(Array(chunks.enumerated()), id: \.offset) { _, chunk in
                     switch chunk {
-                    case .inline(_, let pieces):
-                        inlineRunView(pieces, fontSize: fontSize)
-                    case .display(_, let formula, let highlight):
+                    case .inline(let content):
+                        inlineRunView(content, formulas: formulas, fontSize: fontSize)
+                    case .display(let formula, let highlight):
                         displayFormulaView(formula, fontSize: fontSize, highlight: highlight)
                     }
                 }
@@ -205,72 +194,37 @@ struct LaTeXMarkdownBlockView: View {
         }
     }
 
-    private func buildChunks(from text: String) -> [FlowChunk] {
-        let segments = LaTeXMath.parse(text)
+    /// Cada `$$…$$` ocupa um trecho só seu; o texto entre elas corre em linha, sem as quebras encostadas na equação.
+    private func chunks(of content: AttributedString, formulas: [LaTeXMath.Formula]) -> [FlowChunk] {
         var chunks: [FlowChunk] = []
-        var pending: [InlinePiece] = []
-        var plainCursor = 0
-        var nextID = 0
+        var start = content.startIndex
 
-        func flushPending() {
-            guard !pending.isEmpty else { return }
-            let trimmed = Self.trimDisplayBoundaryNewlines(pending)
-            if !trimmed.isEmpty {
-                chunks.append(.inline(id: nextID, segments: trimmed))
-                nextID += 1
+        func appendInline(until end: AttributedString.Index) {
+            var inline = content[start..<end]
+            while let first = inline.characters.first, first.isNewline {
+                inline = inline[inline.characters.index(after: inline.startIndex)...]
             }
-            pending.removeAll(keepingCapacity: true)
+            while let last = inline.characters.last, last.isNewline {
+                inline = inline[..<inline.characters.index(before: inline.endIndex)]
+            }
+            if !inline.characters.isEmpty { chunks.append(.inline(AttributedString(inline))) }
         }
 
-        for segment in segments {
-            switch segment {
-            case .text(let chunk):
-                let parsedCount = MarkdownMathInline.plainLength(of: chunk)
-                pending.append(InlinePiece(segment: .text(chunk), plainOffset: plainCursor))
-                plainCursor += parsedCount
-            case .math(let formula):
-                let rawCount = formula.raw.count
-                if formula.mode == .display {
-                    flushPending()
-                    let highlight = highlightColor(covering: plainCursor..<(plainCursor + rawCount))
-                    chunks.append(.display(id: nextID, formula: formula, highlight: highlight))
-                    nextID += 1
-                } else {
-                    pending.append(InlinePiece(segment: .math(formula), plainOffset: plainCursor))
-                }
-                plainCursor += rawCount
-            }
+        for (index, range) in content.runs[LaTeXMath.FormulaIndex.self] {
+            guard let index, formulas[index].mode == .display else { continue }
+            appendInline(until: range.lowerBound)
+            let colors = content[range].runs.compactMap(\.swiftUI.backgroundColor)
+            let highlight = colors.contains(style.currentHighlightColor) ? style.currentHighlightColor : colors.first
+            chunks.append(.display(formulas[index], highlight: highlight))
+            start = range.upperBound
         }
-        flushPending()
+        appendInline(until: content.endIndex)
         return chunks
     }
 
-    /// Remove quebras de linha puras encostadas em `$$…$$`, evitando linhas em branco artificiais acima ou abaixo da equação.
-    private static func trimDisplayBoundaryNewlines(_ pieces: [InlinePiece]) -> [InlinePiece] {
-        var result = pieces
-        if let first = result.first, case .text(let text) = first.segment {
-            let trimmed = String(text.drop(while: \.isNewline))
-            let removed = text.count - trimmed.count
-            if trimmed.isEmpty {
-                result.removeFirst()
-            } else if removed > 0 {
-                result[0] = InlinePiece(segment: .text(trimmed), plainOffset: first.plainOffset + removed)
-            }
-        }
-        if let last = result.last, case .text(let text) = last.segment {
-            let trimmed = String(text.reversed().drop(while: \.isNewline).reversed())
-            if trimmed.isEmpty {
-                result.removeLast()
-            } else if trimmed.count != text.count {
-                result[result.count - 1] = InlinePiece(segment: .text(trimmed), plainOffset: last.plainOffset)
-            }
-        }
-        return result
-    }
-
     @ViewBuilder
-    private func inlineRunView(_ pieces: [InlinePiece], fontSize: CGFloat) -> some View {
-        let built = buildInlineText(pieces, fontSize: fontSize)
+    private func inlineRunView(_ content: AttributedString, formulas: [LaTeXMath.Formula], fontSize: CGFloat) -> some View {
+        let built = buildInlineText(content, formulas: formulas, fontSize: fontSize)
         if built.hasLinks {
             built.text
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -281,7 +235,9 @@ struct LaTeXMarkdownBlockView: View {
         }
     }
 
-    private func buildInlineText(_ pieces: [InlinePiece], fontSize: CGFloat) -> (text: Text, spoken: String, hasLinks: Bool) {
+    private func buildInlineText(
+        _ content: AttributedString, formulas: [LaTeXMath.Formula], fontSize: CGFloat
+    ) -> (text: Text, spoken: String, hasLinks: Bool) {
         var combined: Text?
         var spoken = ""
         var hasLinks = false
@@ -295,28 +251,20 @@ struct LaTeXMarkdownBlockView: View {
             }
         }
 
-        for piece in pieces {
-            switch piece.segment {
-            case .text(let chunk):
-                let attributed = MarkdownMathInline.attributed(
-                    chunk,
-                    style: style,
-                    highlights: highlights,
-                    baseOffset: piece.plainOffset)
-                if attributed.runs.contains(where: { $0.link != nil }) { hasLinks = true }
-                spoken.append(String(attributed.characters))
-                append(Text(attributed))
-            case .math(let formula):
-                if let rendered = LaTeXMathRenderer.render(formula, fontSize: fontSize, scale: displayScale) {
-                    let description = LaTeXMath.spokenDescription(for: formula.latex)
-                    spoken.append(description)
-                    let image = Image(rendered.cgImage, scale: rendered.scale, label: Text(verbatim: description))
-                        .renderingMode(.template)
-                    append(Text(image).baselineOffset(-rendered.baselineFromBottom))
-                } else {
-                    spoken.append(formula.raw)
-                    append(Text(verbatim: formula.raw))
-                }
+        for (index, range) in content.runs[LaTeXMath.FormulaIndex.self] {
+            let piece = AttributedString(content[range])
+            let isLink = piece.runs.contains { $0.link != nil }
+            if isLink { hasLinks = true }
+            // Dentro de um link a fórmula fica escrita: uma imagem no meio do texto não recebe o clique.
+            if let index, !isLink, let rendered = LaTeXMathRenderer.render(formulas[index], fontSize: fontSize, scale: displayScale) {
+                let description = LaTeXMath.spokenDescription(for: formulas[index].latex)
+                spoken.append(description)
+                let image = Image(rendered.cgImage, scale: rendered.scale, label: Text(verbatim: description))
+                    .renderingMode(.template)
+                append(Text(image).baselineOffset(-rendered.baselineFromBottom))
+            } else {
+                spoken.append(String(piece.characters))
+                append(Text(piece))
             }
         }
         return (combined ?? Text(verbatim: ""), spoken, hasLinks)
@@ -348,77 +296,51 @@ struct LaTeXMarkdownBlockView: View {
         }
     }
 
-    private func highlightColor(covering range: Range<Int>) -> Color? {
-        if highlights.contains(where: { $0.isCurrent && $0.range.overlaps(range) }) {
-            return style.currentHighlightColor
-        }
-        if highlights.contains(where: { !$0.isCurrent && $0.range.overlaps(range) }) {
-            return style.highlightColor
-        }
-        return nil
-    }
-
     static func spokenPlainText(for text: String) -> String {
-        LaTeXMath.parse(text).map { segment in
-            switch segment {
-            case .text(let chunk):
-                return String(MarkdownMathInline.plain(chunk).characters)
-            case .math(let formula):
-                return LaTeXMathRenderer.canRender(formula) ? LaTeXMath.spokenDescription(for: formula.latex) : formula.raw
+        let (content, formulas) = LaTeXMath.markdown(text)
+        return content.runs[LaTeXMath.FormulaIndex.self].map { index, range in
+            if let index, LaTeXMathRenderer.canRender(formulas[index]) {
+                return LaTeXMath.spokenDescription(for: formulas[index].latex)
             }
+            return String(content[range].characters)
         }.joined()
     }
 }
 
-// MARK: - Markdown em linha e realces nos trechos de texto ao redor das fórmulas
+// MARK: - Marca-texto e realces no Markdown em linha com fórmulas
 
-private enum MarkdownMathInline {
-    private static let options = AttributedString.MarkdownParsingOptions(
-        allowsExtendedAttributes: false,
-        interpretedSyntax: .inlineOnlyPreservingWhitespace,
-        failurePolicy: .returnPartiallyParsedIfPossible)
-
-    static func plain(_ source: String) -> AttributedString {
-        (try? AttributedString(markdown: source, options: options)) ?? AttributedString(source)
-    }
-
-    static func plainLength(of source: String) -> Int {
-        marked(source).text.characters.count
-    }
-
+enum MarkdownMathInline {
+    /// O texto do bloco pronto para a tela; as fórmulas seguem nele como texto original, para os realces contarem as mesmas posições.
     static func attributed(
         _ source: String,
         style: StretchMarkdownStyle,
-        highlights: [ReadingHighlight],
-        baseOffset: Int
-    ) -> AttributedString {
-        guard style.markColor != nil || !highlights.isEmpty else { return plain(source) }
-        let resultMark = marked(source)
-        var attributed = resultMark.text
+        highlights: [ReadingHighlight]
+    ) -> (text: AttributedString, formulas: [LaTeXMath.Formula]) {
+        let (plain, formulas) = LaTeXMath.markdown(source)
+        guard style.markColor != nil || !highlights.isEmpty else { return (plain, formulas) }
+        let marked = marked(plain)
+        var attributed = marked.text
         var position: (_ offset: Int, _ isEnd: Bool) -> Int = { offset, _ in offset }
         if let markColor = style.markColor {
-            paint(resultMark.marks, with: markColor, in: &attributed)
-        } else if !resultMark.delimiters.isEmpty {
-            attributed = plain(source)
+            paint(marked.marks, with: markColor, in: &attributed)
+        } else if !marked.delimiters.isEmpty {
+            attributed = plain
             position = { offset, isEnd in
-                let skipped = 2 * resultMark.delimiters.count(where: { isEnd ? $0 < offset : $0 <= offset })
+                let skipped = 2 * marked.delimiters.count(where: { isEnd ? $0 < offset : $0 <= offset })
                 let (sum, overflow) = offset.addingReportingOverflow(skipped)
                 return overflow ? Int.max : sum
             }
         }
-        let localLength = resultMark.text.characters.count
-        let localSpan = baseOffset..<(baseOffset + localLength)
         for isCurrent in [false, true] {
             let ranges = highlights.compactMap { mark -> Range<Int>? in
-                guard mark.isCurrent == isCurrent, mark.range.overlaps(localSpan) else { return nil }
-                let clamped = mark.range.clamped(to: localSpan)
-                let lower = position(clamped.lowerBound - baseOffset, false)
-                let upper = position(clamped.upperBound - baseOffset, true)
+                guard mark.isCurrent == isCurrent else { return nil }
+                let lower = position(mark.range.lowerBound, false)
+                let upper = position(mark.range.upperBound, true)
                 return lower < upper ? lower..<upper : nil
             }
             paint(ranges, with: isCurrent ? style.currentHighlightColor : style.highlightColor, in: &attributed)
         }
-        return attributed
+        return (attributed, formulas)
     }
 
     private struct MarkedText {
@@ -427,19 +349,19 @@ private enum MarkdownMathInline {
         let delimiters: [Int]
     }
 
-    private static func marked(_ source: String) -> MarkedText {
-        let parsed = plain(source)
+    private static func marked(_ parsed: AttributedString) -> MarkedText {
         guard String(parsed.characters).contains("==") else {
             return MarkedText(text: parsed, marks: [], delimiters: [])
         }
         let chars = Array(parsed.characters)
-        var isCode: [Bool] = []
-        isCode.reserveCapacity(chars.count)
+        // O `==` de um código ou de uma fórmula é conteúdo, não marca-texto.
+        var isLiteral: [Bool] = []
+        isLiteral.reserveCapacity(chars.count)
         for run in parsed.runs {
-            let flag = run.inlinePresentationIntent?.contains(.code) == true
-            isCode.append(contentsOf: repeatElement(flag, count: parsed.characters[run.range].count))
+            let flag = run.inlinePresentationIntent?.contains(.code) == true || run[LaTeXMath.FormulaIndex.self] != nil
+            isLiteral.append(contentsOf: repeatElement(flag, count: parsed.characters[run.range].count))
         }
-        let starts = markPairs(in: chars, isCode: isCode).flatMap { [$0.open, $0.close] }
+        let starts = markPairs(in: chars, isLiteral: isLiteral).flatMap { [$0.open, $0.close] }
         guard !starts.isEmpty else { return MarkedText(text: parsed, marks: [], delimiters: []) }
 
         var text = AttributedString()
@@ -458,16 +380,16 @@ private enum MarkdownMathInline {
         return MarkedText(text: text, marks: marks, delimiters: delimiters)
     }
 
-    private static func markPairs(in chars: [Character], isCode: [Bool]) -> [(open: Int, close: Int)] {
+    private static func markPairs(in chars: [Character], isLiteral: [Bool]) -> [(open: Int, close: Int)] {
         var pairs: [(open: Int, close: Int)] = []
         var open: Int?
         var lineHasText = false
         var index = 0
         while index < chars.count {
             let ch = chars[index]
-            if ch == "=", !isCode[index] {
+            if ch == "=", !isLiteral[index] {
                 var end = index
-                while end < chars.count, chars[end] == "=", !isCode[end] { end += 1 }
+                while end < chars.count, chars[end] == "=", !isLiteral[end] { end += 1 }
                 if end - index == 2 {
                     let before = index > 0 ? chars[index - 1] : nil
                     let after = end < chars.count ? chars[end] : nil

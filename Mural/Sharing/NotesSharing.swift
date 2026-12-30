@@ -136,31 +136,43 @@ enum NotesRichText {
         style: NSParagraphStyle? = nil,
         imageArea: ImageArea? = nil
     ) -> NSAttributedString {
-        guard LaTeXMath.containsMath(in: text) else {
-            return inlineMarkdown(text, fontSize: fontSize, bold: bold, italic: italic, style: style)
-        }
+        let base = NSFont.systemFont(ofSize: fontSize, weight: bold ? .bold : .regular)
+        let (parsed, formulas) = LaTeXMath.markdown(text)
         let result = NSMutableAttributedString()
-        for segment in LaTeXMath.parse(text) {
-            switch segment {
-            case .text(let chunk):
-                result.append(inlineMarkdown(chunk, fontSize: fontSize, bold: bold, italic: italic, style: style))
-            case .math(let formula):
-                result.append(mathAttachment(formula, fontSize: fontSize, style: style, imageArea: imageArea))
+        for run in parsed.runs {
+            if let index = run[LaTeXMath.FormulaIndex.self],
+                let piece = mathAttachment(formulas[index], fontSize: fontSize, style: style, imageArea: imageArea)
+            {
+                if let link = run.link {
+                    piece.addAttributes([.link: link, .font: base], range: NSRange(location: 0, length: piece.length))
+                }
+                result.append(piece)
+                continue
             }
+            let intent = run.inlinePresentationIntent ?? []
+            var font = base
+            if intent.contains(.code) { font = .monospacedSystemFont(ofSize: fontSize, weight: .regular) }
+            var traits: NSFontTraitMask = []
+            if intent.contains(.stronglyEmphasized) || bold { traits.insert(.boldFontMask) }
+            if intent.contains(.emphasized) || italic { traits.insert(.italicFontMask) }
+            if !traits.isEmpty { font = NSFontManager.shared.convert(font, toHaveTrait: traits) }
+            var attributes: [NSAttributedString.Key: Any] = [.font: font]
+            if let link = run.link { attributes[.link] = link }
+            if let style { attributes[.paragraphStyle] = style }
+            result.append(NSAttributedString(string: String(parsed[run.range].characters), attributes: attributes))
         }
         return result
     }
 
+    /// A fórmula desenhada, ou `nil` para ela continuar como o texto original.
     private static func mathAttachment(
         _ formula: LaTeXMath.Formula,
         fontSize: CGFloat,
         style: NSParagraphStyle?,
         imageArea: ImageArea?
-    ) -> NSAttributedString {
+    ) -> NSMutableAttributedString? {
         let mathSize = formula.mode == .display ? fontSize * 1.15 : fontSize
-        guard let rendered = LaTeXMathRenderer.vectorImage(for: formula, fontSize: mathSize, textColor: .black) else {
-            return plain(formula.raw, font: .systemFont(ofSize: fontSize))
-        }
+        guard let rendered = LaTeXMathRenderer.vectorImage(for: formula, fontSize: mathSize, textColor: .black) else { return nil }
         var size = rendered.image.size
         var baseline = rendered.baselineFromBottom
         if let imageArea {
@@ -188,35 +200,6 @@ enum NotesRichText {
             piece.addAttribute(.paragraphStyle, value: style, range: NSRange(location: 0, length: piece.length))
         }
         return piece
-    }
-
-    private static func inlineMarkdown(
-        _ text: String,
-        fontSize: CGFloat,
-        bold: Bool,
-        italic: Bool,
-        style: NSParagraphStyle?
-    ) -> NSAttributedString {
-        let base = NSFont.systemFont(ofSize: fontSize, weight: bold ? .bold : .regular)
-        let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)
-        guard let parsed = try? AttributedString(markdown: text, options: options) else {
-            return plain(text, font: base)
-        }
-        let result = NSMutableAttributedString()
-        for run in parsed.runs {
-            let intent = run.inlinePresentationIntent ?? []
-            var font = base
-            if intent.contains(.code) { font = .monospacedSystemFont(ofSize: fontSize, weight: .regular) }
-            var traits: NSFontTraitMask = []
-            if intent.contains(.stronglyEmphasized) || bold { traits.insert(.boldFontMask) }
-            if intent.contains(.emphasized) || italic { traits.insert(.italicFontMask) }
-            if !traits.isEmpty { font = NSFontManager.shared.convert(font, toHaveTrait: traits) }
-            var attributes: [NSAttributedString.Key: Any] = [.font: font]
-            if let link = run.link { attributes[.link] = link }
-            if let style { attributes[.paragraphStyle] = style }
-            result.append(NSAttributedString(string: String(parsed[run.range].characters), attributes: attributes))
-        }
-        return result
     }
 }
 

@@ -82,8 +82,9 @@ public enum LaTeXMath {
     /// Regras inspiradas em Pandoc/GFM para não disparar em moeda:
     /// - `\$`, código em linha (`` `…` ``) e `$$$` ficam literais.
     /// - `$…$` em linha não abre logo após letra ou dígito (`R$5`, `US$10`), não abre com espaço logo depois (`R$ 5`),
-    ///   não atravessa quebra de linha nem outro `$` sem escape, não fecha com espaço antes e não fecha logo antes de dígito
-    ///   (`$5-$10`, `$5 and $10`).
+    ///   não atravessa quebra de linha nem outro `$` sem escape, não fecha com espaço antes e não fecha encostado em algarismo
+    ///   ou em outro nome (`$5-$10`, `$HOME/bin:$PATH`).
+    /// - O endereço de um link (`[texto](endereço)` e `<https://…>`) fica literal.
     /// - `$$…$$` pode ocupar uma ou mais linhas dentro do mesmo bloco, mas não atravessa linha em branco.
     public static func parse(_ text: String) -> [Segment] {
         guard text.contains("$") else { return text.isEmpty ? [] : [.text(text)] }
@@ -124,6 +125,12 @@ public enum LaTeXMath {
                     buffer.append(contentsOf: chars[index..<(index + ticks)])
                     index += ticks
                 }
+                continue
+            }
+
+            if let end = addressEnd(in: chars, from: index) {
+                buffer.append(contentsOf: chars[index..<end])
+                index = end
                 continue
             }
 
@@ -251,13 +258,45 @@ extension LaTeXMath {
                 let run = runLength(of: "$", in: chars, from: index)
                 guard run == 1, index > start + 1 else { return nil }
                 let beforeClose = chars[index - 1]
-                guard !beforeClose.isWhitespace else { return nil }
-                if index + 1 < count, chars[index + 1].isASCIIDigit { return nil }
+                guard !beforeClose.isWhitespace, canClose(before: chars[(index + 1)...]) else { return nil }
                 let inner = String(chars[(start + 1)..<index])
                 let raw = String(chars[start...index])
                 return Match(formula: Formula(latex: inner, mode: .inline, raw: raw), nextIndex: index + 1)
             }
             index += 1
+        }
+        return nil
+    }
+
+    /// Se o `$` que fecha pode ter `rest` colado nele. Um sufixo curto é da frase (`$n$th`, `$n$te`); algarismo, `{`, maiúscula ou uma
+    /// palavra é outro valor em dinheiro ou outra variável de terminal (`$5-$10`, `$A:${B}`, `$HOME/bin:$PATH`).
+    private static func canClose(before rest: ArraySlice<Character>) -> Bool {
+        guard rest.first != "{" else { return false }
+        let word = rest.prefix(3).prefix { $0.isASCIILetter || $0.isASCIIDigit || $0 == "_" }
+        return word.count <= 2 && word.allSatisfy { ("a"..."z").contains($0) }
+    }
+
+    /// Onde termina o endereço de um link que comece em `start` (`](endereço)`, `](endereço "título")` ou `<https://…>`): ali o cifrão é
+    /// do endereço, não de uma fórmula.
+    private static func addressEnd(in chars: [Character], from start: Int) -> Int? {
+        var index = start + 1
+        if chars[start] == "<" {
+            while index < chars.count, !chars[index].isWhitespace, !"<>".contains(chars[index]) { index += 1 }
+            return index < chars.count && chars[index] == ">" && chars[start..<index].contains(":") ? index + 1 : nil
+        }
+        guard chars[start] == "]", index < chars.count, chars[index] == "(" else { return nil }
+        var depth = 0
+        // O Markdown aceita até 32 parênteses abertos; parar aí também mantém a leitura linear num texto só de `](`.
+        while index < chars.count, depth <= 32 {
+            let current = chars[index]
+            if current.isWhitespace {
+                let next = chars[index...].first { !$0.isWhitespace }
+                return depth == 1 && (next == "\"" || next == "'" || next == ")") ? index : nil
+            }
+            if current == "(" { depth += 1 }
+            if current == ")" { depth -= 1 }
+            index += current == "\\" ? 2 : 1
+            if depth == 0 { return index }
         }
         return nil
     }
@@ -268,6 +307,150 @@ extension LaTeXMath {
             let isEmpty = line.allSatisfy { $0 == " " || $0 == "\t" }
             if isEmpty, previousWasEmpty { return true }
             previousWasEmpty = isEmpty
+        }
+        return false
+    }
+}
+
+// MARK: - Fórmulas dentro do Markdown em linha
+
+extension LaTeXMath {
+    /// A posição da fórmula na lista que `markdown(_:)` devolve junto do texto.
+    public enum FormulaIndex: AttributedStringKey {
+        public typealias Value = Int
+        public static let name = "MuralKit.LaTeXMath.formulaIndex"
+    }
+
+    /// Lê o Markdown em linha de `text` inteiro, com cada fórmula protegida: ela entra na leitura como um caractere só e volta como o texto
+    /// original, com o negrito ou o link que a envolvem e com `FormulaIndex`. Ler os trechos entre as fórmulas um a um deixaria à vista os
+    /// sinais de um negrito ou link que atravessa uma delas.
+    public static func markdown(_ text: String) -> (text: AttributedString, formulas: [Formula]) {
+        var source = ""
+        var formulas: [Formula] = []
+        var positions: [Unicode.Scalar: Int] = [:]
+        // Caracteres de uso privado que o texto não usa: ícones de terminal colados numa nota também moram nessa faixa.
+        let taken = Set(text.unicodeScalars.lazy.filter { $0.value >= 0xF0000 })
+        var marks = (0xF0000...0xFFFFD).lazy.compactMap { Unicode.Scalar($0 as UInt32) }.filter { !taken.contains($0) }.makeIterator()
+        for segment in parse(text) {
+            switch segment {
+            case .text(let chunk):
+                source += chunk
+            case .math(let formula):
+                guard let mark = marks.next() else {
+                    source += formula.raw
+                    continue
+                }
+                positions[mark] = formulas.count
+                formulas.append(formula)
+                source.unicodeScalars.append(mark)
+            }
+        }
+        let options = AttributedString.MarkdownParsingOptions(
+            allowsExtendedAttributes: false,
+            interpretedSyntax: .inlineOnlyPreservingWhitespace,
+            failurePolicy: .returnPartiallyParsedIfPossible)
+        let parsed = (try? AttributedString(markdown: source, options: options)) ?? AttributedString(source)
+        guard !formulas.isEmpty else { return (parsed, []) }
+
+        var result = AttributedString()
+        var start = parsed.startIndex
+        for index in parsed.unicodeScalars.indices {
+            guard let position = positions[parsed.unicodeScalars[index]] else { continue }
+            result.append(parsed[start..<index])
+            var formula = AttributedString(formulas[position].raw, attributes: parsed.runs[index].attributes)
+            formula[FormulaIndex.self] = position
+            result.append(formula)
+            start = parsed.unicodeScalars.index(after: index)
+        }
+        result.append(parsed[start...])
+        return (result, formulas)
+    }
+}
+
+// MARK: - Níveis da fórmula
+
+extension LaTeXMath {
+    /// Níveis abertos ao mesmo tempo que o motor desenha sem pesar: o tempo dele cresce com o quadrado dos níveis, e centenas estouram a
+    /// pilha.
+    private static let maximumLevels = 64
+
+    /// Se `latex` empilha níveis demais para ser desenhada; uma fórmula de verdade raramente passa de dez.
+    ///
+    /// Conta por cima, porque o motor aceita argumento sem chaves (`\sqrt\sqrt 2`, `\frac1\frac12`): um comando segura o seu nível até
+    /// receber dois argumentos, e um grupo (`{`, `\left`, `\begin`) até fechar.
+    public static func isTooNested(_ latex: String) -> Bool {
+        // Um nível positivo é um comando e quantos argumentos lhe faltam; os outros só fecham com o seu par.
+        let group = 0
+        let option = -1
+        let fraction = -2
+        var levels: [Int] = []
+
+        func endArgument() {
+            while let missing = levels.last, missing > 0 {
+                levels.removeLast()
+                if missing > 1 { return levels.append(missing - 1) }
+            }
+        }
+        func dropLevels(while isOpen: (Int) -> Bool) {
+            while let last = levels.last, isOpen(last) { levels.removeLast() }
+        }
+        func closeGroup() {
+            dropLevels { $0 != group }
+            _ = levels.popLast()
+            endArgument()
+        }
+
+        let chars = Array(latex)
+        var index = 0
+        while index < chars.count {
+            let current = chars[index]
+            index += 1
+            switch current {
+            case "{":
+                levels.append(group)
+            case "}":
+                closeGroup()
+            case "[" where (levels.last ?? group) > 0:
+                levels.append(option)
+            case "]" where levels.last(where: { $0 <= 0 }) == option:
+                dropLevels { $0 != option }
+                levels.removeLast()
+            case "^", "_":
+                dropLevels { $0 > 0 }
+                levels.append(1)
+            case "&":
+                dropLevels { $0 != group }
+            case "\\":
+                let start = index
+                while index < chars.count, chars[index].isASCIILetter { index += 1 }
+                guard index > start else {
+                    if index < chars.count, chars[index] == "\\" { dropLevels { $0 != group } } else { endArgument() }
+                    index += 1
+                    continue
+                }
+                let command = String(chars[start..<index])
+                switch command {
+                case "left", "mleft":
+                    levels.append(group)
+                case "right", "mright":
+                    closeGroup()
+                case "begin", "end":
+                    // O nome do ambiente não é argumento de ninguém.
+                    index = (chars[index...].firstIndex(of: "}") ?? chars.count - 1) + 1
+                    if command == "begin" { levels.append(group) } else { closeGroup() }
+                case "over", "atop", "choose", "brack", "brace":
+                    levels.append(fraction)
+                default:
+                    if spokenSymbols[command] != nil {
+                        endArgument()
+                    } else if !ignoredCommands.contains(command) {
+                        levels.append(unwrappedGroupCommands.contains(command) ? 1 : 2)
+                    }
+                }
+            default:
+                if !current.isWhitespace { endArgument() }
+            }
+            if levels.count > maximumLevels { return true }
         }
         return false
     }
