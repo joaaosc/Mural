@@ -121,6 +121,7 @@ private actor RecognitionProbe {
         return ["Crédito de verão"]
     }
 
+    func count() { calls += 1 }
     func delay(_ duration: Duration) { delays.append(duration) }
     func pause() { hold = true }
     func resume() { hold = false }
@@ -143,15 +144,17 @@ extension DocumentTextIndexerTests {
         let source = try await extractor.prepare(fileURL: jobs[0].fileURL, fileName: jobs[0].fileName)
         let text = try await IndexedDocumentText(extractor.recognize(source), source: source.key.value)
         let index = SearchIndex(imageByteLimit: text.byteCount)
+        let refreshes = RecognitionProbe()
         let indexer = DocumentTextIndexer(
             index: index, cache: nil, imageCache: ImageTextCache(directory: folder),
-            extractor: extractor, sleep: { _ in })
+            extractor: extractor, sleep: { _ in }, didIndex: { await refreshes.count() })
         let query = SearchQuery(parsing: "orçamento")
         await index.replace(boardID: id, board: Board(items: [first, second]), name: "Teste", updatedAt: .now)
         await indexer.updateImages(jobs, complete: true)
         await indexer.waitUntilIdle()
         #expect(await index.search(query).groups.flatMap(\.hits).map(\.document.id) == [jobs[0].id])
         #expect(await index.documentTextSource(for: jobs[1].id) != nil)
+        #expect(await refreshes.calls == 1, "A imagem que não coube na memória não refaz a busca à toa")
         if fileMissing {
             try FileManager.default.removeItem(at: jobs[0].fileURL)
         } else {
@@ -160,6 +163,41 @@ extension DocumentTextIndexerTests {
         await indexer.updateImages(fileMissing ? [jobs[1], jobs[0]] : [jobs[1]], complete: true)
         await indexer.waitUntilIdle()
         #expect(await index.search(query).groups.flatMap(\.hits).map(\.document.id) == [jobs[1].id])
+    }
+
+    /// O texto de uma imagem apagada sai do disco mesmo que outra do mural falte, não abra ou seja grande demais.
+    @Test(arguments: ["corrompida", "ausente", "enorme", "vazia"])
+    func unreadableImageDoesNotHoldCleanup(kind: String) async throws {
+        let folder = try DocumentFixtures.makeDirectory()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let files = try ["A.jpg", "B.jpg", "C.jpg"].enumerated().map { try imageFile(in: folder, name: $1, width: 16 + $0) }
+        switch kind {
+        case "corrompida": try Data([1, 2, 3, 4]).write(to: files[2])
+        case "ausente": try FileManager.default.removeItem(at: files[2])
+        default:
+            let handle = try FileHandle(forWritingTo: files[2])
+            try handle.truncate(atOffset: kind == "vazia" ? 0 : UInt64(ImageTextExtractor.maxFileBytes + 1))
+            try handle.close()
+        }
+        let id = BoardID()
+        let items = files.map { BoardItem(kind: .image, title: "Foto", fileName: $0.lastPathComponent) }
+        let jobs = zip(items, files).map { item, file in
+            DocumentTextIndexer.Job(id: .item(id, item.id), fileURL: file, fileName: file.lastPathComponent, kind: .image)
+        }
+        /// Quantos textos sobram no disco depois de uma passada completa com estes cartões, num app recém-aberto.
+        func saved(_ kept: [Int], languages: [String] = ["pt-BR"]) async throws -> Int {
+            let index = SearchIndex()
+            let indexer = DocumentTextIndexer(
+                index: index, cache: nil, imageCache: ImageTextCache(directory: folder),
+                extractor: ImageTextExtractor(supportedLanguages: languages) { _ in ["Crédito de verão"] }, sleep: { _ in })
+            await index.replace(boardID: id, board: Board(items: kept.map { items[$0] }), name: "Teste", updatedAt: .now)
+            await indexer.updateImages(kept.map { jobs[$0] }, complete: true)
+            await indexer.waitUntilIdle()
+            return try FileManager.default.contentsOfDirectory(atPath: folder.appendingPathComponent("v1").path).count
+        }
+        #expect(try await saved([0, 1, 2]) == 2)
+        #expect(try await saved([0, 2], languages: []) == 2, "Sem conseguir ler nada, nada é apagado")
+        #expect(try await saved([0, 2]) == 1)
     }
 
     @Test func serialThrottledImagesAndWarmCache() async throws {

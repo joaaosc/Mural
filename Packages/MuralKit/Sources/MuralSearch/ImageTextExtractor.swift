@@ -15,7 +15,7 @@ public struct ImageTextExtractor: Sendable {
     private static let configurationVersion = "1|revision3|accurate"
 
     enum ExtractionError: Error {
-        case unavailableFile, fileChanged, fileTooLarge, invalidImage, unavailableLanguages
+        case unavailableFile, fileChanged, invalidImage, unavailableLanguages
     }
 
     public struct Stamp: Equatable, Sendable {
@@ -27,8 +27,11 @@ public struct ImageTextExtractor: Sendable {
         private let changedSeconds: Int
         private let changedNanoseconds: Int
 
+        /// `nil` para o que não se lê daqui: não é um arquivo comum, está só no iCloud, está vazio ou é grande demais.
         fileprivate init?(_ info: stat) {
-            guard (info.st_mode & S_IFMT) == S_IFREG, info.st_flags & UInt32(SF_DATALESS) == 0 else { return nil }
+            guard (info.st_mode & S_IFMT) == S_IFREG, info.st_flags & UInt32(SF_DATALESS) == 0,
+                (1...ImageTextExtractor.maxFileBytes).contains(Int(info.st_size))
+            else { return nil }
             size = Int(info.st_size)
             device = info.st_dev
             inode = info.st_ino
@@ -105,8 +108,6 @@ public struct ImageTextExtractor: Sendable {
         guard !languages.isEmpty else { throw ExtractionError.unavailableLanguages }
         let file = try Self.openFile(fileURL, fileName: fileName)
         guard let stamp = Self.stamp(file) else { throw ExtractionError.unavailableFile }
-        guard stamp.size > 0 else { throw ExtractionError.invalidImage }
-        guard stamp.size <= Self.maxFileBytes else { throw ExtractionError.fileTooLarge }
 
         var hash = SHA256()
         var remaining = stamp.size

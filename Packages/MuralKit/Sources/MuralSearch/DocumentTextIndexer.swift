@@ -87,7 +87,8 @@ public actor DocumentTextIndexer {
         guard !Task.isCancelled, generation == inventoryGeneration else { return }
         if complete {
             imageKeys = imageKeys.filter { seen.contains($0.key) }
-            inventory = seen
+            // O arquivo que falta ou não se lê nunca terá chave: contado aqui, seguraria a limpeza para sempre.
+            inventory = Set(requests.filter { $0.stamp != nil }.map(\.job.id))
             imageQueue = pending
         } else {
             imageQueue.removeAll { seen.contains($0.job.id) }
@@ -135,6 +136,8 @@ public actor DocumentTextIndexer {
         self.extractor = extractor
         let source = try await extractor.prepare(fileURL: job.fileURL, fileName: job.fileName)
         guard source.stamp == request.stamp, await index.needsImage(request) else { return }
+        // Já aqui, e não só depois de publicar: a imagem que o Vision não lê ou que não cabe na memória também não segura a limpeza.
+        imageKeys[job.id] = (source.stamp, source.key)
         let text: DocumentText
         if let cached = await imageCache?.load(source.key) {
             text = cached
@@ -159,10 +162,7 @@ public actor DocumentTextIndexer {
         }
         try Task.checkCancellation()
         let prepared = IndexedDocumentText(text, source: source.key.value)
-        if await index.publishImage(prepared, source: source, request: request) {
-            imageKeys[job.id] = (source.stamp, source.key)
-            await didIndex()
-        }
+        if await index.publishImage(prepared, source: source, request: request) { await didIndex() }
     }
 
     /// Esvazia a fila e cancela o arquivo em andamento (a extração confere o cancelamento a cada página).

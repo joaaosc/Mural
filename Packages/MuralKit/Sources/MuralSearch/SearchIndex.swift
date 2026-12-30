@@ -136,8 +136,7 @@ public actor SearchIndex {
         guard !Task.isCancelled, images[request.job.id] == request, request.stamp == source.stamp, source.isCurrent(),
             text.text.kind == .image, text.source == source.key.value
         else { return false }
-        _ = store(text, for: request.job.id)
-        return true
+        return store(text, for: request.job.id)
     }
 
     /// Põe (ou, com `nil`, tira) o texto do PDF ou EPUB de um cartão que já está no índice. Devolve `false` quando o cartão
