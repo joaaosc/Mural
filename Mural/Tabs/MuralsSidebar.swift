@@ -302,15 +302,17 @@ struct MuralsSidebar: View {
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                 Spacer()
-                Button(SettingsTab.extensions.title, systemImage: SettingsTab.extensions.symbolName) {
-                    AppearancePreferences.appDefaults.set(SettingsTab.extensions.rawValue, forKey: SettingsTab.storageKey)
-                    openSettings()
+                if SettingsTab.showsExtensions {
+                    Button(SettingsTab.extensions.title, systemImage: SettingsTab.extensions.symbolName) {
+                        AppearancePreferences.appDefaults.set(SettingsTab.extensions.rawValue, forKey: SettingsTab.storageKey)
+                        openSettings()
+                    }
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.borderless)
+                    .foregroundStyle(.secondary)
+                    .help("Extensões e compras do Buvard")
+                    .accessibilityIdentifier("sidebar-extensions")
                 }
-                .labelStyle(.iconOnly)
-                .buttonStyle(.borderless)
-                .foregroundStyle(.secondary)
-                .help("Extensões e compras do Buvard")
-                .accessibilityIdentifier("sidebar-extensions")
                 Button("Ajustes", systemImage: "gearshape") { openSettings() }
                     .labelStyle(.iconOnly)
                     .buttonStyle(.borderless)

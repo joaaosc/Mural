@@ -188,6 +188,12 @@ struct MathPackageTests {
             { ChartEditorSheet(cardTitle: "Queda", table: snapshot, chart: chart, onCancel: {}, onSave: { _ in }) },
             paid: ["chart-trend", "chart-category"], free: ["chart-title", "chart-unit", "chart-preview"])
         check({ ExtensionsSettingsView(purchases: AppPurchases()) }, paid: ["extensions-mathpackage"], free: [])
+        NumberKitAccess.$isUnlocked.withValue(isUnlocked) {
+            let expectedExtensions = isUnlocked || StoreProduct.mathPackage.isForSale
+            #expect(SettingsTab.showsExtensions == expectedExtensions)
+            #expect(SettingsTab.resolved(.extensions, showsExtensions: expectedExtensions) == (expectedExtensions ? .extensions : .general))
+            #expect(SettingsTab.resolved(.panel, showsExtensions: false) == .panel)
+        }
     }
 
     @MainActor @Observable

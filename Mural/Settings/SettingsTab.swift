@@ -29,4 +29,14 @@ enum SettingsTab: String, CaseIterable, Identifiable, Sendable {
         case .extensions: "puzzlepiece.extension"
         }
     }
+
+    /// Sem nenhuma extensão à venda ou desbloqueada, a aba Extensões só repetiria o apoio que já está em Geral.
+    @MainActor static var showsExtensions: Bool {
+        NumberKitAccess.isUnlocked || StoreProduct.mathPackage.isForSale
+    }
+
+    /// Garante que uma preferência salva em build anterior com `.extensions` recue para `.general` quando a aba está oculta.
+    static func resolved(_ saved: Self, showsExtensions: Bool) -> Self {
+        saved == .extensions && !showsExtensions ? .general : saved
+    }
 }

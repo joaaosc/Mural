@@ -16,7 +16,11 @@ struct MuralSettingsView: View {
     #endif
 
     var body: some View {
-        TabView(selection: $selection) {
+        let showsExtensions = SettingsTab.showsExtensions
+        let activeSelection = Binding<SettingsTab>(
+            get: { SettingsTab.resolved(selection, showsExtensions: showsExtensions) },
+            set: { selection = SettingsTab.resolved($0, showsExtensions: showsExtensions) })
+        TabView(selection: activeSelection) {
             Tab(SettingsTab.general.title, systemImage: SettingsTab.general.symbolName, value: .general) {
                 #if DEBUG
                 GeneralSettingsView(loginItem: .shared, driveMirror: driveMirror)
@@ -27,9 +31,14 @@ struct MuralSettingsView: View {
             Tab(SettingsTab.panel.title, systemImage: SettingsTab.panel.symbolName, value: .panel) {
                 PanelSettingsView(hotKeys: .shared, position: .shared)
             }
-            Tab(SettingsTab.extensions.title, systemImage: SettingsTab.extensions.symbolName, value: .extensions) {
-                ExtensionsSettingsView()
+            if showsExtensions {
+                Tab(SettingsTab.extensions.title, systemImage: SettingsTab.extensions.symbolName, value: .extensions) {
+                    ExtensionsSettingsView()
+                }
             }
+        }
+        .onAppear {
+            if !showsExtensions, selection == .extensions { selection = .general }
         }
         .frame(width: 500, height: 570)
     }
