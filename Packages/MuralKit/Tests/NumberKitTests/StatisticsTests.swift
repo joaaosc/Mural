@@ -44,6 +44,9 @@ struct StatisticsTests {
         let odd = try #require(NumberSummary([3, .nan, -1, 7, .infinity]))
         #expect((odd.count, odd.sum, odd.median, odd.minimum, odd.maximum) == (3, 9, 3, -1, 7))
         #expect(try #require(NumberSummary([4, 1, 3, 2])).median == 2.5)
+        let least = Double.leastNonzeroMagnitude
+        #expect(NumberSummary([least, least])?.median == least)
+        #expect(NumberSummary([-1e308, 1e308, 1.5e308, 1.6e308, -1e308, -1e308])?.median == 0)
         #expect(try #require(NumberSummary([1e16, 1, -1e16])).sum == 1)
         #expect(try #require(NumberSummary([5])).standardDeviation == nil)
         #expect(NumberSummary([]) == nil)

@@ -19,8 +19,13 @@ public struct NumberSummary: Hashable, Sendable {
         minimum = first
         maximum = last
         let middle = count / 2
-        // Metade de cada um antes de somar: dois números enormes não estouram.
-        median = count.isMultiple(of: 2) ? sorted[middle - 1] / 2 + sorted[middle] / 2 : sorted[middle]
+        if count.isMultiple(of: 2) {
+            let (low, high) = (sorted[middle - 1], sorted[middle])
+            // Dois números enormes estouram a soma, e a metade do menor número que existe é zero: cada caso pede a sua ordem.
+            median = (low + high).isFinite ? (low + high) / 2 : low / 2 + high / 2
+        } else {
+            median = sorted[middle]
+        }
         let exactSum = ExactSum(sorted: sorted)
         sum = exactSum.value
         guard sum.isFinite else { return nil }
