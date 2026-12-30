@@ -4,6 +4,7 @@ import MuralKit
 import SwiftUI
 import Testing
 import UniformTypeIdentifiers
+import VisionKit
 
 @testable import Mural
 
@@ -527,5 +528,23 @@ extension BoardWindowSessionPhotoImportTests {
         #expect(!busy)
         gate.isOpen = true
         await waitUntil("a importação inicial terminou") { fixture.model.board.items.count == 2 }
+    }
+
+    @Test("Sair da imagem antes de o recorte começar devolve o botão", .enabled { await ImageDetailAnalysis.isSupported })
+    func subjectInterruptedBeforeStarting() async throws {
+        let fixture = try await makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        let session = fixture.session
+        let data = try Data(contentsOf: fixture.image)
+        let source = try #require(fixture.model.importData(data, fileExtension: "png", kind: .image, title: "Original"))
+        session.path = [.item(source.id)]
+        let analysis = ImageDetailAnalysis()
+        let overlay = ImageAnalysisOverlayView()
+        analysis.activate(url: fixture.image, session: session, item: source, token: session.readingPresentationToken(for: source.id))
+        analysis.overlay = overlay
+        analysis.createCard()
+        #expect(analysis.isCreating)
+        session.path = []
+        await waitUntil("o recorte interrompido soltar o botão") { !analysis.isCreating }
     }
 }
