@@ -146,6 +146,21 @@ struct NoteImagePasteTests {
         let outSource = try #require(CGImageSourceCreateWithData(png as CFData, nil))
         let outProps = CGImageSourceCopyPropertiesAtIndex(outSource, 0, nil) as? [CFString: Any]
         #expect(outProps?[kCGImagePropertyGPSDictionary] == nil)
+
+        // O recorte do detalhe recebe os pixels já orientados, sem passar pela conversão de Data.
+        guard orientation == 1 else { return }
+        let source = try #require(CGImageSourceCreateWithData(photo, nil))
+        let properties = try #require(CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any])
+        #expect(properties[kCGImagePropertyGPSDictionary] != nil)
+        let pixels = try #require(CGImageSourceCreateImageAtIndex(source, 0, nil))
+        let cutout = try #require(await PasteboardImporter.pngData(from: pixels))
+        let output = try #require(CGImageSourceCreateWithData(cutout as CFData, nil))
+        let metadata = try #require(CGImageSourceCopyPropertiesAtIndex(output, 0, nil) as? [CFString: Any])
+        #expect(metadata[kCGImagePropertyGPSDictionary] == nil)
+        let bitmap = try #require(NSBitmapImageRep(data: cutout))
+        #expect(bitmap.pixelsWide == pixels.width && bitmap.pixelsHigh == pixels.height)
+        let alpha = try #require(bitmap.colorAt(x: 6, y: 4)?.alphaComponent)
+        #expect(abs(alpha - 0.5) < 0.01)
     }
 
     @Test("Conversão recusa imagem acima do teto de pixels antes de decodificar")
