@@ -241,6 +241,8 @@ struct TableTextTests {
         #expect(births.columns.map(\.name) == ["", ""] && births.rows.count == 3)
         let tasks = try #require(TableText.pasted("Comprar pão\t29/12/2026\nLigar\t\nPagar\t", locale: brazil)).table
         #expect(tasks.columns.map(\.name) == ["", ""] && tasks.rows.count == 3, "uma data sem nada embaixo não prova um título")
+        let prices = try #require(TableText.pasted("Mesa\t2000\t1950\nCadeira\t500\t\nBanco\t300\t", locale: brazil)).table
+        #expect(prices.columns.map(\.name) == ["", "", ""] && prices.rows.count == 3, "nem um número sem nada embaixo")
         let numbers = try #require(TableText.pasted("1\t2\n3\t4", locale: brazil)).table
         #expect(numbers.columns.map(\.name) == ["", ""] && numbers.rows == [[.number(1), .number(2)], [.number(3), .number(4)]])
     }
@@ -254,6 +256,8 @@ struct TableTextTests {
         }
         let wages = try #require(TableText.pasted("Cargo\t2025\nAuxiliar\tR$ 1950\nTécnico\tR$ 2050", locale: brazil)).table
         #expect(wages.columns.map(\.name) == ["Cargo", "2025"] && wages.rows.count == 2)
+        let mixed = try #require(TableText.pasted("Aluguel\t2000\nLuz\t1950,00\nGás\t2020,00", locale: brazil)).table
+        #expect(mixed.columns.map(\.name) == ["", ""] && mixed.rows.count == 3, "só os centavos de baixo não fazem do 2000 um ano")
     }
 
     @Test("O texto sozinho acima da tabela vira o título")
@@ -611,12 +615,22 @@ struct SpreadsheetFileTests {
         // Sem o tipo texto, o `<v>` vazio é o de uma planilha gerada por programa, que ninguém calculou ainda.
         let pending = try read(workbook("<row><c t=\"str\"><v>Pão</v></c><c><f>3*2</f><v></v></c></row>")).table
         #expect(pending.rows == [[.text("Pão"), .text("=3*2")]])
+        // E o tipo texto sem `<v>` ainda não tem resultado nenhum.
+        let untouched = try read(workbook("<row><c t=\"str\"><v>Pão</v></c><c t=\"str\"><f>UPPER(A1)</f></c></row>")).table
+        #expect(untouched.rows == [[.text("Pão"), .text("=UPPER(A1)")]])
         // O ano que ainda não começou, só com contas de resultado vazio, não esconde que a primeira linha é de títulos.
         let years = """
             <row><c t="str"><v>Despesa</v></c><c><v>2025</v></c><c><v>2026</v></c></row>
             <row><c t="str"><v>Luz</v></c><c><v>150</v></c><c t="str"><f>IF(A9="","",1)</f><v></v></c></row>
             """
         #expect(try read(workbook(years)).table.columns.map(\.name) == ["Despesa", "2025", "2026"])
+        // Numa lista de anos, uma conta vazia no meio não faz da primeira linha um título.
+        let births = """
+            <row><c t="str"><v>Ana</v></c><c><v>1990</v></c></row>
+            <row><c t="str"><v>Bia</v></c><c><v>1985</v></c></row>
+            <row><c t="str"><v>Caio</v></c><c t="str"><f>IF(A9="","",1)</f><v></v></c></row>
+            """
+        #expect(try read(workbook(births)).table.columns.map(\.name) == ["", ""])
     }
 
     @Test("Lógico por extenso vale o mesmo que 1 e 0, e a célula lógica vazia continua vazia")

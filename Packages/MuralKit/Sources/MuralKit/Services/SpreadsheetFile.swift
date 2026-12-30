@@ -94,6 +94,8 @@ public struct SpreadsheetFile: Sendable {
         var style = 0
         var value = ""
         var formula: String?
+        var hasResult = false
+        var blankResults: Set<Int> = []
         var element = ""
         var isPhonetic = false
         var hiddenColumns = IndexSet()
@@ -142,7 +144,9 @@ public struct SpreadsheetFile: Sendable {
                 style = attributes["s"].flatMap { Int($0) } ?? 0
                 value = ""
                 formula = nil
+                hasResult = false
             case "f": formula = ""
+            case "v": hasResult = true
             case "rPh": isPhonetic = true
             default: break
             }
@@ -157,23 +161,25 @@ public struct SpreadsheetFile: Sendable {
             switch name {
             case "rPh": isPhonetic = false
             case "c":
-                // Uma fórmula sem resultado gravado (o Numbers faz isso com as que dão erro) aparece como fórmula, não como vazio. A do
-                // tipo texto tem resultado, o texto vazio de `SE(A2="";"";…)`: a célula fica vazia, como na planilha.
-                if value.isEmpty, kind != "str", let formula { (value, kind) = ("=" + (formula.isEmpty ? "…" : formula), "str") }
-                if (1...16_384).contains(column), let cell = cell(value, kind: kind, style: style, locale: locale) {
-                    if hiddenColumns.contains(column) {
-                        omittedHidden = true
-                    } else {
-                        // As colunas ocultas à esquerda não deixam lugar vazio.
-                        current.append((column - hiddenColumns.count(in: 1...column), cell))
-                    }
+                // Uma fórmula sem resultado gravado (o Numbers faz isso com as que dão erro) aparece como fórmula, não como vazio. Já o
+                // texto vazio de `SE(A2="";"";…)` é um resultado (tipo texto, com `<v>`): a célula fica vazia, como na planilha.
+                if value.isEmpty, kind != "str" || !hasResult, let formula {
+                    (value, kind) = ("=" + (formula.isEmpty ? "…" : formula), "str")
+                }
+                guard (1...16_384).contains(column) else { break }
+                // As colunas ocultas à esquerda não deixam lugar vazio.
+                let position = column - hiddenColumns.count(in: 1...column)
+                if let cell = cell(value, kind: kind, style: style, locale: locale) {
+                    if hiddenColumns.contains(column) { omittedHidden = true } else { current.append((position, cell)) }
+                } else if formula != nil, !hiddenColumns.contains(column) {
+                    blankResults.insert(position)
                 }
             case "row": endRow()
             default: break
             }
         }
         do throws(TableImportError) {
-            var table = try TableBuilder.build(rows, overflowRows: overflow)
+            var table = try TableBuilder.build(rows, overflowRows: overflow, blankResults: blankResults)
             table.omittedHidden = omittedHidden
             return table
         } catch .empty where omittedHidden {

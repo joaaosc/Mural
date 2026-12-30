@@ -47,8 +47,10 @@ struct TableBuilder {
     /// O teto do título de um cartão de tabela no pacote (`BoardPortablePackage`).
     static let maximumTitleCharacters = 1_000
 
-    /// - Parameter overflowRows: linhas preenchidas que o leitor contou, mas não guardou.
-    static func build(_ source: [Row], overflowRows: Int = 0) throws(TableImportError) -> TableImport {
+    /// - Parameters:
+    ///   - overflowRows: linhas preenchidas que o leitor contou, mas não guardou.
+    ///   - blankResults: colunas com contas de resultado vazio, que não vêm em `source`: ajudam a reconhecer o cabeçalho acima delas.
+    static func build(_ source: [Row], overflowRows: Int = 0, blankResults: Set<Int> = []) throws(TableImportError) -> TableImport {
         var rows = trimmed(source[...])
         guard !rows.isEmpty else { throw .empty }
 
@@ -68,7 +70,7 @@ struct TableBuilder {
         let last = rows.lazy.compactMap(\.last?.column).max() ?? 0
         let width = min(last - first + 1, TableSnapshot.maximumColumns)
         var names = Array(repeating: "", count: width)
-        if hasHeader(rows) {
+        if hasHeader(rows, blankResults: blankResults) {
             for (column, cell) in rows[rows.startIndex] where column - first < width { names[column - first] = cell.text }
             rows = rows.dropFirst()
         }
@@ -98,30 +100,29 @@ struct TableBuilder {
     }
 
     /// A primeira linha é cabeçalho quando só tem texto, ou quando os números e datas dela são rótulos ("Produto | 2024 | 2025"): a
-    /// primeira célula é texto (ou o canto vazio) e a coluna de baixo não repete o mesmo tipo de valor.
-    private static func hasHeader(_ rows: ArraySlice<Row>) -> Bool {
+    /// primeira célula é texto (ou o canto vazio) e cada coluna de baixo mostra outro tipo de valor. Na dúvida, é uma linha de dados.
+    private static func hasHeader(_ rows: ArraySlice<Row>, blankResults: Set<Int>) -> Bool {
         // Texto maior que um nome de coluna aceita fica como dado.
         guard rows.count > 1, let header = rows.first,
             header.allSatisfy({ $0.cell.text.count <= TableSnapshot.maximumTextCharacters })
         else { return false }
         let labels = header.filter { if case .text = $0.cell.value { false } else { true } }
         if labels.isEmpty { return true }
-        guard labels.first?.column != rows.lazy.compactMap(\.first?.column).min(), labels.allSatisfy({ isLabelLike($0.cell) })
-        else { return false }
-        let columns = Set(labels.map(\.column))
-        let below = rows.dropFirst().joined().filter { columns.contains($0.column) }
-        let differing = Set(below.filter { !isLabelLike($0.cell) }.map(\.column))
-        // Uma coluna vazia embaixo (o ano que ainda não começou) não prova nem desmente: as outras decidem.
-        return !differing.isEmpty && below.allSatisfy { differing.contains($0.column) }
+        guard labels.first?.column != rows.lazy.compactMap(\.first?.column).min() else { return false }
+        let below = rows.dropFirst().joined()
+        let differing = Set(below.filter { !isLabelLike($0.cell, allowsDecimals: true) }.map(\.column))
+            .union(blankResults.subtracting(below.map(\.column)))
+        return labels.allSatisfy { isLabelLike($0.cell, allowsDecimals: false) && differing.contains($0.column) }
     }
 
-    private static func isLabelLike(_ cell: Cell) -> Bool {
+    /// Um ano é um inteiro puro: em dinheiro, em porcentagem ou com milhar, é um valor. "2000,00" não dá nome a uma coluna, mas também
+    /// não prova que o "2000" de cima seja um ano.
+    private static func isLabelLike(_ cell: Cell, allowsDecimals: Bool) -> Bool {
         switch cell.value {
         case .date: true
         case .number(let number):
-            // Um ano é um inteiro puro: em dinheiro, em porcentagem, com milhar ou com casas decimais, é um valor.
             number.rounded() == number && (1_900...2_100).contains(number) && cell.format?.usesGrouping != true
-                && (cell.format?.style ?? .decimal) == .decimal && (cell.format?.decimals ?? 0) == 0
+                && (cell.format?.style ?? .decimal) == .decimal && (allowsDecimals || (cell.format?.decimals ?? 0) == 0)
         case .text, .empty: false
         }
     }
