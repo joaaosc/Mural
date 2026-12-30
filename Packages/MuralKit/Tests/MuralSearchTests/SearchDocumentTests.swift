@@ -115,7 +115,7 @@ struct SearchDocumentTests {
         #expect(try document(titled: "Com anexo", in: board).fields[.embedded] == "Canção")
         #expect(try document(titled: "F", in: board).fields[.fileReference] == "Relatório.zip\n/Users/ana/Projeto X/Relatório.zip")
         let place = try document(titled: AppLinkApp.maps.displayName, in: board)
-        #expect(place.fields[.appLink] == "Mapas")
+        #expect(place.fields[.appLink] == AppLinkApp.maps.displayName)
         #expect(place.fields[.title] == nil, "Mapas sem autoria não expõe título legado, nem na linha do resultado")
         #expect(try document(titled: "T", in: board).fields[.table] == "Cidade\nHabitantes\nQuioto")
         #expect(try document(titled: "Onda", in: board).fields[.plot] == "a*sin(x)\nx^2")
