@@ -53636,6 +53636,35 @@
         }
       }
     },
+    "Texto das licenças (MIT e GUST)" : {
+      "comment" : "Botão nos Avisos Legais para exibir as licenças MIT e GUST do SwiftMath",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lizenztexte (MIT und GUST)"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "License texts (MIT & GUST)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Textos de las licencias (MIT y GUST)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Textes des licences (MIT et GUST)"
+          }
+        }
+      }
+    },
     "Texto livre" : {
       "comment" : "Espaço reservado de um texto livre ainda vazio\nTexto de um cartão de texto livre ainda vazio, desenhado na capa do mural",
       "localizations" : {
