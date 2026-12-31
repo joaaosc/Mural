@@ -481,7 +481,7 @@ if len(helpers) != 1:
     errors.append('Política do Buvard exige exatamente um auxiliar em Contents/Helpers.')
 for helper in helpers:
     label = helper.name
-    hent = check_embedded(helper, 'com.joaocosta.Mural.Editor', helper_reasons, ('NSAppleMusicUsageDescription',))
+    hent = check_embedded(helper, 'com.joaocosta.Mural.Editor', helper_reasons)
     helper_groups = entitlement_strings(label, hent, 'com.apple.security.application-groups')
     if app_group not in helper_groups:
         errors.append(f'{label}: faltou o grupo {app_group}.')

@@ -156,6 +156,7 @@ class VerifyAppStoreTests(unittest.TestCase):
             },
             signature=distribution_signature("com.joaocosta.Mural.Editor"),
             reasons=HELPER_REASONS,
+            include_usage_descriptions=False,
         )
         for name in ("Thumbnail", "Preview"):
             self.write_bundle(
@@ -169,6 +170,7 @@ class VerifyAppStoreTests(unittest.TestCase):
                 },
                 signature=distribution_signature(f"com.joaocosta.Mural.{name}"),
                 reasons=EXTENSION_REASONS,
+                include_usage_descriptions=False,
             )
 
     def tearDown(self):
@@ -179,21 +181,36 @@ class VerifyAppStoreTests(unittest.TestCase):
         command.write_text(textwrap.dedent(contents))
         command.chmod(0o755)
 
-    def write_bundle(self, bundle, *, bundle_id, version, build, entitlements, signature, reasons):
+    def write_bundle(
+        self,
+        bundle,
+        *,
+        bundle_id,
+        version,
+        build,
+        entitlements,
+        signature,
+        reasons,
+        include_usage_descriptions=True,
+    ):
         contents = bundle / "Contents"
         resources = contents / "Resources"
         (contents / "MacOS").mkdir(parents=True, exist_ok=True)
         (contents / "MacOS" / bundle.stem).write_bytes(b"fixture executable")
-        write_plist(contents / "Info.plist", {
+        info = {
             "CFBundleExecutable": bundle.stem,
             "CFBundleIdentifier": bundle_id,
             "CFBundleShortVersionString": version,
             "CFBundleVersion": build,
-            "NSRemindersFullAccessUsageDescription": "fixture",
-            "NSAppleMusicUsageDescription": "fixture",
-            "NSAppleEventsUsageDescription": "fixture",
-            "NSCalendarsFullAccessUsageDescription": "fixture",
-        })
+        }
+        if include_usage_descriptions:
+            info.update({
+                "NSRemindersFullAccessUsageDescription": "fixture",
+                "NSAppleMusicUsageDescription": "fixture",
+                "NSAppleEventsUsageDescription": "fixture",
+                "NSCalendarsFullAccessUsageDescription": "fixture",
+            })
+        write_plist(contents / "Info.plist", info)
         write_plist(resources / "test-entitlements.plist", entitlements)
         (resources / "test-signature.txt").write_text(signature)
         write_manifest(resources / "PrivacyInfo.xcprivacy", reasons)
@@ -443,7 +460,7 @@ class VerifyAppStoreTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("Editor.app: falha ao extrair entitlements da assinatura", result.stderr)
 
-    def test_requires_valid_version_build_and_music_usage_in_both_bundles(self):
+    def test_requires_valid_version_build_in_both_bundles_and_music_usage_only_in_app(self):
         originals = {
             bundle: plistlib.loads((bundle / "Contents/Info.plist").read_bytes())
             for bundle in (self.app, self.helper)
@@ -451,7 +468,6 @@ class VerifyAppStoreTests(unittest.TestCase):
         for key, invalid_values in (
             ("CFBundleShortVersionString", (None, 3, "", "3.0", "3.0.0-beta", "٣.0.0")),
             ("CFBundleVersion", (None, 35, "", "35.1.0.0", "35rc1", "35\n")),
-            ("NSAppleMusicUsageDescription", (None, True, "", "  \t")),
         ):
             for value in invalid_values:
                 with self.subTest(key=key, value=value):
@@ -464,6 +480,21 @@ class VerifyAppStoreTests(unittest.TestCase):
                     self.assertNotEqual(result.returncode, 0)
                     for bundle in originals:
                         self.assertRegex(result.stderr, rf"{bundle.name}:[^\n]*{key}")
+        for bundle, original in originals.items():
+            write_plist(bundle / "Contents/Info.plist", original)
+        # O auxiliar não usa MusicKit desde 24/12: deve passar sem NSAppleMusicUsageDescription, enquanto o app ainda exige.
+        self.assertNotIn("NSAppleMusicUsageDescription", originals[self.helper])
+        self.assertEqual(self.run_verifier().returncode, 0)
+        for value in (None, True, "", "  \t"):
+            with self.subTest(key="NSAppleMusicUsageDescription", value=value):
+                info = {**originals[self.app], "NSAppleMusicUsageDescription": value}
+                if value is None:
+                    info.pop("NSAppleMusicUsageDescription")
+                write_plist(self.app / "Contents/Info.plist", info)
+                result = self.run_verifier()
+                self.assertNotEqual(result.returncode, 0)
+                self.assertRegex(result.stderr, r"Buvard\.app:[^\n]*NSAppleMusicUsageDescription")
+                self.assertNotIn("Editor.app: NSAppleMusicUsageDescription", result.stderr)
 
     def test_accepts_matching_dotted_builds_and_rejects_version_mismatches(self):
         paths = [bundle / "Contents/Info.plist" for bundle in (self.app, self.helper, *(self.app / "Contents/PlugIns").iterdir())]
