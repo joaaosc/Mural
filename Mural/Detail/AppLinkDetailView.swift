@@ -50,7 +50,7 @@ struct AppLinkDetailView: View {
                 if snapshot.app == .books {
                     LoadedBookCover(
                         title: item.title, author: snapshot.book?.author,
-                        origin: .store(snapshot.book?.artworkURL(side: BookCoverLoader.coverSide)), width: 200)
+                        origin: .editorial, width: 200)
                 }
                 Text(displayedTitle(activeMapPlace: activeMapPlace))
                     .font(.title2.weight(.semibold))

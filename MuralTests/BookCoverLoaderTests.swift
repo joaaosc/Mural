@@ -6,7 +6,7 @@ import UniformTypeIdentifiers
 
 @testable import Mural
 
-/// A capa de um livro vem de fora (loja ou EPUB): o tamanho declarado é conferido antes de decodificar, e a memória das capas tem custo.
+/// A capa do EPUB tem o tamanho conferido antes da decodificação.
 @Suite("Capas de livro: limites")
 struct BookCoverLoaderTests {
     private func pngData(width: Int, height: Int) throws -> Data {
@@ -35,13 +35,5 @@ struct BookCoverLoaderTests {
     @Test("Bytes que não são imagem seguem recusados")
     func refusesGarbage() async {
         #expect(await BookCoverLoader.decode(Data("não sou uma imagem".utf8)) == nil)
-    }
-
-    @Test("O custo na memória das capas é largura × altura × 4 bytes")
-    func cacheCost() throws {
-        let data = try pngData(width: 30, height: 20)
-        let source = try #require(CGImageSourceCreateWithData(data as CFData, nil))
-        let image = try #require(CGImageSourceCreateImageAtIndex(source, 0, nil))
-        #expect(BookCoverLoader.cost(of: image) == 30 * 20 * 4)
     }
 }

@@ -35,7 +35,7 @@ struct AppLinkCard: View {
             }
         case .books:
             BookCard(
-                title: title, author: snapshot.book?.author, origin: .store(snapshot.book?.artworkURL(side: BookCoverLoader.coverSide)))
+                title: title, author: snapshot.book?.author, origin: .editorial)
         }
     }
 

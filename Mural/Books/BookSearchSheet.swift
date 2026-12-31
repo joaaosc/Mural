@@ -7,7 +7,6 @@ struct BookSearchSheet: View {
     /// Recebe o livro escolhido. Devolve uma mensagem de erro, ou `nil` quando deu certo (a folha então fecha).
     let onAdd: (BookSearchResult) -> String?
     var provider: any BookSearchProviding = ITunesBookSearch()
-    var artwork: any MusicArtworkFetching = SystemMusicArtworkFetcher()
 
     /// Criado uma vez: o modelo guarda a busca em andamento, e uma reavaliação do pai não pode recriá-lo.
     @State private var model: BookSearchModel?
@@ -15,7 +14,7 @@ struct BookSearchSheet: View {
     var body: some View {
         ZStack {
             if let model {
-                BookSearchContent(model: model, artwork: artwork, onAdd: onAdd)
+                BookSearchContent(model: model, onAdd: onAdd)
             } else {
                 Color.clear.onAppear { model = BookSearchModel(provider: provider) }
             }
@@ -26,7 +25,6 @@ struct BookSearchSheet: View {
 
 private struct BookSearchContent: View {
     @Bindable var model: BookSearchModel
-    let artwork: any MusicArtworkFetching
     let onAdd: (BookSearchResult) -> String?
 
     @Environment(\.dismiss) private var dismiss
@@ -54,7 +52,7 @@ private struct BookSearchContent: View {
                 comment: "Subtítulo da folha de busca de livros na Open Library")
         }
         return String(
-            localized: "Busque um livro e veja a capa antes de adicionar.", comment: "Subtítulo da folha de busca de livros")
+            localized: "Busque um livro e confira os dados antes de adicionar.", comment: "Subtítulo da folha de busca de livros")
     }
 
     var body: some View {
@@ -133,7 +131,7 @@ private struct BookSearchContent: View {
         } else {
             List(selection: $model.selectedID) {
                 ForEach(Array(model.results.enumerated()), id: \.element.id) { index, book in
-                    BookResultRow(book: book, artwork: artwork)
+                    BookResultRow(book: book)
                         .accessibilityIdentifier("book-search-row-\(index)")
                 }
             }
@@ -159,7 +157,7 @@ private struct BookSearchContent: View {
     private var preview: some View {
         if let book = model.selected {
             BookPreview(
-                book: book, artwork: artwork, editedTitle: $editedTitle, editedAuthor: $editedAuthor,
+                book: book, editedTitle: $editedTitle, editedAuthor: $editedAuthor,
                 onOpen: { open(book) }
             )
             .id(book.id)
@@ -181,7 +179,7 @@ private struct BookSearchContent: View {
         // Return no campo, duplo clique e o botão padrão podem disparar juntos: só o primeiro vale.
         guard !isAdding else { return }
         isAdding = true
-        let finalBook = book.source == .openLibrary ? book.withEdited(title: editedTitle, author: editedAuthor) : book
+        let finalBook = book.withEdited(title: editedTitle, author: editedAuthor)
         if let message = onAdd(finalBook) {
             isAdding = false
             errorMessage = message
@@ -208,11 +206,10 @@ private struct BookSearchContent: View {
 
 private struct BookResultRow: View {
     let book: BookSearchResult
-    let artwork: any MusicArtworkFetching
 
     var body: some View {
         HStack(spacing: 10) {
-            RemoteBookCover(book: book, size: .thumbnail, width: 34, showsShadow: false, fetcher: artwork)
+            BookCoverView(title: book.title, author: book.author, width: 34, showsShadow: false)
             VStack(alignment: .leading, spacing: 2) {
                 Text(book.title).lineLimit(2)
                 if let author = book.author {
@@ -228,10 +225,9 @@ private struct BookResultRow: View {
     }
 }
 
-/// A capa dura grande, os dados do livro e, na Rota B, campos para ajustar título e autor antes de criar o cartão.
+/// A capa dura grande, os dados do livro e campos para ajustar título e autor antes de criar o cartão.
 private struct BookPreview: View {
     let book: BookSearchResult
-    let artwork: any MusicArtworkFetching
     @Binding var editedTitle: String
     @Binding var editedAuthor: String
     let onOpen: () -> Void
@@ -259,46 +255,30 @@ private struct BookPreview: View {
     var body: some View {
         ScrollView {
             HStack(alignment: .top, spacing: 18) {
-                if isOpenLibrary {
-                    BookCoverView(title: liveTitle, author: liveAuthor, width: 150)
-                } else {
-                    RemoteBookCover(book: book, size: .large, width: 150, fetcher: artwork)
-                }
+                BookCoverView(title: liveTitle, author: liveAuthor, width: 150)
                 VStack(alignment: .leading, spacing: 8) {
-                    if isOpenLibrary {
-                        TextField("Título", text: $editedTitle)
-                            .textFieldStyle(.bordered)
-                            .textInputBorderShape(.roundedRectangle)
-                            .accessibilityLabel(String(localized: "Título do livro", comment: "Rótulo acessível do campo de título"))
-                            .accessibilityIdentifier("book-search-edit-title")
-                            .onChange(of: editedTitle) { _, newValue in
-                                if newValue.count > Self.maximumFieldLength {
-                                    editedTitle = String(newValue.prefix(Self.maximumFieldLength))
-                                }
+                    TextField("Título", text: $editedTitle)
+                        .textFieldStyle(.bordered)
+                        .textInputBorderShape(.roundedRectangle)
+                        .accessibilityLabel(String(localized: "Título do livro", comment: "Rótulo acessível do campo de título"))
+                        .accessibilityIdentifier("book-search-edit-title")
+                        .onChange(of: editedTitle) { _, newValue in
+                            if newValue.count > Self.maximumFieldLength {
+                                editedTitle = String(newValue.prefix(Self.maximumFieldLength))
                             }
-                        TextField("Autor", text: $editedAuthor)
-                            .textFieldStyle(.bordered)
-                            .textInputBorderShape(.roundedRectangle)
-                            .accessibilityLabel(String(localized: "Autor do livro", comment: "Rótulo acessível do campo de autor"))
-                            .accessibilityIdentifier("book-search-edit-author")
-                            .onChange(of: editedAuthor) { _, newValue in
-                                if newValue.count > Self.maximumFieldLength {
-                                    editedAuthor = String(newValue.prefix(Self.maximumFieldLength))
-                                }
-                            }
-                    } else {
-                        Text(book.title)
-                            .font(.system(.title3, design: .serif, weight: .semibold))
-                            .fixedSize(horizontal: false, vertical: true)
-                        if let author = book.author {
-                            Text(author).foregroundStyle(.secondary)
                         }
-                    }
+                    TextField("Autor", text: $editedAuthor)
+                        .textFieldStyle(.bordered)
+                        .textInputBorderShape(.roundedRectangle)
+                        .accessibilityLabel(String(localized: "Autor do livro", comment: "Rótulo acessível do campo de autor"))
+                        .accessibilityIdentifier("book-search-edit-author")
+                        .onChange(of: editedAuthor) { _, newValue in
+                            if newValue.count > Self.maximumFieldLength {
+                                editedAuthor = String(newValue.prefix(Self.maximumFieldLength))
+                            }
+                        }
                     if let details {
                         Text(details).font(.callout).foregroundStyle(.secondary)
-                    }
-                    if let summary = book.summary {
-                        Text(summary).font(.callout).lineLimit(6).padding(.top, 4)
                     }
                     Button(
                         isOpenLibrary
@@ -328,11 +308,10 @@ private struct BookPreview: View {
 #Preview("Folha de livros (Open Library)") {
     BookSearchSheet(
         onAdd: { _ in nil },
-        provider: FakeBookSearch(results: FakeBookSearch.openLibrarySamples, source: .openLibrary),
-        artwork: FixtureMusicArtworkFetcher())
+        provider: FakeBookSearch(results: FakeBookSearch.openLibrarySamples, source: .openLibrary))
 }
 
 #Preview("Folha de livros (Apple Books)") {
-    BookSearchSheet(onAdd: { _ in nil }, provider: FakeBookSearch(), artwork: FixtureMusicArtworkFetcher())
+    BookSearchSheet(onAdd: { _ in nil }, provider: FakeBookSearch())
 }
 #endif

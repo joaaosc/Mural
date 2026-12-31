@@ -94,8 +94,7 @@ struct OpenLibraryBookSearchTests {
         #expect(habits.title == "Hábitos Atômicos", "prefere a edição em português sem caixa alta gritada")
         #expect(habits.author == "James Clear")
         #expect(habits.storeURL.absoluteString == "https://openlibrary.org/works/OL17930368W")
-        #expect(habits.thumbnailURL == nil && habits.coverURL == nil && habits.summary == nil)
-        #expect(habits.artworkTemplate == nil)
+        #expect(habits.appLinkDraft.snapshot.book?.artworkTemplate == nil)
         #expect(habits.genres == ["Habit", "Self-actualization"], "assunto longo sai inteiro, sem corte no meio")
         #expect(habits.releaseYear == 2016)
 

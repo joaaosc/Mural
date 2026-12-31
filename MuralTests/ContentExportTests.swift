@@ -47,9 +47,10 @@ struct ContentExportTests {
             AppLinkClassifier.classify(
                 URL(string: "https://maps.apple.com/place?coordinate=12.25,31.25&name=Local01&address=Rua01")!))
         let city = try #require(PlaceSearchModel.cityDraft(for: place))
-        let book = BookSearchResult(
-            id: 7, title: "Livro01", author: "Autor01", storeURL: try #require(URL(string: "https://books.apple.com/br/book/livro/id7")),
-            thumbnailURL: nil, coverURL: nil, summary: "Sinopse01", genres: [], releaseYear: nil)
+        let json = #"""
+            {"results":[{"trackId":7,"trackName":"Livro01","artistName":"Autor01","trackViewUrl":"https://books.apple.com/br/book/livro/id7","description":"Sinopse01","artworkUrl100":"https://is1-ssl.mzstatic.com/test/100x100bb.jpg"}]}
+            """#
+        let book = try #require(BookSearchDecoder.decode(Data(json.utf8)).first)
         snapshot.board = Board(items: [
             note,
             BoardItem(kind: .music, title: music.title, position: .init(x: 340, y: 0), music: music),
@@ -115,7 +116,9 @@ struct ContentExportTests {
             #expect(board.items.contains { $0.appLink?.app == .weather && $0.appLink?.place?.latitude == 12.25 })
             #expect(board.items.contains { $0.appLink?.book?.author == "Autor01" })
             let json = try String(contentsOf: package.appendingPathComponent("board.json"), encoding: .utf8)
-            for marker in ["Sinopse01", "Resumo01", "Grupo01", "LIB01", "arte.png", "pagina.png", "icone.png", "utm_source", "Rua01"] {
+            for marker in [
+                "mzstatic.com", "Sinopse01", "Resumo01", "Grupo01", "LIB01", "arte.png", "pagina.png", "icone.png", "utm_source", "Rua01",
+            ] {
                 #expect(!json.contains(marker))
             }
             let imported = try await library.importPackageWithReport(

@@ -41,22 +41,15 @@ actor FakeBookSearch: BookSearchProviding {
         BookSearchResult(
             id: 548_161_153, title: "Dom Casmurro", author: "Machado de Assis",
             storeURL: URL(string: "https://books.apple.com/br/book/dom-casmurro/id548161153")!,
-            thumbnailURL: URL(string: "https://is1-ssl.mzstatic.com/image/thumb/Publication/v4/aa/bb/Dom_Casmurro.jpg/100x100bb.jpg"),
-            coverURL: URL(string: "https://is1-ssl.mzstatic.com/image/thumb/Publication/v4/aa/bb/Dom_Casmurro.jpg/600x600bb.jpg"),
-            summary:
-                "Uma das maiores obras da literatura brasileira e mundial. Dom Casmurro é considerado por muitos a obra prima de Machado de Assis e é referência obrigatória na nossa literatura.",
             genres: ["Ficção literária", "Ficção e literatura"], releaseYear: 2012),
         BookSearchResult(
             id: 1_144_116_932, title: "Memórias Póstumas de Brás Cubas", author: "Machado de Assis",
             storeURL: URL(string: "https://books.apple.com/br/book/memorias-postumas-de-bras-cubas/id1144116932")!,
-            thumbnailURL: URL(string: "https://is1-ssl.mzstatic.com/image/thumb/Publication122/v4/cc/dd/capa.png/100x100bb.jpg"),
-            coverURL: URL(string: "https://is1-ssl.mzstatic.com/image/thumb/Publication122/v4/cc/dd/capa.png/600x600bb.jpg"),
-            summary: "Romance publicado pela primeira vez em 1881, com o defunto autor que conta a vida depois de morto.",
             genres: ["Romance"], releaseYear: 2016),
         BookSearchResult(
             id: 42, title: "Um Título Muito Longo Que Não Cabe em Uma Linha Só da Capa de Tecido", author: nil,
-            storeURL: URL(string: "https://books.apple.com/br/book/titulo-longo/id42")!, thumbnailURL: nil, coverURL: nil,
-            summary: nil, genres: [], releaseYear: nil),
+            storeURL: URL(string: "https://books.apple.com/br/book/titulo-longo/id42")!,
+            genres: [], releaseYear: nil),
     ]
 
     /// Exemplos da Rota B (Open Library, metadados CC0, sem capa de terceiro).

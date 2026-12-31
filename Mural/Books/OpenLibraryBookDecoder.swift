@@ -57,9 +57,6 @@ nonisolated enum OpenLibraryBookDecoder {
             title: title,
             author: cleanedAuthors(raw["author_name"]),
             storeURL: workURL,
-            thumbnailURL: nil,
-            coverURL: nil,
-            summary: nil,
             genres: cleanedGenres(raw["subject"]),
             releaseYear: year(raw["first_publish_year"]))
     }

@@ -36,8 +36,7 @@ final class RemoteContentConsent {
             item.kind == .link || item.kind == .music
                 || (item.kind == .text && !NoteMarkdownExport.musicSnapshots(in: item).isEmpty)
                 || (item.kind == .appLink
-                    && (item.appLink?.app == .weather || item.appLink?.app == .maps
-                        || (item.appLink?.app == .books && item.appLink?.book?.artworkURL() != nil)))
+                    && (item.appLink?.app == .weather || item.appLink?.app == .maps))
         }
     }
 

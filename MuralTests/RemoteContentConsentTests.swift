@@ -26,7 +26,7 @@ struct RemoteContentConsentTests {
                 book: AppLinkBook(
                     author: "Machado de Assis",
                     artworkTemplate: "https://is1-ssl.mzstatic.com/image/{w}x{h}.{f}", storeID: "123")))
-        #expect(RemoteContentConsent.containsWebContent(Board(items: [storeBook])))
+        #expect(!RemoteContentConsent.containsWebContent(Board(items: [storeBook])))
         #expect(!RemoteContentConsent.containsWebContent(Board()))
         #expect(!RemoteContentConsent.containsWebContent(Board(items: [BoardItem(kind: .text, title: "Nota")])))
     }

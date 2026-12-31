@@ -29,8 +29,7 @@ struct AppSourceSheet: View {
             ShortcutPickerSheet(session: session, request: request)
         case .books:
             BookSearchSheet(
-                onAdd: { session.addBook($0, into: request.folderID, at: request.anchor) }, provider: LaunchConfiguration.bookSearch(),
-                artwork: LaunchConfiguration.musicArtworkFetcher())
+                onAdd: { session.addBook($0, into: request.folderID, at: request.anchor) }, provider: LaunchConfiguration.bookSearch())
         case .notes, .contacts:
             // Notas não é oferecido; Contatos abre o painel de arquivos direto, sem folha (`BoardWindowSession.beginContactImport`).
             EmptyView()

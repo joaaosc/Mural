@@ -8,7 +8,7 @@ import UniformTypeIdentifiers
 
 @testable import Mural
 
-/// O cartão de livro: o que a busca na loja entrega ao cartão (molde da capa, rascunho), a criação pela sessão (cria, desfaz, pasta,
+/// O cartão de livro: o que a busca na loja entrega ao cartão (rascunho), a criação pela sessão (cria, desfaz, pasta,
 /// repetido), o rótulo falado e a conta do tamanho da capa.
 @Suite("Cartão de livro", .serialized)
 @MainActor
@@ -18,27 +18,12 @@ struct BookCardTests {
 
     // MARK: Resultado da busca → cartão
 
-    @Test("O molde da capa nasce da capa pequena da loja e devolve a mesma imagem grande que a busca já baixou")
-    func templateMatchesLargeCover() throws {
-        let template = try #require(dom.artworkTemplate)
-        #expect(template.hasSuffix("/{w}x{h}bb.{f}"))
-        let draft = dom.appLinkDraft
-        let book = try #require(draft.book)
-        #expect(book.artworkURL(side: BookCoverLoader.coverSide) == dom.coverURL, "mesma chave no cache de capas")
-    }
-
-    @Test("Sem capa, ou com nome de arquivo fora do padrão da loja, não há molde")
-    func noTemplate() throws {
-        #expect(noCover.artworkTemplate == nil)
-        let odd = BookSearchResult(
-            id: 7, title: "X", author: nil, storeURL: try #require(URL(string: "https://books.apple.com/br/book/x/id7")),
-            thumbnailURL: URL(string: "https://is1-ssl.mzstatic.com/image/thumb/a/b/cover.png"), coverURL: nil, summary: nil, genres: [],
-            releaseYear: nil)
-        #expect(odd.artworkTemplate == nil)
-        let outside = BookSearchResult(
-            id: 8, title: "Y", author: nil, storeURL: try #require(URL(string: "https://books.apple.com/br/book/y/id8")),
-            thumbnailURL: URL(string: "https://exemplo.com/a/100x100bb.jpg"), coverURL: nil, summary: nil, genres: [], releaseYear: nil)
-        #expect(outside.artworkTemplate == nil, "só imagem da loja")
+    @Test("O cartão editado preserva o vínculo com a loja sem imagem remota")
+    func editedStoreBook() {
+        let book = dom.withEdited(title: "Novo título", author: "Autor").appLinkDraft.snapshot
+        #expect(book.title == "Novo título" && book.book?.author == "Autor")
+        #expect(book.url == dom.storeURL && book.book?.storeID == "548161153")
+        #expect(book.book?.artworkTemplate == nil)
     }
 
     @Test("O rascunho vira um cartão do Livros que sobrevive à gravação e à leitura")
@@ -90,7 +75,7 @@ struct BookCardTests {
         #expect(message == nil)
         let card = try #require(model.board.items.first { $0.appLink?.app == .books })
         #expect(card.title == "Dom Casmurro" && card.appLink?.book?.author == "Machado de Assis")
-        #expect(card.appLink?.book?.artworkTemplate == dom.artworkTemplate)
+        #expect(card.appLink?.book?.artworkTemplate == nil)
         #expect(undo.undoActionName == "Adicionar Livros")
 
         undo.undo()

@@ -16756,31 +16756,31 @@
         }
       }
     },
-    "Busque um livro e veja a capa antes de adicionar." : {
+    "Busque um livro e confira os dados antes de adicionar." : {
       "comment" : "Subtítulo da folha de busca de livros",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Suche nach einem Buch und sieh dir das Cover an, bevor du es hinzufügst."
+            "value" : "Suche nach einem Buch und prüfe die Angaben, bevor du es hinzufügst."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Search for a book and see the cover before adding it."
+            "value" : "Search for a book and check its details before adding it."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Busca un libro para ver la portada antes de añadirlo."
+            "value" : "Busca un libro para revisar sus datos antes de añadirlo."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Recherchez un livre et voyez la couverture avant de l’ajouter."
+            "value" : "Recherchez un livre et vérifiez ses informations avant de l’ajouter."
           }
         }
       }

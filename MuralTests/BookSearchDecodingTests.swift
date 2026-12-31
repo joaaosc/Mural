@@ -14,7 +14,7 @@ struct BookSearchDecodingTests {
         Data(#"{"resultCount":\#(results.count),"results":[\#(results.joined(separator: ","))]}"#.utf8)
     }
 
-    @Test("resultado completo: todos os campos, capa grande, gênero genérico fora")
+    @Test("resultado completo: dados bibliográficos, gênero genérico fora")
     func completeResult() throws {
         let books = try BookSearchDecoder.decode(response(Self.dom))
         let book = try #require(books.first)
@@ -25,10 +25,6 @@ struct BookSearchDecodingTests {
         #expect(book.title == "Dom Casmurro")
         #expect(book.author == "Machado de Assis")
         #expect(book.storeURL.absoluteString == "https://books.apple.com/br/book/dom-casmurro/id548161153?uo=4")
-        #expect(book.thumbnailURL?.lastPathComponent == "100x100bb.jpg")
-        #expect(book.coverURL?.lastPathComponent == "600x600bb.jpg")
-        #expect(book.coverURL?.host == "is1-ssl.mzstatic.com")
-        #expect(book.summary == "Uma das maiores obras da literatura brasileira.")
         #expect(book.genres == ["Ficção literária", "Ficção e literatura"])
         #expect(book.releaseYear == 2012)
     }
@@ -41,9 +37,6 @@ struct BookSearchDecodingTests {
             ).first)
         #expect(book.title == "Sem Capa")
         #expect(book.author == nil)
-        #expect(book.thumbnailURL == nil)
-        #expect(book.coverURL == nil)
-        #expect(book.summary == nil)
         #expect(book.genres.isEmpty)
         #expect(book.releaseYear == nil)
     }
@@ -62,23 +55,6 @@ struct BookSearchDecodingTests {
         #expect(books.map(\.storeID) == [548_161_153])
     }
 
-    @Test("a descrição perde as marcas HTML e ganha as entidades decifradas")
-    func htmlRemoved() {
-        let html = "<p><b>Dom</b> Casmurro</p><br />Um &amp; outro&#xa0;livro, &#39;aspas&#39; &lt;b&gt; &foo; &#xD800;"
-        #expect(BookSearchDecoder.plainText(fromHTML: html) == "Dom Casmurro Um & outro livro, 'aspas' <b> &foo;")
-    }
-
-    @Test("a descrição do resultado sai em texto puro e cortada no limite")
-    func descriptionInResult() throws {
-        let long = String(repeating: "palavra ", count: 400)
-        let json =
-            #"{"trackId":5,"trackName":"Longo","trackViewUrl":"https://books.apple.com/br/book/longo/id5","description":"<i>Olá</i> \#(long)"}"#
-        let summary = try #require(BookSearchDecoder.decode(response(json)).first?.summary)
-        #expect(summary.hasPrefix("Olá palavra"))
-        #expect(!summary.contains("<"))
-        #expect(summary.count <= 1_000)
-    }
-
     @Test("resultado quebrado no meio não derruba os outros")
     func brokenResultKeepsOthers() throws {
         let books = try BookSearchDecoder.decode(
@@ -95,8 +71,6 @@ struct BookSearchDecodingTests {
         let crooked = try #require(books.last)
         #expect(crooked.genres.isEmpty)
         #expect(crooked.releaseYear == nil)
-        #expect(crooked.thumbnailURL == nil)
-        #expect(crooked.summary == nil)
         #expect(crooked.author == nil)
     }
 

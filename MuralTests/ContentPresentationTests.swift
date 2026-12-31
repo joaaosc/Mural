@@ -188,36 +188,17 @@ struct ContentPresentationTests {
         try await checkExports()
     }
 
-    private actor Artwork: MusicArtworkFetching {
-        private(set) var calls = 0
-        func fetchArtwork(at url: URL) async throws -> Data {
-            calls += 1
-            return try await FixtureMusicArtworkFetcher().fetchArtwork(at: url)
-        }
-    }
-
-    @Test("Uma capa da loja só inicia o download após a permissão do mural")
-    func bookCover() async throws {
-        let artwork = Artwork()
-        let url = try #require(URL(string: "https://is1-ssl.mzstatic.com/image/thumb/\(UUID())/100x100bb.jpg"))
-        func cover(_ allowed: Bool) -> some View {
-            LoadedBookCover(title: "B01", origin: .store(url), width: 120, artwork: artwork)
+    @Test("O livro antigo mostra a mesma capa editorial com ou sem permissão de rede")
+    func bookCover() throws {
+        var snapshot = FakeBookSearch.samples[0].appLinkDraft.snapshot
+        snapshot.book?.artworkTemplate = "https://is1-ssl.mzstatic.com/test/{w}x{h}bb.{f}"
+        func render(_ allowed: Bool) throws -> Data {
+            let card = AppLinkCard(snapshot: snapshot, title: snapshot.title)
                 .environment(\.remoteContentAllowed, allowed)
+                .frame(width: 150, height: 225)
+            return try #require(ImageRenderer(content: card).nsImage?.tiffRepresentation)
         }
-        let host = NSHostingView(rootView: cover(false))
-        let window = window(for: host, width: 180, height: 240, dark: false)
-        defer {
-            window.orderOut(nil)
-            window.contentView = nil
-        }
-        host.layoutSubtreeIfNeeded()
-        try await Task.sleep(for: .milliseconds(150))
-        #expect(await artwork.calls == 0)
-        host.rootView = cover(true)
-        await waitUntil("carregar a capa permitida") { BookCoverLoader.cached(url) != nil }
-        host.rootView = cover(false)
-        try await Task.sleep(for: .milliseconds(150))
-        #expect(await artwork.calls == 1)
+        #expect(try render(false) == render(true))
     }
 
     @Test("Selo junto aos controles de reprodução", arguments: ["pt-BR", "de", "fr", "en", "es"])
