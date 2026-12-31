@@ -65,7 +65,6 @@ and aggregated usage numbers that do not identify you. This is your choice and i
 When you search for a book, the term you typed (up to 120 characters) and the store region code go directly from your
 Mac to Apple's iTunes Search API (`itunes.apple.com`). The search uses a connection without cookies, credentials or a
 disk cache. Apple receives the request; the developer does not.
-To display a cover, the app requests the image from Apple (`mzstatic.com`). The card may store the cover URL.
 Buvard draws its own covers for search results and cards. It does not download publisher artwork.
 
 ## Exporting and sending copies

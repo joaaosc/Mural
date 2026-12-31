@@ -80,7 +80,6 @@ informes de fallos y cifras de uso agregadas que no te identifican. Es una opci�
 Cuando buscas un libro, el término que escribiste (hasta 120 caracteres) y el código de región de la tienda van
 directamente de tu Mac a la iTunes Search API de Apple (`itunes.apple.com`). La búsqueda usa una conexión sin cookies,
 credenciales ni caché en disco. Apple recibe la solicitud; el desarrollador no.
-Para mostrar una portada, la app solicita la imagen a Apple (`mzstatic.com`). La tarjeta puede guardar la URL de la portada.
 Buvard dibuja las portadas de la búsqueda y de las tarjetas sin descargar las imágenes de las editoriales.
 
 ## Exportación y envío de copias

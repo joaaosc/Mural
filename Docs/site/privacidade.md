@@ -71,7 +71,6 @@ feito pela Apple, não pelo app.
 Ao procurar um livro, o termo que você digitou (até 120 caracteres) e o código de região da loja vão direto do seu
 Mac para a iTunes Search API da Apple (`itunes.apple.com`). A busca usa uma conexão sem cookies, credenciais ou
 cache em disco. O desenvolvedor não recebe esse pedido.
-Para mostrar uma capa, o app pede a imagem à Apple (`mzstatic.com`). O cartão pode guardar o endereço da capa.
 O Buvard desenha as capas da busca e dos cartões sem baixar as imagens das editoras.
 
 ## Cópias exportadas e enviadas

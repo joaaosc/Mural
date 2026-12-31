@@ -78,7 +78,6 @@ deine Entscheidung und wird von Apple erledigt, nicht von der App.
 Wenn du nach einem Buch suchst, werden der eingegebene Suchbegriff (bis zu 120 Zeichen) und der Regionscode des Stores
 direkt von deinem Mac an Apples iTunes Search API (`itunes.apple.com`) gesendet. Die Suche verwendet eine Verbindung
 ohne Cookies, Zugangsdaten oder Festplatten-Cache. Apple erhält die Anfrage, der Entwickler nicht.
-Für die Anzeige eines Buchcovers ruft die App das Bild bei Apple ab (`mzstatic.com`). Die Karte kann die URL des Covers speichern.
 Buvard zeichnet die Cover in der Suche und auf Karten selbst und lädt keine Verlagscover herunter.
 
 ## Kopien exportieren und senden
