@@ -167,6 +167,18 @@ Controles flutuantes usam o material Liquid Glass padrão do sistema.
 - **Áudio**: arquivos de som (por exemplo, `.m4a` do Gravador) viram um cartão que toca no próprio mural.
 - O inventário completo de permissões, limites do sandbox e alternativas está em [`Docs/NativeIntegrations.md`](Docs/NativeIntegrations.md). O protocolo de baseline e os signposts de performance estão em [`Docs/PerformanceBaseline.md`](Docs/PerformanceBaseline.md).
 
+## Busca por texto em imagens (OCR) e Texto ao Vivo
+
+O OCR e o Texto ao Vivo fazem parte gratuita do app principal e rodam **100% no dispositivo, sem conexão de rede**.
+
+- **Para que existe:** permitir encontrar um cartão de imagem na busca global (`⌘K` / busca na barra lateral) por palavras que aparecem dentro da foto, captura de tela ou documento fotografado — além de copiar texto e recortar o assunto diretamente do cartão de imagem aberto.
+- **Onde fica no código:** a extração e a indexação em segundo plano ficam em `Packages/MuralKit/Sources/MuralSearch/` (`ImageTextExtractor.swift`, `DocumentTextIndexer.swift`, `ImageTextCache.swift` e `SearchIndex.swift`), acionadas pelo modelo de busca (`Mural/Navigation/LibrarySearchModel.swift`); a interação no cartão aberto usa `VisionKit` (`ImageAnalysisInteraction`) na visualização de detalhe da imagem (`Mural/Detail/ImageDetailAnalysis.swift`).
+- **Como funciona na busca global (`Vision` / `VNRecognizeTextRequest`):**
+  - Roda **uma imagem por vez** em segundo plano (sempre dando prioridade a PDFs e EPUBs antes), usando os 5 idiomas do app (`pt-BR`, `en-US`, `es-ES`, `de-DE`, `fr-FR`) em precisão `accurate`.
+  - **Por que existem pausas e limites:** para não travar o Mac nem estourar memória em bibliotecas grandes (especialmente Macs de 8 GB), o indexador aplica pausas intencionais (`300 ms` entre imagens e `2,3 s` a cada 10 imagens), ignora arquivos `> 50 MB`, `> 100 MP` ou apenas no iCloud, redimensiona a imagem até `1.600 px` antes do Vision, limita o texto guardado a `16 KB` por imagem e interrompe antes de chamar o Vision se o teto de memória do índice estiver cheio.
+  - **Cache local e privacidade:** o texto extraído fica num cache em disco dentro do contêiner do app (`ImageTextCache`, validado por tamanho, `inode` e data de modificação), fora do Spotlight e fora das cópias `.buvard` exportadas. Imagens que não mudaram não passam pelo OCR de novo.
+- **Como funciona no cartão de imagem (`VisionKit` / Texto ao Vivo):** só é ativado sob demanda quando você clica em **"Selecionar texto e recortes"** no detalhe da imagem — nunca dispara ao percorrer o mural. Permite copiar o texto reconhecido ou transformar o assunto recortado em um novo cartão PNG no mural (com desfazer/refazer).
+
 ## Barra de menus
 
 - **Ícone do Buvard na barra de menus**, abre o Editor por padrão, mesmo sem a janela principal.
