@@ -7821,34 +7821,6 @@
         }
       }
     },
-    "A busca bibliográfica de livros consulta metadados abertos da Open Library (Internet Archive), disponibilizados sob dedicação ao domínio público CC0." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Die bibliografische Buchsuche nutzt offene Metadaten von Open Library (Internet Archive), veröffentlicht unter der CC0-Public-Domain-Widmung."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bibliographic book search queries open metadata from Open Library (Internet Archive), made available under the CC0 public domain dedication."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La búsqueda bibliográfica de libros consulta metadatos abiertos de Open Library (Internet Archive), disponibles bajo dedicación al dominio público CC0."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La recherche bibliographique de livres consulte les métadonnées ouvertes d’Open Library (Internet Archive), placées dans le domaine public sous licence CC0."
-          }
-        }
-      }
-    },
     "A compra aguarda aprovação. A extensão é liberada quando ela for aprovada." : {
       "comment" : "Resposta à compra de uma extensão que depende de um responsável, nos Ajustes",
       "localizations" : {
@@ -17742,6 +17714,34 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Cartes d’app"
+          }
+        }
+      }
+    },
+    "Cartões de livros criados com dados da Open Library (Internet Archive) usam metadados abertos sob dedicação ao domínio público CC0." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buchkarten mit Daten von Open Library (Internet Archive) nutzen offene Metadaten unter der CC0-Public-Domain-Widmung."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Book cards created with data from Open Library (Internet Archive) use open metadata under the CC0 public domain dedication."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las tarjetas de libros creadas con datos de Open Library (Internet Archive) utilizan metadatos abiertos bajo la dedicación al dominio público CC0."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les cartes de livres créées avec des données d’Open Library (Internet Archive) utilisent des métadonnées ouvertes sous licence CC0 du domaine public."
           }
         }
       }

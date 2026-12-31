@@ -64,7 +64,7 @@ struct LegalNoticesSheet: View {
                         title: String(localized: "Open Library (CC0)", comment: "Seção de avisos legais sobre Open Library")
                     ) {
                         Text(
-                            "A busca bibliográfica de livros consulta metadados abertos da Open Library (Internet Archive), disponibilizados sob dedicação ao domínio público CC0."
+                            "Cartões de livros criados com dados da Open Library (Internet Archive) usam metadados abertos sob dedicação ao domínio público CC0."
                         )
                         .font(.callout)
                         Link("Open Library", destination: Self.openLibraryURL)
