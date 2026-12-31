@@ -78,8 +78,7 @@ struct BoardFilterMenuTests {
         let session = try await readySession(in: directory)
         let actions = session.actions
         let folderID = try #require(session.createFolder(named: "Pasta"))
-        // Criar a pasta já entra nela: volta ao mural para começar do primeiro nível.
-        session.setNavigation(path: [], filter: nil)
+        #expect(session.path.isEmpty, "criar a pasta mantém o primeiro nível do mural")
 
         #expect(actions.availableFilters == BoardFilter.allCases)
         actions.toggleFilter(.notes)

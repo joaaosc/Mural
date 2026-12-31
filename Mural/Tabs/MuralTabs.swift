@@ -327,6 +327,8 @@ final class MuralTabs {
     @ObservationIgnored var search: LibrarySearchModel?
     /// O Abrir Rápido (⌘K) da janela; o painel o lê e `presentQuickOpen()` o abre.
     @ObservationIgnored let quickOpen = QuickOpenModel()
+    /// Histórico de navegação estilo navegador (Voltar/Avançar entre murais, galeria, pastas e cartões).
+    let navigationHistory = NavigationHistory()
     /// Apaga o que o app guarda de um mural fora do pacote dele (as prévias de link).
     @ObservationIgnored var removeBoardCaches: @MainActor (BoardID) -> Void = { boardID in
         try? FileManager.default.removeItem(at: LaunchConfiguration.linkPreviewsDirectory(for: boardID))
@@ -350,6 +352,7 @@ final class MuralTabs {
         self.makeSession = makeSession ?? { BoardWindowSession(route: $0, registry: registry) }
         self.isShowingSheet = { [weak self] in self?.window?.attachedSheet != nil }
         self.closeWindow = { [weak self] in self?.window?.performClose(nil) }
+        navigationHistory.syncCurrent(.gallery(.all))
     }
 
     var selected: BoardTab? {
@@ -369,6 +372,66 @@ final class MuralTabs {
         selected != nil && !showsGallery
     }
 
+    /// Voltar no histórico da janela (ou subir um nível dentro do mural, quando a aba foi restaurada já dentro de uma pasta/item).
+    var canGoBack: Bool {
+        !isShowingSheet() && (navigationHistory.canGoBack || (hasVisibleBoard && !(selected?.session.path.isEmpty ?? true)))
+    }
+
+    /// Avançar no histórico da janela.
+    var canGoForward: Bool {
+        !isShowingSheet() && navigationHistory.canGoForward
+    }
+
+    /// Volta uma parada no histórico de navegação, como no Safari.
+    func goBack() {
+        guard !isShowingSheet() else { return }
+        if let target = navigationHistory.stepBack() {
+            applyNavigationLocation(target)
+            return
+        }
+        if hasVisibleBoard, let session = selected?.session, !session.path.isEmpty {
+            navigationHistory.performReplay {
+                session.setNavigation(path: Array(session.path.dropLast()), filter: nil)
+            }
+            navigationHistory.syncCurrent(currentNavigationLocation)
+            focusBoard()
+        }
+    }
+
+    /// Avança uma parada no histórico de navegação, como no Safari.
+    func goForward() {
+        guard !isShowingSheet(), let target = navigationHistory.stepForward() else { return }
+        applyNavigationLocation(target)
+    }
+
+    private var currentNavigationLocation: NavigationLocation {
+        if tabs.isEmpty || showsGallery {
+            return .gallery(galleryFilter)
+        }
+        if let selected {
+            return .board(route: selected.route, path: selected.session.path)
+        }
+        return .gallery(galleryFilter)
+    }
+
+    private func recordCurrentNavigation() {
+        navigationHistory.visit(currentNavigationLocation)
+    }
+
+    private func applyNavigationLocation(_ location: NavigationLocation) {
+        navigationHistory.performReplay {
+            switch location {
+            case .gallery(let filter):
+                galleryFilter = filter
+                setGalleryShown(true)
+            case .board(let route, let path):
+                guard let tab = open(route) else { return }
+                tab.session.applyHistoryPath(path)
+                focusBoard()
+            }
+        }
+    }
+
     /// ⌘W: com a galeria na frente de uma aba, fecha a galeria (volta ao mural); senão, fecha a aba ativa.
     func closeGalleryOrSelected() {
         if showsGallery, selected != nil {
@@ -383,6 +446,10 @@ final class MuralTabs {
     private func newSession(for route: BoardRoute) -> BoardWindowSession {
         let session = makeSession(route)
         session.onManifestUpdated = { [weak self] in self?.libraryDidChange() }
+        session.onNavigationChanged = { [weak self, weak session] path in
+            guard let self, let session, self.selected?.session === session, !self.showsGallery else { return }
+            self.navigationHistory.visit(.board(route: session.route, path: path))
+        }
         return session
     }
 
@@ -468,6 +535,7 @@ final class MuralTabs {
     func replace(_ id: UUID, with route: BoardRoute) {
         guard let index = tabs.firstIndex(where: { $0.id == id }), Self.boardID(of: route) != nil else { return }
         let old = tabs[index]
+        navigationHistory.replaceRoute(old.route, with: route)
         let tab = BoardTab(id: UUID(), session: newSession(for: route), placeholderTitle: old.title)
         tabs[index] = tab
         loadStarted.remove(old.id)
@@ -601,13 +669,15 @@ final class MuralTabs {
     func setGalleryShown(_ shown: Bool) {
         guard shown != showsGallery else { return }
         showsGallery = shown
-        guard let selected else { return }
-        if shown {
-            selected.session.suspendPresentation()
-        } else {
-            selected.session.resumePresentation()
-            focusBoard()
+        if let selected {
+            if shown {
+                selected.session.suspendPresentation()
+            } else {
+                selected.session.resumePresentation()
+                focusBoard()
+            }
         }
+        recordCurrentNavigation()
     }
 
     /// O clique no cabeçalho de uma seção da barra lateral: mostra a galeria com aquele filtro; clicar de novo no mesmo volta a
@@ -615,6 +685,7 @@ final class MuralTabs {
     func toggleGalleryFilter(_ filter: GalleryFilter) {
         galleryFilter = galleryFilter == filter && (showsGallery || tabs.isEmpty) ? .all : filter
         setGalleryShown(true)
+        recordCurrentNavigation()
     }
 
     /// Expandir em outra seção move o resumo para lá; na mesma, recolhe.
@@ -729,7 +800,10 @@ final class MuralTabs {
             tabs.append(BoardTab(id: UUID(), session: newSession(for: entry.route), placeholderTitle: entry.title))
         }
         guard let first = tabs.first else { return }
-        activate(tabs.first { $0.route == selectedRoute } ?? first)
+        navigationHistory.performReplay {
+            activate(tabs.first { $0.route == selectedRoute } ?? first)
+        }
+        navigationHistory.syncCurrent(currentNavigationLocation)
         libraryRevision &+= 1
     }
 
@@ -840,6 +914,8 @@ final class MuralTabs {
         await registry.close(boardID)
         try await registry.library.deleteBoard(route)
         removeBoardCaches(boardID)
+        navigationHistory.removeBoard(boardID)
+        navigationHistory.syncCurrent(currentNavigationLocation)
         libraryRevision &+= 1
         await refreshDraftAvailability()
     }
@@ -859,6 +935,7 @@ final class MuralTabs {
         }
         if tabs.isEmpty {
             isSidebarVisible = true
+            recordCurrentNavigation()
         }
         libraryRevision &+= 1
         return removed
@@ -879,6 +956,7 @@ final class MuralTabs {
         } else {
             tab.session.resumePresentation()
         }
+        recordCurrentNavigation()
     }
 
     private func selectNeighbor(offset: Int) {

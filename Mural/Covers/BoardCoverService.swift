@@ -20,6 +20,7 @@ enum CoverRequester: Hashable {
     case gallery
     case panel
     case pasteGallery
+    case boardPicker
     /// Pedidos sem identificação: dividem um único pedido entre si.
     case other
 }

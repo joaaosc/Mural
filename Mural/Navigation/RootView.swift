@@ -1382,7 +1382,7 @@ private struct LoadedRootView: View {
         isNewFolderPresented = true
     }
 
-    /// Cria a pasta no mural e a abre, vazia, crescendo a partir do cartão novo.
+    /// Cria a pasta no nível atual do mural, sem entrar nela automaticamente.
     private func createFolder(named name: String) {
         isNewFolderPresented = false
         withAnimation(navigationAnimation) {

@@ -158,18 +158,21 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation, NS
 
     // MARK: Conjunto
 
-    /// Mantém as configurações salvas. Só a ordem exata do padrão anterior é migrada.
-    static let toolbarIdentifier = "mural.window.6"
+    /// Identificador novo para aplicar o conjunto padrão revisado (Voltar/Avançar ao estilo Safari, Desfazer separado e seletor de murais).
+    static let toolbarIdentifier = "mural.window.7"
     /// Marca que a mudança do Novo Mural para junto das abas já foi conferida nesta conta.
-    static let newBoardMigrationKey = "mural.window.6.newBoardBesideTabs"
+    static let newBoardMigrationKey = "mural.window.7.newBoardBesideTabs"
     static let shareLabelSide: CGFloat = 36
 
-    /// O conjunto padrão, em seis grupos: lista | histórico | visão e mural | abas | informação e compartilhar | navegação e
-    /// criar pastas. O `.space` separa as cápsulas; o duplo entre a lista e o histórico dá um vão antes de desfazer.
+    /// O conjunto padrão, em sete grupos: lista | navegação (Voltar/Avançar) | visão e mural | abas e + | desfazer e refazer |
+    /// informação e compartilhar | galeria, painel e seletor de murais.
     static let defaultIdentifiers: [NSToolbarItem.Identifier] = [
-        .sidebarEdge, .sidebar, .space, .space, .undo, .redo, .space, .zoom, .minimap, .theme, .favorite, .space,
+        .sidebarEdge, .sidebar, .space, .space, .navigateBack, .navigateForward, .space,
+        .zoom, .minimap, .theme, .favorite, .space,
         .tabs, .newBoard, .space,
-        .info, .export, .help, .iCloudShare, .space, .home, .galleryGrid, .galleryList, .panel, .newBoardFolder,
+        .undo, .redo, .space,
+        .info, .export, .help, .iCloudShare, .space,
+        .home, .galleryGrid, .galleryList, .panel, .boardPicker,
     ]
 
     /// O índice de destino se a barra ainda usar a ordem exata do padrão anterior.
@@ -181,7 +184,7 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation, NS
 
     /// Os que ficam na paleta de personalização, fora do padrão.
     static let optionalIdentifiers: [NSToolbarItem.Identifier] = [
-        .fit, .newNote, .newSticky, .textEditor, .appearance, .magneticGrid,
+        .fit, .newNote, .newSticky, .newBoardFolder, .textEditor, .appearance, .magneticGrid,
     ]
 
     /// O comando da barra de menus que faz o mesmo que cada botão da barra (padrão e paleta); a borda da lista não é botão. Todo
@@ -189,6 +192,8 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation, NS
     /// `SidebarEdgeMetricsTests` falha se algum identificador ficar sem comando. Não aparece na interface, então não entra no catálogo.
     static let menuEquivalents: [NSToolbarItem.Identifier: String] = [
         .sidebar: "Visualizar › Mostrar Barra Lateral",
+        .navigateBack: "Visualizar › Voltar",
+        .navigateForward: "Visualizar › Avançar",
         .undo: "Editar › Desfazer",
         .redo: "Editar › Refazer",
         .zoom: "Visualizar › Aproximar, Afastar, Tamanho Real",
@@ -204,11 +209,12 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation, NS
         .galleryGrid: "Visualizar › Galeria em Grade",
         .galleryList: "Visualizar › Galeria em Lista",
         .panel: "Janela › Abrir Painel de Murais",
+        .boardPicker: "Arquivo › Escolher Mural…",
         .newBoardFolder: "Arquivo › Nova Pasta de Murais…",
         .newBoard: "Arquivo › Novo Mural…",
         .fit: "Visualizar › Ajustar à Janela",
         .minimap: "Visualizar › Mostrar Minimapa",
-        .magneticGrid: "Editar › Grade magnética",
+        .magneticGrid: "Visualizar › Grade magnética",
         .newNote: "Arquivo › Nova Nota",
         .newSticky: "Arquivo › Nova Nota Adesiva",
         .appearance: "Visualizar › Aparência",
@@ -252,6 +258,8 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation, NS
         switch itemIdentifier {
         case .sidebarEdge: sidebarEdgeItem(insertsIntoToolbar: flag)
         case .sidebar: sidebarItem(insertsIntoToolbar: flag)
+        case .navigateBack: navigationItem(forward: false)
+        case .navigateForward: navigationItem(forward: true)
         case .tabs: tabStripItem()
         case .zoom:
             hostedMenuItem(
@@ -278,6 +286,7 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation, NS
         case .home: homeItem()
         case .galleryGrid: galleryItem(.grid)
         case .galleryList: galleryItem(.list)
+        case .boardPicker: boardPickerItem()
         case .newBoardFolder: newBoardFolderItem()
         case .newBoard: newBoardItem()
         case .panel: panelItem()
@@ -387,14 +396,42 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation, NS
         return item
     }
 
+    private func navigationItem(forward: Bool) -> NSToolbarItem {
+        let title =
+            forward
+            ? String(localized: "Avançar", comment: "Ação de navegação para avançar")
+            : String(localized: "Voltar", comment: "Ação de navegação para voltar")
+        let help =
+            forward
+            ? String(localized: "Avançar na navegação (⌘])", comment: "Dica do botão de avançar na navegação")
+            : String(localized: "Voltar na navegação (⌘[)", comment: "Dica do botão de voltar na navegação")
+        let item = buttonItem(
+            forward ? .navigateForward : .navigateBack, title: title,
+            symbol: forward ? "chevron.forward" : "chevron.backward",
+            accessibilityID: forward ? "toolbar-forward" : "toolbar-back", help: help,
+            action: forward ? #selector(navigateForward) : #selector(navigateBack)
+        ) { [weak self] button, _ in
+            guard let tabs = self?.tabs else { return }
+            update(button, \.isEnabled, to: forward ? tabs.canGoForward : tabs.canGoBack)
+        }
+        item.visibilityPriority = .standard
+        return item
+    }
+
     private func undoItem(redo: Bool) -> NSToolbarItem {
         let verb =
             redo
             ? String(localized: "Refazer", comment: "Ação de histórico para refazer")
             : String(localized: "Desfazer", comment: "Ação de histórico para desfazer")
-        return buttonItem(
-            redo ? .redo : .undo, title: verb, symbol: redo ? "arrow.uturn.forward" : "arrow.uturn.backward",
-            accessibilityID: redo ? "toolbar-redo" : "toolbar-undo", help: verb,
+        let defaultHelp =
+            redo
+            ? String(localized: "Refazer edição (⇧⌘Z)", comment: "Dica padrão do botão de refazer edição")
+            : String(localized: "Desfazer edição (⌘Z)", comment: "Dica padrão do botão de desfazer edição")
+        // Símbolo em círculo e posição separada dos chevrons de navegação deixam claro que se trata de desfazer edição, não voltar página.
+        let item = buttonItem(
+            redo ? .redo : .undo, title: verb,
+            symbol: redo ? "arrow.uturn.forward.circle" : "arrow.uturn.backward.circle",
+            accessibilityID: redo ? "toolbar-redo" : "toolbar-undo", help: defaultHelp,
             action: redo ? #selector(redoAction) : #selector(undoAction)
         ) { [weak self] button, _ in
             guard let self else { return }
@@ -405,11 +442,13 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation, NS
             update(
                 button, \.toolTip,
                 to: name.isEmpty
-                    ? verb
+                    ? defaultHelp
                     : redo
                         ? String(localized: "Refazer \(name)", comment: "Dica para refazer a ação cujo nome vem do histórico")
                         : String(localized: "Desfazer \(name)", comment: "Dica para desfazer a ação cujo nome vem do histórico"))
         }
+        item.visibilityPriority = .low
+        return item
     }
 
     private func themeItem() -> NSToolbarItem {
@@ -534,6 +573,16 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation, NS
         return item
     }
 
+    private func boardPickerItem() -> NSToolbarItem {
+        let item = buttonItem(
+            .boardPicker, title: String(localized: "Escolher Mural", comment: "Nome do botão para abrir o seletor de murais"),
+            symbol: "rectangle.stack", accessibilityID: "toolbar-board-picker",
+            help: String(localized: "Escolher mural para abrir (⇧⌘O)", comment: "Dica do botão para abrir o seletor de murais"),
+            action: #selector(showBoardPicker))
+        item.visibilityPriority = .standard
+        return item
+    }
+
     private func newBoardFolderItem() -> NSToolbarItem {
         let item = buttonItem(
             .newBoardFolder, title: String(localized: "Nova Pasta de Murais", comment: "Nome do botão para criar uma pasta de murais"),
@@ -550,7 +599,7 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation, NS
     private func newBoardItem() -> NSToolbarItem {
         let item = buttonItem(
             .newBoard, title: String(localized: "Novo Mural", comment: "Nome do botão para criar um mural"),
-            symbol: "plus.rectangle.on.rectangle", accessibilityID: "new-board-button",
+            symbol: "plus", accessibilityID: "new-board-button",
             help: String(localized: "Novo Mural (⌘N)", comment: "Dica do botão para criar um mural"), action: #selector(newBoard))
         item.visibilityPriority = .high
         return item
@@ -667,6 +716,8 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation, NS
     // MARK: Ações
 
     @objc private func toggleSidebar() { tabs.isSidebarVisible.toggle() }
+    @objc private func navigateBack() { tabs.goBack() }
+    @objc private func navigateForward() { tabs.goForward() }
     @objc private func undoAction() { undoState.undo() }
     @objc private func redoAction() { undoState.redo() }
     @objc private func newBoard() { tabs.requestNewBoard() }
@@ -701,6 +752,15 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSMenuItemValidation, NS
     @objc private func chooseAppearance(_ sender: NSMenuItem) {
         guard let raw = sender.representedObject as? String, let choice = AppAppearance(rawValue: raw) else { return }
         AppearancePreferences.choose(choice)
+    }
+
+    /// O botão Escolher Mural e Arquivo › Escolher Mural… abrem o mesmo seletor visual de murais.
+    @objc func showBoardPicker(_ sender: Any?) {
+        present(item: .boardPicker) { [weak self] dismiss in
+            if let tabs = self?.tabs {
+                BoardPickerPopover(tabs: tabs, dismiss: dismiss)
+            }
+        }
     }
 
     /// O botão Tema e o comando Visualizar › Tema do Mural… abrem o mesmo popover.
@@ -949,6 +1009,8 @@ private struct ICloudShareToolbarContent: View {
 
 extension NSToolbarItem.Identifier {
     static let sidebar = Self("sidebar")
+    static let navigateBack = Self("navigate-back")
+    static let navigateForward = Self("navigate-forward")
     static let tabs = Self("tabs")
     static let zoom = Self("zoom")
     static let undo = Self("undo")
@@ -962,6 +1024,7 @@ extension NSToolbarItem.Identifier {
     static let home = Self("home")
     static let galleryGrid = Self("gallery-grid")
     static let galleryList = Self("gallery-list")
+    static let boardPicker = Self("board-picker")
     static let newBoardFolder = Self("new-board-folder")
     static let newBoard = Self("new-board")
     static let panel = Self("panel")

@@ -103,6 +103,9 @@ struct MuralCommands: Commands {
             }
         }
         CommandGroup(replacing: .importExport) {
+            Button("Escolher Mural…") { tabs.windowToolbar?.showBoardPicker(nil) }
+                .keyboardShortcut("o", modifiers: [.command, .shift])
+                .disabled(toolbarAvailable != true)
             Button("Abrir Mural…") { tabs.requestOpenPackage() }
                 .keyboardShortcut("o", modifiers: .command)
             Button("Adicionar Arquivos…", action: { actions?.addFiles() })
@@ -159,6 +162,7 @@ struct MuralCommands: Commands {
             }
             Button("Exportar Nota como PDF…") { actions?.noteExportTargetID.map { actions?.exportNote($0, format: .pdf) } }
                 .disabled(noteTargets.count != 1)
+            Divider()
             Button("Renomear Mural…", action: { actions?.rename() })
                 .disabled(!(actions?.canRename ?? false))
             // Os mesmos botões Favorito e Informações da barra da janela, com a mesma regra de habilitado (`MuralTabs+Toolbar`).
@@ -220,6 +224,15 @@ struct MuralCommands: Commands {
             Button("Mostrar Todos os Murais") { tabs.showAllMurals() }
                 .keyboardShortcut("\\", modifiers: [.command, .shift])
             Section {
+                // Navegação estilo navegador: alterna entre murais, galeria, pastas e páginas de cartão.
+                Button("Voltar") { tabs.goBack() }
+                    .keyboardShortcut("[", modifiers: .command)
+                    .disabled(toolbarAvailable != true || !tabs.canGoBack)
+                Button("Avançar") { tabs.goForward() }
+                    .keyboardShortcut("]", modifiers: .command)
+                    .disabled(toolbarAvailable != true || !tabs.canGoForward)
+            }
+            Section {
                 // Com uma página aberta, ⌘= ⌘− ⌘0 ampliam o texto, a foto ou o PDF dela; no mural, o próprio mural.
                 Button("Aproximar") {
                     if let detailZoom { detailZoom.zoomIn() } else { zoom?.zoomIn() }
@@ -245,6 +258,9 @@ struct MuralCommands: Commands {
                     .disabled(zoom == nil)
                 // Só do mural, como o zoom dele: com uma página ou pasta aberta o minimapa não existe.
                 Button(showsMinimap ? "Ocultar Minimapa" : "Mostrar Minimapa") { showsMinimap.toggle() }
+                    .disabled(zoom == nil)
+                // Guias visuais e encaixe no canvas pertencem ao menu Visualizar (Apple HIG).
+                Toggle("Grade magnética", isOn: $showsMagneticGrid)
                     .disabled(zoom == nil)
                 // Ocultar também limpa o destaque desta janela: o grupo só fica à vista enquanto houver filtro ativo.
                 Button(showsFilters ? "Ocultar Filtros" : "Mostrar Filtros") {
@@ -321,9 +337,6 @@ struct MuralCommands: Commands {
             Button("Buscar Anterior") { reading?.previousResult() }
                 .keyboardShortcut(canStepThroughResults ? KeyboardShortcut("g", modifiers: [.command, .shift]) : nil)
                 .disabled(!canStepThroughResults)
-            Divider()
-            Toggle("Grade magnética", isOn: $showsMagneticGrid)
-                .disabled(zoom == nil)
             Divider()
         }
         // As formatações, o Inserir e o "Colar no Mural…" do editor de texto, os mesmos botões da barra dele; valem com a janela dele

@@ -1182,14 +1182,17 @@ struct BoardWindowSessionTests {
         let folder = try #require(session.model?.item(id: folderID))
         #expect(folder.kind == .folder)
         #expect(folder.parentID == nil)
-        #expect(session.path == [.collection(folderID)])
+        #expect(session.path.isEmpty, "criar pasta mantém a pessoa no nível atual sem entrar nela")
         #expect(session.acceptsNewFolder)
         #expect(session.model?.rootItems.filter { $0.kind == .folder }.map(\.id) == [folderID])
 
+        session.setNavigation(path: [.collection(folderID)], filter: nil)
         let innerID = try #require(session.createFolder(named: "Dentro"))
         #expect(session.model?.item(id: innerID)?.parentID == folderID)
-        #expect(session.path == [.collection(folderID), .collection(innerID)])
+        #expect(session.path == [.collection(folderID)], "criar subpasta também não entra automaticamente nela")
         #expect(session.model?.rootItems.filter { $0.kind == .folder }.map(\.id) == [folderID])
+
+        session.setNavigation(path: [.collection(folderID), .collection(innerID)], filter: nil)
         await session.flushAndPrepareToLeave()
 
         let reloaded = BoardWindowSession(

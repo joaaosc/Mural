@@ -55,18 +55,21 @@ struct SidebarEdgeMetricsTests {
         #expect(WindowToolbar.optionalIdentifiers.contains(.textEditor))
     }
 
-    @Test("A ordem padrão tem seis grupos por função e mantém todos os itens")
+    @Test("A ordem padrão tem sete grupos por função e mantém todos os itens")
     func defaultGroups() {
         let groups = WindowToolbar.defaultIdentifiers.split(separator: .space).map(Array.init)
         #expect(
             groups == [
                 [.sidebarEdge, .sidebar],
-                [.undo, .redo],
+                [.navigateBack, .navigateForward],
                 [.zoom, .minimap, .theme, .favorite],
                 [.tabs, .newBoard],
+                [.undo, .redo],
                 [.info, .export, .help, .iCloudShare],
-                [.home, .galleryGrid, .galleryList, .panel, .newBoardFolder],
+                [.home, .galleryGrid, .galleryList, .panel, .boardPicker],
             ])
+        #expect(!WindowToolbar.defaultIdentifiers.contains(.newBoardFolder))
+        #expect(WindowToolbar.optionalIdentifiers.contains(.newBoardFolder))
     }
 
     @Test("Só o padrão anterior move Novo Mural para depois das abas")
@@ -86,7 +89,7 @@ struct SidebarEdgeMetricsTests {
         let ids = WindowToolbar.defaultIdentifiers
         #expect(ids.firstIndex(of: .minimap) == ids.firstIndex(of: .zoom)! + 1)
         #expect(!WindowToolbar.optionalIdentifiers.contains(.minimap))
-        #expect(WindowToolbar.toolbarIdentifier == "mural.window.6")
+        #expect(WindowToolbar.toolbarIdentifier == "mural.window.7")
     }
 
     @Test("Todo botão da barra, do padrão e da paleta, tem um comando equivalente na barra de menus")
@@ -100,10 +103,10 @@ struct SidebarEdgeMetricsTests {
         #expect(Set(WindowToolbar.menuEquivalents.keys).isSubset(of: buttons))
     }
 
-    @Test("Há um vão duplo entre o botão da lista e a cápsula de desfazer")
-    func gapBetweenSidebarAndUndo() {
+    @Test("Há um vão duplo entre o botão da lista e a navegação de voltar/avançar")
+    func gapBetweenSidebarAndNavigation() {
         let ids = WindowToolbar.defaultIdentifiers
-        #expect(Array(ids[1...4]) == [.sidebar, .space, .space, .undo])
+        #expect(Array(ids[1...4]) == [.sidebar, .space, .space, .navigateBack])
     }
 
     @Test("Só a borda e o botão são imóveis, e nada mais entra antes do índice 2")

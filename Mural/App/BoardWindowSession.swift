@@ -302,6 +302,10 @@ final class BoardWindowSession {
     /// Chamado quando uma gravação mudou a data de atualização do mural, para a barra lateral e a galeria relerem a lista (ordem
     /// por "Recentes", datas). No máximo uma vez por gravação, e só quando a data de fato mudou: o autosave já agrupa as teclas.
     @ObservationIgnored var onManifestUpdated: (@MainActor () -> Void)?
+    /// Chamado quando a navegação interna (raiz, pasta ou página de cartão) muda por ação da pessoa.
+    @ObservationIgnored var onNavigationChanged: (@MainActor ([Destination]) -> Void)?
+    /// Caminho pedido por Voltar/Avançar para uma aba reaberta que ainda está carregando do disco.
+    @ObservationIgnored private var pendingHistoryPath: [Destination]?
     @ObservationIgnored private var restoringReadingItems: [UUID: ReadingPresentationToken] = [:]
     @ObservationIgnored private var readingFinalizers: [ReadingPresentationToken: ReadingPresentationFinalizer] = [:]
     /// Esta janela é dona de uma referência no registry (`acquire`/`release`).
@@ -544,7 +548,13 @@ final class BoardWindowSession {
                 self?.visibleBoardRect.map { BoardRect(x: $0.minX, y: $0.minY, width: $0.width, height: $0.height) }
             }
             model = loadedModel
-            path = Self.destinations(from: loadedWorkspace.path, board: board)
+            let initialWorkspacePath =
+                pendingHistoryPath.map { Self.workspaceDestinations(from: $0, board: board) } ?? loadedWorkspace.path
+            pendingHistoryPath = nil
+            path = Self.destinations(from: initialWorkspacePath, board: board)
+            if initialWorkspacePath != loadedWorkspace.path {
+                workspace.path = initialWorkspacePath
+            }
             filter = Self.filter(from: loadedWorkspace.filter, path: path, board: board)
 
             presentationGeneration &+= 1
@@ -852,6 +862,7 @@ final class BoardWindowSession {
             selectedConnectorID = nil
             colorFilter = nil
             ink.deactivate()
+            onNavigationChanged?(self.path)
         }
         self.filter = Self.filter(from: newFilter, path: self.path, board: model.board)
         let retainedItemIDs = Set(
@@ -875,6 +886,35 @@ final class BoardWindowSession {
             workspace.path = newPath
             workspace.filter = newFilter
         }
+    }
+
+    /// Restaura um caminho vindo de Voltar/Avançar mesmo durante a retomada da aba (quando `restorationPhase` ainda não voltou a
+    /// `.ready`) ou antes de um mural reaberto terminar o carregamento do disco.
+    func applyHistoryPath(_ targetPath: [Destination]) {
+        guard !isClosed else { return }
+        if restoration.acceptsPersistence {
+            pendingHistoryPath = nil
+            if path != targetPath { setNavigation(path: targetPath, filter: nil) }
+            return
+        }
+        guard let model else {
+            pendingHistoryPath = targetPath
+            return
+        }
+        pendingHistoryPath = nil
+        let newPath = Self.workspaceDestinations(from: targetPath, board: model.board)
+        let resolved = Self.destinations(from: newPath, board: model.board)
+        if path != resolved {
+            path = resolved
+            filter = nil
+            colorFilter = nil
+            isMarkingMode = false
+            selectedItemIDs = []
+            selectedConnectorID = nil
+            ink.deactivate()
+            navigationGeneration &+= 1
+        }
+        workspace.path = newPath
     }
 
     /// Grava o tema próprio deste mural no estado de visualização; `nil` volta a seguir o padrão do app.
@@ -1872,8 +1912,8 @@ final class BoardWindowSession {
         captureBoardIfNeeded()
     }
 
-    /// Cria uma pasta na pasta aberta (ou solta no mural) e a abre, vazia, por cima do caminho
-    /// atual. Na página de um item ou no último nível de pastas nada é criado.
+    /// Cria uma pasta na pasta aberta (ou solta no mural) e permanece no nível atual, revelando o cartão novo se precisar.
+    /// Na página de um item ou no último nível de pastas nada é criado.
     @discardableResult
     func createFolder(named name: String) -> UUID? {
         guard restoration.acceptsPersistence, !isClosed, acceptsNewFolder, let model else { return nil }
@@ -1886,7 +1926,6 @@ final class BoardWindowSession {
         }
         recordCreation("Nova Pasta de Cartões", items: [folder.id])
         captureBoardIfNeeded()
-        setNavigation(path: path + [.collection(folder.id)], filter: nil)
         return folder.id
     }
 
