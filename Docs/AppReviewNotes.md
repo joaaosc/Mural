@@ -9,7 +9,7 @@ Buvard is a free Mac app for organizing boards. It requires no sign-in or demo a
 
 Review steps
 
-1. Choose File > New Board…, name the board, and paste text or a web address with Command-V. Press Return if a choice appears. Open a link card to browse in a non-persistent WebKit view with "Open in Browser" and "Copy Link". Open web access is the basis for the proposed 16+ rating.
+1. Choose File > New Board…, name the board, and paste text or a web address with Command-V. Press Return if a choice appears. Open a link card to browse in a non-persistent WebKit view with "Open in Browser" and "Copy Link". Open web access is the basis for the 16+ rating.
 2. Use "Photos…" in the creation bar to open the system picker. File > "Add from Reminders…" and "Add from Calendar…" use EventKit. Select "Allow Access" in the relevant view. Completing a reminder updates it in Reminders. Deleting its card preserves the original. File references use read-only, app-scoped bookmarks on the original Mac.
 3. Click the menu bar icon to open the editor by default. Change the action in Settings > Panel. The configurable Control-Option-Command-M shortcut and Window > Open Boards Panel open the boards panel. The icon stays after the last window closes. Use Quit Buvard or Command-Q to quit. Open at Login is opt-in via SMAppService.mainApp.
 4. Open the editor from the menu bar or Window > Open Text Editor. The sandboxed Buvard Editor (com.joaocosta.Mural.Editor, Contents/Helpers) launches on request, saves drafts and quits with Buvard. "Paste to Board…" (Command-Return) uses the App Group and mural://paste to add a Note with an optional title to a selected board. File > "Export as Markdown…" writes a .md file, or a folder with images, to a chosen location, the only one the helper can read and write.
@@ -20,7 +20,7 @@ Review steps
 Apple integrations
 
 - File > Add from App > "Add from Shortcuts…" offers "Allow Access" to read shortcut names, subtitles, colors and folders through Shortcuts Events (com.apple.shortcuts.events, access group com.apple.shortcuts.run). Apple Events is used only to read this list. "Run" opens shortcuts://run-shortcut for eligible shortcuts on owned, non-imported boards. Shortcuts also offers "Open Board" and "New Board".
-- WeatherKit uses chosen coordinates, never device location. Forecasts stay in memory. "Data Sources" credits Apple Weather. MusicKit needs authorization and a subscription for playback. No audio is stored. Book search uses the iTunes Search API. Buvard draws its own covers and opens the original page in Apple Books.
+- File > Add from App > "Add from Weather…" uses WeatherKit with a chosen city, never device location. Forecasts stay in memory. "Data Sources" credits Apple Weather. MusicKit needs authorization and a subscription for playback. No audio is stored. File > "Add Book…" uses the iTunes Search API. Buvard draws its own covers and opens the original page in Apple Books.
 
 Privacy and optional support
 
@@ -37,7 +37,7 @@ O Buvard é um app gratuito de murais para Mac. Dispensa login e conta de teste 
 
 Como testar
 
-1. Em Arquivo > Novo Mural…, dê um nome ao mural e cole texto ou endereço com ⌘V. Pressione Return se surgir uma escolha. Abra um cartão de link para navegar em uma visualização WebKit não persistente, com "Abrir no navegador" e "Copiar link". O acesso à web aberta fundamenta a classificação proposta de 16+.
+1. Em Arquivo > Novo Mural…, dê um nome ao mural e cole texto ou endereço com ⌘V. Pressione Return se surgir uma escolha. Abra um cartão de link para navegar em uma visualização WebKit não persistente, com "Abrir no navegador" e "Copiar link". O acesso à web aberta fundamenta a classificação 16+.
 2. Use "Fotos…" na barra de criação para abrir o seletor do sistema. Arquivo > "Adicionar do app Lembretes…" e "Adicionar do app Calendário…" usam EventKit. Escolha "Permitir acesso" na tela correspondente. Concluir um lembrete o atualiza no Lembretes. Apagar seu cartão preserva o original. Referências a arquivos usam marcadores de leitura vinculados ao app no Mac de origem.
 3. Clique no ícone da barra de menus para abrir o editor por padrão. Mude a ação em Ajustes > Painel. O atalho configurável ⌃⌥⌘M e Janela > Abrir Painel de Murais abrem o painel. O ícone fica após fechar a última janela. ⌘Q encerra. Abrir ao Iniciar Sessão é opcional (SMAppService.mainApp).
 4. Abra o editor pela barra de menus ou Janela > Abrir Editor de Texto. O Editor do Buvard (com.joaocosta.Mural.Editor, Contents/Helpers) roda em sandbox a pedido, guarda rascunhos e sai com o Buvard. "Colar no Mural…" (⌘↩) usa o App Group e mural://paste para criar uma Nota com título opcional no mural escolhido. Arquivo > "Exportar como Markdown…" grava um .md, ou uma pasta com imagens, no destino escolhido, o único que o auxiliar lê e escreve.
@@ -48,7 +48,7 @@ Como testar
 Integrações da Apple
 
 - Arquivo > Adicionar de App > "Adicionar do app Atalhos…" oferece "Permitir acesso" para ler nomes, subtítulos, cores e pastas via Shortcuts Events (com.apple.shortcuts.events, grupo com.apple.shortcuts.run). Apple Events só lê essa lista. "Rodar" abre shortcuts://run-shortcut para atalhos compatíveis em murais próprios não importados. O Atalhos também oferece "Abrir Mural" e "Novo Mural".
-- WeatherKit usa coordenadas escolhidas, sem localizar o Mac. Previsões em memória. “Fontes de dados” cita a Apple. MusicKit exige autorização e assinatura para tocar, sem guardar áudio. Livros usa a iTunes Search API e capas próprias.
+- Tempo (Arquivo > Adicionar de App) usa WeatherKit com a cidade escolhida, sem localizar o Mac. Previsões em memória. “Fontes de dados” cita a Apple. MusicKit exige autorização e assinatura para tocar, sem guardar áudio. Livros usa a iTunes Search API e capas próprias.
 
 Privacidade e apoio opcional
 
@@ -65,7 +65,7 @@ Buvard es una app gratuita de tableros para Mac. No tiene inicio de sesión, cue
 
 Pasos para la revisión
 
-1. Elige Archivo > Nuevo tablero…, asígnale un nombre y pega texto o una dirección web con ⌘V. Pulsa Retorno si aparece una opción. Abre una tarjeta de enlace para navegar en una vista WebKit no persistente con "Abrir en el navegador" y "Copiar enlace". El acceso a la web abierta fundamenta la clasificación propuesta de 16+.
+1. Elige Archivo > Nuevo tablero…, asígnale un nombre y pega texto o una dirección web con ⌘V. Pulsa Retorno si aparece una opción. Abre una tarjeta de enlace para navegar en una vista WebKit no persistente con "Abrir en el navegador" y "Copiar enlace". El acceso a la web abierta fundamenta la clasificación 16+.
 2. "Fotos…" en la barra de creación abre el selector del sistema. Archivo > "Añadir desde la app Recordatorios…" y "Añadir desde la app Calendario…" usan EventKit. Elige "Permitir acceso". Completar un recordatorio lo actualiza en Recordatorios. Borrar la tarjeta conserva el original. Las referencias a archivos usan marcadores de solo lectura vinculados a la app en el Mac de origen.
 3. El icono de la barra de menús abre el editor por omisión. Cambia la acción en Ajustes > Panel. Abre el panel con ⌃⌥⌘M (configurable) o Ventana > Abrir panel de tableros. El icono sigue tras cerrar la última ventana. ⌘Q cierra la app. Abrir al iniciar sesión es opcional (SMAppService.mainApp).
 4. Abre el editor desde la barra de menús o Ventana > Abrir editor de texto. El Editor de Buvard (com.joaocosta.Mural.Editor, Contents/Helpers) se ejecuta en un entorno aislado a petición, guarda borradores y se cierra con Buvard. "Pegar en tablero…" (⌘↩) usa el App Group y mural://paste para crear una Nota con título opcional en el tablero elegido. Archivo > "Exportar como Markdown…" guarda un .md, o una carpeta con imágenes, en el destino elegido, el único que el auxiliar lee y escribe.
@@ -76,7 +76,7 @@ Pasos para la revisión
 Integraciones de Apple
 
 - Archivo > Añadir desde una app > "Añadir desde la app Atajos…" ofrece "Permitir acceso" para leer nombres, subtítulos, colores y carpetas mediante Shortcuts Events (com.apple.shortcuts.events, grupo com.apple.shortcuts.run). Apple Events solo lee esa lista. "Ejecutar" abre shortcuts://run-shortcut para atajos compatibles en tableros propios no importados. Atajos ofrece "Abrir tablero" y "Nuevo tablero".
-- WeatherKit usa coordenadas elegidas, sin localizar el Mac. Previsiones en memoria. “Fuentes de datos” cita a Apple. MusicKit requiere permiso y suscripción, sin guardar audio. Libros usa iTunes Search API y portadas propias.
+- Tiempo (Archivo > Añadir desde una app) usa WeatherKit con la ciudad elegida, sin localizar el Mac. Previsiones en memoria. “Fuentes de datos” cita a Apple. MusicKit requiere permiso y suscripción, sin guardar audio. Libros usa iTunes Search API y portadas propias.
 
 Privacidad y apoyo opcional
 
@@ -93,7 +93,7 @@ Buvard ist eine kostenlose Mac-App für Boards. Ohne Anmeldung, Testkonto, Werbu
 
 So testen Sie die App
 
-1. Wählen Sie Datei > Neues Board…, benennen Sie das Board und fügen Sie Text oder eine Webadresse mit ⌘V ein. Bestätigen Sie eine Auswahl mit der Eingabetaste. Linkkarten öffnen Webseiten in einer nicht persistenten WebKit-Ansicht mit "Im Browser öffnen" und "Link kopieren". Der offene Webzugriff begründet die vorgeschlagene Einstufung 16+.
+1. Wählen Sie Datei > Neues Board…, benennen Sie das Board und fügen Sie Text oder eine Webadresse mit ⌘V ein. Bestätigen Sie eine Auswahl mit der Eingabetaste. Linkkarten öffnen Webseiten in einer nicht persistenten WebKit-Ansicht mit "Im Browser öffnen" und "Link kopieren". Der offene Webzugriff begründet die Einstufung 16+.
 2. "Fotos…" in der Erstellungsleiste öffnet die Systemauswahl. Datei > "Aus Erinnerungen hinzufügen…" und "Aus Kalender hinzufügen…" nutzen EventKit. Wählen Sie "Zugriff erlauben". Abhaken aktualisiert den Eintrag in Erinnerungen. Löschen der Karte bewahrt das Original. Dateiverweise nutzen schreibgeschützte, appgebundene Lesezeichen auf dem ursprünglichen Mac.
 3. Das Menüleistensymbol öffnet standardmäßig den Editor. Die Aktion ist unter Einstellungen > Panel änderbar. Fenster > Board-Panel öffnen oder ⌃⌥⌘M (anpassbar) zeigt das Panel. Das Symbol bleibt nach dem Schließen des letzten Fensters. ⌘Q beendet. "Bei der Anmeldung öffnen" ist optional (SMAppService.mainApp).
 4. Öffnen Sie den Editor über die Menüleiste oder Fenster > Texteditor öffnen. Der Buvard-Editor (com.joaocosta.Mural.Editor, Contents/Helpers) startet auf Wunsch in der Sandbox, speichert Entwürfe und endet mit Buvard. "In Board einfügen…" (⌘↩) nutzt die App-Gruppe und mural://paste, um im gewählten Board eine Notiz mit optionalem Titel zu erstellen. Datei > "Als Markdown exportieren …" speichert eine .md-Datei oder einen Ordner mit Bildern am gewählten Ort; nur dort hat der Editor Lese- und Schreibzugriff.
@@ -104,7 +104,7 @@ So testen Sie die App
 Apple-Integrationen
 
 - Datei > Aus App hinzufügen > "Aus Kurzbefehle hinzufügen…" bietet "Zugriff erlauben", um Namen, Untertitel, Farben und Ordner über Shortcuts Events (com.apple.shortcuts.events, Gruppe com.apple.shortcuts.run) zu lesen. Apple Events liest nur diese Liste. "Ausführen" öffnet shortcuts://run-shortcut für geeignete Kurzbefehle auf eigenen, nicht importierten Boards. Kurzbefehle bietet "Board öffnen" und "Neues Board".
-- WeatherKit nutzt gewählte Koordinaten, nie den Mac-Standort. Vorhersagen bleiben im RAM. „Datenquellen“ nennt Apple. MusicKit benötigt Erlaubnis und Abo, ohne Audio zu speichern. Büchersuche über die iTunes Search API mit eigenen Covern.
+- Wetter (Datei > Aus App hinzufügen) nutzt WeatherKit mit der gewählten Stadt, nie den Mac-Standort. Vorhersagen bleiben im RAM. „Datenquellen“ nennt Apple. MusicKit benötigt Erlaubnis und Abo, ohne Audio zu speichern. Büchersuche über die iTunes Search API mit eigenen Covern.
 
 Datenschutz und freiwillige Unterstützung
 
@@ -119,9 +119,9 @@ Datenschutz und freiwillige Unterstützung
 ```text
 Buvard est une app Mac gratuite de tableaux. Sans compte, identifiants de test, publicité, serveur propre ni abonnement. Le seul achat intégré est un soutien facultatif. Les tableaux restent sur le Mac.
 
-Étapes de vérification
+Vérification
 
-1. Dans Fichier > Nouveau tableau…, nommez le tableau puis collez un texte ou une adresse web (⌘V). Validez un choix avec Retour. Une carte de lien ouvre une vue WebKit non persistante avec "Ouvrir dans le navigateur" et "Copier le lien". L'accès au web motive la proposition 16+.
+1. Dans Fichier > Nouveau tableau…, nommez le tableau puis collez un texte ou une adresse web (⌘V). Validez un choix avec Retour. Une carte de lien ouvre une vue WebKit non persistante avec "Ouvrir dans le navigateur" et "Copier le lien". L'accès au web motive la classification 16+.
 2. "Photos…" dans la barre de création ouvre le sélecteur système. Fichier > "Ajouter depuis l'app Rappels…" et "Ajouter depuis l'app Calendrier…" utilisent EventKit. Choisissez "Autoriser l'accès". Rappels suit la validation de la tâche et conserve l'original si sa carte est supprimée. Les références de fichiers utilisent des signets de lecture propres à l'app sur le Mac d'origine.
 3. L'icône de la barre des menus ouvre l'éditeur par défaut (modifiable dans Réglages > Panneau). Ouvrez le panneau avec ⌃⌥⌘M (réglable) ou Fenêtre > Ouvrir le panneau des tableaux. L'icône reste après fermeture de la dernière fenêtre. ⌘Q quitte l'app. Ouvrir à l'ouverture de session est facultatif (SMAppService.mainApp).
 4. Ouvrez l'éditeur depuis la barre des menus ou Fenêtre > Ouvrir l'éditeur de texte. L'Éditeur Buvard (com.joaocosta.Mural.Editor, Contents/Helpers) se lance sur demande en bac à sable, garde les brouillons et quitte avec Buvard. "Coller dans le tableau…" (⌘↩) utilise l'App Group et mural://paste pour créer une Note avec titre facultatif dans le tableau choisi. Fichier > "Exporter au format Markdown…" enregistre un .md, ou un dossier avec images, à l'emplacement choisi, le seul que l'éditeur lit et écrit.
@@ -132,7 +132,7 @@ Buvard est une app Mac gratuite de tableaux. Sans compte, identifiants de test, 
 Intégrations Apple
 
 - Fichier > Ajouter depuis une app > "Ajouter depuis l'app Raccourcis…" propose "Autoriser l'accès" pour lire noms, sous-titres, couleurs et dossiers via Shortcuts Events (com.apple.shortcuts.events, groupe com.apple.shortcuts.run). Apple Events ne lit que cette liste. "Exécuter" ouvre shortcuts://run-shortcut pour les raccourcis compatibles sur ses propres tableaux non importés. Raccourcis propose "Ouvrir un tableau" et "Nouveau tableau".
-- WeatherKit utilise les coordonnées choisies sans localiser le Mac. Prévisions en mémoire. « Sources de données » cite Apple. MusicKit exige autorisation et abonnement, sans stocker l’audio. Livres utilise l’API iTunes Search et ses propres couvertures.
+- Météo (Fichier > Ajouter depuis une app) utilise WeatherKit et la ville choisie. Prévisions en mémoire. « Sources de données » cite Apple. MusicKit exige autorisation et abonnement, sans stocker l’audio. Livres utilise iTunes Search et ses propres couvertures.
 
 Confidentialité et soutien facultatif
 
