@@ -70,6 +70,7 @@ Lorsque vous recherchez un livre, le terme saisi (jusqu’à 120 caractères) et
 envoyés directement de votre Mac à l’API iTunes Search d’Apple (`itunes.apple.com`). La recherche utilise une
 connexion sans cookies, identifiants ni cache sur disque. Apple reçoit la requête ; le développeur ne la reçoit pas.
 Pour afficher une couverture, l’app demande l’image à Apple (`mzstatic.com`). La fiche peut conserver l’adresse de la couverture.
+Buvard dessine les couvertures des résultats et des cartes sans télécharger les images des éditeurs.
 
 ## Exportation et envoi de copies
 

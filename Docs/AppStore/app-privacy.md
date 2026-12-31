@@ -34,6 +34,7 @@ ou serviço passar a receber as transações, declare “Purchase History”.
 **Busca de livros restaurada à iTunes Search API.** O código envia por HTTPS o termo digitado (até 120 caracteres) e a região
 da loja diretamente a `itunes.apple.com`, sem cookies, credenciais ou cache em disco. Open Library só é selecionada por uma opção
 de depuração durante o desenvolvimento. Este registro descreve o fluxo observado e não reavalia a resposta proposta na loja.
+O Buvard desenha as capas da busca e dos cartões sem baixar as imagens das editoras.
 
 **OCR local em imagens, Texto ao Vivo e Quick Look, avaliados em 30/12/2026: a resposta não muda.** Todo o processamento via
 `Vision`, `VisionKit` e extensões Quick Look ocorre exclusivamente no dispositivo, sem conexão de rede, gravando apenas o cache
@@ -78,6 +79,7 @@ Apple. If a server or service ever receives the transactions, declare “Purchas
 **Book search restored to Apple’s iTunes Search API.** The code sends the typed query (up to 120 characters) and store region over
 HTTPS directly to `itunes.apple.com`, without cookies, credentials or a disk cache. Open Library is selected only by a development
 debug option. This records the observed request flow and does not reassess the proposed store answer.
+Buvard draws its own covers for search results and cards. It does not download publisher artwork.
 
 **On-device image OCR, Live Text and Quick Look, assessed on December 30, 2026: the answer does not change.** All `Vision`, `VisionKit`
 and Quick Look processing runs exclusively on device without network access, storing only a local cache at `Caches/Mural/ImageText/v1`.
@@ -118,6 +120,7 @@ Apple. Si algún servidor o servicio llega a recibir las transacciones, declara 
 **Búsqueda de libros restaurada a la iTunes Search API de Apple.** El código envía por HTTPS el término escrito (hasta 120 caracteres)
 y la región de la tienda directamente a `itunes.apple.com`, sin cookies, credenciales ni caché en disco. Open Library solo se selecciona
 mediante una opción de depuración durante el desarrollo. Esta nota describe el flujo observado y no reevalúa la respuesta propuesta en la tienda.
+Buvard dibuja las portadas de la búsqueda y de las tarjetas sin descargar las imágenes de las editoriales.
 
 **OCR local en imágenes, Texto en vivo y Vista Rápida, evaluados el 30 de diciembre de 2026: la respuesta no cambia.** Todo el
 procesamiento con `Vision`, `VisionKit` y las extensiones de Vista Rápida ocurre únicamente en el dispositivo, sin acceso a la red,
@@ -162,6 +165,7 @@ was Apple selbst erfasst. Sobald ein Server oder Dienst die Transaktionen erhäl
 **Büchersuche wieder über Apples iTunes Search API.** Der Code sendet den eingegebenen Suchbegriff (bis zu 120 Zeichen) und die
 Store-Region über HTTPS direkt an `itunes.apple.com`, ohne Cookies, Zugangsdaten oder Festplatten-Cache. Open Library wird nur während
 der Entwicklung über eine Debug-Option ausgewählt. Dieser Eintrag beschreibt den beobachteten Ablauf und bewertet die vorgeschlagene Store-Antwort nicht neu.
+Buvard zeichnet die Cover in der Suche und auf Karten selbst und lädt keine Verlagscover herunter.
 
 **Lokale Bild-Texterkennung, Live Text und Quick Look, am 30. Dezember 2026 bewertet: Die Antwort bleibt gleich.** Die gesamte
 Verarbeitung über `Vision`, `VisionKit` und Quick Look erfolgt ausschließlich auf dem Gerät ohne Netzwerkzugriff und legt nur einen
@@ -203,6 +207,7 @@ celles que collecte Apple. Si un serveur ou un service reçoit un jour les trans
 **Recherche de livres rétablie sur l’API iTunes Search d’Apple.** Le code envoie par HTTPS le terme saisi (jusqu’à 120 caractères) et
 la région de la boutique directement à `itunes.apple.com`, sans cookies, identifiants ni cache sur disque. Open Library n’est sélectionnée
 que par une option de débogage pendant le développement. Cette note décrit le flux observé et ne réévalue pas la réponse proposée dans la boutique.
+Buvard dessine les couvertures des résultats et des cartes sans télécharger les images des éditeurs.
 
 **Reconnaissance de texte locale, Texte en direct et Coup d’œil, évalués le 30 décembre 2026 : la réponse ne change pas.** Tous les
 traitements `Vision`, `VisionKit` et Coup d’œil ont lieu exclusivement sur l’appareil sans accès réseau, avec un cache purement local
