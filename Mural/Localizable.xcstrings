@@ -17718,34 +17718,6 @@
         }
       }
     },
-    "Cartões de livros criados com dados da Open Library (Internet Archive) usam metadados abertos sob dedicação ao domínio público CC0." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Buchkarten mit Daten von Open Library (Internet Archive) nutzen offene Metadaten unter der CC0-Public-Domain-Widmung."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Book cards created with data from Open Library (Internet Archive) use open metadata under the CC0 public domain dedication."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Las tarjetas de libros creadas con datos de Open Library (Internet Archive) utilizan metadatos abiertos bajo la dedicación al dominio público CC0."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les cartes de livres créées avec des données d’Open Library (Internet Archive) utilisent des métadonnées ouvertes sous licence CC0 du domaine public."
-          }
-        }
-      }
-    },
     "Casa" : {
       "comment" : "Etiqueta de exemplo na tela de boas-vindas",
       "localizations" : {
@@ -44299,38 +44271,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Facultatif (horaire, réservation, conseil…)"
-          }
-        }
-      }
-    },
-    "Open Library" : {
-      "shouldTranslate" : false
-    },
-    "Open Library (CC0)" : {
-      "comment" : "Seção de avisos legais sobre Open Library",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Open Library (CC0)"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Open Library (CC0)"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Open Library (CC0)"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Open Library (CC0)"
           }
         }
       }

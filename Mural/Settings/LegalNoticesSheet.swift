@@ -1,13 +1,12 @@
 import SwiftUI
 
 /// Folha com avisos legais e atribuições de licenças abertas e serviços integrados (Apple Weather Anexo 8 §2.2,
-/// GeoNames CC BY 4.0, Open Library CC0 e SwiftMath MIT).
+/// GeoNames CC BY 4.0 e SwiftMath MIT).
 struct LegalNoticesSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     private static let geoNamesURL = URL(string: "https://www.geonames.org/")!
     private static let ccBy4URL = URL(string: "https://creativecommons.org/licenses/by/4.0/")!
-    private static let openLibraryURL = URL(string: "https://openlibrary.org/")!
     private static let swiftMathURL = URL(string: "https://github.com/mgriebling/SwiftMath")!
 
     var body: some View {
@@ -56,19 +55,6 @@ struct LegalNoticesSheet: View {
                             Link("Licença CC BY 4.0", destination: Self.ccBy4URL)
                         }
                         .font(.callout)
-                    }
-
-                    Divider()
-
-                    section(
-                        title: String(localized: "Open Library (CC0)", comment: "Seção de avisos legais sobre Open Library")
-                    ) {
-                        Text(
-                            "Cartões de livros criados com dados da Open Library (Internet Archive) usam metadados abertos sob dedicação ao domínio público CC0."
-                        )
-                        .font(.callout)
-                        Link("Open Library", destination: Self.openLibraryURL)
-                            .font(.callout)
                     }
 
                     Divider()
