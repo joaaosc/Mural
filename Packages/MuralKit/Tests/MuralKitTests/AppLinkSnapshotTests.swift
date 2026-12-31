@@ -75,12 +75,27 @@ struct AppLinkSnapshotTests {
         return try JSONDecoder().decode(AppLinkSnapshot.self, from: Data(json.utf8))
     }
 
-    @Test("O livro vai e volta pelo JSON; sem livro a chave book não é gravada (os bytes são os de antes)")
+    @Test("A capa legada é lida, mas não volta a ser gravada; autor, loja e título são preservados")
     func bookRoundTripAndOmission() throws {
         let book = AppLinkBook(author: "Machado de Assis", artworkTemplate: Self.artwork, storeID: "1234567890")
         let snapshot = Self.booksSnapshot(book: book)
-        #expect(try JSONDecoder().decode(AppLinkSnapshot.self, from: JSONEncoder().encode(snapshot)) == snapshot)
+        let encoded = try JSONEncoder().encode(snapshot)
+        let object = try #require(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
+        let encodedBook = try #require(object["book"] as? [String: Any])
+        #expect(encodedBook["artworkTemplate"] == nil)
+        #expect(encodedBook["author"] as? String == "Machado de Assis")
+        #expect(encodedBook["storeID"] as? String == "1234567890")
+        let decoded = try JSONDecoder().decode(AppLinkSnapshot.self, from: encoded)
+        #expect(decoded.title == snapshot.title)
+        #expect(decoded.book == AppLinkBook(author: book.author, storeID: book.storeID))
         #expect(book.artworkURL(side: 300)?.absoluteString == "https://is1-ssl.mzstatic.com/image/thumb/Publication/abc/300x300bb.jpg")
+
+        let legacy = try Self.decodeBooks(book: #"{"author":"Ana","artworkTemplate":"\#(Self.artwork)","storeID":"1234567890"}"#)
+        #expect(legacy.book?.artworkTemplate == Self.artwork, "a leitura legada ainda aceita a capa")
+        let rewritten = try JSONSerialization.jsonObject(with: JSONEncoder().encode(legacy)) as? [String: Any]
+        let rewrittenBook = try #require(rewritten?["book"] as? [String: Any])
+        #expect(rewrittenBook["artworkTemplate"] == nil)
+        #expect(rewrittenBook["author"] as? String == "Ana" && rewrittenBook["storeID"] as? String == "1234567890")
 
         let plain = try JSONSerialization.jsonObject(with: JSONEncoder().encode(Self.booksSnapshot(book: nil))) as? [String: Any]
         #expect(try #require(plain)["book"] == nil)

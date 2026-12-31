@@ -120,12 +120,10 @@ extension EventInfo {
     }
 }
 
-/// O que se sabe de um livro do app Livros além do endereço (cartão `AppLinkApp.books`, formato 19). Tudo é opcional: o link sozinho
-/// só dá o `storeID`; autor e capa chegam quando alguém os busca. O que vem de fora é validado na leitura (um valor inválido vira
-/// `nil`, sem derrubar o cartão), porque o molde da capa viaja num mural que pode ser de outra pessoa.
+/// Referência do Livros (formato 19). Moldes de capa de arquivos antigos são validados na leitura e omitidos na gravação.
 public struct AppLinkBook: Codable, Hashable, Sendable {
     public var author: String?
-    /// Molde do endereço da capa, com `{w}`, `{h}` e `{f}`, como o da música. Só vale se resolver para `https` em `mzstatic.com`.
+    /// Somente para leitura de cartões antigos.
     public var artworkTemplate: String?
     /// O número do livro na loja (o `id…` do fim do link), só dígitos.
     public var storeID: String?
@@ -135,6 +133,8 @@ public struct AppLinkBook: Codable, Hashable, Sendable {
         self.artworkTemplate = artworkTemplate
         self.storeID = storeID
     }
+
+    private enum CodingKeys: String, CodingKey { case author, artworkTemplate, storeID }
 
     private static let maxAuthorLength = 500
     private static let maxTemplateLength = 2_048
@@ -153,6 +153,12 @@ public struct AppLinkBook: Codable, Hashable, Sendable {
         storeID = Self.sanitizedStoreID((try? container.decodeIfPresent(String.self, forKey: .storeID)) ?? nil)
         let template = (try? container.decodeIfPresent(String.self, forKey: .artworkTemplate)) ?? nil
         artworkTemplate = template.flatMap { Self.artworkURL(from: $0, side: 1) != nil ? $0 : nil }
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encodeIfPresent(author, forKey: .author)
+        try container.encodeIfPresent(storeID, forKey: .storeID)
     }
 
     /// O número da loja, ou `nil` se vier vazio, grande demais ou com algo que não seja dígito.

@@ -270,6 +270,24 @@ struct CardRecordMappingTests {
         #expect(decoded.music?.catalogID == "1234" && decoded.music?.duration == nil && decoded.music?.subtitle == nil)
     }
 
+    @Test("A capa do Livros não é gravada no registro de sincronização")
+    func booksArtworkTemplateDoesNotTravel() throws {
+        var item = SyncFixtures.fullItem(kind: .appLink)
+        item.appLink = AppLinkSnapshot(
+            app: .books, url: URL(string: "https://books.apple.com/br/book/x/id1234567890")!, title: "Livro",
+            book: AppLinkBook(author: "Autora", artworkTemplate: "https://is1-ssl.mzstatic.com/{w}x{h}.{f}", storeID: "1234567890"))
+
+        let fields = try CardRecordMapping.fields(for: item, layer: 1)
+        guard case .data(let data)? = fields["appLink"] else {
+            Issue.record("registro sem appLink")
+            return
+        }
+        let appLink = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        let book = try #require(appLink["book"] as? [String: Any])
+        #expect(book["artworkTemplate"] == nil)
+        #expect(book["author"] as? String == "Autora" && book["storeID"] as? String == "1234567890")
+    }
+
     @Test("Passar o cartão já na forma compartilhada ou deixar a função aplicá-la dá os mesmos campos")
     func sharedFormIsAppliedAgain() throws {
         let item = SyncFixtures.fullItem(kind: .music)
