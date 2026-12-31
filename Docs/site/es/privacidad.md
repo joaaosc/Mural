@@ -14,7 +14,7 @@ Los nombres de los menús que aparecen a continuación se muestran en español. 
   telemetría ni análisis de terceros.
 - Tus tableros se quedan **en tu Mac**. Tú eliges dónde guardar o cómo enviar las copias que exportas.
 - Para algunas funciones, la app se comunica con **servicios de Apple** (Tiempo, Mapas, Apple Music,
-  App Store), con **Open Library** cuando buscas un libro y, cuando añades un enlace a un tablero, con **el sitio web
+  App Store y Apple Books) y, cuando añades un enlace a un tablero, con **el sitio web
   del enlace y los destinos a los que lleva**. A continuación se
   describe qué se envía en cada caso.
 
@@ -75,12 +75,12 @@ Estas solicitudes van directamente de tu Mac a Apple. El desarrollador no las re
 Si activaste en Ajustes del Sistema el envío de análisis a desarrolladores, Apple puede mostrar al desarrollador
 informes de fallos y cifras de uso agregadas que no te identifican. Es una opción tuya y la gestiona Apple, no la app.
 
-## Búsqueda de libros (Open Library)
+## Búsqueda de libros (Apple Books)
 
-Cuando buscas un libro, el término que escribiste (hasta 120 caracteres) y el código de tu idioma van directamente de tu
-Mac a Open Library (`openlibrary.org`), un servicio de Internet Archive, sin cookies ni datos de cuenta. Como en cualquier
-acceso a la web, el servicio también recibe la dirección IP de tu conexión y el nombre de la app. El desarrollador no
-recibe esta solicitud. Se rige por los [términos y la política de privacidad de Internet Archive](https://archive.org/about/terms).
+Cuando buscas un libro, el término que escribiste (hasta 120 caracteres) y el código de región de la tienda van
+directamente de tu Mac a la iTunes Search API de Apple (`itunes.apple.com`). La búsqueda usa una conexión sin cookies,
+credenciales ni caché en disco. Apple recibe la solicitud; el desarrollador no.
+Para mostrar una portada, la app solicita la imagen a Apple (`mzstatic.com`). La tarjeta puede guardar la URL de la portada.
 
 ## Exportación y envío de copias
 

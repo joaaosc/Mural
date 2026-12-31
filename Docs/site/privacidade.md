@@ -12,8 +12,8 @@ Responsável: João Pedro Costa. Contato: [joaopedrocosta1@acm.org](mailto:joaop
 - O Buvard não envia seus murais ao desenvolvedor. Ele funciona sem servidor próprio, conta do Buvard,
   publicidade, telemetria ou análise de terceiros.
 - Seus murais ficam **no seu Mac**. Você escolhe onde salvar ou como enviar as cópias que exportar.
-- Para algumas funções o app conversa com **serviços da Apple** (Tempo, Mapas, Apple Music, App Store), com a
-  **Open Library**, quando você procura um livro, e, quando você põe um link no mural, com **o site do link e os
+- Para algumas funções o app conversa com **serviços da Apple** (Tempo, Mapas, Apple Music, App Store e Apple Books)
+  e, quando você põe um link no mural, com **o site do link e os
   destinos que ele indica**. O que vai em cada caso está
   descrito abaixo.
 
@@ -45,9 +45,9 @@ Responsável: João Pedro Costa. Contato: [joaopedrocosta1@acm.org](mailto:joaop
 Esses pedidos vão direto do seu Mac para a Apple. O desenvolvedor não os recebe. O tratamento é regido pela
 [Política de Privacidade da Apple](https://www.apple.com/br/legal/privacy/).
 
-- **Tempo (WeatherKit)**: para mostrar a previsão de um cartão de Tempo, o app envia as coordenadas (latitude e
-  longitude) do lugar que você escolheu no cartão. A posição do seu Mac não é usada: o Buvard não pede acesso à
-  localização. A imagem da marca do serviço é baixada de um endereço indicado pela própria Apple.
+- **Tempo (WeatherKit)**: para mostrar a previsão, o app envia ao WeatherKit as coordenadas (latitude e longitude) do
+  lugar que você escolheu no cartão. A posição do seu Mac não é usada: o Buvard não pede acesso à localização. A
+  imagem da marca do serviço é baixada de um endereço indicado pela própria Apple.
 - **Mapas (MapKit)**: o texto que você digita para procurar um lugar, o pedido da imagem do mapa de um cartão de
   Mapas e, quando você cola um link curto do Mapas, a consulta desse link em `maps.apple.com`.
 - **Apple Music (MusicKit)**: pedidos ao catálogo para mostrar álbuns, faixas e playlists, consulta das playlists
@@ -66,12 +66,12 @@ Se você ativou nos Ajustes do Sistema o compartilhamento de análises com desen
 desenvolvedor relatórios de falha e números de uso agregados, sem identificar você. Isso é decidido por você e
 feito pela Apple, não pelo app.
 
-## Busca de livros (Open Library)
+## Busca de livros (Apple Books)
 
-Ao procurar um livro, o termo que você digitou (até 120 caracteres) e o código do seu idioma vão direto do seu Mac
-para a Open Library (`openlibrary.org`), um serviço do Internet Archive, sem cookies e sem dados de conta. Como em
-qualquer acesso à web, o serviço recebe também o endereço IP da sua conexão e o nome do app. O desenvolvedor não
-recebe esse pedido. O tratamento segue os [termos e a política de privacidade do Internet Archive](https://archive.org/about/terms).
+Ao procurar um livro, o termo que você digitou (até 120 caracteres) e o código de região da loja vão direto do seu
+Mac para a iTunes Search API da Apple (`itunes.apple.com`). A busca usa uma conexão sem cookies, credenciais ou
+cache em disco. O desenvolvedor não recebe esse pedido.
+Para mostrar uma capa, o app pede a imagem à Apple (`mzstatic.com`). O cartão pode guardar o endereço da capa.
 
 ## Cópias exportadas e enviadas
 

@@ -20,7 +20,7 @@ Review steps
 Apple integrations
 
 - File > Add from App > "Add from Shortcuts…" offers "Allow Access" to read shortcut names, subtitles, colors and folders through Shortcuts Events (com.apple.shortcuts.events, access group com.apple.shortcuts.run). Apple Events is used only to read this list. "Run" opens shortcuts://run-shortcut for eligible shortcuts on owned, non-imported boards. Shortcuts also offers "Open Board" and "New Board".
-- WeatherKit uses chosen coordinates, keeps forecasts in memory and uses no device location. "Data Sources" credits Apple Weather. MusicKit playback requires Apple Music authorization and a subscription. Buvard stores no Apple Music audio.
+- WeatherKit uses chosen coordinates, keeps forecasts in memory and uses no device location. "Data Sources" credits Apple Weather. MusicKit playback requires Apple Music authorization and a subscription. Buvard stores no Apple Music audio. Book search queries Apple's iTunes Search API without cookies or disk cache.
 
 Privacy and optional support
 
@@ -48,7 +48,7 @@ Como testar
 Integrações da Apple
 
 - Arquivo > Adicionar de App > "Adicionar do app Atalhos…" oferece "Permitir acesso" para ler nomes, subtítulos, cores e pastas via Shortcuts Events (com.apple.shortcuts.events, grupo com.apple.shortcuts.run). Apple Events só lê essa lista. "Rodar" abre shortcuts://run-shortcut para atalhos compatíveis em murais próprios não importados. O Atalhos também oferece "Abrir Mural" e "Novo Mural".
-- WeatherKit usa coordenadas escolhidas, mantém previsões em memória e dispensa a localização do Mac. "Fontes de dados" atribui ao Tempo da Apple. Reproduzir com MusicKit exige autorização e assinatura do Apple Music. O Buvard não guarda áudio do Apple Music.
+- WeatherKit usa coordenadas escolhidas, mantém previsões em memória e dispensa a localização do Mac. "Fontes de dados" atribui ao Tempo da Apple. Reproduzir com MusicKit exige autorização e assinatura do Apple Music. O Buvard não guarda áudio do Apple Music. A busca de livros consulta a iTunes Search API da Apple sem cookies ou cache em disco.
 
 Privacidade e apoio opcional
 
@@ -76,7 +76,7 @@ Pasos para la revisión
 Integraciones de Apple
 
 - Archivo > Añadir desde una app > "Añadir desde la app Atajos…" ofrece "Permitir acceso" para leer nombres, subtítulos, colores y carpetas mediante Shortcuts Events (com.apple.shortcuts.events, grupo com.apple.shortcuts.run). Apple Events solo lee esa lista. "Ejecutar" abre shortcuts://run-shortcut para atajos compatibles en tableros propios no importados. Atajos ofrece "Abrir tablero" y "Nuevo tablero".
-- WeatherKit usa las coordenadas elegidas, sin localizar el Mac, y guarda las previsiones en memoria. "Fuentes de datos" cita Tiempo de Apple. MusicKit requiere autorización y una suscripción a Apple Music para reproducir. Buvard no guarda audio de Apple Music.
+- WeatherKit usa las coordenadas elegidas, sin localizar el Mac, y guarda las previsiones en memoria. "Fuentes de datos" cita Tiempo de Apple. MusicKit requiere autorización y una suscripción a Apple Music para reproducir. Buvard no guarda audio de Apple Music. La búsqueda de libros consulta la iTunes Search API de Apple sin cookies ni caché en disco.
 
 Privacidad y apoyo opcional
 
@@ -104,7 +104,7 @@ So testen Sie die App
 Apple-Integrationen
 
 - Datei > Aus App hinzufügen > "Aus Kurzbefehle hinzufügen…" bietet "Zugriff erlauben", um Namen, Untertitel, Farben und Ordner über Shortcuts Events (com.apple.shortcuts.events, Gruppe com.apple.shortcuts.run) zu lesen. Apple Events liest nur diese Liste. "Ausführen" öffnet shortcuts://run-shortcut für geeignete Kurzbefehle auf eigenen, nicht importierten Boards. Kurzbefehle bietet "Board öffnen" und "Neues Board".
-- WeatherKit nutzt gewählte Koordinaten und hält Vorhersagen im Arbeitsspeicher. "Datenquellen" weist Apple Wetter aus. Kein Zugriff auf den Mac-Standort. MusicKit-Wiedergabe benötigt Autorisierung und ein Apple-Music-Abo. Buvard speichert kein Apple-Music-Audio.
+- WeatherKit nutzt gewählte Koordinaten und hält Vorhersagen im Arbeitsspeicher. "Datenquellen" weist Apple Wetter aus. Kein Zugriff auf den Mac-Standort. MusicKit-Wiedergabe benötigt Autorisierung und ein Apple-Music-Abo. Buvard speichert kein Apple-Music-Audio. Die Büchersuche fragt Apples iTunes Search API ohne Cookies oder Festplatten-Cache ab.
 
 Datenschutz und freiwillige Unterstützung
 
@@ -132,7 +132,7 @@ Buvard est une app Mac gratuite de tableaux. Sans compte, identifiants de test, 
 Intégrations Apple
 
 - Fichier > Ajouter depuis une app > "Ajouter depuis l'app Raccourcis…" propose "Autoriser l'accès" pour lire noms, sous-titres, couleurs et dossiers via Shortcuts Events (com.apple.shortcuts.events, groupe com.apple.shortcuts.run). Apple Events ne lit que cette liste. "Exécuter" ouvre shortcuts://run-shortcut pour les raccourcis compatibles sur ses propres tableaux non importés. Raccourcis propose "Ouvrir un tableau" et "Nouveau tableau".
-- WeatherKit utilise les coordonnées choisies, sans localiser le Mac, et garde les prévisions en mémoire. "Sources de données" crédite Météo d'Apple. MusicKit exige une autorisation et un abonnement Apple Music. Aucun audio Apple Music n'est conservé.
+- WeatherKit utilise les coordonnées choisies, sans localiser le Mac, et garde les prévisions en mémoire. "Sources de données" crédite Météo d'Apple. MusicKit exige une autorisation et un abonnement Apple Music. Aucun audio Apple Music n'est conservé. La recherche de livres interroge l'API iTunes Search d'Apple sans cookies ni cache disque.
 
 Confidentialité et soutien facultatif
 

@@ -13,7 +13,7 @@ Editor declaram zero tipos de dados coletados e rastreamento desativado nos mani
 | Dados e fluxos | Tratamento no app |
 |---|---|
 | Conteúdo de murais | Os murais ficam no Mac. A pessoa pode salvar um arquivo .buvard ou enviar uma cópia pelo menu de compartilhamento do macOS. O arquivo pode conter notas, contatos, lembretes, endereços remotos, lugares escolhidos e metadados originais de fotos e vídeos, incluindo localização. |
-| Localização e buscas | O Tempo recebe as coordenadas do lugar escolhido. Mapas e Apple Music recebem os termos ou dados necessários para suas funções. A busca de livros envia o termo digitado e o idioma à Open Library, do Internet Archive. O Buvard dispensa acesso à localização do Mac. |
+| Localização e buscas | O Tempo recebe as coordenadas do lugar escolhido (a lista de cidades fica no app). Mapas e Apple Music recebem os termos ou dados necessários para suas funções. A busca normal de livros envia o termo digitado e a região da loja à iTunes Search API da Apple. O Buvard dispensa acesso à localização do Mac. |
 | Permissões | EventKit lê os eventos do Calendário e permite marcar lembretes como concluídos. O seletor de fotos entrega os itens escolhidos. Contatos colados e arquivos vCard são lidos localmente. O app Atalhos só fornece a lista de atalhos após autorização. |
 | Loja e apoio opcional | O Buvard é gratuito. A única compra no app é o apoio opcional, de pagamento único, que não libera recursos. A Apple processa o pagamento, e o app não recebe nome, e-mail nem dados do cartão. O Buvard lê essa compra no Mac, pela StoreKit, só para mostrar o selo. Ele não a grava nem a envia. “Restaurar compras” pode pedir autenticação da Apple. Ao abrir, verifica a instalação com AppTransaction. A versão e a data de aquisição originais ficam apenas na memória. Em caso de problema, você pode repetir a verificação nos Ajustes e a Apple pode pedir autenticação. Seus murais continuam acessíveis. O apoio pelo Ko-fi existe só no site, fora do app. O Ko-fi e o processador tratam esse pagamento e podem compartilhar com o desenvolvedor o nome, o e-mail, a mensagem e os dados da contribuição para administrar o apoio e cumprir obrigações legais. |
 | Editor | O auxiliar guarda o rascunho localmente. O App Group contém preferências de aparência, o sinal de abertura e transferências de rascunhos. A pessoa escolhe onde salvar o Markdown e as cópias das imagens. As imagens podem incluir localização e outros metadados. |
@@ -31,10 +31,9 @@ de navegação. O desenvolvedor não recebe esses dados. Consulte a orientação
 dado processado só no aparelho não é “coletado”, e o desenvolvedor não declara o que a própria Apple coleta. Se algum servidor
 ou serviço passar a receber as transações, declare “Purchase History”.
 
-**Busca de livros via Open Library, reavaliada em 29/12/2026: a resposta não muda.** O pedido HTTP com o termo digitado (até 120
-caracteres) e o idioma vai direto do Mac da pessoa para `openlibrary.org` (Internet Archive), sem cookies, sem conta e sem passar
-por servidor do desenvolvedor. A resposta “Dados não coletados” se mantém porque nem o desenvolvedor nem parceiros de análise
-recebem a consulta — trata-se de requisição direta iniciada explicitamente pela pessoa a um serviço web público aberto.
+**Busca de livros restaurada à iTunes Search API.** O código envia por HTTPS o termo digitado (até 120 caracteres) e a região
+da loja diretamente a `itunes.apple.com`, sem cookies, credenciais ou cache em disco. Open Library só é selecionada por uma opção
+de depuração durante o desenvolvimento. Este registro descreve o fluxo observado e não reavalia a resposta proposta na loja.
 
 **OCR local em imagens, Texto ao Vivo e Quick Look, avaliados em 30/12/2026: a resposta não muda.** Todo o processamento via
 `Vision`, `VisionKit` e extensões Quick Look ocorre exclusivamente no dispositivo, sem conexão de rede, gravando apenas o cache
@@ -58,7 +57,7 @@ editor declare zero collected data types and no tracking in their privacy manife
 | Data and flows | How the app handles it |
 |---|---|
 | Board content | Boards stay on the Mac. Users can save a .buvard file or send a copy through the macOS share menu. The file can include notes, contacts, reminders, remote addresses, selected places, and original photo and video metadata such as location. |
-| Location and searches | Weather receives the selected place’s coordinates. Maps and Apple Music receive the terms or data needed for their features. Book search sends the typed term and language to Open Library, run by the Internet Archive. Buvard does not request the Mac’s location. |
+| Location and searches | Weather receives the selected place’s coordinates (the city list stays on the Mac). Maps and Apple Music receive the terms or data needed for their features. Normal book search sends the typed term and store region to Apple’s iTunes Search API. Buvard does not request the Mac’s location. |
 | Permissions | EventKit reads Calendar events and lets users complete reminders. The photo picker supplies selected items. Pasted contacts and vCard files are read locally. The Shortcuts app supplies its list after authorization. |
 | Store and optional support | Buvard is free. The only in-app purchase is an optional one-time contribution that unlocks no features. Apple processes the payment, and the app receives no name, email or card details. Buvard reads that purchase on the Mac through StoreKit only to show the badge. It neither saves nor sends it. “Restore Purchases” may ask you to authenticate with Apple. At launch, it checks the installation using AppTransaction. The original version and acquisition date stay in memory only. If a problem occurs, you can retry in Settings. Apple may ask you to authenticate. Your boards remain accessible. Ko-fi contributions exist only on the website, outside the app. Ko-fi and the payment provider handle those payments and may share your name, email, message and contribution details with the developer to manage contributions and meet legal obligations. |
 | Editor | The helper saves its draft locally. The App Group stores appearance preferences, the launch signal and draft transfers. The user chooses where to export Markdown and image copies. Images may contain location and other metadata. |
@@ -76,10 +75,9 @@ this data. See Apple’s guidance on open-web traffic.
 never sends it. Per Apple’s page, data processed only on device is not “collected”, and developers do not disclose data collected by
 Apple. If a server or service ever receives the transactions, declare “Purchase History”.
 
-**Book search via Open Library, reassessed on December 29, 2026: the answer does not change.** The HTTP request with the typed query
-(up to 120 characters) and language goes directly from the user’s Mac to `openlibrary.org` (Internet Archive) without cookies,
-account data or any developer server. “Data Not Collected” still applies because neither the developer nor analytics partners receive
-the query — it is a direct, user-initiated request to an open public web service.
+**Book search restored to Apple’s iTunes Search API.** The code sends the typed query (up to 120 characters) and store region over
+HTTPS directly to `itunes.apple.com`, without cookies, credentials or a disk cache. Open Library is selected only by a development
+debug option. This records the observed request flow and does not reassess the proposed store answer.
 
 **On-device image OCR, Live Text and Quick Look, assessed on December 30, 2026: the answer does not change.** All `Vision`, `VisionKit`
 and Quick Look processing runs exclusively on device without network access, storing only a local cache at `Caches/Mural/ImageText/v1`.
@@ -101,7 +99,7 @@ Buvard no utiliza una cuenta propia, un servidor del desarrollador, publicidad, 
 | Datos y flujos | Cómo los gestiona la app |
 |---|---|
 | Contenido de los tableros | Los tableros permanecen en el Mac. Puedes guardar un archivo .buvard o enviar una copia mediante el menú Compartir de macOS. El archivo puede incluir notas, contactos, recordatorios, direcciones remotas, lugares seleccionados y metadatos originales de fotos y vídeos, como la ubicación. |
-| Ubicación y búsquedas | El servicio meteorológico recibe las coordenadas del lugar seleccionado. Mapas y Apple Music reciben los términos de búsqueda o los datos necesarios para sus funciones. El buscador de libros envía el término escrito y el idioma a Open Library, de Internet Archive. Buvard no solicita la ubicación del Mac. |
+| Ubicación y búsquedas | Tiempo recibe las coordenadas del lugar seleccionado (la lista de ciudades está en la app). Mapas y Apple Music reciben los términos o datos necesarios para sus funciones. La búsqueda normal de libros envía el término escrito y la región de la tienda a la iTunes Search API de Apple. Buvard no solicita la ubicación del Mac. |
 | Permisos | EventKit lee los eventos de Calendario y permite marcar recordatorios como completados. El selector de fotos proporciona los elementos seleccionados. Los contactos pegados y los archivos vCard se leen localmente. Atajos proporciona la lista de atajos una vez concedido el permiso. |
 | App Store y aportaciones voluntarias | Buvard es gratis. La única compra dentro de la app es un apoyo opcional de pago único que no desbloquea funciones. Apple procesa el pago y la app no recibe tu nombre, tu correo electrónico ni los datos de la tarjeta. Buvard lee esa compra en el Mac mediante StoreKit solo para mostrar la insignia. No la guarda ni la envía. «Restaurar compras» puede pedirte que te autentiques con Apple. Al abrirse, verifica la instalación mediante AppTransaction. Solo conserva en memoria la versión y la fecha de adquisición originales. Si hay algún problema, puedes repetir la verificación en Ajustes. Apple puede pedirte que te autentiques. Tus tableros siguen disponibles. Las aportaciones por Ko-fi solo existen en el sitio web, fuera de la app. Ko-fi y el proveedor de pagos procesan esos pagos y pueden compartir tu nombre, correo electrónico, mensaje y datos de la aportación con el desarrollador para gestionar las aportaciones y cumplir obligaciones legales. |
 | Editor | La app auxiliar guarda el borrador localmente. El grupo de apps almacena las preferencias de aspecto, la señal de inicio y las transferencias de borradores. Puedes elegir dónde exportar las copias en Markdown y las copias de las imágenes. Las imágenes pueden contener la ubicación y otros metadatos. |
@@ -117,10 +115,9 @@ La respuesta propuesta se basa en los datos que reciben el desarrollador y sus c
 Según la página de Apple, los datos procesados solo en el dispositivo no se «recopilan» y el desarrollador no declara los que recopila
 Apple. Si algún servidor o servicio llega a recibir las transacciones, declara «Purchase History».
 
-**Búsqueda de libros con Open Library, reevaluada el 29 de diciembre de 2026: la respuesta no cambia.** La solicitud HTTP con el término
-introducido (hasta 120 caracteres) y el idioma va directamente del Mac del usuario a `openlibrary.org` (Internet Archive), sin cookies,
-sin cuenta y sin pasar por ningún servidor del desarrollador. Se mantiene «No se recopilan datos» porque ni el desarrollador ni socios
-de análisis reciben la consulta: es una petición directa iniciada por el usuario a un servicio web público abierto.
+**Búsqueda de libros restaurada a la iTunes Search API de Apple.** El código envía por HTTPS el término escrito (hasta 120 caracteres)
+y la región de la tienda directamente a `itunes.apple.com`, sin cookies, credenciales ni caché en disco. Open Library solo se selecciona
+mediante una opción de depuración durante el desarrollo. Esta nota describe el flujo observado y no reevalúa la respuesta propuesta en la tienda.
 
 **OCR local en imágenes, Texto en vivo y Vista Rápida, evaluados el 30 de diciembre de 2026: la respuesta no cambia.** Todo el
 procesamiento con `Vision`, `VisionKit` y las extensiones de Vista Rápida ocurre únicamente en el dispositivo, sin acceso a la red,
@@ -144,7 +141,7 @@ und keine Telemetrie. Buvard und der Editor geben in ihren Datenschutzmanifesten
 | Daten und Vorgänge | Verarbeitung in der App |
 |---|---|
 | Boardinhalte | Deine Boards bleiben auf deinem Mac. Du kannst eine .buvard-Datei speichern oder eine Kopie über das Teilen-Menü von macOS senden. Diese Datei kann Notizen, Kontakte, Erinnerungen, externe Adressen, ausgewählte Orte und die ursprünglichen Metadaten von Fotos und Videos enthalten, darunter Standortdaten. |
-| Standort und Suche | Die Wetterfunktion erhält die Koordinaten des ausgewählten Orts. Karten und Apple Music erhalten die Suchbegriffe oder Daten, die sie für ihre Funktionen benötigen. Die Büchersuche sendet den eingegebenen Begriff und die Sprache an Open Library, einen Dienst des Internet Archive. Buvard fragt den Standort des Macs nicht ab. |
+| Standort und Suche | Wetter erhält die Koordinaten des ausgewählten Orts (die Städteliste liegt lokal in der App). Karten und Apple Music erhalten die Suchbegriffe oder Daten, die sie benötigen. Die normale Büchersuche sendet den eingegebenen Begriff und die Store-Region an Apples iTunes Search API. Buvard fragt den Standort des Macs nicht ab. |
 | Berechtigungen | Über EventKit liest Buvard Kalenderereignisse und lässt dich Erinnerungen als erledigt markieren. Die Fotoauswahl stellt die ausgewählten Medien bereit. Eingefügte Kontakte und vCard-Dateien werden lokal gelesen. Die App „Kurzbefehle“ stellt ihre Liste erst nach deiner Freigabe bereit. |
 | App Store und freiwillige Unterstützung | Buvard ist kostenlos. Der einzige In-App-Kauf ist eine freiwillige, einmalige Unterstützung, die keine Funktionen freischaltet. Apple wickelt die Zahlung ab. Die App erhält weder deinen Namen noch deine E-Mail-Adresse oder Kartendaten. Buvard liest diesen Kauf auf dem Mac über StoreKit nur, um das Abzeichen anzuzeigen. Er wird weder gespeichert noch gesendet. „Käufe wiederherstellen“ kann eine Anmeldung bei Apple verlangen. Beim Start prüft die App die Installation mit AppTransaction. Die ursprüngliche Version und das Erwerbsdatum bleiben nur im Arbeitsspeicher. Bei Problemen kannst du die Prüfung in den Einstellungen wiederholen. Apple kann eine Anmeldung verlangen. Deine Boards bleiben zugänglich. Beiträge über Ko-fi gibt es nur auf der Website, außerhalb der App. Ko-fi und der Zahlungsdienstleister wickeln diese Zahlungen ab und können dem Entwickler deinen Namen, deine E-Mail-Adresse, deine Nachricht und die Angaben zu deinem Beitrag mitteilen, um Beiträge zu verwalten und gesetzliche Pflichten zu erfüllen. |
 | Editor | Die Hilfs-App speichert den Entwurf lokal. In der App-Gruppe (App Group) liegen die Darstellungseinstellungen, das Startsignal und die zur Übergabe bereitgestellten Entwürfe. Du wählst aus, wohin du Markdown-Dateien und Bildkopien exportierst. Bilder können Standortdaten und weitere Metadaten enthalten. |
@@ -162,10 +159,9 @@ Vorschau oder zum Aufrufen der Seite. Der Entwickler erhält diese Daten nicht. 
 sendet ihn nicht. Laut der Apple-Seite gelten nur auf dem Gerät verarbeitete Daten nicht als „erfasst“, und Entwickler geben nicht an,
 was Apple selbst erfasst. Sobald ein Server oder Dienst die Transaktionen erhält, ist „Purchase History“ anzugeben.
 
-**Büchersuche über Open Library, am 29. Dezember 2026 neu bewertet: Die Antwort bleibt gleich.** Die HTTP-Anfrage mit dem eingegebenen
-Suchbegriff (bis zu 120 Zeichen) und der Sprache geht direkt vom Mac an `openlibrary.org` (Internet Archive), ohne Cookies, ohne Konto
-und ohne Server des Entwicklers. „Keine Daten erfasst“ bleibt zutreffend, da weder der Entwickler noch Analysepartner die Anfrage
-erhalten – es handelt sich um eine direkt vom Nutzer ausgelöste Anfrage an einen offenen öffentlichen Webdienst.
+**Büchersuche wieder über Apples iTunes Search API.** Der Code sendet den eingegebenen Suchbegriff (bis zu 120 Zeichen) und die
+Store-Region über HTTPS direkt an `itunes.apple.com`, ohne Cookies, Zugangsdaten oder Festplatten-Cache. Open Library wird nur während
+der Entwicklung über eine Debug-Option ausgewählt. Dieser Eintrag beschreibt den beobachteten Ablauf und bewertet die vorgeschlagene Store-Antwort nicht neu.
 
 **Lokale Bild-Texterkennung, Live Text und Quick Look, am 30. Dezember 2026 bewertet: Die Antwort bleibt gleich.** Die gesamte
 Verarbeitung über `Vision`, `VisionKit` und Quick Look erfolgt ausschließlich auf dem Gerät ohne Netzwerkzugriff und legt nur einen
@@ -189,7 +185,7 @@ Buvard n’utilise ni compte propre, ni serveur du développeur, ni publicité, 
 | Données et flux | Traitement par l’app |
 |---|---|
 | Contenu des tableaux | Les tableaux restent sur le Mac. Vous pouvez enregistrer un fichier .buvard ou envoyer une copie via le menu de partage de macOS. Le fichier peut contenir des notes, des contacts, des rappels, des adresses distantes, des lieux sélectionnés et les métadonnées d’origine des photos et des vidéos, notamment leur localisation. |
-| Localisation et recherches | Météo reçoit les coordonnées du lieu sélectionné. Plans et Apple Music reçoivent les termes de recherche ou les données nécessaires à leurs fonctions. La recherche de livres envoie le terme saisi et la langue à Open Library, un service d’Internet Archive. Buvard ne demande pas la localisation du Mac. |
+| Localisation et recherches | Météo reçoit les coordonnées du lieu sélectionné (la liste des villes est locale dans l’app). Plans et Apple Music reçoivent les termes ou données nécessaires à leurs fonctions. La recherche normale de livres envoie le terme saisi et la région de la boutique à l’API iTunes Search d’Apple. Buvard ne demande pas la localisation du Mac. |
 | Autorisations | EventKit lit les événements de Calendrier et permet de marquer des rappels comme terminés. Le sélecteur de photos fournit les éléments sélectionnés. Les contacts collés et les fichiers vCard sont lus localement. L’app Raccourcis fournit la liste des raccourcis après autorisation. |
 | App Store et soutien facultatif | Buvard est gratuit. Le seul achat intégré est un soutien facultatif, payé une seule fois, qui ne débloque aucune fonctionnalité. Apple traite le paiement et l’app ne reçoit ni votre nom, ni votre adresse e-mail, ni les données de votre carte. Buvard lit cet achat sur le Mac via StoreKit uniquement pour afficher le badge. Il ne l’enregistre pas et ne l’envoie pas. « Restaurer les achats » peut vous demander de vous authentifier auprès d’Apple. Au lancement, l’app vérifie l’installation avec AppTransaction. La version d’origine et la date d’acquisition restent uniquement en mémoire. En cas de problème, vous pouvez relancer la vérification dans Réglages. Apple peut vous demander de vous authentifier. Vos tableaux restent accessibles. Les contributions via Ko-fi n’existent que sur le site web, en dehors de l’app. Ko-fi et le prestataire de paiement traitent ces paiements et peuvent communiquer au développeur votre nom, votre adresse e-mail, votre message et les détails de votre contribution pour gérer les contributions et respecter ses obligations légales. |
 | Éditeur | L’app auxiliaire enregistre son brouillon localement. L’App Group contient les préférences d’apparence, le signal d’ouverture et les données de transfert des brouillons. Vous choisissez l’emplacement d’exportation du fichier Markdown et des copies des images. Les images peuvent contenir des données de localisation et d’autres métadonnées. |
@@ -204,11 +200,9 @@ La réponse proposée se fonde sur les données que reçoivent le développeur e
 Selon la page d’Apple, les données traitées uniquement sur l’appareil ne sont pas « collectées » et le développeur ne déclare pas
 celles que collecte Apple. Si un serveur ou un service reçoit un jour les transactions, déclarer « Purchase History ».
 
-**Recherche de livres via Open Library, réévaluée le 29 décembre 2026 : la réponse ne change pas.** La requête HTTP contenant le terme
-saisi (jusqu’à 120 caractères) et la langue est envoyée directement du Mac de l’utilisateur à `openlibrary.org` (Internet Archive), sans
-cookies, sans compte et sans passer par un serveur du développeur. La mention « Données non collectées » reste valable, car ni le
-développeur ni aucun partenaire d’analyse ne reçoit la requête : il s’agit d’une demande directe lancée par l’utilisateur vers un service
-web public ouvert.
+**Recherche de livres rétablie sur l’API iTunes Search d’Apple.** Le code envoie par HTTPS le terme saisi (jusqu’à 120 caractères) et
+la région de la boutique directement à `itunes.apple.com`, sans cookies, identifiants ni cache sur disque. Open Library n’est sélectionnée
+que par une option de débogage pendant le développement. Cette note décrit le flux observé et ne réévalue pas la réponse proposée dans la boutique.
 
 **Reconnaissance de texte locale, Texte en direct et Coup d’œil, évalués le 30 décembre 2026 : la réponse ne change pas.** Tous les
 traitements `Vision`, `VisionKit` et Coup d’œil ont lieu exclusivement sur l’appareil sans accès réseau, avec un cache purement local

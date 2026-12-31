@@ -12,8 +12,7 @@ João Pedro Costa en est responsable. Vous pouvez lui écrire à [joaopedrocosta
 - Buvard ne transmet pas vos tableaux au développeur. L’app fonctionne sans serveur propre, compte Buvard,
   publicité, télémétrie ni analyse par des tiers.
 - Vos tableaux restent **sur votre Mac**. Vous choisissez où enregistrer les copies exportées ou comment les envoyer.
-- Certaines fonctions communiquent avec des **services Apple** (Météo, Plans, Apple Music, App Store) et,
-  lorsque vous recherchez un livre, avec **Open Library**. Lorsque vous ajoutez un lien à un tableau, Buvard peut aussi contacter **le site du lien
+- Certaines fonctions communiquent avec des **services Apple** (Météo, Plans, Apple Music, App Store et Apple Books). Lorsque vous ajoutez un lien à un tableau, Buvard peut aussi contacter **le site du lien
   et les destinations vers lesquelles il renvoie**. Les données transmises dans chaque cas sont décrites ci-dessous.
 
 ## Où vos données sont conservées
@@ -65,13 +64,12 @@ Si vous avez activé le partage des données d’analyse avec les développeurs 
 transmettre au développeur des rapports de plantage et des statistiques d’utilisation agrégées qui ne vous
 identifient pas. Ce choix vous appartient. Le partage est effectué par Apple.
 
-## Recherche de livres (Open Library)
+## Recherche de livres (Apple Books)
 
-Lorsque vous recherchez un livre, le terme saisi (jusqu’à 120 caractères) et le code de votre langue sont envoyés
-directement de votre Mac à Open Library (`openlibrary.org`), un service d’Internet Archive, sans cookies ni données de
-compte. Comme pour tout accès au web, le service reçoit aussi l’adresse IP de votre connexion et le nom de l’app. Le
-développeur ne reçoit pas cette requête. Elle est régie par les
-[conditions et la politique de confidentialité d’Internet Archive](https://archive.org/about/terms).
+Lorsque vous recherchez un livre, le terme saisi (jusqu’à 120 caractères) et le code de région de la boutique sont
+envoyés directement de votre Mac à l’API iTunes Search d’Apple (`itunes.apple.com`). La recherche utilise une
+connexion sans cookies, identifiants ni cache sur disque. Apple reçoit la requête ; le développeur ne la reçoit pas.
+Pour afficher une couverture, l’app demande l’image à Apple (`mzstatic.com`). La fiche peut conserver l’adresse de la couverture.
 
 ## Exportation et envoi de copies
 

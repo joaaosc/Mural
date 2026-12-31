@@ -12,8 +12,7 @@ Für diese Erklärung ist João Pedro Costa verantwortlich. Kontakt per E-Mail a
 - Buvard sendet deine Boards nicht an den Entwickler. Die App funktioniert ohne eigenen Server, Buvard-Konto,
   Werbung, Telemetrie oder Analyse durch Dritte.
 - Deine Boards bleiben **auf deinem Mac**. Du entscheidest, wo du exportierte Kopien speicherst oder wie du sie sendest.
-- Einige Funktionen kommunizieren mit **Apple-Diensten** (Wetter, Karten, Apple Music, App Store) und,
-  wenn du nach einem Buch suchst, mit **Open Library**. Wenn du einen Link auf ein Board setzt, kommuniziert die App außerdem mit **der Website des Links
+- Einige Funktionen kommunizieren mit **Apple-Diensten** (Wetter, Karten, Apple Music, App Store und Apple Books). Wenn du einen Link auf ein Board setzt, kommuniziert die App außerdem mit **der Website des Links
   und den Zielen, auf die er verweist**. Welche Daten dabei jeweils übermittelt werden, steht weiter unten.
 
 ## Wo deine Daten gespeichert werden
@@ -74,13 +73,12 @@ Wenn du in den Systemeinstellungen das Teilen von Analysedaten mit App-Entwickle
 dem Entwickler Absturzberichte und aggregierte Nutzungszahlen anzeigen, die dich nicht identifizieren. Das ist
 deine Entscheidung und wird von Apple erledigt, nicht von der App.
 
-## Büchersuche (Open Library)
+## Büchersuche (Apple Books)
 
-Wenn du nach einem Buch suchst, werden der eingegebene Suchbegriff (bis zu 120 Zeichen) und dein Sprachcode direkt von
-deinem Mac an Open Library (`openlibrary.org`) gesendet, einen Dienst des Internet Archive, ohne Cookies und Kontodaten.
-Wie bei jedem Webzugriff erhält der Dienst auch die IP-Adresse deiner Verbindung und den Namen der App. Der Entwickler
-erhält diese Anfrage nicht. Es gelten die
-[Nutzungsbedingungen und die Datenschutzerklärung des Internet Archive](https://archive.org/about/terms).
+Wenn du nach einem Buch suchst, werden der eingegebene Suchbegriff (bis zu 120 Zeichen) und der Regionscode des Stores
+direkt von deinem Mac an Apples iTunes Search API (`itunes.apple.com`) gesendet. Die Suche verwendet eine Verbindung
+ohne Cookies, Zugangsdaten oder Festplatten-Cache. Apple erhält die Anfrage, der Entwickler nicht.
+Für die Anzeige eines Buchcovers ruft die App das Bild bei Apple ab (`mzstatic.com`). Die Karte kann die URL des Covers speichern.
 
 ## Kopien exportieren und senden
 

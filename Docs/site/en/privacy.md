@@ -12,8 +12,8 @@ Responsible: João Pedro Costa. Contact: [joaopedrocosta1@acm.org](mailto:joaope
 - Buvard does not send your boards to the developer. It has no server of its own, Buvard account, advertising,
   telemetry or third-party analytics.
 - Your boards stay **on your Mac**. You choose where to save or how to send the copies you export.
-- Some features talk to **Apple services** (Weather, Maps, Apple Music, App Store), to **Open Library** when
-  you search for a book and, when you put a link on a board, to **the link’s website and the destinations it points
+- Some features talk to **Apple services** (Weather, Maps, Apple Music, App Store and Apple Books), and, when
+  you put a link on a board, to **the link’s website and the destinations it points
   to**. What is sent in each case is described below.
 
 ## Where your data is kept
@@ -41,9 +41,9 @@ Responsible: João Pedro Costa. Contact: [joaopedrocosta1@acm.org](mailto:joaope
 These requests go straight from your Mac to Apple. The developer does not receive them. They are governed by the
 [Apple Privacy Policy](https://www.apple.com/legal/privacy/).
 
-- **Weather (WeatherKit)**: to show the forecast on a Weather card, the app sends the coordinates (latitude and
-  longitude) of the place you chose on that card. Your Mac's location is not used: Buvard does not ask for location
-  access. The service's logo is downloaded from an address given by Apple.
+- **Weather (WeatherKit)**: to show a forecast, the app sends the coordinates (latitude and longitude) of the place
+  you chose on the card to WeatherKit. Your Mac's location is not used: Buvard does not ask for location access. The
+  service's logo is downloaded from an address given by Apple.
 - **Maps (MapKit)**: the text you type to search for a place, the request for the map image of a Maps card and, when
   you paste a short Maps link, the lookup of that link on `maps.apple.com`.
 - **Apple Music (MusicKit)**: catalog requests to show albums, tracks and playlists, a lookup of the playlists in
@@ -60,12 +60,12 @@ These requests go straight from your Mac to Apple. The developer does not receiv
 If you turned on sharing analytics with app developers in System Settings, Apple may show the developer crash reports
 and aggregated usage numbers that do not identify you. This is your choice and is done by Apple, not by the app.
 
-## Book search (Open Library)
+## Book search (Apple Books)
 
-When you search for a book, the term you typed (up to 120 characters) and your language code go directly from your Mac
-to Open Library (`openlibrary.org`), a service of the Internet Archive, with no cookies and no account data. As with any
-web request, the service also receives your connection's IP address and the app's name. The developer does not receive
-this request. It is governed by the [Internet Archive's terms and privacy policy](https://archive.org/about/terms).
+When you search for a book, the term you typed (up to 120 characters) and the store region code go directly from your
+Mac to Apple's iTunes Search API (`itunes.apple.com`). The search uses a connection without cookies, credentials or a
+disk cache. Apple receives the request; the developer does not.
+To display a cover, the app requests the image from Apple (`mzstatic.com`). The card may store the cover URL.
 
 ## Exporting and sending copies
 

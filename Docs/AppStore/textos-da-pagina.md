@@ -1,7 +1,7 @@
 # Textos da página do Buvard na Mac App Store
 
 Campos de App Store Connect › o app › Distribuição › a versão (e Informações do App, para nome e subtítulo).
-**Use a [ficha de lançamento](ficha-lancamento.html) para campos vazios.** Preserve qualquer Description já salva no portal. As descrições abaixo são referências anteriores.
+**Fonte única canônica para a 1.0: [ficha de lançamento](ficha-lancamento.html).** Preserve qualquer Description já salva no portal se mais recente; os textos de página abaixo são apenas arquivo histórico anterior (exceto a tabela de referência da compra do apoio, também espelhada na ficha).
 Copie os demais campos sem as marcas de bloco. Contagens em caracteres; as palavras-chave
 também em bytes UTF-8, porque a Apple mede esse campo em bytes e cada letra acentuada conta 2.
 
